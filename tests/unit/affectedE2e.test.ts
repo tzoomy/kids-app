@@ -64,8 +64,14 @@ describe('affected e2e selection', () => {
     }
   });
 
-  it('the parent screen (shows the build info line) selects buildInfo, the parent-profile spec and smoke', () => {
-    expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual(['tests/e2e/buildInfo.spec.ts', ...SMOKE, 'tests/e2e/parent-profile.spec.ts']);
+  it('the parent screen (shows the build info line, hosts the Workshop markers switch) selects buildInfo, the parent-profile spec, the free-placement spec and smoke', () => {
+    expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual(['tests/e2e/buildInfo.spec.ts', ...SMOKE, 'tests/e2e/parent-profile.spec.ts', 'tests/e2e/workshop-free-placement.spec.ts']);
+  });
+
+  it('the settings schema (shared runtime code) still selects the smoke set, and also the free-placement spec that reads its new field', () => {
+    const picked = selectAffectedE2e(['src/core/storage/schema.ts']);
+    for (const s of SMOKE) expect(picked).toContain(s);
+    expect(picked).toContain('tests/e2e/workshop-free-placement.spec.ts');
   });
 
   it('the parent profile page files and unit tests select the parent-profile spec', () => {

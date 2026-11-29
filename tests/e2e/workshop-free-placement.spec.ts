@@ -140,7 +140,7 @@ test.describe('workshop-free-placement (L1)', () => {
     expect(start.slotFilled).toBe(false);
   });
 
-  test('[AC-05] @single-orientation a grab 20 CSS px outside the ramp still drags it; one 60 px outside every part drags nothing', async ({ page }, testInfo) => {
+  test('[AC-05] @single-orientation a grab 20 CSS px outside the ramp edge still drags it; one 60 px outside every part drags nothing', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);
     await reachBuild(page);
@@ -150,8 +150,9 @@ test.describe('workshop-free-placement (L1)', () => {
     await dragBetween(page, { x: ramp.x + ramp.width / 2, y: ramp.y - 60 }, target);
     const idle = await info(page);
     expect(idle?.partsInTray.sort()).toEqual(['ball', 'bell', 'ramp']);
-    // 20 CSS px beyond the sprite's right edge, level with its centre.
-    await dragBetween(page, { x: ramp.x + ramp.width + 20, y: ramp.y + ramp.height / 2 }, target);
+    // 20 CSS px above the sprite's top edge (the sides are shared with the neighbouring parts' pads: nearest centre wins there).
+    // The part keeps its offset from the pointer, so release that much above the slot to put its centre in the slot.
+    await dragBetween(page, { x: ramp.x + ramp.width / 2, y: ramp.y - 20 }, { x: target.x, y: target.y - ramp.height / 2 - 20 });
     const dragged = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'a grab 20 CSS px outside the sprite did not drag it');
     expect(dragged.ramp?.snapped).toBe(true);
   });

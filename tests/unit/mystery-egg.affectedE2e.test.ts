@@ -6,9 +6,10 @@ const SHELL_SPEC = 'tests/e2e/game-shell.journey.spec.ts';
 const NITS_SPEC = 'tests/e2e/game-shell.nits.spec.ts';
 const L20_SPEC = 'tests/e2e/workshop-l20.spec.ts';
 const ROUTE_SPEC = 'tests/e2e/preview-route.spec.ts';
+const FREE_SPEC = 'tests/e2e/workshop-free-placement.spec.ts';
 
 describe('mystery-egg affected e2e mapping', () => {
-  it('[AC-16] the game folder, manifest, media folders and unit tests select the Mystery Egg and game shell journeys, the shell nits spec and the Workshop L20 spec (and no other spec)', () => {
+  it('[AC-16] the game folder, manifest, media folders and unit tests select the Mystery Egg and game shell journeys, the shell nits spec, the Workshop L20 spec and the free-placement spec (and no other spec)', () => {
     for (const f of [
       'src/games/mysteryEgg/MysteryEggBuildScene.ts',
       'src/games/mysteryEgg/snap.ts',
@@ -21,7 +22,7 @@ describe('mystery-egg affected e2e mapping', () => {
       'tests/unit/game-shell.progress.test.ts',
       'src/games/mysteryEgg/MysteryEggScene.ts',
     ]) {
-      expect([...selectAffectedE2e([f])].sort(), f).toEqual([SHELL_SPEC, NITS_SPEC, SPEC, L20_SPEC, ROUTE_SPEC].sort());
+      expect([...selectAffectedE2e([f])].sort(), f).toEqual([SHELL_SPEC, NITS_SPEC, SPEC, L20_SPEC, ROUTE_SPEC, FREE_SPEC].sort());
     }
   });
 
@@ -43,5 +44,22 @@ describe('mystery-egg affected e2e mapping', () => {
       const picked = selectAffectedE2e([f]);
       for (const s of SMOKE_SPECS) expect(picked, f).toContain(s);
     }
+  });
+
+  it('[AC-16] the free-placement files select the free-placement spec: its unit tests, its engine folder, the parent screen and the settings schema; a changed spec selects itself', () => {
+    for (const f of [
+      'src/games/mysteryEgg/workshop/freePlacement/magnet.ts',
+      'tests/unit/workshop-free-placement.engine.test.ts',
+      'tests/unit/workshop-free-placement.sim.test.ts',
+      'src/ui/parent.ts',
+      'src/core/storage/schema.ts',
+    ]) {
+      expect(selectAffectedE2e([f]), f).toContain(FREE_SPEC);
+    }
+    expect(selectAffectedE2e([FREE_SPEC])).toContain(FREE_SPEC);
+    // The parent screen is shared UI: it keeps selecting the smoke set and the parent profile spec too.
+    const picked = selectAffectedE2e(['src/ui/parent.ts']);
+    for (const s of SMOKE_SPECS) expect(picked).toContain(s);
+    expect(picked).toContain('tests/e2e/parent-profile.spec.ts');
   });
 });
