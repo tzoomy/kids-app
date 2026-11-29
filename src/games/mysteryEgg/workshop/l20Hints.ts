@@ -126,7 +126,8 @@ export function planFailure(input: FailInput): FailPlan {
   // "Which string" starts at the fail beat (the feedback window is only 2.8 s and the next Play cuts the voice): it goes first and the
   // one-bell / presque line follows it. Every other hint keeps the failure line first.
   if (hint?.lineId === WHICH_STRING_LINE && rung < RUNG_TRAJECTORY) push(hint.lineId);
-  push(feedback.voice);
+  // The 3rd failure drops the one-bell line (team-lead call): which / hint, then Bip's breathe, about 11 s in all. Presque stays.
+  if (!(input.failedRuns === 3 && feedback.voice === 'vo-fr-ws-l20-one-bell')) push(feedback.voice);
   if (breathe) push('vo-he-robot-breathe');
   // The ghost and Bip speak their own line; the trajectory step only beeps; the glowing-socket line is spoken on the 3rd failure
   // only (the glow itself stays on until the part is placed).

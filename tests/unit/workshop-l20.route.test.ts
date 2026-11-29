@@ -1,6 +1,6 @@
 // `?level=20` boots straight into Workshop L20 (preview route); without it the app boots exactly as before (AC-10, AC-11).
 import { describe, expect, it } from 'vitest';
-import { bootTarget, launchRoute, parsePreviewRoute, PREVIEW_LEVELS } from '../../src/game/previewRoute';
+import { bootTarget, launchRoute, parsePreviewRoute, PREVIEW_LEVELS, shouldNavigateToLaunch } from '../../src/game/previewRoute';
 
 describe('workshop L20 preview route', () => {
   it('[AC-10] ?level=20 selects the L20 scene, with or without other params', () => {
@@ -64,5 +64,31 @@ describe('workshop L20 launch route (launchQueue)', () => {
   it('[AC-22] a URL of another origin is ignored even when it carries ?level=20', () => {
     expect(launchRoute('https://evil.example/kids-app/?level=20', ORIGIN)).toBeNull();
     expect(launchRoute('http://tzoomy.github.io/kids-app/?level=20', ORIGIN)).toBeNull();
+  });
+});
+
+describe('workshop L20 launch navigation (no extra reload on a cold shortcut launch)', () => {
+  const ORIGIN = 'https://tzoomy.github.io';
+  const L20_URL = `${ORIGIN}/kids-app/?level=20`;
+
+  it('[AC-22] the launch URL equals the page\'s own URL (cold shortcut launch) -> no navigation', () => {
+    expect(shouldNavigateToLaunch(L20_URL, L20_URL, ORIGIN)).toBe(false);
+    expect(shouldNavigateToLaunch('/kids-app/?level=20', L20_URL, ORIGIN)).toBe(false);
+    expect(shouldNavigateToLaunch(`${ORIGIN}/kids-app/#/workshop/20`, `${ORIGIN}/kids-app/#/workshop/20`, ORIGIN)).toBe(false);
+  });
+
+  it('[AC-22] a different level route (another path, query or hash) -> navigate; the hash counts', () => {
+    expect(shouldNavigateToLaunch(L20_URL, `${ORIGIN}/kids-app/`, ORIGIN)).toBe(true);
+    expect(shouldNavigateToLaunch(L20_URL, `${ORIGIN}/kids-app/?level=20&e2e=1`, ORIGIN)).toBe(true);
+    expect(shouldNavigateToLaunch(`${ORIGIN}/kids-app/#/workshop/20`, `${ORIGIN}/kids-app/#/level/20`, ORIGIN)).toBe(true);
+    expect(shouldNavigateToLaunch(L20_URL, `${ORIGIN}/kids-app/?level=20#x`, ORIGIN)).toBe(true);
+  });
+
+  it('[AC-22] a plain start_url launch, a missing or garbage URL and another origin never navigate', () => {
+    expect(shouldNavigateToLaunch(`${ORIGIN}/kids-app/`, L20_URL, ORIGIN)).toBe(false);
+    expect(shouldNavigateToLaunch(undefined, L20_URL, ORIGIN)).toBe(false);
+    expect(shouldNavigateToLaunch('', L20_URL, ORIGIN)).toBe(false);
+    expect(shouldNavigateToLaunch('http://[bad', L20_URL, ORIGIN)).toBe(false);
+    expect(shouldNavigateToLaunch('https://evil.example/kids-app/?level=20', L20_URL, ORIGIN)).toBe(false);
   });
 });

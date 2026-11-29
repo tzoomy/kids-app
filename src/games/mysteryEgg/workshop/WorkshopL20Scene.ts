@@ -23,7 +23,7 @@ import { eggAvailability } from '../voiceProvider';
 import { EAR_LINE, planFailure, type FailPlan, type NextNeeded } from './l20Hints';
 import { dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './l20Trajectory';
 import { drawContinueIcon } from './l20Icons';
-import { playChain } from './l20Voice';
+import { playChain, VoiceEpoch } from './l20Voice';
 import { EAR_BUTTON, HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
 import { hitSide, minHitWorld, nearestHit } from './l20Touch';
 import { chooseBreakPoint, type BreakPoint } from './l20BreakPoint';
@@ -222,6 +222,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
   private eggPieceInNest = false;
   private morningShown = false;
   private runToken = 0;
+  /** The ear cancels the running voice chain (intro or fail lines) without touching runToken. */
+  private readonly voiceEpoch = new VoiceEpoch();
   /** Touch targets (spec AC-18): CSS px per world px of the letterboxed board, and the 48 CSS px minimum hit side in world px. */
   private touchScale = 1;
   private touchMin = minHitWorld(1);
@@ -570,7 +572,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
 
   /** The intro: the French story, then the goal hint (never cut by a drag; Play cuts it). */
   private startIntro(): void {
-    void playChain(['vo-fr-ws-l20-story', EAR_LINE], (id) => this.speak(id), () => this.alive && !this.introCut).then(() => {
+    const sameEpoch = this.voiceEpoch.capture();
+    void playChain(['vo-fr-ws-l20-story', EAR_LINE], (id) => this.speak(id), () => this.alive && !this.introCut && sameEpoch()).then(() => {
       this.introDone = true;
     });
   }
@@ -585,6 +588,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
     playEggSfx('sfx-robot-beep-2');
     this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
     this.cutIntro();
+    // Stale every running chain BEFORE the ear line cuts its clip: the cut clip settles, and the chain must not ask for its next line.
+    this.voiceEpoch.bump();
     void this.speak(EAR_LINE);
   }
 
@@ -1164,7 +1169,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
   /** Plays the lines one after another, each on the previous clip's end; a new Play (stopAll) or leaving the scene ends the chain. */
   private playVoices(ids: string[]): Promise<void> {
     const token = this.runToken;
-    return playChain(ids, (id) => this.speak(id), () => this.alive && token === this.runToken);
+    const sameEpoch = this.voiceEpoch.capture();
+    return playChain(ids, (id) => this.speak(id), () => this.alive && token === this.runToken && sameEpoch());
   }
 
   // ---------------------------------------------------------------- capybara

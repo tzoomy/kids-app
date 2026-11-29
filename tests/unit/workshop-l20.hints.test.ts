@@ -90,7 +90,26 @@ describe('workshop L20 hint ladder', () => {
     // Picked by the 3rd-failure glow (scissors not on A, the ramp is right): same order, the breathe line stays after.
     const third = plan({ failedRuns: 3, reason: 'wrong-string', cocoRang: true, oneBellFails: 1, config: { ramp: 'down-right', slots: [460, 620], scissors: 'B' } });
     expect(third.hint).toEqual({ lineId: 'vo-he-ws-scissors-which', glow: 'string-A' });
-    expect(third.voices).toEqual(['vo-he-ws-scissors-which', 'vo-fr-ws-l20-one-bell', 'vo-he-robot-breathe']);
+    // The 3rd failure drops the one-bell line: which, then breathe (about 11 s in all).
+    expect(third.voices).toEqual(['vo-he-ws-scissors-which', 'vo-he-robot-breathe']);
+  });
+
+  it('[AC-09] only at the 3rd failure the one-bell line is dropped: 1st, 2nd and 4th+ keep their voices; "Presque !" is not dropped; other 3rd-failure branches keep their hint / breathe order', () => {
+    const scissorsB = { ramp: 'down-right' as const, slots: [460, 620], scissors: 'B' as const };
+    const ring = { reason: 'wrong-string' as const, cocoRang: true, oneBellFails: 1, config: scissorsB };
+    expect(plan({ ...ring, failedRuns: 1 }).voices).toContain('vo-fr-ws-l20-one-bell');
+    expect(plan({ ...ring, failedRuns: 2 }).voices).toContain('vo-fr-ws-l20-one-bell');
+    expect(plan({ ...ring, failedRuns: 4 }).voices).toContain('vo-fr-ws-l20-one-bell');
+    expect(plan({ ...ring, failedRuns: 5 }).voices).toContain('vo-fr-ws-l20-one-bell');
+    // The 3rd failure with the "Presque !" variant (even one-bell count) keeps it, after which and before breathe.
+    expect(plan({ ...ring, oneBellFails: 2, failedRuns: 3 }).voices).toEqual(['vo-he-ws-scissors-which', 'vo-fr-presque', 'vo-he-robot-breathe']);
+    // Other 3rd-failure branches: no one-bell, the rest in the same order.
+    const empty = { ramp: 'none' as const, slots: [] as number[], scissors: 'none' as const };
+    expect(plan({ failedRuns: 3, reason: 'lever-not-hit', cocoRang: true, oneBellFails: 1, config: empty }).voices).toEqual(['vo-he-robot-breathe', 'vo-he-robot-help-2']);
+    const noDominoes = { ramp: 'down-right' as const, slots: [] as number[], scissors: 'A' as const };
+    expect(plan({ failedRuns: 3, reason: 'lever-not-hit', cocoRang: true, oneBellFails: 1, config: noDominoes }).voices).toEqual(['vo-he-robot-breathe', 'vo-he-ws-dominoes-gap']);
+    // No bell rang: nothing to drop, the 3rd failure is unchanged.
+    expect(plan({ failedRuns: 3, reason: 'lever-not-hit', cocoRang: false, config: empty }).voices).toEqual(['vo-he-robot-breathe', 'vo-he-robot-help-2']);
   });
 
   it('[AC-09] every other order is unchanged: the failure line first, then the dominoes-gap hint or the goal hint; ladder rungs 4-6 speak their own line after it', () => {

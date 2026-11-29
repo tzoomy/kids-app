@@ -12,7 +12,7 @@ import { MysteryEggVoiceProvider } from './games/mysteryEgg/voiceProvider';
 import { AppShell } from './ui/shell';
 import { AppContext } from './game/appContext';
 import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGame';
-import { launchRoute, parsePreviewRoute } from './game/previewRoute';
+import { parsePreviewRoute, shouldNavigateToLaunch } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
 import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadHeStrings, loadAudioManifest } from './content/loadContent';
 import { heLine } from './content/voiceLines';
@@ -270,6 +270,11 @@ else showProfileSelectScreen();
 // Launch queue (manifest `launch_handler` focus-existing): an icon tap only focuses the open app; a shortcut or link that asks for a
 // level (`?level=20`) is delivered here and navigates the open window to it. A plain start_url launch does nothing. Feature-detected.
 const launchQueue = (window as unknown as { launchQueue?: { setConsumer(fn: (params: { targetURL?: string }) => void): void } }).launchQueue;
-launchQueue?.setConsumer((params) => {
-  if (params.targetURL && launchRoute(params.targetURL, window.location.origin)) window.location.assign(params.targetURL);
-});
+// A cold shortcut launch delivers the page's own URL: no navigation then (it would be one extra reload). Never breaks boot.
+try {
+  launchQueue?.setConsumer((params) => {
+    if (shouldNavigateToLaunch(params.targetURL, window.location.href, window.location.origin)) window.location.assign(params.targetURL as string);
+  });
+} catch (err) {
+  console.warn('launchQueue.setConsumer failed', err);
+}

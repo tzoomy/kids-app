@@ -364,6 +364,28 @@ test.describe('workshop L20', () => {
     expect(after.phase).not.toBe('success');
   });
 
+  test('[AC-09] @single-orientation tapping the ear while a failure chain plays cuts the chain: the ear line follows and NO further fail line is requested', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    await openL20(page);
+    await dragPartToSocket(page, 'ramp', 'R1');
+    await dragPartToSocket(page, 'domino1', 'slot-460');
+    await dragPartToSocket(page, 'domino2', 'slot-620');
+    await dragPartToSocket(page, 'scissors', 'string-B');
+    await tapPlay(page);
+    // The failure chain is [which-string, one-bell]: tap the ear the moment the first line is requested (it is still playing).
+    await expect.poll(async () => (await spoken(page)).includes('vo-he-ws-scissors-which'), { timeout: 60_000 }).toBe(true);
+    const ear = (await info(page))!.rects.earBtn as Rect;
+    await tapRect(page, ear);
+    await expect.poll(async () => (await spoken(page)).lastIndexOf('vo-he-ws-l20-goal') > (await spoken(page)).indexOf('vo-he-ws-scissors-which')).toBe(true);
+    // Give a stale chain every chance to ask for its next line (the cut clip settles within a few ms).
+    await page.waitForTimeout(2000);
+    const lines = await spoken(page);
+    const afterEar = lines.slice(lines.lastIndexOf('vo-he-ws-l20-goal') + 1);
+    expect(afterEar, 'a stale fail chain asked for another line after the ear').toEqual([]);
+    expect(lines).not.toContain('vo-fr-ws-l20-one-bell');
+    expect(lines).not.toContain('vo-fr-presque');
+  });
+
   // Live regression (QA 2026-11-27): the listed-wrong set {500,580} + ramp down-right + scissors on A won live because Phaser's Matter
   // plugin changed the global resolver constants and the fixed domino stood exactly where the fallen 580 reaches. Real drags only.
   // v5.1: the row stops, so the lever is never hit: no small bell, no cord, no snip, no goal ("lever not hit").

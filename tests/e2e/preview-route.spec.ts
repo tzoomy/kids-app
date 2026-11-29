@@ -115,6 +115,60 @@ test.describe('launchQueue consumer', () => {
     await waitForScene(page, 'WorkshopL20Scene');
   });
 
+  test('[AC-22] a cold shortcut launch delivers the page\'s own URL: no navigation, no extra reload (a window marker survives)', async ({ page }) => {
+    await installFakeLaunchQueue(page);
+    await page.goto('./?level=20&e2e=1');
+    await waitForScene(page, 'WorkshopL20Scene');
+    await page.waitForFunction(() => Boolean((window as unknown as LaunchWindow).__launchConsumer));
+    await page.evaluate(() => {
+      (window as unknown as LaunchWindow).__marker = 'no-reload';
+    });
+    const before = page.url();
+    await page.evaluate((u) => (window as unknown as LaunchWindow).__launchConsumer!({ targetURL: u }), before);
+    await page.waitForTimeout(1500);
+    expect(page.url()).toBe(before);
+    expect(await page.evaluate(() => (window as unknown as LaunchWindow).__marker)).toBe('no-reload');
+    expect(await getActiveScenes(page)).toContain('WorkshopL20Scene');
+  });
+
+  test('[AC-22] a different level URL than the open page navigates (the window marker is gone after the reload)', async ({ page }) => {
+    await installFakeLaunchQueue(page);
+    await page.goto('./?level=20&e2e=1');
+    await waitForScene(page, 'WorkshopL20Scene');
+    await page.waitForFunction(() => Boolean((window as unknown as LaunchWindow).__launchConsumer));
+    await page.evaluate(() => {
+      (window as unknown as LaunchWindow).__marker = 'will-reload';
+    });
+    const target = new URL('./?e2e=1&level=20&from=shortcut', page.url()).href;
+    await page.evaluate((u) => (window as unknown as LaunchWindow).__launchConsumer!({ targetURL: u }), target);
+    await page.waitForURL(/from=shortcut/);
+    await waitForScene(page, 'WorkshopL20Scene');
+    expect(await page.evaluate(() => (window as unknown as LaunchWindow).__marker)).toBeUndefined();
+  });
+
+  test('[AC-22] a launchQueue whose setConsumer throws never breaks boot (it only warns)', async ({ page }) => {
+    const errors: string[] = [];
+    const warns: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'warning') warns.push(m.text());
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'launchQueue', {
+        configurable: true,
+        value: {
+          setConsumer(): void {
+            throw new Error('launchQueue boom');
+          },
+        },
+      });
+    });
+    await page.goto('./?level=20&e2e=1');
+    await waitForScene(page, 'WorkshopL20Scene');
+    expect(errors).toEqual([]);
+    expect(warns.join('\n')).toContain('launchQueue');
+  });
+
   test('[AC-22] a launch URL of another origin is ignored (no navigation)', async ({ page }) => {
     await installFakeLaunchQueue(page);
     await page.goto('./?level=20&e2e=1');

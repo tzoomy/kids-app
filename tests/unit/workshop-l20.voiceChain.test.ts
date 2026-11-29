@@ -1,7 +1,7 @@
 // Workshop L20 voice chain (AC-09): each line is requested on the previous clip's completion, with no fixed delay between them.
 // `speak` resolves when the clip ends (MysteryEggVoiceProvider resolves on 'ended' and stops any clip still playing before it starts one).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { playChain } from '../../src/games/mysteryEgg/workshop/l20Voice';
+import { playChain, VoiceEpoch } from '../../src/games/mysteryEgg/workshop/l20Voice';
 import { AssetAvailability } from '../../src/games/mysteryEgg/assets';
 import { MysteryEggVoiceProvider, type VoiceAudio } from '../../src/games/mysteryEgg/voiceProvider';
 
@@ -77,6 +77,41 @@ describe('playChain', () => {
     };
     await playChain(['a', 'b'], speak, () => true);
     expect(requested).toEqual(['a', 'b']);
+  });
+});
+
+describe('VoiceEpoch (the ear cancels the running chain without touching runToken)', () => {
+  it('[AC-09] a captured epoch is current until bump(); every older capture is stale after it, a new capture is current', () => {
+    const epoch = new VoiceEpoch();
+    const first = epoch.capture();
+    expect(first()).toBe(true);
+    epoch.bump();
+    expect(first()).toBe(false);
+    const second = epoch.capture();
+    expect(second()).toBe(true);
+    epoch.bump();
+    epoch.bump();
+    expect(second()).toBe(false);
+    expect(epoch.capture()()).toBe(true);
+  });
+
+  it('[AC-09] the ear cuts the clip in flight: when it settles the stale chain requests nothing more, and the ear line is the only new request', async () => {
+    const epoch = new VoiceEpoch();
+    const requested: string[] = [];
+    const resolvers: Array<() => void> = [];
+    const speak = (id: string): Promise<boolean> => {
+      requested.push(id);
+      return new Promise<boolean>((resolve) => resolvers.push(() => resolve(true)));
+    };
+    const current = epoch.capture();
+    const done = playChain(['which', 'one-bell'], speak, () => current());
+    await microtasks();
+    // The ear: bump first, then speak the ear line (which cuts the clip in flight, so it settles).
+    epoch.bump();
+    void speak('ear');
+    resolvers[0]!();
+    await done;
+    expect(requested).toEqual(['which', 'ear']);
   });
 });
 
