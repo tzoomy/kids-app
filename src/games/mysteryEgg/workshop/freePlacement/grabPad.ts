@@ -23,24 +23,39 @@ export function grabPadSize(box: Size, cssPerBoard: number): Size {
 
 export interface GrabPart extends Size {
   id: string;
-  /** Centre of the part's display box, board px. */
+  /** Centre of the part's display box, board px; `w` and `h` are the display box. */
   x: number;
   y: number;
 }
 
-export type GrabPad = GrabPart;
-
-export function padsFor(parts: readonly GrabPart[], cssPerBoard: number): GrabPad[] {
-  return parts.map((p) => ({ id: p.id, x: p.x, y: p.y, ...grabPadSize(p, cssPerBoard) }));
+/** A part's grab pad: `w` and `h` are the PAD, `box` is the part's own display box (same centre). */
+export interface GrabPad extends GrabPart {
+  box: Size;
 }
 
-/** The pad that contains the point; when several do, the one whose centre is nearest. Fixtures have no pads. */
+export function padsFor(parts: readonly GrabPart[], cssPerBoard: number): GrabPad[] {
+  return parts.map((p) => ({ id: p.id, x: p.x, y: p.y, box: { w: p.w, h: p.h }, ...grabPadSize(p, cssPerBoard) }));
+}
+
+/** Distance from a point to the part's own display box (0 inside it). */
+function edgeDistance(point: { x: number; y: number }, pad: GrabPad): number {
+  const dx = Math.max(0, Math.abs(point.x - pad.x) - pad.box.w / 2);
+  const dy = Math.max(0, Math.abs(point.y - pad.y) - pad.box.h / 2);
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * Which part does a touch grab? (1) A touch inside a part's OWN display box goes to that part. (2) Otherwise, among the pads
+ * that contain the point, the part whose box EDGE is nearest. (3) Ties: the nearer centre. (A nearest-centre rule let the small
+ * decoys steal the wide ramp's own edges, PR #123 review B1.) Fixtures never have pads.
+ */
 export function pickPart(point: { x: number; y: number }, pads: readonly GrabPad[]): GrabPad | null {
-  let best: { pad: GrabPad; d: number } | null = null;
+  let best: { pad: GrabPad; edge: number; centre: number } | null = null;
   for (const pad of pads) {
     if (Math.abs(point.x - pad.x) > pad.w / 2 || Math.abs(point.y - pad.y) > pad.h / 2) continue;
-    const d = Math.hypot(point.x - pad.x, point.y - pad.y);
-    if (!best || d < best.d) best = { pad, d };
+    const edge = edgeDistance(point, pad);
+    const centre = Math.hypot(point.x - pad.x, point.y - pad.y);
+    if (!best || edge < best.edge || (edge === best.edge && centre < best.centre)) best = { pad, edge, centre };
   }
   return best?.pad ?? null;
 }
