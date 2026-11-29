@@ -1371,7 +1371,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
     for (const [target, b] of this.buttons) {
       if (b.ready && b.container.visible) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.hitWidth, b.hitHeight);
     }
-    rects.bunny = boardRectToPage(this, this.bunny.x, this.bunny.y, this.bunny.width * BUNNY_SCALE, this.bunny.height * BUNNY_SCALE);
+    // The hook can be read before build() has made the bunny (slow assets): a partial snapshot, never a throw.
+    if (this.bunny) rects.bunny = boardRectToPage(this, this.bunny.x, this.bunny.y, this.bunny.width * BUNNY_SCALE, this.bunny.height * BUNNY_SCALE);
     const targetOf = { ramp: 'partRamp', domino1: 'partDomino1', domino2: 'partDomino2', scissors: 'partScissors' } as const;
     const parts: WorkshopL20Info['parts'] = [];
     for (const part of this.parts.values()) {

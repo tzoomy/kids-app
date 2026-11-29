@@ -124,6 +124,38 @@ test.describe('workshop L20', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('[AC-10] the e2e read hook never throws before build(): during a slow load it returns a partial snapshot (not ready, no bunny rect), then the full one', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.route('**/*.webp', async (route) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      await route.continue().catch(() => undefined);
+    });
+    await page.goto('./?level=20&e2e=1');
+    await waitForScene(page, 'WorkshopL20Scene');
+    let partial: WorkshopL20Info | null = null;
+    let thrown: string | null = null;
+    const deadline = Date.now() + 60_000;
+    for (;;) {
+      try {
+        const i = await info(page);
+        if (i && !i.ready && !partial) partial = i;
+        if (i?.ready) break;
+      } catch (e) {
+        thrown = String(e);
+      }
+      if (Date.now() > deadline) throw new Error('slow-asset L20 board never became ready');
+      await page.waitForTimeout(50);
+    }
+    expect(thrown).toBeNull();
+    expect(partial, 'a partial snapshot while the board was still loading').not.toBeNull();
+    expect(partial!.ready).toBe(false);
+    expect(partial!.rects.bunny).toBeUndefined();
+    await waitInfo(page, (x) => x.ready && x.sockets.length === 7 && Boolean(x.rects.bunny), 'full snapshot after the build', 60_000);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('[AC-04] @single-orientation the dragged scissors already face left (the board facing), not only after the drop; a dragged unflipped ramp keeps facing right', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     await openL20(page);
