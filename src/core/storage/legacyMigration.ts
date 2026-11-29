@@ -45,6 +45,7 @@ export function migrateLegacyState(raw: string, now: Date): AppState | null {
       idleSeconds: legacy.settings?.idleSec ?? 20,
       languages: legacy.settings?.langs ?? 'both',
       timeEarning: { enabled: false },
+      alwaysShowMarkers: false,
     },
     profiles: legacy.profiles.map((p) => ({
       id: p.id,
