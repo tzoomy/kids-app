@@ -150,11 +150,28 @@ test.describe('workshop-free-placement (L1)', () => {
     await dragBetween(page, { x: ramp.x + ramp.width / 2, y: ramp.y - 60 }, target);
     const idle = await info(page);
     expect(idle?.partsInTray.sort()).toEqual(['ball', 'bell', 'ramp']);
-    // 20 CSS px above the sprite's top edge (the sides are shared with the neighbouring parts' pads: nearest centre wins there).
+    // 20 CSS px above the sprite's top edge (the sides are shared with the neighbouring parts' pads: the next test covers them).
     // The part keeps its offset from the pointer, so release that much above the slot to put its centre in the slot.
     await dragBetween(page, { x: ramp.x + ramp.width / 2, y: ramp.y - 20 }, { x: target.x, y: target.y - ramp.height / 2 - 20 });
     const dragged = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'a grab 20 CSS px outside the sprite did not drag it');
     expect(dragged.ramp?.snapped).toBe(true);
+  });
+
+  test('[AC-05] @single-orientation a grab at the ramp left or right edge (inside it, or 10 CSS px outside) drags the RAMP, not the ball or the bell next to it', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(90_000);
+    await reachBuild(page);
+    const ramp = await rectOf(page, 'partRamp');
+    const target = await boardToPage(page, FREE_A);
+    const y = ramp.y + ramp.height / 2;
+    // A fresh tray for each grab (the placed ramp cannot go back to the tray): reload and re-enter.
+    for (const x of [ramp.x + 2, ramp.x + ramp.width + 10]) {
+      await dragBetween(page, { x, y }, { x: target.x + (x - (ramp.x + ramp.width / 2)), y: target.y });
+      const got = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, `a grab at x ${x} did not drag the ramp`);
+      expect(got.partsInTray.sort(), `x ${x}`).toEqual(['ball', 'bell']);
+      await page.reload();
+      await reachBuild(page);
+    }
   });
 
   test('[AC-08] @single-orientation L1 shows its slot marker from the first frame and after failures; failed attempts count and reset when the kid leaves to the hub and comes back', async ({ page }, testInfo) => {
