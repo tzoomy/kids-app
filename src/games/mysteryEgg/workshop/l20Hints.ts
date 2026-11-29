@@ -81,13 +81,14 @@ export interface FailPlan {
 /** The first thing missing from a solution, as a glowing socket with its hint line; null when the setup is a valid one. */
 function glowTarget(config: L20Config): Hint | null {
   if (config.ramp !== 'down-right') return { lineId: 'vo-he-robot-help-2', glow: 'R1' };
-  if (config.scissors !== 'A') return { lineId: 'vo-he-ws-scissors-which', glow: 'string-A' };
+  if (config.scissors !== 'A') return { lineId: WHICH_STRING_LINE, glow: 'string-A' };
   const has = (x: number): boolean => config.slots.includes(x);
   if (!has(460) && !has(500)) return { lineId: 'vo-he-ws-dominoes-gap', glow: 'slot-460' };
   if (!has(620)) return { lineId: 'vo-he-ws-dominoes-gap', glow: 'slot-620' };
   return null;
 }
 
+const WHICH_STRING_LINE = 'vo-he-ws-scissors-which';
 const GOAL: Hint = { lineId: EAR_LINE, glow: null };
 
 function pickHint(n: number, input: FailInput): Hint | null {
@@ -95,7 +96,7 @@ function pickHint(n: number, input: FailInput): Hint | null {
   const leverTripped = input.reason === 'empty-hook' || input.reason === 'wrong-string' || input.reason === 'no-goal';
   if (n >= 3) return glowTarget(input.config) ?? GOAL;
   if (n === 2) return GOAL;
-  if (leverTripped) return { lineId: 'vo-he-ws-scissors-which', glow: null };
+  if (leverTripped) return { lineId: WHICH_STRING_LINE, glow: null };
   if (input.dominoRowStopped) return { lineId: 'vo-he-ws-dominoes-gap', glow: null };
   return null;
 }
@@ -122,6 +123,9 @@ export function planFailure(input: FailInput): FailPlan {
   const push = (id: string | null | undefined): void => {
     if (id && !voices.includes(id)) voices.push(id);
   };
+  // "Which string" starts at the fail beat (the feedback window is only 2.8 s and the next Play cuts the voice): it goes first and the
+  // one-bell / presque line follows it. Every other hint keeps the failure line first.
+  if (hint?.lineId === WHICH_STRING_LINE && rung < RUNG_TRAJECTORY) push(hint.lineId);
   push(feedback.voice);
   if (breathe) push('vo-he-robot-breathe');
   // The ghost and Bip speak their own line; the trajectory step only beeps; the glowing-socket line is spoken on the 3rd failure

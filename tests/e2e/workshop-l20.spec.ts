@@ -87,6 +87,22 @@ async function placeSolution(page: Page): Promise<void> {
 
 const spoken = async (page: Page): Promise<string[]> => (await getSpokenLines(page)).map((l) => l.lineId);
 
+/**
+ * AC-09 "which string" beat: right after a lever-tripped-without-goal failure, `vo-he-ws-scissors-which` is requested while the phase
+ * is still 'feedback' (before Play comes back at FEEDBACK_MS), and the one-bell / presque line is requested after it.
+ */
+async function expectWhichStringAtFailBeat(page: Page): Promise<void> {
+  // Spoken is read BEFORE the phase: a line already logged and a phase still 'feedback' afterwards means it was logged during feedback.
+  let lines: string[] = [];
+  await expect.poll(async () => (lines = await spoken(page)).includes('vo-he-ws-scissors-which'), { timeout: 10_000 }).toBe(true);
+  expect((await info(page))?.phase, 'the hint was requested only after Play came back').toBe('feedback');
+  await expect.poll(async () => (lines = await spoken(page)).filter((id) => id === 'vo-fr-ws-l20-one-bell' || id === 'vo-fr-presque').length, { timeout: 30_000 }).toBeGreaterThan(0);
+  const which = lines.indexOf('vo-he-ws-scissors-which');
+  const bell = lines.findIndex((id) => id === 'vo-fr-ws-l20-one-bell' || id === 'vo-fr-presque');
+  expect(which).toBeGreaterThanOrEqual(0);
+  expect(bell).toBeGreaterThan(which);
+}
+
 test.describe('workshop L20', () => {
   test.setTimeout(90_000);
 
@@ -343,6 +359,7 @@ test.describe('workshop L20', () => {
     const after = await waitInfo(page, (x) => x.phase === 'feedback', 'no failure feedback', 20_000);
     expect(after.scissorsClosed).toBe(true);
     expect(after.breakPoint).toMatchObject({ kind: 'wrong-string', x: 640, y: 110 });
+    await expectWhichStringAtFailBeat(page);
     expect(after.eggPiece).toBe(false);
     expect(after.phase).not.toBe('success');
   });
@@ -478,9 +495,8 @@ test.describe('workshop L20', () => {
     expect(i.breakPoint).toMatchObject({ kind: 'empty-hook', x: 860, y: 110 });
     expect(i.feedback).toMatchObject({ kind: 'one-bell', capybara: 'ring', sfx: 'sfx-ws-yawn' });
     expect(i.feedback?.sleepersFallAsleep).toEqual(['moustache', 'bruno', 'cocopom']);
-    // The voices play in sequence (playVoices awaits each clip): one-bell is 4.6 s, then 250 ms, then the 7.0 s hint starts; the default 5 s poll raced it.
-    await expect.poll(async () => spoken(page), { timeout: 20_000 }).toContain('vo-fr-ws-l20-one-bell');
-    await expect.poll(async () => spoken(page), { timeout: 20_000 }).toContain('vo-he-ws-scissors-which');
+    // The hint starts at the fail beat (while the phase is still 'feedback'), and the one-bell line chains after it.
+    await expectWhichStringAtFailBeat(page);
     // They woke, then fell asleep again: asleep -> awake -> asleep.
     i = await waitInfo(page, (x) => x.sleepers.cocopom.history.join('>') === 'asleep>awake>asleep', 'the friends never fell asleep again', 15_000);
     expect(i.sleepers.pip.history).toEqual(['asleep']);
