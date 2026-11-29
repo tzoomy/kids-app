@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssetAvailability } from '../../src/games/mysteryEgg/assets';
 import { MysteryEggVoiceProvider, type VoiceAudio } from '../../src/games/mysteryEgg/voiceProvider';
 
@@ -6,6 +6,10 @@ class FakeAudio implements VoiceAudio {
   static last: FakeAudio | null = null;
   readonly listeners = new Map<string, Array<() => void>>();
   paused = false;
+  muted = false;
+  /** NaN until the metadata is known, like a real element. */
+  duration = Number.NaN;
+  playbackRate = 1;
   constructor(public readonly url: string, private readonly behaviour: 'play' | 'reject') {
     FakeAudio.last = this;
   }
@@ -147,5 +151,118 @@ describe('mystery-egg sfx (missing-file tolerance)', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('mystery-egg voice provider (duration-based clip timeout)', () => {
+  const MARGIN = 1500;
+  const rated = (lineId: string, rate: number) => ({ lineId, lang: 'fr' as const, text: 'x', rate });
+  function makeTimed(opts: { timeoutMs?: number; timeoutMarginMs?: number } = {}) {
+    return new MysteryEggVoiceProvider('/kids-app/', {
+      createAudio: (url) => new FakeAudio(url, 'play'),
+      chime: vi.fn(),
+      availability: new AssetAvailability(),
+      ...opts,
+    });
+  }
+  /** Starts a clip under fake timers and tells whether it has settled after `ms` more. */
+  async function settledAfter(p: Promise<boolean>, advance: () => Promise<void> | void): Promise<boolean> {
+    let settled = false;
+    void p.then(() => (settled = true));
+    await advance();
+    await Promise.resolve();
+    return settled;
+  }
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('[AC-15] a short clip with a known duration times out at duration / rate + margin, not at the 15 s fallback', async () => {
+    const provider = makeTimed();
+    const p = provider.play(rated('vo-fr-success', 1.25));
+    await Promise.resolve();
+    const audio = FakeAudio.last as FakeAudio;
+    audio.duration = 2; // 2 s at 1.25x = 1.6 s of speech
+    audio.emit('loadedmetadata');
+    const expectedMs = 1600 + MARGIN;
+    expect(await settledAfter(p, async () => void (await vi.advanceTimersByTimeAsync(expectedMs - 1)))).toBe(false);
+    expect(await settledAfter(p, async () => void (await vi.advanceTimersByTimeAsync(1)))).toBe(true);
+  });
+
+  it('[AC-15] a duration that is already finite when the clip starts is used without waiting for loadedmetadata', async () => {
+    let created: FakeAudio | null = null;
+    const provider = new MysteryEggVoiceProvider('/kids-app/', {
+      createAudio: (url) => {
+        created = new FakeAudio(url, 'play');
+        created.duration = 3;
+        return created;
+      },
+      chime: vi.fn(),
+      availability: new AssetAvailability(),
+    });
+    const p = provider.play(rated('vo-fr-success', 1));
+    await Promise.resolve();
+    expect(await settledAfter(p, async () => void (await vi.advanceTimersByTimeAsync(3000 + MARGIN - 1)))).toBe(false);
+    expect(await settledAfter(p, async () => void (await vi.advanceTimersByTimeAsync(1)))).toBe(true);
+    expect((created as unknown as FakeAudio).paused).toBe(true);
+  });
+
+  it('[AC-15] a stalled clip is paused and muted by the timer BEFORE the line settles, so it can never be heard under the next line', async () => {
+    const provider = makeTimed();
+    const p = provider.play(rated('vo-fr-success', 1));
+    await Promise.resolve();
+    const audio = FakeAudio.last as FakeAudio;
+    audio.duration = 1;
+    audio.emit('loadedmetadata');
+    const order: string[] = [];
+    const origPause = audio.pause.bind(audio);
+    audio.pause = () => {
+      order.push(`pause(muted=${audio.muted})`);
+      origPause();
+    };
+    void p.then(() => order.push('settled'));
+    await vi.advanceTimersByTimeAsync(1000 + MARGIN);
+    expect(audio.paused).toBe(true);
+    expect(audio.muted).toBe(true);
+    expect(order).toEqual(['pause(muted=true)', 'settled']);
+  });
+
+  it('[AC-15] a clip that ends normally is not paused by the timer (the timer is gone once it ended)', async () => {
+    const provider = makeTimed();
+    const p = provider.play(rated('vo-fr-success', 1));
+    await Promise.resolve();
+    const audio = FakeAudio.last as FakeAudio;
+    audio.duration = 1;
+    audio.emit('loadedmetadata');
+    audio.emit('ended');
+    expect(await p).toBe(true);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(audio.paused).toBe(false);
+    expect(audio.muted).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('[AC-15] no known duration: the fallback timeout (the 15 s constant, here the timeoutMs option) applies, and the stalled clip is paused', async () => {
+    const provider = makeTimed({ timeoutMs: 15_000 });
+    const p = provider.play(rated('vo-fr-success', 1));
+    await Promise.resolve();
+    const audio = FakeAudio.last as FakeAudio;
+    audio.emit('loadedmetadata'); // fires but the duration is still NaN / Infinity: not usable
+    audio.duration = Number.POSITIVE_INFINITY;
+    audio.emit('loadedmetadata');
+    expect(await settledAfter(p, async () => void (await vi.advanceTimersByTimeAsync(14_999)))).toBe(false);
+    expect(await settledAfter(p, async () => void (await vi.advanceTimersByTimeAsync(1)))).toBe(true);
+    expect(audio.paused).toBe(true);
+  });
+
+  it('[AC-15] a long duration is capped by the timeoutMs constant', async () => {
+    const provider = makeTimed({ timeoutMs: 15_000 });
+    const p = provider.play(rated('vo-fr-success', 1));
+    await Promise.resolve();
+    const audio = FakeAudio.last as FakeAudio;
+    audio.duration = 600;
+    audio.emit('loadedmetadata');
+    expect(await settledAfter(p, async () => void (await vi.advanceTimersByTimeAsync(14_999)))).toBe(false);
+    expect(await settledAfter(p, async () => void (await vi.advanceTimersByTimeAsync(1)))).toBe(true);
   });
 });

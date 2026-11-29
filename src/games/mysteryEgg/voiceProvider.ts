@@ -15,18 +15,25 @@ export interface VoiceAudio {
   playbackRate?: number;
   preservesPitch?: boolean;
   muted?: boolean;
+  /** Seconds at 1.0x; NaN until the metadata is known. */
+  duration?: number;
 }
 
 export interface VoiceProviderOptions {
   createAudio?: (url: string) => VoiceAudio;
   chime?: () => void;
   availability?: AssetAvailability;
-  /** Longest a clip may take before it counts as finished. */
+  /** Longest a clip may take before it counts as finished; also the timeout until the clip's duration is known. */
   timeoutMs?: number;
+  /** Added to `duration / playbackRate` once the duration is known (default 1.5 s). */
+  timeoutMarginMs?: number;
 }
 
 /** Longest a clip may take before it counts as finished (the longest slide clip is 6.91 s at 1.0x). */
 export const VOICE_CLIP_TIMEOUT_MS = 15_000;
+
+/** Slack after `duration / playbackRate` before a clip that never fired `ended` counts as stalled. */
+export const VOICE_CLIP_MARGIN_MS = 1_500;
 
 /** Shared with the scenes, so a voice file that failed once is not asked for again in this page session. */
 export const eggAvailability = new AssetAvailability();
@@ -38,6 +45,7 @@ export class MysteryEggVoiceProvider implements AudioProvider {
   private readonly chime: () => void;
   private readonly availability: AssetAvailability;
   private readonly timeoutMs: number;
+  private readonly marginMs: number;
   private current: VoiceAudio | null = null;
   private settleCurrent: (() => void) | null = null;
   private lastSource: 'clip' | 'chime' = 'clip';
@@ -50,6 +58,7 @@ export class MysteryEggVoiceProvider implements AudioProvider {
     this.chime = opts.chime ?? synthChime;
     this.availability = opts.availability ?? eggAvailability;
     this.timeoutMs = opts.timeoutMs ?? VOICE_CLIP_TIMEOUT_MS;
+    this.marginMs = opts.timeoutMarginMs ?? VOICE_CLIP_MARGIN_MS;
   }
 
   isAvailable(): boolean {
@@ -92,6 +101,7 @@ export class MysteryEggVoiceProvider implements AudioProvider {
         if (timer !== undefined) clearTimeout(timer);
         audio?.removeEventListener('ended', onEnded);
         audio?.removeEventListener('error', onError);
+        audio?.removeEventListener('loadedmetadata', onMetadata);
         if (this.current === audio) {
           this.current = null;
           this.settleCurrent = null;
@@ -111,6 +121,25 @@ export class MysteryEggVoiceProvider implements AudioProvider {
         finish();
       };
       const onEnded = (): void => finish();
+      // A stalled clip must never be heard under the next line: silence it before the line settles.
+      const onStalled = (): void => {
+        if (audio) {
+          audio.muted = true;
+          audio.pause();
+        }
+        finish();
+      };
+      // Once the duration is known the timer becomes duration / rate + margin (never above the fallback cap).
+      const armTimer = (): void => {
+        if (settled) return;
+        const duration = audio?.duration;
+        const rate = audio?.playbackRate && audio.playbackRate > 0 ? audio.playbackRate : 1;
+        const known = typeof duration === 'number' && Number.isFinite(duration) && duration > 0;
+        if (timer !== undefined) clearTimeout(timer);
+        const ms = known ? Math.min(this.timeoutMs, (duration / rate) * 1000 + this.marginMs) : this.timeoutMs;
+        timer = setTimeout(onStalled, ms);
+      };
+      const onMetadata = (): void => armTimer();
       const onError = (): void => missing();
       try {
         audio = this.createAudio(assetUrl(request.lineId, this.baseUrl));
@@ -125,7 +154,8 @@ export class MysteryEggVoiceProvider implements AudioProvider {
       audio.preservesPitch = true;
       audio.addEventListener('ended', onEnded);
       audio.addEventListener('error', onError);
-      timer = setTimeout(finish, this.timeoutMs);
+      audio.addEventListener('loadedmetadata', onMetadata);
+      armTimer();
       audio.play().catch(() => missing());
     });
   }
