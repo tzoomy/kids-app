@@ -21,6 +21,7 @@ Branch `feat/workshop-free-placement-a`. Spec: `docs/specs/workshop-free-placeme
 ## Round 4 (media), done
 - Merged `media/free-placement` (329b3a5); the sound id is `sfx-ws-nope` again (the delivered file); the art is wired in `MysteryEggBuildScene.ts` (shadow image, halo image as first child of the ramp container, `playSpriteOnce('fx-reject-puff')`), each with its code-drawn fallback; hook field `fx`.
 - No media placeholders remain (fallbacks only).
+- CI e2e failed on 570f5f9 in `game-shell.journey` AC-01 (`intro.rects.goBtn` undefined): the three new art ids made the Build scene's assets load asynchronously, so a hook poll could run between the scene's `ready` flag and the next update (when the Go button becomes tappable). Fixed at the source: the scene's `ready` (hook) and `__GAME_READY__` are set on the first update after the build, so `ready` now means tappable.
 
 ## Pending
 - AC-14 device check (Maor on the tablet).

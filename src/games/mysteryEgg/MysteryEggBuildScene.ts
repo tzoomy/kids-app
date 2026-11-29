@@ -180,8 +180,14 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     loadEggAssets(this, import.meta.env.BASE_URL, () => {
       if (!this.alive) return;
       this.build();
-      this.ready = true;
-      window.__GAME_READY__ = true;
+      // Ready means tappable: Phaser adds a new interactive object to the hit-test list at the scene's next update, and the
+      // buttons built above flip their own `ready` on that same event (registered first, so it runs first). When the art loads
+      // asynchronously (the loader's DOM callback) a hook poll could otherwise see `ready` one frame before the Go button.
+      this.events.once(Phaser.Scenes.Events.UPDATE, () => {
+        if (!this.alive) return;
+        this.ready = true;
+        window.__GAME_READY__ = true;
+      });
     });
   }
 
