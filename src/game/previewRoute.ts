@@ -46,3 +46,16 @@ export function launchRoute(targetURL: string | undefined, origin: string): Prev
     return null;
   }
 }
+
+/**
+ * Whether the launchQueue consumer should navigate: only for a same-origin level route whose full URL (the hash counts) differs from
+ * the current location. A cold shortcut launch delivers the page's own URL, which must not cause an extra reload. Pure.
+ */
+export function shouldNavigateToLaunch(targetURL: string | undefined, currentHref: string, origin: string): boolean {
+  if (!launchRoute(targetURL, origin)) return false;
+  try {
+    return new URL((targetURL as string).trim(), origin).href !== new URL(currentHref).href;
+  } catch {
+    return false;
+  }
+}
