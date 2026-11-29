@@ -4,6 +4,7 @@ import { SNAP_RADIUS, resolveDrop, type SlotDef } from '../../src/games/mysteryE
 const slot: SlotDef = { id: 'ramp-slot', x: 500, y: 440, accepts: ['ramp'] };
 const other: SlotDef = { id: 'far-slot', x: 900, y: 200, accepts: ['ramp'] };
 
+// The socket rule (snap.ts). Mission 1.1 itself switched to the free-placement magnet (tests/unit/workshop-free-placement.*); the Workshop L20 sockets still use this rule.
 describe('mystery-egg snap', () => {
   it('[AC-02] a drop on the slot snaps to it and reports the slot centre', () => {
     expect(resolveDrop('ramp', { x: 500, y: 440 }, [slot], new Set())).toEqual({ kind: 'snap', slotId: 'ramp-slot', x: 500, y: 440 });
@@ -28,7 +29,7 @@ describe('mystery-egg snap', () => {
     expect(res).toMatchObject({ kind: 'snap', slotId: 'second' });
   });
 
-  it('[AC-03] a drop outside the radius returns to the tray', () => {
+  it('[AC-02] socket rule: a drop outside the socket radius is not snapped (it returns; free placement in mission 1.1 does not use this)', () => {
     expect(resolveDrop('ramp', { x: 500 + SNAP_RADIUS + 1, y: 440 }, [slot], new Set())).toEqual({ kind: 'return', reason: 'too-far' });
     expect(resolveDrop('ramp', { x: 0, y: 0 }, [slot, other], new Set())).toEqual({ kind: 'return', reason: 'too-far' });
   });
@@ -42,7 +43,7 @@ describe('mystery-egg snap', () => {
     expect(resolveDrop('ramp', { x: 500, y: 440 }, [slot], new Set(['ramp-slot']))).toEqual({ kind: 'return', reason: 'occupied' });
   });
 
-  it('[AC-03] no slots at all is a harmless return', () => {
+  it('[AC-02] socket rule: no slots at all is a harmless return', () => {
     expect(resolveDrop('ramp', { x: 1, y: 1 }, [], new Set())).toEqual({ kind: 'return', reason: 'too-far' });
   });
 });

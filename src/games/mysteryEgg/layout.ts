@@ -24,10 +24,12 @@ export const SHELF = { x: 210, y: 300, w: 300, h: 28, angle: 0.22 } as const;
 
 /**
  * The slot the missing ramp piece goes into: its centre, and the display size of the ramp art (the drop zone).
- * x 450 (was 470): at timeScale 1.25 (physicsConfig.ts) the ball only just clears the ramp crest; in this build 470 won 73% of the
- * jittered runs, the notes' 460 (v5.1 L1 slot 470 -> 460) about 80%, and 450 all 225 corner combinations (see PENDING-DECISIONS).
+ * (440, 430) is the centre of the measured winning region on this build's own physics (timeScale 1.25, 60 Hz, +-2 px jitter:
+ * centroid of the cells that win at least 48 of 50 runs, `tests/unit/workshop-free-placement.sim.test.ts`, AC-10). It was
+ * (450, 440), 10 px from the edge of the region (470 won 73%, the notes' 460 about 80%, 450 all 225 corner combinations).
+ * With free placement the ramp can sit anywhere legal; the slot is only the hint and the magnet target.
  */
-export const RAMP_SLOT = { x: 450, y: 440, w: 240, h: 140 } as const;
+export const RAMP_SLOT = { x: 440, y: 430, w: 240, h: 140 } as const;
 
 /**
  * The solid wedge of the ramp piece: a convex polygon in display px relative to the slot (art) centre. It is the SILHOUETTE
@@ -71,6 +73,9 @@ export const BELL = { x: 800, y: 490, radius: 44 } as const;
 /** Floor below everything and a low wall that keeps the failed ball in the pit under the shelf. */
 export const FLOOR = { x: 640, y: 712, w: 1500, h: 24 } as const;
 export const PIT_WALL = { x: 585, y: 650, w: 20, h: 100 } as const;
+
+/** The parts tray panel at the bottom (outside the playfield): a part released inside it is simply put back. */
+export const TRAY = { x: 540, y: 722, w: 600, h: 140 } as const;
 
 /** The bed with the sleeping cat (scenery only). */
 export const BED = { x: 1080, y: 400, w: 300, h: 40 } as const;

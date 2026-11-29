@@ -331,34 +331,40 @@ test.describe('mystery-egg', () => {
     expect((await getSpokenLines(page, since)).map((s) => s.lineId)).not.toContain('vo-fr-instruction');
   });
 
-  test('[AC-12] @single-orientation a part dropped far away, or the ball or bell dropped on the slot, goes back to the tray and the board is unchanged', async ({ page }, testInfo) => {
+  test('[AC-12] @single-orientation the ball or bell dropped anywhere (even on the slot) goes back to the tray; the ramp dropped far away STAYS where it is (free placement), an illegal drop slides back, and a lifted ramp dropped near the slot snaps again', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
     await reachBuild(page);
-
-    // The ramp dropped far from the slot.
-    const ramp = centre(await rectOf(page, 'partRamp'));
     const slot = centre(await rectOf(page, 'slot'));
-    await dragBetween(page, ramp, { x: slot.x + 500, y: slot.y - 250 });
-    const afterFar = await waitInfo(page, (i) => i.partsInTray.includes('ramp'), 'the ramp did not return to the tray');
-    expect(afterFar.slotFilled).toBe(false);
 
-    // The ball and the bell are not accepted by the slot.
+    // The ball and the bell are decoys in mission 1.1: they return to the tray, the board is unchanged.
     for (const part of ['partBall', 'partBell'] as const) {
       await dragPartToSlot(page, part);
       const back = await waitInfo(page, (i) => i.partsInTray.length === 3, `${part} did not return to the tray`);
       expect(back.slotFilled).toBe(false);
     }
 
-    // The snap is forgiving: a drop 130 px off the slot centre still snaps the ramp in.
-    await dragBetween(page, centre(await rectOf(page, 'partRamp')), { x: slot.x + 100, y: slot.y + 80 });
+    // Free placement (docs/specs/workshop-free-placement.md): the ramp dropped far from the slot, legally, stays there.
+    await dragBetween(page, centre(await rectOf(page, 'partRamp')), { x: slot.x + 200, y: slot.y - 180 });
+    const far = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'a legal far drop did not leave the ramp on the board');
+    expect(far.slotFilled).toBe(false);
+    expect(far.partsInTray.sort()).toEqual(['ball', 'bell']);
+
+    // Lifted and dropped on the shelf (illegal): it slides back to its last legal spot, not to the tray.
+    const farRamp = far.ramp as { x: number; y: number };
+    await dragBetween(page, centre(await rectOf(page, 'partRamp')), { x: slot.x - 230, y: slot.y - 110 });
+    await page.waitForTimeout(400);
+    const slid = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'the rejected ramp did not slide back to its last legal spot');
+    expect(slid.ramp?.x).toBeCloseTo(farRamp.x, 0);
+    expect(slid.ramp?.y).toBeCloseTo(farRamp.y, 0);
+
+    // Lifted and dropped 40 px from the slot: the soft magnet snaps it in; lifting it again and dropping it far away opens the slot.
+    await dragBetween(page, centre(await rectOf(page, 'partRamp')), { x: slot.x + 30, y: slot.y + 25 });
     const snapped = await waitInfo(page, (i) => i.slotFilled, 'a near drop did not snap');
     expect(snapped.partsInTray.sort()).toEqual(['ball', 'bell']);
-
-    // A placed ramp can be lifted out again; dropped far away it goes back to the tray and the slot is free.
-    await dragBetween(page, centre(await rectOf(page, 'partRamp')), { x: slot.x + 500, y: slot.y - 250 });
-    const lifted = await waitInfo(page, (i) => !i.slotFilled && i.partsInTray.includes('ramp'), 'the lifted ramp did not return');
-    expect(lifted.partsInTray).toHaveLength(3);
+    await dragBetween(page, centre(await rectOf(page, 'partRamp')), { x: slot.x + 200, y: slot.y - 180 });
+    const lifted = await waitInfo(page, (i) => !i.slotFilled && i.ramp !== null && i.ramp !== undefined, 'the lifted ramp did not leave the slot');
+    expect(lifted.partsInTray.sort()).toEqual(['ball', 'bell']);
   });
 
   test('[AC-13] @single-orientation replay: seeded progress shows 1 lit heart, the brighter egg and the feather on the hub, and winning again keeps exactly 1 heart', async ({ page }, testInfo) => {

@@ -280,8 +280,23 @@ export const GAME_RULES = [
       /^tests\/unit\/workshop-l20[^/]*$/,
       /^public\/(art|audio)\/mystery-egg\//,
       /^tests\/unit\/(mystery-egg|game-shell)[^/]*$/,
+      /^tests\/(unit|e2e)\/workshop-free-placement/,
     ],
-    specs: ['tests/e2e/mystery-egg.journey.spec.ts', 'tests/e2e/game-shell.journey.spec.ts', 'tests/e2e/game-shell.nits.spec.ts', 'tests/e2e/workshop-l20.spec.ts', 'tests/e2e/preview-route.spec.ts'],
+    specs: [
+      'tests/e2e/mystery-egg.journey.spec.ts',
+      'tests/e2e/game-shell.journey.spec.ts',
+      'tests/e2e/game-shell.nits.spec.ts',
+      'tests/e2e/workshop-l20.spec.ts',
+      'tests/e2e/preview-route.spec.ts',
+      'tests/e2e/workshop-free-placement.spec.ts',
+    ],
+  },
+  {
+    // Workshop free placement (docs/specs/workshop-free-placement.md): its engine folder is covered by the mystery-egg rule; the
+    // parent screen (the "always show markers" switch) and the settings schema (its default and coercion) select its spec too.
+    id: 'workshop-free-placement',
+    match: [/^src\/ui\/parent\.ts$/, /^src\/core\/storage\/schema\.ts$/, /^tests\/(unit|e2e)\/workshop-free-placement/],
+    specs: ['tests/e2e/workshop-free-placement.spec.ts'],
   },
   {
     id: 'science-world',
@@ -440,6 +455,7 @@ const ALSO_SMOKE = [
   /^src\/ui\/shell\.ts$/,
   /^src\/ui\/picker\//,
   /^src\/ui\/parent\.ts$/,
+  /^src\/core\/storage\/schema\.ts$/,
   /^tests\/e2e\/helpers\/journey\.ts$/,
   /^src\/ui\/longPress\.ts$/,
   /^src\/ui\/profileSelect\.ts$/,

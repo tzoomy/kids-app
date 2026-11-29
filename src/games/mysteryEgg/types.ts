@@ -109,6 +109,14 @@ export interface MysteryEggInfo {
   /** A pointer is pulsing at the empty slot. */
   hintVisible: boolean;
   slotFilled: boolean;
+  /** Free placement (docs/specs/workshop-free-placement.md): the slot marker (glow) is drawn right now. */
+  markersVisible?: boolean;
+  /** Free placement: failed attempts counted by the shared attempt counter (not the help ladder's `failedRuns`). */
+  failedAttempts?: number;
+  /** Free placement: where the ramp stands on the board (art centre, board px; `snapped` = in the slot), or null in the tray. */
+  ramp?: { x: number; y: number; snapped: boolean } | null;
+  /** Free placement media wiring: the halo around the held ramp, the shadow under a floating ramp, how many reject puffs were requested this visit, and whether the art (not the code-drawn fallback) is in use. */
+  fx?: { haloVisible: boolean; shadowVisible: boolean; puffs: number; haloArt: boolean; shadowArt: boolean };
   /** Ball is parked on the shelf (not rolling). */
   ballAtStart: boolean;
   partsInTray: PartKind[];

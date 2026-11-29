@@ -1,10 +1,10 @@
 // Mystery Egg sfx: plays the manifest file (public/audio/mystery-egg/<id>.ogg) with a plain audio element and falls back
 // to a short synthesized placeholder when the file is missing or unplayable. Never throws, never leaves a rejected promise.
 // (Phaser's audio loader is deliberately not used: its decode failure for a missing file is an unhandled rejection.)
-import { assetUrl } from './assets';
+import { allAssetsManifest, assetUrl } from './assets';
 import { eggAvailability } from './voiceProvider';
 import {
-  synthBeep, synthBell, synthClack, synthClonk, synthCreak, synthMorningBell, synthPop, synthRoll, synthSnip, synthSnore, synthSuccess,
+  synthBeep, synthBell, synthClack, synthClonk, synthCreak, synthMorningBell, synthNope, synthPop, synthRoll, synthSnip, synthSnore, synthSuccess,
   synthSwish, synthThump, synthTownWake, synthTrapdoor, synthYawn,
 } from './placeholderSfx';
 
@@ -12,7 +12,9 @@ export type EggSfx =
   | 'sfx-robot-beep-1' | 'sfx-robot-beep-2' | 'sfx-robot-beep-3' | 'sfx-bell' | 'sfx-ball-roll' | 'sfx-success' | 'sfx-pop'
   // Workshop L20 (docs/specs/workshop-l20-assets.md section 4); `sfx-ws-trapdoor` is optional (a synth click when absent).
   | 'sfx-ws-trapdoor' | 'sfx-ws-snip' | 'sfx-ws-rope-swish' | 'sfx-ws-domino-clack' | 'sfx-ws-sandbag-thump' | 'sfx-ws-seesaw-creak'
-  | 'sfx-ws-bell-morning' | 'sfx-ws-lantern-clonk' | 'sfx-ws-town-wake' | 'sfx-ws-yawn' | 'sfx-ws-snore';
+  | 'sfx-ws-bell-morning' | 'sfx-ws-lantern-clonk' | 'sfx-ws-town-wake' | 'sfx-ws-yawn' | 'sfx-ws-snore'
+  // Free placement: the soft no of a rejected drop (Gemini's sfx-ws-nope.ogg, `freePlacementAssets.json`); the synth is the fallback while the file is missing.
+  | 'sfx-ws-nope';
 
 const SYNTH: Record<EggSfx, (pitch?: number) => void> = {
   'sfx-robot-beep-1': () => synthBeep(1),
@@ -33,6 +35,7 @@ const SYNTH: Record<EggSfx, (pitch?: number) => void> = {
   'sfx-ws-town-wake': synthTownWake,
   'sfx-ws-yawn': synthYawn,
   'sfx-ws-snore': synthSnore,
+  'sfx-ws-nope': synthNope,
 };
 
 /** Every sfx id this module can play (the union's members). */
@@ -48,7 +51,8 @@ export interface EggSfxOptions {
 }
 
 export function playEggSfx(id: EggSfx, opts: EggSfxOptions = {}): void {
-  if (eggAvailability.isMissing(id)) {
+  // An id with no manifest key has no file to ask for (the loader would throw on it): the synth is the sound. (The Workshop sfx are all keyed now.)
+  if (!(id in allAssetsManifest()) || eggAvailability.isMissing(id)) {
     SYNTH[id](opts.pitch);
     return;
   }

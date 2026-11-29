@@ -1,0 +1,26 @@
+{
+  "shadow-ramp-float": {
+    "path": "art/mystery-egg/shadow-ramp-float.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 40
+  },
+  "fx-reject-halo": {
+    "path": "art/mystery-egg/fx-reject-halo.webp",
+    "kind": "webp",
+    "w": 260,
+    "h": 160
+  },
+  "fx-reject-puff": {
+    "path": "art/mystery-egg/fx-reject-puff.webp",
+    "kind": "sprite",
+    "w": 96,
+    "h": 96,
+    "frames": 3,
+    "fps": 6
+  },
+  "sfx-ws-nope": {
+    "path": "audio/mystery-egg/sfx-ws-nope.ogg",
+    "kind": "sfx"
+  }
+}

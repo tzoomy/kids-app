@@ -1,5 +1,6 @@
 import { el, formatClock } from './dom';
 import {
+  isAlwaysShowMarkers,
   isTimeEarningEnabled,
   profileLanguageSetting,
   profileStartPrefs,
@@ -136,12 +137,23 @@ export function renderParentSettings(
     const capInput = mkNumberField(t.dailyCapLabel, draftSettings.dailyEarnCapMinutes, 0);
     const idleInput = mkNumberField(t.idleSecondsLabel, draftSettings.idleSeconds, 5);
 
+    // Workshop: show the slot / socket markers in every level from the first Play (default off, per device).
+    const markersLabel = el('label', 'shell-toggle');
+    const markersInput = el('input');
+    markersInput.type = 'checkbox';
+    markersInput.dataset.testid = 'parent-always-markers';
+    markersInput.checked = isAlwaysShowMarkers(draftSettings);
+    markersLabel.appendChild(markersInput);
+    markersLabel.appendChild(el('span', undefined, t.alwaysShowMarkersLabel));
+    body.appendChild(markersLabel);
+
     const captureTimes = (): AppState['settings'] => {
       draftSettings.learnMinutes = Math.max(1, Number(learnInput.value) || draftSettings.learnMinutes);
       draftSettings.leisureMinutes = Math.max(0, Number(leisureInput.value) || 0);
       draftSettings.dailyEarnCapMinutes = Math.max(0, Number(capInput.value) || 0);
       draftSettings.idleSeconds = Math.max(5, Number(idleInput.value) || draftSettings.idleSeconds);
-      return { ...draftSettings, timeEarning: { enabled: isTimeEarningEnabled(state.settings) } };
+      draftSettings.alwaysShowMarkers = markersInput.checked;
+      return { ...draftSettings, timeEarning: { enabled: isTimeEarningEnabled(state.settings) }, alwaysShowMarkers: markersInput.checked };
     };
 
     body.appendChild(el('hr'));

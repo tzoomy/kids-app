@@ -44,6 +44,8 @@ export interface LeisureSettings {
   languages: LanguageSetting;
   /** Master switch for the time-earning mechanic (earn, spend, balance UI). Off by default. */
   timeEarning: { enabled: boolean };
+  /** Parent switch: show the Workshop slot / socket markers in every level from the first Play. Off by default; per device. */
+  alwaysShowMarkers?: boolean;
 }
 
 export interface ProfileState {
@@ -79,6 +81,7 @@ export const DEFAULT_SETTINGS: LeisureSettings = {
   idleSeconds: 20,
   languages: 'both',
   timeEarning: { enabled: false },
+  alwaysShowMarkers: false,
 };
 
 export const DEFAULT_PROFILES: ProfileSettings[] = [
@@ -102,7 +105,12 @@ export function isTimeEarningEnabled(settings: Pick<LeisureSettings, 'timeEarnin
 
 /** Coerces settings read from storage so `timeEarning.enabled` always exists. */
 export function normalizeSettings(settings: LeisureSettings): LeisureSettings {
-  return { ...settings, timeEarning: { enabled: isTimeEarningEnabled(settings) } };
+  return { ...settings, timeEarning: { enabled: isTimeEarningEnabled(settings) }, alwaysShowMarkers: isAlwaysShowMarkers(settings) };
+}
+
+/** True only when the parent switch "always show markers" is explicitly on; a missing or malformed value reads as off. */
+export function isAlwaysShowMarkers(settings: Pick<LeisureSettings, 'alwaysShowMarkers'> | null | undefined): boolean {
+  return settings?.alwaysShowMarkers === true;
 }
 
 export function defaultProfileState(day: string): ProfileState {

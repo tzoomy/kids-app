@@ -1207,6 +1207,7 @@ body {
   min-height: 44px;
 }
 
+.shell-card-body .shell-toggle input[type='checkbox'],
 .shell-profile-page .shell-toggle input[type='checkbox'] {
   width: 32px;
   height: 32px;
