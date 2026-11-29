@@ -95,15 +95,20 @@ export class Machine {
     return this.ramp !== null;
   }
 
-  /** Puts the ramp into the slot (the snap already put the part at the slot centre). Idempotent. */
+  /** Puts the ramp into the slot (offset from the slot centre). Idempotent. Kept for the slot snap and the jitter tests. */
   placeRamp(offset: Offset = { x: 0, y: 0 }): void {
+    this.placeRampAt({ x: RAMP_SLOT.x + offset.x, y: RAMP_SLOT.y + offset.y });
+  }
+
+  /** Puts the ramp at a pose (the art centre, board px; unrotated): a static body from then on. Idempotent while one is placed. */
+  placeRampAt(pose: Offset = RAMP_SLOT): void {
     if (this.ramp) return;
     const { Bodies, Vertices, Composite } = this.M;
-    // The wedge is a convex polygon around the slot centre, unrotated. fromVertices puts the body's centre of mass at the
-    // given position, so we pass slot centre + the polygon's centroid and the vertices land on slot centre + RAMP_POLY.
+    // The wedge is a convex polygon around the pose, unrotated. fromVertices puts the body's centre of mass at the
+    // given position, so we pass the pose + the polygon's centroid and the vertices land on pose + RAMP_POLY.
     const verts = RAMP_POLY.map((p) => ({ ...p }));
     const com = Vertices.centre(verts);
-    this.ramp = Bodies.fromVertices(RAMP_SLOT.x + com.x + offset.x, RAMP_SLOT.y + com.y + offset.y, [verts], STATIC);
+    this.ramp = Bodies.fromVertices(pose.x + com.x, pose.y + com.y, [verts], STATIC);
     Composite.add(this.engine.world, this.ramp);
   }
 
@@ -164,7 +169,10 @@ export class Machine {
 export interface SimOptions {
   rampPlaced: boolean;
   ballOffset?: Offset;
+  /** Ramp offset from the slot centre (the older way to jitter the slot placement). */
   rampOffset?: Offset;
+  /** Ramp pose (art centre, board px); wins over `rampOffset`. */
+  rampAt?: Offset;
 }
 
 export interface SimResult {
@@ -177,7 +185,10 @@ export interface SimResult {
 export function simulateRun(M: MatterLib, opts: SimOptions): SimResult {
   const engine = M.Engine.create();
   const machine = new Machine(M, engine, opts.ballOffset);
-  if (opts.rampPlaced) machine.placeRamp(opts.rampOffset);
+  if (opts.rampPlaced) {
+    if (opts.rampAt) machine.placeRampAt(opts.rampAt);
+    else machine.placeRamp(opts.rampOffset);
+  }
   machine.launch();
   const watcher = new RunWatcher(RUN_WATCHER_CONFIG);
   let result: RunResult = { status: 'running' };
