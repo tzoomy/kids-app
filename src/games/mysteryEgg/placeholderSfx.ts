@@ -137,3 +137,18 @@ export function synthSnore(): void {
   tone(90, 0.5, 'sawtooth', 0, 0.02);
   tone(80, 0.5, 'sawtooth', 0.6, 0.02);
 }
+
+// --- Workshop free placement (docs/specs/workshop-free-placement.md, "Sound") ---
+
+/**
+ * TODO(Gemini art): a soft, friendly "uh-uh" for a rejected drop (`sfx-ws-nope`): two falling round notes, at most 0.4 s,
+ * quiet, never a buzzer. This synth is the placeholder; the id has no manifest key yet, so no file is requested.
+ */
+export const NOPE_NOTES: readonly { freq: number; duration: number; type: OscillatorType; delay: number; volume: number }[] = [
+  { freq: 440, duration: 0.14, type: 'sine', delay: 0, volume: 0.09 },
+  { freq: 330, duration: 0.2, type: 'sine', delay: 0.14, volume: 0.08 },
+];
+
+export function synthNope(): void {
+  for (const n of NOPE_NOTES) tone(n.freq, n.duration, n.type, n.delay, n.volume);
+}

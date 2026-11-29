@@ -12,7 +12,7 @@ import { createRobot, ensureSpriteAnim, ensureSpriteFrames, eggArt, playSpriteOn
 import { boardRectToPage, fitBoard } from './boardView';
 import { loadEggAssets } from './eggAssetLoader';
 import { playEggSfx } from './eggSound';
-import { BALL, BALL_ART_SCALE, BELL, BOARD, FLOOR, PIT_WALL, RAMP_POLY, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE, BED, heartSlotCentres } from './layout';
+import { BALL, BALL_ART_SCALE, BELL, BOARD, FLOOR, TRAY, PIT_WALL, RAMP_POLY, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE, BED, heartSlotCentres } from './layout';
 import { Machine, RUN_WATCHER_CONFIG, type MatterLib, type MEngine } from './machine';
 import { HEART_SLOT_COUNT, eggLevel, litHearts, loadProgress, recordMissionAndSave, type MysteryEggProgress } from './progress';
 import { EAR_LINE_ID, RunWatcher, STEP_MS, createRunTracker, isNearMiss, recordRun, type HintDue, type RunResult, type RunTrackerState } from './run';
@@ -22,6 +22,7 @@ import { IntroVoice, type VoiceAction } from './introVoice';
 import { eggSpeechRequest, voicePlayMode } from './speech';
 import { followOrientation } from './orientation';
 import { showContinueAfterVoice } from './successTiming';
+import { dropSfx } from './workshop/freePlacement/dropFeedback';
 import { padsFor, pickPart } from './workshop/freePlacement/grabPad';
 import { floatingRampShadow, resolveL1Drop } from './workshop/freePlacement/l1Board';
 import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/levelMarkers';
@@ -34,7 +35,6 @@ const MISSION_ID = '1.1';
 const LEVEL_NO = 1;
 const RAMP_STATE = 'down-right';
 /** Display scale of each tray part, and its home in the tray (board px). */
-const TRAY = { x: 540, y: 722, w: 600, h: 140 } as const;
 // Manifest display sizes (half of the 2x files): ball 64, ramp 240x140, bell 96x110. Tray parts are drawn larger (big touch targets).
 const PART_HOME: Record<PartKind, { x: number; y: number; scale: number }> = {
   ball: { x: 340, y: 722, scale: 1.6 },
@@ -476,6 +476,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.rampIllegal?.setVisible(false);
     const drop = resolveL1Drop(part.kind, { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()));
     part.container.setDepth(50);
+    const sfx = dropSfx(drop, { x: part.container.x, y: part.container.y });
+    if (sfx) playEggSfx(sfx);
     if (drop.kind === 'snap' || drop.kind === 'free') {
       // The ramp stays where it is released (legal), or the magnet moved it to the slot centre.
       const slotId = drop.kind === 'snap' ? drop.slotId : null;
@@ -484,11 +486,10 @@ export class MysteryEggBuildScene extends Phaser.Scene {
         part.slotId = slotId;
       }
       this.placeRamp(part, { x: drop.x, y: drop.y });
-      playEggSfx('sfx-pop');
       return;
     }
-    // Rejected (overlap, out of bounds) or a decoy: the part slides back to its last legal spot, else to the tray. No text,
-    // no nudging, no penalty. A decoy gets a small shake.
+    // Rejected (overlap, out of bounds) or a decoy: the part slides back to its last legal spot, else to the tray, with the soft
+    // no (dropFeedback.ts). No text, no nudging, no penalty. A decoy gets a small shake.
     if (part.kind === 'ramp' && drag.origin) {
       if (drag.origin.slotId) {
         this.occupied.add(drag.origin.slotId);

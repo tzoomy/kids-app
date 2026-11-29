@@ -74,6 +74,9 @@ export const BELL = { x: 800, y: 490, radius: 44 } as const;
 export const FLOOR = { x: 640, y: 712, w: 1500, h: 24 } as const;
 export const PIT_WALL = { x: 585, y: 650, w: 20, h: 100 } as const;
 
+/** The parts tray panel at the bottom (outside the playfield): a part released inside it is simply put back. */
+export const TRAY = { x: 540, y: 722, w: 600, h: 140 } as const;
+
 /** The bed with the sleeping cat (scenery only). */
 export const BED = { x: 1080, y: 400, w: 300, h: 40 } as const;
 
