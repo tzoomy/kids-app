@@ -79,4 +79,24 @@ describe('workshop L20 hint ladder', () => {
     expect(p.voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-he-ws-l20-goal']);
     for (const v of [plan({ failedRuns: 3 }).voices, p.voices]) expect(new Set(v).size).toBe(v.length);
   });
+
+  it('[AC-09] the "which string" hint starts at the fail beat: it plays FIRST, the one-bell / presque line after it (the next Play may cut that one)', () => {
+    for (const reason of ['wrong-string', 'empty-hook', 'no-goal'] as const) {
+      expect(plan({ failedRuns: 1, reason, cocoRang: true, oneBellFails: 1 }).voices, reason).toEqual(['vo-he-ws-scissors-which', 'vo-fr-ws-l20-one-bell']);
+      expect(plan({ failedRuns: 1, reason, cocoRang: true, oneBellFails: 2 }).voices, reason).toEqual(['vo-he-ws-scissors-which', 'vo-fr-presque']);
+    }
+    // No failure line (the small bell never rang): the hint is alone.
+    expect(plan({ failedRuns: 1, reason: 'no-goal', cocoRang: false }).voices).toEqual(['vo-he-ws-scissors-which']);
+    // Picked by the 3rd-failure glow (scissors not on A, the ramp is right): same order, the breathe line stays after.
+    const third = plan({ failedRuns: 3, reason: 'wrong-string', cocoRang: true, oneBellFails: 1, config: { ramp: 'down-right', slots: [460, 620], scissors: 'B' } });
+    expect(third.hint).toEqual({ lineId: 'vo-he-ws-scissors-which', glow: 'string-A' });
+    expect(third.voices).toEqual(['vo-he-ws-scissors-which', 'vo-fr-ws-l20-one-bell', 'vo-he-robot-breathe']);
+  });
+
+  it('[AC-09] every other order is unchanged: the failure line first, then the dominoes-gap hint or the goal hint; ladder rungs 4-6 speak their own line after it', () => {
+    expect(plan({ failedRuns: 1, reason: 'lever-not-hit', cocoRang: true, oneBellFails: 1, dominoRowStopped: true }).voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-he-ws-dominoes-gap']);
+    expect(plan({ failedRuns: 2, reason: 'empty-hook', cocoRang: true, oneBellFails: 1 }).voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-he-ws-l20-goal']);
+    expect(plan({ failedRuns: 5, reason: 'wrong-string', cocoRang: true, oneBellFails: 1, config: { ramp: 'down-right', slots: [460, 620], scissors: 'B' } }).voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-fr-robot-regarde']);
+    expect(plan({ failedRuns: 6, reason: 'wrong-string', cocoRang: true, oneBellFails: 1, config: { ramp: 'down-right', slots: [460, 620], scissors: 'B' } }).voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-fr-robot-aide']);
+  });
 });
