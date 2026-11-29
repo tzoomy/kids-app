@@ -81,11 +81,33 @@ function projectCircle(c: Point, r: number, axis: Point): [number, number] {
   return [d - r, d + r];
 }
 
+const finite = (n: number): boolean => Number.isFinite(n);
+
+/** A usable shape at a finite position: a polygon with at least 3 finite points, or a circle with a finite positive radius. */
+export function isValidPlaced(p: Placed): boolean {
+  if (!finite(p.at.x) || !finite(p.at.y)) return false;
+  if (p.shape.kind === 'circle') return finite(p.shape.r) && p.shape.r > 0;
+  return p.shape.points.length >= 3 && p.shape.points.every((q) => finite(q.x) && finite(q.y));
+}
+
+/** The shape's smallest width: over every edge normal of a polygon, the extent of its projection; a circle's diameter. */
+export function thinnestDimension(shape: Shape): number {
+  if (shape.kind === 'circle') return shape.r * 2;
+  let best = Infinity;
+  for (const axis of normals(shape.points)) {
+    const [min, max] = projectPoly(shape.points, axis);
+    best = Math.min(best, max - min);
+  }
+  return best;
+}
+
 /**
  * Penetration depth of two convex shapes: the smallest push-out distance (SAT), or 0 when they are apart or only touch.
  * Resting contact therefore reads as 0 and a tiny overlap as a tiny depth; callers apply their own tolerance.
+ * Invalid input (a NaN or infinite coordinate, an empty or degenerate polygon) is never read as clear: it returns Infinity.
  */
 export function overlapDepth(a: Placed, b: Placed): number {
+  if (!isValidPlaced(a) || !isValidPlaced(b)) return Number.POSITIVE_INFINITY;
   if (a.shape.kind === 'circle' && b.shape.kind === 'circle') {
     return Math.max(0, a.shape.r + b.shape.r - Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y));
   }

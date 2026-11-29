@@ -51,7 +51,7 @@ export const RUN_WATCHER_CONFIG: RunWatcherConfig = {
   timeoutSteps: RUN_TIMEOUT_STEPS,
 };
 
-/** The board on one engine. The ramp body exists only while a ramp is placed in the slot. */
+/** The board on one engine. The ramp body exists only while a ramp is placed on the board (anywhere legal; `placeRampAt`), as a static body at its pose. */
 export class Machine {
   readonly ball: MBody;
   private ramp: MBody | null = null;

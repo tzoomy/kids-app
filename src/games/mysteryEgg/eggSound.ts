@@ -13,8 +13,8 @@ export type EggSfx =
   // Workshop L20 (docs/specs/workshop-l20-assets.md section 4); `sfx-ws-trapdoor` is optional (a synth click when absent).
   | 'sfx-ws-trapdoor' | 'sfx-ws-snip' | 'sfx-ws-rope-swish' | 'sfx-ws-domino-clack' | 'sfx-ws-sandbag-thump' | 'sfx-ws-seesaw-creak'
   | 'sfx-ws-bell-morning' | 'sfx-ws-lantern-clonk' | 'sfx-ws-town-wake' | 'sfx-ws-yawn' | 'sfx-ws-snore'
-  // Free placement: the soft no of a rejected drop. NOT in the frozen manifests: a synth only until Gemini's file lands.
-  | 'sfx-ws-nope';
+  // Free placement: the soft no of a rejected drop. NOT in the frozen manifests: a synth only until Gemini's sfx-no.ogg lands (TODO(Gemini art)).
+  | 'sfx-no';
 
 const SYNTH: Record<EggSfx, (pitch?: number) => void> = {
   'sfx-robot-beep-1': () => synthBeep(1),
@@ -35,7 +35,7 @@ const SYNTH: Record<EggSfx, (pitch?: number) => void> = {
   'sfx-ws-town-wake': synthTownWake,
   'sfx-ws-yawn': synthYawn,
   'sfx-ws-snore': synthSnore,
-  'sfx-ws-nope': synthNope,
+  'sfx-no': synthNope,
 };
 
 /** Every sfx id this module can play (the union's members). */

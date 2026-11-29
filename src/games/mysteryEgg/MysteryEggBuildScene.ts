@@ -22,11 +22,12 @@ import { IntroVoice, type VoiceAction } from './introVoice';
 import { eggSpeechRequest, voicePlayMode } from './speech';
 import { followOrientation } from './orientation';
 import { showContinueAfterVoice } from './successTiming';
-import { dropSfx } from './workshop/freePlacement/dropFeedback';
+import { REJECT_HALO, REJECT_PUFF, REJECT_SHAKE, dropFeedback, type RejectCue } from './workshop/freePlacement/dropFeedback';
 import { padsFor, pickPart } from './workshop/freePlacement/grabPad';
 import { floatingRampShadow, resolveL1Drop } from './workshop/freePlacement/l1Board';
 import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/levelMarkers';
 import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
+import { createPointerGuard } from './workshop/freePlacement/pointerGuard';
 import { BOARD_WIDTH, displayScale, magnetRadiusBoard } from './workshop/freePlacement/scale';
 import { drawArrowIcon, drawEarIcon, drawHomeIcon, drawPlayIcon, goalCard, makeButton, speechCue, type EggButton } from './ui';
 
@@ -96,7 +97,10 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   /** Where the ramp stands (art centre, board px) while it is placed on the board; null while it is in the tray. */
   private rampPose: { x: number; y: number } | null = null;
   private rampShadow!: Phaser.GameObjects.Graphics;
+  /** The halo shown around the ramp while it is held over a spot that would be rejected (a placeholder of `fx-reject-halo`). */
   private rampIllegal!: Phaser.GameObjects.Graphics;
+  /** One drag belongs to the pointer that started it (a second finger is ignored). */
+  private readonly pointerGuard = createPointerGuard();
   private playBtn!: EggButton;
   private readonly buttons = new Map<EggTarget, EggButton>();
   private introLayer: Phaser.GameObjects.Container | null = null;
@@ -135,6 +139,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.occupied.clear();
     this.buttons.clear();
     this.dragging = null;
+    this.pointerGuard.endAny();
     this.introVoice = new IntroVoice();
     this.introLayer = null;
     this.cancelContinue?.();
@@ -159,6 +164,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       this.input.off('pointerdown', this.onPointerDown, this);
       this.input.off('pointermove', this.onPointerMove, this);
       this.input.off('pointerup', this.onPointerUp, this);
+      this.input.off('gameout', this.onGameOut, this);
+      this.pointerGuard.endAny();
       this.context.audio.stopAll();
     });
     loadEggAssets(this, import.meta.env.BASE_URL, () => {
@@ -242,7 +249,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.input.on('pointerdown', this.onPointerDown, this);
     this.input.on('pointermove', this.onPointerMove, this);
     this.input.on('pointerup', this.onPointerUp, this);
-    this.input.on('gameout', this.onPointerUp, this);
+    this.input.on('gameout', this.onGameOut, this);
 
     this.refreshHintPointer();
     this.showIntro();
@@ -285,12 +292,13 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     const part: PartView = { kind, container, slotId: null };
     this.parts.set(kind, part);
     if (kind === 'ramp') {
-      // Red silhouette shown while the ramp is held over a spot that would be rejected (overlap); no text.
+      // Halo shown while the ramp is held over a spot that would be rejected (overlap); no text. A shape and a pulse, not only
+      // a colour. TODO(Gemini art): `fx-reject-halo` (display 260 x 160) replaces this code-drawn placeholder.
       this.rampIllegal = this.add.graphics();
-      this.rampIllegal.fillStyle(0xe53935, 0.5);
-      this.rampIllegal.fillPoints(RAMP_POLY.map((p) => new Phaser.Math.Vector2(p.x, p.y)), true);
+      this.drawHalo(this.rampIllegal, 0, 0);
       this.rampIllegal.setVisible(false);
       container.add(this.rampIllegal);
+      this.tweens.add({ targets: this.rampIllegal, alpha: 0.55, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.rampShadow = this.add.graphics().setDepth(6);
     }
     if (kind === 'ramp') this.tweens.add({ targets: container, angle: 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -428,7 +436,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     return displayScale((box.width / this.scale.width) * BOARD_WIDTH, this.cameras.main.zoom);
   }
 
-  /** The part under the pointer: the nearest centre of the invisible grab pads (>= 48 CSS px) that contain it. */
+  /** The part under the pointer: the invisible grab pads (>= 48 CSS px) that contain it; own box first, then the nearest box edge. */
   private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
     if (this.phase !== 'build' || this.dragging || over.length > 0) return;
     const p = this.worldPoint(pointer);
@@ -438,7 +446,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     );
     const hit = pickPart(p, pads);
     const part = hit ? this.parts.get(hit.id as PartKind) : undefined;
-    if (part) this.startDrag(part, p);
+    if (part && this.pointerGuard.start(pointer.id)) this.startDrag(part, p);
   }
 
   private startDrag(part: PartView, p: Phaser.Math.Vector2): void {
@@ -458,7 +466,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   }
 
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
-    if (!this.dragging) return;
+    if (!this.dragging || !this.pointerGuard.owns(pointer.id)) return;
     const p = this.worldPoint(pointer);
     const { part, dx, dy } = this.dragging;
     part.container.setPosition(p.x + dx, p.y + dy);
@@ -468,16 +476,27 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.rampIllegal.setVisible(would.kind === 'return' && would.reason !== 'bounds' && would.reason !== 'wrong-part');
   }
 
-  private onPointerUp(): void {
+  /** Only the pointer that holds the drag can end it; another finger lifting is ignored. */
+  private onPointerUp(pointer: Phaser.Input.Pointer): void {
+    if (this.pointerGuard.end(pointer.id)) this.finishDrag();
+  }
+
+  /** The pointer left the canvas: the drag ends where the part is. */
+  private onGameOut(): void {
+    if (this.pointerGuard.endAny()) this.finishDrag();
+  }
+
+  private finishDrag(): void {
     const drag = this.dragging;
     if (!drag) return;
     this.dragging = null;
     const { part } = drag;
     this.rampIllegal?.setVisible(false);
-    const drop = resolveL1Drop(part.kind, { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()));
+    const at = { x: part.container.x, y: part.container.y };
+    const drop = resolveL1Drop(part.kind, at, magnetRadiusBoard(this.cssPerBoard()));
     part.container.setDepth(50);
-    const sfx = dropSfx(drop, { x: part.container.x, y: part.container.y });
-    if (sfx) playEggSfx(sfx);
+    const feedback = dropFeedback(drop, at);
+    if (feedback.sfx) playEggSfx(feedback.sfx);
     if (drop.kind === 'snap' || drop.kind === 'free') {
       // The ramp stays where it is released (legal), or the magnet moved it to the slot centre.
       const slotId = drop.kind === 'snap' ? drop.slotId : null;
@@ -490,15 +509,57 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     }
     // Rejected (overlap, out of bounds) or a decoy: the part slides back to its last legal spot, else to the tray, with the soft
     // no (dropFeedback.ts). No text, no nudging, no penalty. A decoy gets a small shake.
-    if (part.kind === 'ramp' && drag.origin) {
-      if (drag.origin.slotId) {
-        this.occupied.add(drag.origin.slotId);
-        part.slotId = drag.origin.slotId;
+    const slideBack = (): void => {
+      if (part.kind === 'ramp' && drag.origin) {
+        if (drag.origin.slotId) {
+          this.occupied.add(drag.origin.slotId);
+          part.slotId = drag.origin.slotId;
+        }
+        this.placeRamp(part, { x: drag.origin.x, y: drag.origin.y });
+        return;
       }
-      this.placeRamp(part, { x: drag.origin.x, y: drag.origin.y });
+      this.returnToTray(part, drop.reason === 'wrong-part');
+    };
+    if (feedback.reject) {
+      this.showRejectCue(feedback.reject);
+      // A short shake at the rejection point, then the slide back.
+      this.tweens.add({ targets: part.container, x: at.x + REJECT_SHAKE.px, duration: REJECT_SHAKE.ms / 4, yoyo: true, repeat: 1, ease: 'Sine.easeInOut', onComplete: () => { part.container.x = at.x; slideBack(); } });
       return;
     }
-    this.returnToTray(part, drop.reason === 'wrong-part');
+    slideBack();
+  }
+
+  /** The halo outline of a rejected spot, centred on (cx, cy) in `g`'s space: 260 x 160. Placeholder of `fx-reject-halo`. */
+  private drawHalo(g: Phaser.GameObjects.Graphics, cx: number, cy: number): void {
+    g.clear();
+    g.fillStyle(0xff7043, 0.14);
+    g.fillRoundedRect(cx - REJECT_HALO.w / 2, cy - REJECT_HALO.h / 2, REJECT_HALO.w, REJECT_HALO.h, 40);
+    g.lineStyle(8, 0xff7043, 0.9);
+    g.strokeRoundedRect(cx - REJECT_HALO.w / 2, cy - REJECT_HALO.h / 2, REJECT_HALO.w, REJECT_HALO.h, 40);
+  }
+
+  /**
+   * The non-colour cue of a rejected drop at the release point: the halo fades out and a small dust puff plays once (3 frames
+   * at 6 fps, 96 x 96). TODO(Gemini art): `fx-reject-halo` and the `fx-reject-puff` strip replace these code-drawn placeholders.
+   */
+  private showRejectCue(cue: RejectCue): void {
+    const halo = this.add.graphics().setDepth(390);
+    this.drawHalo(halo, cue.halo.x, cue.halo.y);
+    this.tweens.add({ targets: halo, alpha: 0, duration: 420, onComplete: () => halo.destroy() });
+    const puff = this.add.graphics().setDepth(395);
+    const radii = [REJECT_PUFF.w * 0.22, REJECT_PUFF.w * 0.34, REJECT_PUFF.w * 0.46];
+    const alphas = [0.55, 0.38, 0.18];
+    for (let i = 0; i < REJECT_PUFF.frames; i++) {
+      this.time.delayedCall((i * 1000) / REJECT_PUFF.fps, () => {
+        if (!puff.scene) return;
+        puff.clear();
+        puff.fillStyle(0x8d6e63, alphas[i]);
+        puff.fillCircle(cue.puff.x, cue.puff.y, radii[i]);
+        puff.fillCircle(cue.puff.x - radii[i] * 0.7, cue.puff.y + radii[i] * 0.3, radii[i] * 0.6);
+        puff.fillCircle(cue.puff.x + radii[i] * 0.7, cue.puff.y + radii[i] * 0.3, radii[i] * 0.6);
+      });
+    }
+    this.time.delayedCall(REJECT_PUFF.frames * (1000 / REJECT_PUFF.fps), () => puff.destroy());
   }
 
   /** Puts the ramp on the board at `pose` (a static body from now on) and eases the view there. */
@@ -516,7 +577,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     const e = this.rampPose ? floatingRampShadow(this.rampPose) : null;
     if (!e) return;
     this.rampShadow.fillStyle(0x3b2a22, e.alpha);
-    this.rampShadow.fillEllipse(e.cx, e.cy, e.rx * 2, e.ry * 2);
+    // TODO(Gemini art): `shadow-ramp-float` (display 200 x 40) replaces this code-drawn ellipse of the same size.
+    this.rampShadow.fillEllipse(e.cx, e.cy, e.w, e.h);
   }
 
   private returnToTray(part: PartView, shake: boolean): void {

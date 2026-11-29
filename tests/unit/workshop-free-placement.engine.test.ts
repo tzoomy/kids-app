@@ -223,7 +223,7 @@ describe('settle at place: landOnSurface', () => {
     expect(landOnSurface({ part: standing, x: 620, y: 480, surfaces: [table], context: bell })).toEqual({ ok: false, reason: 'illegal', detail: 'bell' });
     const other = ctx({ part: standing, others: [{ shape: standing, at: { x: 630, y: 496 } }] });
     expect(landOnSurface({ part: standing, x: 620, y: 480, surfaces: [table], context: other })).toEqual({ ok: false, reason: 'illegal', detail: 'part' });
-    expect(landOnSurface({ part: standing, x: 5, y: 480, surfaces: [{ x1: 0, x2: 100, y: 540 }], context: ctx({ part: standing }) })).toEqual({ ok: false, reason: 'illegal', detail: 'bounds' });
+    expect(landOnSurface({ part: standing, x: 5, y: 480, surfaces: [{ x1: -20, x2: 100, y: 540 }], context: ctx({ part: standing }) })).toEqual({ ok: false, reason: 'illegal', detail: 'bounds' });
   });
 
   it('[AC-11] a surface above the part (behind it) is not a landing', () => {
@@ -232,20 +232,78 @@ describe('settle at place: landOnSurface', () => {
 });
 
 describe('floating shadow placeholder', () => {
-  it('[AC-12] a flat ellipse centred under the part, narrower than the part and below its bottom edge', () => {
+  it('[AC-12] the ramp shadow is the placeholder of `shadow-ramp-float`: a flat ellipse of display size 200 x 40, centred under the part', () => {
     const part = { x: 440, y: 440, w: 240, h: 140 };
     const s = floatingShadow(part);
+    expect(s.id).toBe('shadow-ramp-float');
+    expect(s.w).toBe(200);
+    expect(s.h).toBe(40);
     expect(s.cx).toBe(440);
-    expect(s.cy).toBeGreaterThan(440 + 70);
-    expect(s.rx).toBeGreaterThan(0);
+    expect(s.rx).toBe(100);
+    expect(s.ry).toBe(20);
+    expect(s.cy).toBeGreaterThan(440 + 70); // below the part's bottom edge
     expect(s.rx).toBeLessThan(part.w / 2);
-    expect(s.ry).toBeGreaterThan(0);
-    expect(s.ry).toBeLessThan(s.rx / 3); // flat
     expect(s.alpha).toBeGreaterThan(0);
     expect(s.alpha).toBeLessThan(0.5);
   });
 
-  it('[AC-12] scales with the part: a plank-like box gets a shorter ellipse than a ramp', () => {
-    expect(floatingShadow({ x: 0, y: 0, w: 100, h: 20 }).rx).toBeLessThan(floatingShadow({ x: 0, y: 0, w: 240, h: 140 }).rx);
+  it('[AC-12] scales with the part: a plank-like box gets a shorter ellipse than a ramp, with the same 1 : 0.2 shape', () => {
+    const plank = floatingShadow({ x: 0, y: 0, w: 100, h: 20 });
+    const ramp = floatingShadow({ x: 0, y: 0, w: 240, h: 140 });
+    expect(plank.rx).toBeLessThan(ramp.rx);
+    expect(plank.ry / plank.rx).toBeCloseTo(ramp.ry / ramp.rx, 9);
+  });
+});
+
+describe('engine hardening (PR #123 review)', () => {
+  it('[AC-04] a NaN or infinite coordinate is never legal', () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(checkPlacement(ctx(), { x: bad, y: 400 }), String(bad)).toEqual({ ok: false, reason: 'invalid' });
+      expect(checkPlacement(ctx(), { x: 600, y: bad }), String(bad)).toEqual({ ok: false, reason: 'invalid' });
+    }
+  });
+
+  it('[AC-04] an empty or degenerate part polygon is never legal; overlapDepth never reads invalid input as clear', () => {
+    const empty: Shape = { kind: 'poly', points: [] };
+    expect(checkPlacement(ctx({ part: empty }), { x: 600, y: 400 })).toEqual({ ok: false, reason: 'invalid' });
+    expect(checkPlacement(ctx({ part: { kind: 'poly', points: [{ x: 0, y: 0 }, { x: 5, y: 5 }] } }), { x: 600, y: 400 })).toEqual({ ok: false, reason: 'invalid' });
+    expect(checkPlacement(ctx({ part: { kind: 'circle', r: Number.NaN } }), { x: 600, y: 400 })).toEqual({ ok: false, reason: 'invalid' });
+    expect(overlapDepth({ shape: empty, at: { x: 0, y: 0 } }, wall(0, 0, 10, 10))).toBe(Number.POSITIVE_INFINITY);
+    expect(overlapDepth(wall(0, 0, 10, 10), { shape: box(10, 10), at: { x: Number.NaN, y: 0 } })).toBe(Number.POSITIVE_INFINITY);
+    expect(checkPlacement(ctx({ fixtures: [{ shape: empty, at: { x: 600, y: 400 } }] }), { x: 600, y: 400 })).toEqual({ ok: false, reason: 'invalid' });
+  });
+
+  it('[AC-04] a part cannot straddle a fixture thinner than 2.5 px: the tolerance is at most half the fixture thickness', () => {
+    const thin = wall(600, 400, 300, 2); // 2 px thick
+    const c = ctx({ fixtures: [thin] });
+    // The part (100 x 40) spans y 380-420 and covers the bar's whole thickness: a depth of 2 px, below 2.5, but a straddle.
+    expect(checkPlacement(c, { x: 600, y: 400 })).toEqual({ ok: false, reason: 'fixture' });
+    // Resting on it (up to half its thickness, 1 px, deep) is still legal.
+    expect(checkPlacement(c, { x: 600, y: 400 - 1 - 20 + 0.9 })).toEqual({ ok: true });
+    expect(checkPlacement(c, { x: 600, y: 400 - 1 - 20 + 1.2 })).toEqual({ ok: false, reason: 'fixture' });
+    // A normal fixture keeps the 2.5 px tolerance.
+    expect(checkPlacement(ctx({ fixtures: [wall(600, 440, 300, 24)] }), { x: 600, y: 428 - 20 + 2.4 })).toEqual({ ok: true });
+  });
+
+  it('[AC-11] landOnSurface tests the part\'s FULL width: it lands on the highest surface under the whole footprint, and rejects an overhang', () => {
+    const domino = box(16, 88);
+    const table = { x1: 596, x2: 900, y: 540 };
+    const c = ctx({ part: domino });
+    // Fully on the table, close to its left end (footprint 598..614): fine.
+    expect(landOnSurface({ part: domino, x: 606, y: 480, surfaces: [table], context: c })).toEqual({ ok: true, x: 606, y: 540 - 44 });
+    // Centre on the table but half the footprint past its left edge: rejected, not floating.
+    expect(landOnSurface({ part: domino, x: 598, y: 480, surfaces: [table], context: c })).toEqual({ ok: false, reason: 'overhang' });
+    expect(landOnSurface({ part: domino, x: 898, y: 480, surfaces: [table], context: c })).toEqual({ ok: false, reason: 'overhang' });
+    // A tolerance of 2 px of overhang is allowed.
+    expect(landOnSurface({ part: domino, x: 604, y: 480, surfaces: [table], context: c }).ok).toBe(true); // footprint starts at 596
+    expect(landOnSurface({ part: domino, x: 603, y: 480, surfaces: [table], context: c }).ok).toBe(true); // 595: 1 px over
+    expect(landOnSurface({ part: domino, x: 601, y: 480, surfaces: [table], context: c })).toEqual({ ok: false, reason: 'overhang' }); // 593: 3 px over
+    // A higher surface under only part of the footprint is hit first: the part cannot land flat, so it is rejected.
+    const step = { x1: 560, x2: 608, y: 500 };
+    expect(landOnSurface({ part: domino, x: 606, y: 400, surfaces: [table, step], context: c })).toEqual({ ok: false, reason: 'overhang' });
+    // ... but a higher surface that covers the whole footprint is the one landed on.
+    expect(landOnSurface({ part: domino, x: 580, y: 400, surfaces: [table, step], context: c })).toEqual({ ok: true, x: 580, y: 500 - 44 });
+    // No surface under the footprint at all is still 'no-surface'.
+    expect(landOnSurface({ part: domino, x: 300, y: 480, surfaces: [table], context: c })).toEqual({ ok: false, reason: 'no-surface' });
   });
 });
