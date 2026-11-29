@@ -4,7 +4,7 @@ import { TRAY } from '../../layout';
 import type { Point } from './geometry';
 import type { L1DropResult } from './l1Board';
 
-export type DropSfx = 'sfx-pop' | 'sfx-no';
+export type DropSfx = 'sfx-pop' | 'sfx-ws-nope';
 
 /** TODO(Gemini art): `fx-reject-halo.webp` (display 260 x 160: a soft halo around the 240 x 140 ramp art). Code-drawn until it lands. */
 export const REJECT_HALO = { id: 'fx-reject-halo', w: 260, h: 160 } as const;
@@ -27,7 +27,7 @@ export interface DropFeedback {
 
 /**
  * A snap or a legal free drop pops (as before) and shows nothing else. A rejected drop on the board plays the soft "no"
- * (`sfx-no`) once and shows the halo and the puff at the release point plus a short shake, so the refusal is not told by
+ * (`sfx-ws-nope`) once and shows the halo and the puff at the release point plus a short shake, so the refusal is not told by
  * colour or sound alone. A part released inside the tray panel is just put back: no feedback (nobody is scolded for tidying up).
  */
 export function dropFeedback(result: L1DropResult, at: Point): DropFeedback {
@@ -35,7 +35,7 @@ export function dropFeedback(result: L1DropResult, at: Point): DropFeedback {
   const inTray = Math.abs(at.x - TRAY.x) <= TRAY.w / 2 && Math.abs(at.y - TRAY.y) <= TRAY.h / 2;
   if (inTray) return { sfx: null, reject: null };
   return {
-    sfx: 'sfx-no',
+    sfx: 'sfx-ws-nope',
     reject: {
       halo: { ...REJECT_HALO, x: at.x, y: at.y },
       puff: { ...REJECT_PUFF, x: at.x, y: at.y },

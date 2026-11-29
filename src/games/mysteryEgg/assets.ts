@@ -5,6 +5,7 @@ import { z } from 'zod';
 import rawManifest from '../../content/mysteryEggAssets.json';
 import rawShellManifest from '../../content/gameShellAssets.json';
 import rawWorkshopManifest from '../../content/workshopAssets.json';
+import rawFreePlacementManifest from '../../content/freePlacementAssets.json';
 
 export const assetKindSchema = z.enum(['svg', 'webp', 'sprite', 'vo', 'sfx']);
 export type AssetKind = z.infer<typeof assetKindSchema>;
@@ -91,6 +92,13 @@ export const WORKSHOP_ASSET_IDS = [
   'vo-fr-ws-l20-one-bell', 'vo-fr-ws-l20-bonjour', 'vo-fr-ws-l20-success', 'vo-he-ws-egg-piece',
 ] as const;
 
+/**
+ * Workshop free placement media (docs/specs/workshop-free-placement.md): the soft shadow under a floating ramp, the reject halo and
+ * puff, and the gentle "no". A separate file (`src/content/freePlacementAssets.json`): the L20 manifest's 50 ids are pinned by
+ * `tests/unit/workshop-l20.assets.test.ts`. Display sizes in board px (files are 2x); `fx-reject-puff` is a 3-frame strip, 6 fps, once.
+ */
+export const FREE_PLACEMENT_ASSET_IDS = ['shadow-ramp-float', 'fx-reject-halo', 'fx-reject-puff', 'sfx-ws-nope'] as const;
+
 /** Every id of the combined manifest. */
 export const MYSTERY_EGG_ASSET_IDS = [...PROTOTYPE_ASSET_IDS, ...GAME_SHELL_ASSET_IDS] as const;
 export type MysteryEggAssetId = (typeof MYSTERY_EGG_ASSET_IDS)[number];
@@ -128,6 +136,11 @@ export function parseWorkshopManifest(input: unknown): AssetManifest {
   return parseExact(input, WORKSHOP_ASSET_IDS, 'Workshop manifest');
 }
 
+/** Validates `freePlacementAssets.json` and requires exactly its ids. */
+export function parseFreePlacementManifest(input: unknown): AssetManifest {
+  return parseExact(input, FREE_PLACEMENT_ASSET_IDS, 'Free placement manifest');
+}
+
 /** One combined manifest from several files; the same id in two files is an error. */
 export function mergeManifests(...parts: AssetManifest[]): AssetManifest {
   const out: AssetManifest = {};
@@ -153,10 +166,17 @@ export function workshopManifest(): AssetManifest {
   return cachedWorkshop;
 }
 
+let cachedFreePlacement: AssetManifest | null = null;
+/** The free placement manifest alone. */
+export function freePlacementManifest(): AssetManifest {
+  cachedFreePlacement ??= parseFreePlacementManifest(rawFreePlacementManifest);
+  return cachedFreePlacement;
+}
+
 let cachedAll: AssetManifest | null = null;
-/** Every manifest file merged (1.1 + game shell + Workshop); a duplicated key throws. Lookups by id use this. */
+/** Every manifest file merged (1.1 + game shell + Workshop + free placement); a duplicated key throws. Lookups by id use this. */
 export function allAssetsManifest(): AssetManifest {
-  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest());
+  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest());
   return cachedAll;
 }
 
