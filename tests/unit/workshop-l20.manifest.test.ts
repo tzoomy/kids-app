@@ -28,8 +28,11 @@ describe('PWA manifest', () => {
     for (const icon of l20!.icons ?? []) expect(existsSync(`public/${icon.src}`), icon.src).toBe(true);
   });
 
-  it('[AC-22] a launch (a link tapped while the app is already open) navigates the open window to the launched URL', () => {
+  it('[AC-22] a second icon tap only focuses the open app (focus-existing), never reloads it (no navigate-existing)', () => {
     const mode = manifest.launch_handler?.client_mode;
-    expect(Array.isArray(mode) ? mode[0] : mode).toBe('navigate-existing');
+    const modes = Array.isArray(mode) ? mode : [mode];
+    expect(modes[0]).toBe('focus-existing');
+    expect(modes).toContain('auto');
+    expect(modes).not.toContain('navigate-existing');
   });
 });

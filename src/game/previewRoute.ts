@@ -31,3 +31,18 @@ export type BootTarget = 'profile-select' | 'preview-level';
 export function bootTarget(search: string, hash: string): BootTarget {
   return parsePreviewRoute(search, hash) ? 'preview-level' : 'profile-select';
 }
+
+/**
+ * The route a launch asks for (PWA `launchQueue`: a shortcut or link opened while the app is already running), or null for a plain
+ * start_url launch (an icon tap, which only focuses the open app), a missing/garbage URL, or a URL of another origin. Pure.
+ */
+export function launchRoute(targetURL: string | undefined, origin: string): PreviewRoute | null {
+  if (!targetURL || !targetURL.trim()) return null;
+  try {
+    const url = new URL(targetURL.trim(), origin);
+    if (url.origin !== new URL(origin).origin) return null;
+    return parsePreviewRoute(url.search, url.hash);
+  } catch {
+    return null;
+  }
+}
