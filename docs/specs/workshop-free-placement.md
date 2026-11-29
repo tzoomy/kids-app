@@ -47,7 +47,7 @@ Profile → egg button → map → Workshop → intro → go → drag the ramp (
 
 - Map building hit target: `getBuildingHit('world-workshop')` is not used; the Workshop is entered through the map hook rectangles as in `tests/e2e/mystery-egg.journey.spec.ts`.
 - `data-testid`s (DOM): `parent-always-markers` (the checkbox in the parent settings).
-- Seed and read hooks under `?e2e=1` (read only): `getMysteryEggInfo()` gains `markersVisible` (the slot marker is drawn), `failedAttempts` (the attempt counter) and `ramp` (`{x, y, snapped}` of the placed ramp, or `null`; board px); no new seed hook. Existing: `getSpokenLines`, `getActiveScenes`. The parent-switch e2e runs WITHOUT `?e2e=1` and reads the persisted settings from `localStorage`.
+- Seed and read hooks under `?e2e=1` (read only): `getMysteryEggInfo()` gains `markersVisible` (the marker policy shows the slot marker; the glow itself hides while the ramp sits in the slot), `failedAttempts` (the attempt counter) and `ramp` (`{x, y, snapped}` of the placed ramp, or `null`; board px); no new seed hook. Existing: `getSpokenLines`, `getActiveScenes`. The parent-switch e2e runs WITHOUT `?e2e=1` and reads the persisted settings from `localStorage`.
 
 ## Acceptance criteria
 

@@ -12,19 +12,27 @@ import { createRobot, ensureSpriteAnim, ensureSpriteFrames, eggArt, playSpriteOn
 import { boardRectToPage, fitBoard } from './boardView';
 import { loadEggAssets } from './eggAssetLoader';
 import { playEggSfx } from './eggSound';
-import { BALL, BALL_ART_SCALE, BELL, BOARD, FLOOR, PIT_WALL, RAMP_POLY, RAMP_SLOT, RIGHT_WALL, SHELF, SLOTS, TABLE, BED, heartSlotCentres } from './layout';
+import { BALL, BALL_ART_SCALE, BELL, BOARD, FLOOR, PIT_WALL, RAMP_POLY, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE, BED, heartSlotCentres } from './layout';
 import { Machine, RUN_WATCHER_CONFIG, type MatterLib, type MEngine } from './machine';
 import { HEART_SLOT_COUNT, eggLevel, litHearts, loadProgress, recordMissionAndSave, type MysteryEggProgress } from './progress';
 import { EAR_LINE_ID, RunWatcher, STEP_MS, createRunTracker, isNearMiss, recordRun, type HintDue, type RunResult, type RunTrackerState } from './run';
-import { resolveDrop, type PartKind } from './snap';
+import type { PartKind } from './snap';
 import type { EggPhase, EggTarget, MysteryEggInfo } from './types';
 import { IntroVoice, type VoiceAction } from './introVoice';
 import { eggSpeechRequest, voicePlayMode } from './speech';
 import { followOrientation } from './orientation';
 import { showContinueAfterVoice } from './successTiming';
+import { padsFor, pickPart } from './workshop/freePlacement/grabPad';
+import { floatingRampShadow, resolveL1Drop } from './workshop/freePlacement/l1Board';
+import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/levelMarkers';
+import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
+import { BOARD_WIDTH, displayScale, magnetRadiusBoard } from './workshop/freePlacement/scale';
 import { drawArrowIcon, drawEarIcon, drawHomeIcon, drawPlayIcon, goalCard, makeButton, speechCue, type EggButton } from './ui';
 
 const MISSION_ID = '1.1';
+/** Mission 1.1 is Workshop level L1 (the marker band and the attempt counter are per level number). */
+const LEVEL_NO = 1;
+const RAMP_STATE = 'down-right';
 /** Display scale of each tray part, and its home in the tray (board px). */
 const TRAY = { x: 540, y: 722, w: 600, h: 140 } as const;
 // Manifest display sizes (half of the 2x files): ball 64, ramp 240x140, bell 96x110. Tray parts are drawn larger (big touch targets).
@@ -82,7 +90,13 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private hintActive = false;
   private readonly parts = new Map<PartKind, PartView>();
   private readonly occupied = new Set<string>();
-  private dragging: { part: PartView; dx: number; dy: number } | null = null;
+  private dragging: { part: PartView; dx: number; dy: number; origin: { x: number; y: number; slotId: string | null } | null } | null = null;
+  /** Free placement (docs/specs/workshop-free-placement.md): the shared marker policy + attempt counter for this level. */
+  private levelMarkers!: LevelMarkers;
+  /** Where the ramp stands (art centre, board px) while it is placed on the board; null while it is in the tray. */
+  private rampPose: { x: number; y: number } | null = null;
+  private rampShadow!: Phaser.GameObjects.Graphics;
+  private rampIllegal!: Phaser.GameObjects.Graphics;
   private playBtn!: EggButton;
   private readonly buttons = new Map<EggTarget, EggButton>();
   private introLayer: Phaser.GameObjects.Container | null = null;
@@ -115,6 +129,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.accumulator = 0;
     this.hintPointer = null;
     this.hintActive = false;
+    this.levelMarkers = createLevelMarkers({ levelNo: LEVEL_NO, alwaysShow: alwaysShowMarkers(this.context.store.getState().settings) });
+    this.rampPose = null;
     this.parts.clear();
     this.occupied.clear();
     this.buttons.clear();
@@ -139,6 +155,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       this.alive = false;
       this.cancelContinue?.();
       this.cancelContinue = null;
+      this.levelMarkers.leaveLevel();
+      this.input.off('pointerdown', this.onPointerDown, this);
       this.input.off('pointermove', this.onPointerMove, this);
       this.input.off('pointerup', this.onPointerUp, this);
       this.context.audio.stopAll();
@@ -221,10 +239,12 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     back.container.setDepth(700);
     this.buttons.set('backBtn', back);
 
+    this.input.on('pointerdown', this.onPointerDown, this);
     this.input.on('pointermove', this.onPointerMove, this);
     this.input.on('pointerup', this.onPointerUp, this);
     this.input.on('gameout', this.onPointerUp, this);
 
+    this.refreshHintPointer();
     this.showIntro();
   }
 
@@ -260,11 +280,19 @@ export class MysteryEggBuildScene extends Phaser.Scene {
 
   private makePart(kind: PartKind): void {
     const home = PART_HOME[kind];
+    // No per-part hit area: the scene picks a part by its invisible grab pad (>= 48 CSS px, nearest centre; onPointerDown).
     const container = eggArt(this, `part-${kind}`, home.x, home.y).setDepth(50).setScale(home.scale);
-    container.setInteractive({ useHandCursor: true });
     const part: PartView = { kind, container, slotId: null };
     this.parts.set(kind, part);
-    container.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onPartDown(part, pointer));
+    if (kind === 'ramp') {
+      // Red silhouette shown while the ramp is held over a spot that would be rejected (overlap); no text.
+      this.rampIllegal = this.add.graphics();
+      this.rampIllegal.fillStyle(0xe53935, 0.5);
+      this.rampIllegal.fillPoints(RAMP_POLY.map((p) => new Phaser.Math.Vector2(p.x, p.y)), true);
+      this.rampIllegal.setVisible(false);
+      container.add(this.rampIllegal);
+      this.rampShadow = this.add.graphics().setDepth(6);
+    }
     if (kind === 'ramp') this.tweens.add({ targets: container, angle: 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
@@ -367,7 +395,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   /** A bobbing arrow pulsing at the empty slot; shown only while the slot is empty. */
   private refreshHintPointer(): void {
     // The glow marks the EMPTY slot: it goes away once the ramp sits in it (and comes back if the ramp is lifted).
-    this.slotGlow.setVisible(!this.occupied.has('ramp-slot'));
+    // The glow is the marker: drawn per the shared policy (L1 is an early level: always) while the slot is empty.
+    this.slotGlow.setVisible(this.levelMarkers.visible() && !this.occupied.has('ramp-slot'));
     const show = this.hintActive && !this.occupied.has('ramp-slot') && this.phase !== 'success';
     if (show && !this.hintPointer) {
       const c = this.add.container(RAMP_SLOT.x, RAMP_SLOT.y - 110).setDepth(300);
@@ -393,15 +422,35 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     return this.cameras.main.getWorldPoint(pointer.x, pointer.y);
   }
 
-  private onPartDown(part: PartView, pointer: Phaser.Input.Pointer): void {
-    if (this.phase !== 'build' || this.dragging) return;
+  /** CSS px per board px right now (canvas display scale times the camera zoom); 0.8 when unknown (scale.ts). */
+  private cssPerBoard(): number {
+    const box = this.game.canvas.getBoundingClientRect();
+    return displayScale((box.width / this.scale.width) * BOARD_WIDTH, this.cameras.main.zoom);
+  }
+
+  /** The part under the pointer: the nearest centre of the invisible grab pads (>= 48 CSS px) that contain it. */
+  private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
+    if (this.phase !== 'build' || this.dragging || over.length > 0) return;
     const p = this.worldPoint(pointer);
-    this.dragging = { part, dx: part.container.x - p.x, dy: part.container.y - p.y };
-    if (part.slotId) {
-      // Lifting the placed ramp opens the slot again.
-      this.occupied.delete(part.slotId);
+    const pads = padsFor(
+      [...this.parts.values()].map((v) => ({ id: v.kind, x: v.container.x, y: v.container.y, w: v.container.width * v.container.scaleX, h: v.container.height * v.container.scaleY })),
+      this.cssPerBoard(),
+    );
+    const hit = pickPart(p, pads);
+    const part = hit ? this.parts.get(hit.id as PartKind) : undefined;
+    if (part) this.startDrag(part, p);
+  }
+
+  private startDrag(part: PartView, p: Phaser.Math.Vector2): void {
+    const origin = part.kind === 'ramp' && this.rampPose ? { ...this.rampPose, slotId: part.slotId } : null;
+    this.dragging = { part, dx: part.container.x - p.x, dy: part.container.y - p.y, origin };
+    if (part.kind === 'ramp' && this.rampPose) {
+      // Lifting the placed ramp removes its body and opens the slot again.
+      if (part.slotId) this.occupied.delete(part.slotId);
       part.slotId = null;
-      if (part.kind === 'ramp') this.machine.removeRamp();
+      this.rampPose = null;
+      this.machine.removeRamp();
+      this.refreshRampShadow();
       this.refreshHintPointer();
     }
     this.tweens.killTweensOf(part.container);
@@ -411,7 +460,12 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
     if (!this.dragging) return;
     const p = this.worldPoint(pointer);
-    this.dragging.part.container.setPosition(p.x + this.dragging.dx, p.y + this.dragging.dy);
+    const { part, dx, dy } = this.dragging;
+    part.container.setPosition(p.x + dx, p.y + dy);
+    if (part.kind !== 'ramp') return;
+    // Red while the spot would be rejected for an overlap (the tray, outside the playfield, is neutral).
+    const would = resolveL1Drop('ramp', { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()));
+    this.rampIllegal.setVisible(would.kind === 'return' && would.reason !== 'bounds' && would.reason !== 'wrong-part');
   }
 
   private onPointerUp(): void {
@@ -419,28 +473,49 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     if (!drag) return;
     this.dragging = null;
     const { part } = drag;
-    const drop = resolveDrop(part.kind, { x: part.container.x, y: part.container.y }, SLOTS, this.occupied);
+    this.rampIllegal?.setVisible(false);
+    const drop = resolveL1Drop(part.kind, { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()));
     part.container.setDepth(50);
-    if (drop.kind === 'snap') {
-      this.occupied.add(drop.slotId);
-      part.slotId = drop.slotId;
-      if (part.kind === 'ramp') this.machine.placeRamp();
+    if (drop.kind === 'snap' || drop.kind === 'free') {
+      // The ramp stays where it is released (legal), or the magnet moved it to the slot centre.
+      const slotId = drop.kind === 'snap' ? drop.slotId : null;
+      if (slotId) {
+        this.occupied.add(slotId);
+        part.slotId = slotId;
+      }
+      this.placeRamp(part, { x: drop.x, y: drop.y });
       playEggSfx('sfx-pop');
-      const art = part.container.width;
-      this.tweens.add({
-        targets: part.container,
-        x: drop.x,
-        y: drop.y,
-        rotation: 0,
-        scale: RAMP_SLOT.w / art,
-        duration: 160,
-        ease: 'Back.easeOut',
-      });
-      this.refreshHintPointer();
       return;
     }
-    // Back to the tray: harmless, no penalty. A wrong part gets a small shake first.
+    // Rejected (overlap, out of bounds) or a decoy: the part slides back to its last legal spot, else to the tray. No text,
+    // no nudging, no penalty. A decoy gets a small shake.
+    if (part.kind === 'ramp' && drag.origin) {
+      if (drag.origin.slotId) {
+        this.occupied.add(drag.origin.slotId);
+        part.slotId = drag.origin.slotId;
+      }
+      this.placeRamp(part, { x: drag.origin.x, y: drag.origin.y });
+      return;
+    }
     this.returnToTray(part, drop.reason === 'wrong-part');
+  }
+
+  /** Puts the ramp on the board at `pose` (a static body from now on) and eases the view there. */
+  private placeRamp(part: PartView, pose: { x: number; y: number }): void {
+    this.rampPose = pose;
+    this.machine.placeRampAt(pose);
+    this.tweens.add({ targets: part.container, x: pose.x, y: pose.y, rotation: 0, scale: RAMP_SLOT.w / part.container.width, duration: 160, ease: 'Back.easeOut' });
+    this.refreshRampShadow();
+    this.refreshHintPointer();
+  }
+
+  /** The placeholder shadow (a flat ellipse) under a ramp that floats away from the slot; Gemini's art replaces it later. */
+  private refreshRampShadow(): void {
+    this.rampShadow.clear();
+    const e = this.rampPose ? floatingRampShadow(this.rampPose) : null;
+    if (!e) return;
+    this.rampShadow.fillStyle(0x3b2a22, e.alpha);
+    this.rampShadow.fillEllipse(e.cx, e.cy, e.rx * 2, e.ry * 2);
   }
 
   private returnToTray(part: PartView, shake: boolean): void {
@@ -473,7 +548,19 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.ballView.setPosition(position.x, position.y).setRotation(angle);
   }
 
+  /** Records a finished Play in the attempt counter (docs/specs/workshop-free-placement.md AC-07): the ramp is the only kid part. */
+  private recordAttempt(goal: boolean): void {
+    const pose = this.rampPose;
+    this.levelMarkers.recordPlay({
+      goal,
+      partsOnBoard: pose ? 1 : 0,
+      layout: pose ? [{ id: 'ramp', x: pose.x, y: pose.y, state: RAMP_STATE }] : [],
+    });
+    this.refreshHintPointer();
+  }
+
   private onRunEnd(result: RunResult): void {
+    this.recordAttempt(result.status === 'success');
     if (result.status === 'success') {
       this.onSuccess();
       return;
@@ -684,11 +771,13 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   // ---------------------------------------------------------------- leaving
 
   private goHub(): void {
+    this.levelMarkers.leaveLevel();
     this.context.sfx.tap();
     transitionTo(this, 'MysteryEggScene', { style: 'fade' });
   }
 
   private goBack(): void {
+    this.levelMarkers.leaveLevel();
     this.context.sfx.tap();
     transitionTo(this, 'MysteryEggScene', { style: 'fade' });
   }
@@ -724,6 +813,9 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       hintsGiven: this.tracker.hintsGiven,
       hintVisible: this.hintPointer !== null,
       slotFilled: this.occupied.has('ramp-slot'),
+      markersVisible: this.levelMarkers.visible(),
+      failedAttempts: this.levelMarkers.failed,
+      ramp: this.rampPose ? { x: this.rampPose.x, y: this.rampPose.y, snapped: this.occupied.has('ramp-slot') } : null,
       ballAtStart: this.phase !== 'playing' && ballStart,
       partsInTray: inTray,
       rects,

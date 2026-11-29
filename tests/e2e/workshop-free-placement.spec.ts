@@ -1,0 +1,225 @@
+// Workshop free placement (docs/specs/workshop-free-placement.md), mission 1.1 = Workshop L1. Real taps and real pointer drags only;
+// the ?e2e=1 hooks only read state (getMysteryEggInfo). The parent-switch journey runs WITHOUT ?e2e=1 (the real parent gate).
+// Landscape tablet first: every test is @single-orientation and runs in the landscape project only (1 CSS px = 1 board px).
+import { test, expect, type Page } from '@playwright/test';
+import type { MysteryEggInfo } from '../../src/games/mysteryEgg/types';
+import { STORAGE_KEY } from '../../src/core/storage/schema';
+import { enterMapByTap, getStableBox, tapTestId, waitForScene } from './helpers/journey';
+
+const LANDSCAPE = 'landscape-1280x800';
+// Board coordinates (src/games/mysteryEgg/layout.ts): the slot (hint, magnet target) and a few places on the board.
+const SLOT = { x: 440, y: 430 };
+const FREE_A = { x: 640, y: 250 }; // legal, nowhere near the winning band
+const FREE_B = { x: 300, y: 560 }; // legal, a different spot
+const SHELF = { x: 210, y: 320 };
+const TABLE = { x: 750, y: 540 };
+
+function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
+  if (testInfo.project.name !== LANDSCAPE) test.skip();
+}
+
+type Target = keyof MysteryEggInfo['rects'];
+type Rect = { x: number; y: number; width: number; height: number };
+type Pt = { x: number; y: number };
+const centre = (r: Rect): Pt => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+
+async function info(page: Page): Promise<MysteryEggInfo | null> {
+  return page.evaluate(() => {
+    const hooks = (window as unknown as { __testHooks__?: { getMysteryEggInfo: () => unknown } }).__testHooks__;
+    return (hooks?.getMysteryEggInfo() ?? null) as never;
+  });
+}
+
+async function waitInfo(page: Page, check: (i: MysteryEggInfo) => boolean, message: string, timeout = 30_000): Promise<MysteryEggInfo> {
+  const deadline = Date.now() + timeout;
+  let last: MysteryEggInfo | null = null;
+  for (;;) {
+    last = await info(page);
+    if (last && check(last)) return last;
+    if (Date.now() > deadline) throw new Error(`${message}; last info: ${JSON.stringify(last)}`);
+    await page.waitForTimeout(100);
+  }
+}
+
+async function rectOf(page: Page, target: Target): Promise<Rect> {
+  const i = await waitInfo(page, (x) => Boolean(x.rects[target]), `target ${target} never appeared`);
+  return i.rects[target] as Rect;
+}
+
+async function tap(page: Page, target: Target): Promise<void> {
+  const c = centre(await rectOf(page, target));
+  await page.mouse.click(c.x, c.y);
+}
+
+/** A real pointer drag between two page points. */
+async function dragBetween(page: Page, from: Pt, to: Pt): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 6 });
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** Board point -> page point, from the slot rectangle the hook reports (the slot's board position is known). */
+async function boardToPage(page: Page, board: Pt): Promise<Pt> {
+  const slot = await rectOf(page, 'slot');
+  const k = slot.width / 240; // the hook reports the slot as 240 board px wide
+  const c = centre(slot);
+  return { x: c.x + (board.x - SLOT.x) * k, y: c.y + (board.y - SLOT.y) * k };
+}
+
+async function openWorkshopByTap(page: Page): Promise<MysteryEggInfo> {
+  await tap(page, 'world-workshop');
+  const deadline = Date.now() + 40_000;
+  for (;;) {
+    const i = await info(page);
+    if (i?.scene === 'MysteryEggBuildScene' && i.ready && i.phase === 'intro') return i;
+    if (i?.scene === 'MysteryEggScene' && i.phase === 'entry' && i.rects.skipBtn) await tap(page, 'skipBtn');
+    if (Date.now() > deadline) throw new Error(`the Workshop never opened; last info: ${JSON.stringify(i)}`);
+    await page.waitForTimeout(100);
+  }
+}
+
+/** Profile -> map -> egg button -> hub -> Workshop -> intro -> go. */
+async function reachBuild(page: Page): Promise<MysteryEggInfo> {
+  await enterMapByTap(page, 'profile-a');
+  await tapTestId(page, 'mystery-egg-btn');
+  await waitForScene(page, 'MysteryEggScene');
+  const first = await waitInfo(page, (i) => i.ready && i.scene === 'MysteryEggScene' && i.phase !== 'hub', 'hub never became ready');
+  if (first.phase === 'intro') await tap(page, 'skipBtn');
+  await waitInfo(page, (i) => i.scene === 'MysteryEggScene' && i.phase === 'map', 'the map never became interactive');
+  await openWorkshopByTap(page);
+  await tap(page, 'goBtn');
+  return waitInfo(page, (i) => i.phase === 'build', 'build phase never started');
+}
+
+/** Grabs the ramp in the tray at its centre and releases it at a board point. */
+async function dragRampTo(page: Page, board: Pt): Promise<void> {
+  await dragBetween(page, centre(await rectOf(page, 'partRamp')), await boardToPage(page, board));
+}
+
+test.describe('workshop-free-placement (L1)', () => {
+  test('[AC-01] @single-orientation a legal release away from the slot leaves the ramp exactly where it was dropped', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(90_000);
+    await reachBuild(page);
+    await dragRampTo(page, FREE_A);
+    const placed = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'the ramp was not placed');
+    expect(placed.ramp?.snapped).toBe(false);
+    expect(placed.ramp?.x).toBeCloseTo(FREE_A.x, 0);
+    expect(placed.ramp?.y).toBeCloseTo(FREE_A.y, 0);
+    expect(placed.slotFilled).toBe(false);
+    expect(placed.partsInTray.sort()).toEqual(['ball', 'bell']);
+    // The view agrees (the ramp's rectangle is centred on the drop point once the 160 ms ease is over).
+    await expect.poll(async () => centre(await rectOf(page, 'partRamp')).x, { timeout: 3000 }).toBeCloseTo((await boardToPage(page, FREE_A)).x, 0);
+  });
+
+  test('[AC-03] @single-orientation a real drag released about 40 CSS px from the slot snaps in, and Play wins', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(120_000);
+    await reachBuild(page);
+    await dragRampTo(page, { x: SLOT.x + 28, y: SLOT.y + 28 }); // 39.6 px away
+    const snapped = await waitInfo(page, (i) => i.slotFilled, 'a drop 40 CSS px from the slot did not snap');
+    expect(snapped.ramp).toEqual({ x: SLOT.x, y: SLOT.y, snapped: true });
+    await tap(page, 'playBtn');
+    await waitInfo(page, (i) => i.phase === 'success', 'the ball never rang the bell', 45_000);
+  });
+
+  test('[AC-04] @single-orientation a release on the shelf or on the table returns the ramp to the tray and the board is unchanged', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(90_000);
+    const start = await reachBuild(page);
+    for (const where of [SHELF, TABLE]) {
+      await dragRampTo(page, where);
+      const back = await waitInfo(page, (i) => i.partsInTray.includes('ramp'), `a drop at ${JSON.stringify(where)} did not return the ramp`);
+      expect(back.ramp ?? null).toBeNull();
+      expect(back.slotFilled).toBe(false);
+      expect(back.ballAtStart).toBe(true);
+      expect(back.partsInTray.sort()).toEqual(['ball', 'bell', 'ramp']);
+    }
+    expect(start.slotFilled).toBe(false);
+  });
+
+  test('[AC-05] @single-orientation a grab 20 CSS px outside the ramp still drags it; one 60 px outside every part drags nothing', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(90_000);
+    await reachBuild(page);
+    const ramp = await rectOf(page, 'partRamp');
+    const target = await boardToPage(page, SLOT);
+    // Far outside every grab pad: nothing moves.
+    await dragBetween(page, { x: ramp.x + ramp.width / 2, y: ramp.y - 60 }, target);
+    const idle = await info(page);
+    expect(idle?.partsInTray.sort()).toEqual(['ball', 'bell', 'ramp']);
+    // 20 CSS px beyond the sprite's right edge, level with its centre.
+    await dragBetween(page, { x: ramp.x + ramp.width + 20, y: ramp.y + ramp.height / 2 }, target);
+    const dragged = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'a grab 20 CSS px outside the sprite did not drag it');
+    expect(dragged.ramp?.snapped).toBe(true);
+  });
+
+  test('[AC-08] @single-orientation L1 shows its slot marker from the first frame and after failures; failed attempts count and reset when the kid leaves to the hub and comes back', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(240_000);
+    const first = await reachBuild(page);
+    expect(first.markersVisible).toBe(true);
+    expect(first.failedAttempts).toBe(0);
+
+    // Play with an empty board is not an attempt; two real failed Plays with the ramp somewhere else are.
+    await tap(page, 'playBtn');
+    await waitInfo(page, (i) => i.phase === 'build' && i.ballAtStart && Boolean(i.rects.playBtn), 'the empty run never ended', 45_000);
+    expect((await info(page))?.failedAttempts).toBe(0);
+    for (const [n, where] of [[1, FREE_A], [2, FREE_B]] as const) {
+      await dragRampTo(page, where);
+      await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'the ramp was not placed');
+      await tap(page, 'playBtn');
+      const after = await waitInfo(page, (i) => i.phase === 'build' && i.failedAttempts === n && i.ballAtStart, `failed attempt ${n} never counted`, 60_000);
+      expect(after.markersVisible).toBe(true);
+    }
+
+    // Leave to the map and come back: a fresh visit starts at 0.
+    await tap(page, 'backBtn');
+    await waitInfo(page, (i) => i.scene === 'MysteryEggScene' && i.phase === 'map', 'the map never came back');
+    await openWorkshopByTap(page);
+    await tap(page, 'goBtn');
+    const again = await waitInfo(page, (i) => i.phase === 'build', 'the second visit never started');
+    expect(again.failedAttempts).toBe(0);
+    expect(again.markersVisible).toBe(true);
+  });
+});
+
+// The parent switch behind the REAL parent gate: no ?e2e=1 (that bypass skips the gate), no hooks; the stored settings are read from localStorage.
+test.describe('workshop-free-placement parent switch', () => {
+  async function holdParentButton(page: Page): Promise<void> {
+    const box = await getStableBox(page, 'parent-gate-btn');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(page.locator('[data-testid="parent-exit-btn"]')).toBeVisible({ timeout: 6_000 });
+    await page.mouse.up();
+  }
+  const stored = (page: Page): Promise<boolean | undefined> =>
+    page.evaluate((key) => (JSON.parse(window.localStorage.getItem(key) ?? '{}') as { settings?: { alwaysShowMarkers?: boolean } }).settings?.alwaysShowMarkers, STORAGE_KEY);
+
+  test('[AC-09] @single-orientation the real 3 s parent hold opens the settings; the markers switch is off, turning it on and saving persists it across a reload', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(60_000);
+    await page.goto('./');
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    await holdParentButton(page);
+    const toggle = page.locator('[data-testid="parent-always-markers"]');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await page.locator('[data-testid="parent-save-btn"]').click();
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    expect(await stored(page)).toBe(true);
+
+    await page.reload();
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    expect(await stored(page)).toBe(true);
+    await holdParentButton(page);
+    await expect(page.locator('[data-testid="parent-always-markers"]')).toBeChecked();
+    // Turning it off again persists too.
+    await page.locator('[data-testid="parent-always-markers"]').uncheck();
+    await page.locator('[data-testid="parent-save-btn"]').click();
+    expect(await stored(page)).toBe(false);
+  });
+});
