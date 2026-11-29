@@ -31,7 +31,8 @@ PR-A ships (a) a shared, Phaser-free engine in `src/games/mysteryEgg/workshop/fr
 - **Attempt counter.** An attempt is a Play that ended without the goal with at least 1 kid part on the board. Not counted: an empty board; Reset or Stop within 2 s; an exact repeat (same parts, same states, each part within 8 board px of the previous FAILED attempt). A win resets the counter to 0; `leaveLevel()` resets it to 0 and clears the latch. It is never stored.
 - **Parent switch.** `settings.alwaysShowMarkers` (boolean, default false, per device, coerced to a boolean on load like `timeEarning`), edited in the parent area (behind the real parent gate) with the Hebrew label « תמיד להציג סימונים לחלקים ».
 - **Mission 1.1 (L1) wiring.** The tray ramp can be dropped anywhere legal and stays there (a static body at the placed pose; `Machine.placeRampAt(pose)`). Within the magnet radius it snaps to the slot. The ball and the bell in the tray are decoys: they return to the tray wherever they are dropped. The slot glow is the marker (shown per `markersVisible`; for L1 always) while the slot is empty. An illegal drop: the ramp is tinted red while over an illegal spot and slides back on release, no text. A ramp that is placed away from the slot gets a code-drawn flat ellipse shadow (`floatingShadow`; Gemini's art replaces it later). Every finished Play is recorded in the attempt counter; the counter is reset on leaving the scene. A failed run keeps the ramp where it is (AC-10 of `mystery-egg`).
-- **Hint slot.** The slot moves to the centre of the measured winning region of the app's own physics (AC-10 here), so the authored slot is not at the edge of the region.
+- **Sound.** A rejected drop on the board (an overlap, out of bounds, or a decoy dropped on the board) plays the soft "no" `sfx-ws-nope` exactly once; a snap or a legal free drop plays the existing `sfx-pop`; a part released inside the tray panel makes no sound. Contract: id `sfx-ws-nope`, at most 0.4 s, gentle and friendly (an "uh-uh": two falling round notes), never a buzzer or a beep, quiet. No existing file fit (the real `sfx-ws-*` files carry other meanings: yawn 0.96 s, sandbag thump, lantern clonk). Until Gemini delivers it, a synthesized placeholder in `placeholderSfx.ts` (`NOPE_NOTES`: 440 Hz then 330 Hz, sine, gain 0.09 / 0.08, 0.34 s in all) plays; the id is deliberately NOT a key of the frozen asset manifests, so no file is requested and the loader needs no fallback. When the file arrives it is added to the manifest additively and `playEggSfx` uses it with the synth as the fallback.
+- **Hint slot.** The slot moves to the centre of the measured winning region of the app's own physics (AC-10 here), so the authored slot is not at the edge of the region: (440, 430), the centroid (440.2, 431.7) of the cells that win at least 48 of 50 runs.
 
 ## Difficulty curve
 
@@ -56,17 +57,17 @@ Profile → egg button → map → Workshop → intro → go → drag the ramp (
 | AC-01 | Free drop: a legal release away from the slot stays there (unit: `resolveFreeDrop` returns `free`; e2e: a real drag leaves the ramp where it was dropped, the slot stays empty, the ramp is at the dropped place) | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo` |
 | AC-02 | Magnet: a release within the radius snaps to the nearest slot (Voronoi between slots, wrong or occupied slots do not attract, an illegal snap target falls back to a free drop); the radius is 48 CSS px converted with the display scale (fallback 0.8) and clamped to 40–110 board px | 1 | unit | @single-orientation | |
 | AC-03 | Magnet e2e: a real drag released about 40 CSS px from the slot snaps the ramp into the slot and Play wins | 1 | e2e | @single-orientation | `getMysteryEggInfo` |
-| AC-04 | Rejection: overlap with a fixture, the bell, a keep-out or another part, and a release out of bounds are rejected and never nudged (unit); e2e: a release on the shelf or the table returns the ramp to the tray and the board is unchanged | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo` |
+| AC-04 | Rejection: overlap with a fixture, the bell, a keep-out or another part, and a release out of bounds are rejected and never nudged (unit); e2e: a release on the shelf or the table returns the ramp to the tray and the board is unchanged; a rejected drop on the board requests the soft no (`sfx-ws-nope`) exactly once, a legal drop or a snap never does, a part put back into the tray makes no sound (unit) | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo` |
 | AC-05 | Grab pads are at least 48 CSS px on both axes and the nearest centre wins on overlap (unit); e2e: a grab 20 CSS px outside the ramp's edge still drags it | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo` |
 | AC-06 | Marker band policy by level number: L1–L12 and L21–L23 early, L13–L20 advanced (L13 boundary, L12/L13, L20/L21), out-of-range numbers are an error; the parent switch overrides; the reveal latch holds for the visit | 1 | unit | @single-orientation | |
 | AC-07 | Attempt counter: counted and not-counted cases (empty board, cancel within 2 s, exact repeat within 8 board px), a changed layout counts again, a win resets, `leaveLevel()` resets | 1 | unit | @single-orientation | |
 | AC-08 | L1 shows the slot marker from the first frame and after failed attempts; the failed-attempt counter counts a real failed Play and resets when the kid leaves to the hub and re-enters | 1 | e2e | @single-orientation | `getMysteryEggInfo` |
 | AC-09 | Parent switch: the setting defaults to off, persists, bad stored values coerce to false, and the toggle sits in the parent area behind the real parent gate (the e2e runs without `?e2e=1`) | 1 | unit, e2e | @single-orientation | |
-| AC-10 | Sim on the app's headless physics: a ramp at any legal grid position wins only in the intent region (inside the eroded region at least 48 of 50 runs; no ramp: 0 wins); the hint slot sits at the centre of the measured region (RAMP_SLOT moves only when the centre differs by 10 px or more); the grid, runs and CI time are documented in the test | 1 | unit | @single-orientation | |
+| AC-10 | Sim on the app's headless physics: a ramp at any legal grid position wins only in the intent region and its accepted fringe. Inside the region eroded by 10 px at least 48 of 50 runs win; outside the region dilated by 20 px no cell is reliable (48 of 50 or more); beyond the accepted fringe (60 px) 0 wins; with no ramp 0 wins; 0 wins from illegal placements (a winning overlap is never placed; the magnet may only move it to the legal slot); 0 chain bypass (every win touches the ramp); the wrong part cannot be placed (L1 has no facing); the hint slot sits at the region centre (RAMP_SLOT moves only when the centre differs by 10 px or more); the grid, runs and CI time are documented in the test | 1 | unit | @single-orientation | |
 | AC-11 | `landOnSurface`: a part drops to the surface below at placement; no surface within 120 px, or an illegal landing spot, is rejected | 1 | unit | @single-orientation | |
 | AC-12 | `floatingShadow(partBox)`: a flat ellipse under the part, centred on it, narrower than the part, placed below its bottom edge (placeholder; the real art is Gemini's later) | 1 | unit | @single-orientation | |
 | AC-13 | L13–L20 readiness: a headless level controller built from the band, the counter and the switch hides the markers until the 2nd failed attempt in L13–L20, keeps them for the visit, resets on leaving, always shows them in early levels, and the switch shows them from the first Play | 1 | unit | @single-orientation | |
-| AC-14 | Device check on the family tablet: touch drag with 48 px pads, the magnet feel, the red tint and the slide-back, the placeholder shadow | 1 | device | both | |
+| AC-14 | Device check, **Maor, on the live site after merge**: touch drag with 48 px pads, the magnet feel, the red tint and the slide-back, the soft no, the placeholder shadow | 1 | device | both | |
 
 ## Art, animation, and audio
 
@@ -74,12 +75,12 @@ No new media. Placeholders only.
 
 ### Pass 1 — working game
 
-- Code-drawn: the red illegal tint (the ramp silhouette in red), the flat ellipse shadow under a floating ramp. The soft "no" sound reuses nothing new: the existing placeholder SFX set has no "no" sound, so the illegal drop is silent (the brief's fallback).
+- Code-drawn: the red illegal tint (the ramp silhouette in red), the flat ellipse shadow under a floating ramp. Synthesized: the soft "no" `sfx-ws-nope` (see Mechanic, Sound); Gemini records the real one later.
 - No voice lines are added.
 
 ### Pass 2 — polish
 
-Gemini's soft shadow art, a gentle "no" sound, and the ghost preview while dragging.
+Gemini's soft shadow art, the real gentle "no" sound (`sfx-ws-nope`, added to the manifest additively), and the ghost preview while dragging.
 
 ## Out of scope
 
@@ -88,9 +89,13 @@ L2–L19 (not built), the L20 scene wiring (PR-B after PR #122), the advanced le
 ## Open decisions for the owner
 
 - **Decided by the owner (2026-11-29):** soft magnet yes; grab pads at least 48 CSS px; stage scale kept; marker cut-off at L13; the counter resets when leaving the level; the parent switch; off-lesson wins are blocked; attached parts stay socket-based; the hint slot moves to the region centre; the shadow is a code-drawn placeholder; settle-at-place is a pure function now.
-- **Open decision for the owner:** the grab pad default of 96 CSS px (plus a 24 CSS px slop per side, added here so a grab 20 CSS px outside the part still works) is a default, not a rule; the floor of 48 CSS px is decided.
-- **Open decision for the owner:** the intent region of L1 is defined from the app's own physics (a band); the sim shows a thin fringe of partial wins around it (see AC-10 and the progress file). Whether a sparse fringe of 1–47 of 50 runs is acceptable, or the keep-outs should fence it, is for Maor.
+- **Decided by the owner (2026-11-29):** the grab area is unchanged: the part plus 24 CSS px per side, at least a 96 CSS px square, floor 48 CSS px; overlapping pads use the nearest centre.
+- **Decided by the owner (2026-11-29):** the fringe of partial wins within about 60 px of the L1 band is ACCEPTED: it is a legal, chain-intact physics result, not a wrong lesson. No new keep-outs for it. The AC is: no reliable (48 of 50 or more) win outside the intent region dilated by the fringe, 0 wins beyond the fringe, 0 wins from illegal placements, 0 chain bypass.
+- **Decided by the owner (2026-11-29):** the L1 hint slot is (440, 430), the measured centroid (440.2, 431.7) on the app's physics.
+- **Decided by the owner (2026-11-29):** a rejected drop makes a soft friendly "no" (never a buzzer, at most 0.4 s); a synthesized placeholder `sfx-ws-nope` until Gemini's file.
+- **Decided by the owner (2026-11-29):** AC-14 is verified by Maor on the live site after merge.
 
 ## Changelog
 
 - `2026-11-29` — created from the PR-A brief (GO from Maor 2026-11-29, relayed by the team lead) — substantive; Status is approved because the owner's decision covers it
+- `2026-11-29` — round 2 (team lead's decisions for Maor): the fringe of partial wins is accepted (AC-10 reworded: eroded core reliable, no reliable cell beyond 20 px, 0 wins beyond 60 px, 0 wins from illegal placements, 0 chain bypass); grab area unchanged; hint slot (440, 430) recorded; the soft no `sfx-ws-nope` added (Mechanic, Sound; AC-04 extended); AC-14 on live after merge — substantive (AC meaning), recorded as decided by the owner, Status stays approved
