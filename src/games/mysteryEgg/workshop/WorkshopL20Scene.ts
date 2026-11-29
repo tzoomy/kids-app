@@ -23,6 +23,7 @@ import { eggAvailability } from '../voiceProvider';
 import { EAR_LINE, planFailure, type FailPlan, type NextNeeded } from './l20Hints';
 import { dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './l20Trajectory';
 import { drawContinueIcon } from './l20Icons';
+import { playChain } from './l20Voice';
 import { EAR_BUTTON, HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
 import { hitSide, minHitWorld, nearestHit } from './l20Touch';
 import { chooseBreakPoint, type BreakPoint } from './l20BreakPoint';
@@ -569,14 +570,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
 
   /** The intro: the French story, then the goal hint (never cut by a drag; Play cuts it). */
   private startIntro(): void {
-    void this.speak('vo-fr-ws-l20-story').then(() => {
-      if (!this.alive || this.introCut) {
-        this.introDone = true;
-        return undefined;
-      }
-      return this.speak(EAR_LINE).then(() => {
-        this.introDone = true;
-      });
+    void playChain(['vo-fr-ws-l20-story', EAR_LINE], (id) => this.speak(id), () => this.alive && !this.introCut).then(() => {
+      this.introDone = true;
     });
   }
 
@@ -1166,14 +1161,10 @@ export class WorkshopL20Scene extends Phaser.Scene {
     this.playBtn.setEnabled(false);
   }
 
-  /** Plays the lines one after another; a new Play (stopAll) or leaving the scene ends the chain. */
-  private async playVoices(ids: string[]): Promise<void> {
+  /** Plays the lines one after another, each on the previous clip's end; a new Play (stopAll) or leaving the scene ends the chain. */
+  private playVoices(ids: string[]): Promise<void> {
     const token = this.runToken;
-    for (const id of ids) {
-      if (!this.alive || token !== this.runToken) return;
-      await this.speak(id);
-      await delay(250);
-    }
+    return playChain(ids, (id) => this.speak(id), () => this.alive && token === this.runToken);
   }
 
   // ---------------------------------------------------------------- capybara
@@ -1371,7 +1362,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
     for (const [target, b] of this.buttons) {
       if (b.ready && b.container.visible) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.hitWidth, b.hitHeight);
     }
-    rects.bunny = boardRectToPage(this, this.bunny.x, this.bunny.y, this.bunny.width * BUNNY_SCALE, this.bunny.height * BUNNY_SCALE);
+    // The hook can be read before build() has made the bunny (slow assets): a partial snapshot, never a throw.
+    if (this.bunny) rects.bunny = boardRectToPage(this, this.bunny.x, this.bunny.y, this.bunny.width * BUNNY_SCALE, this.bunny.height * BUNNY_SCALE);
     const targetOf = { ramp: 'partRamp', domino1: 'partDomino1', domino2: 'partDomino2', scissors: 'partScissors' } as const;
     const parts: WorkshopL20Info['parts'] = [];
     for (const part of this.parts.values()) {
