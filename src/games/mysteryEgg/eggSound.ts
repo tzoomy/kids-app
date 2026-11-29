@@ -13,7 +13,7 @@ export type EggSfx =
   // Workshop L20 (docs/specs/workshop-l20-assets.md section 4); `sfx-ws-trapdoor` is optional (a synth click when absent).
   | 'sfx-ws-trapdoor' | 'sfx-ws-snip' | 'sfx-ws-rope-swish' | 'sfx-ws-domino-clack' | 'sfx-ws-sandbag-thump' | 'sfx-ws-seesaw-creak'
   | 'sfx-ws-bell-morning' | 'sfx-ws-lantern-clonk' | 'sfx-ws-town-wake' | 'sfx-ws-yawn' | 'sfx-ws-snore'
-  // Free placement: the soft no of a rejected drop. NOT in the frozen manifests: a synth only until Gemini's sfx-ws-nope.ogg lands (TODO(Gemini art)).
+  // Free placement: the soft no of a rejected drop (Gemini's sfx-ws-nope.ogg, `freePlacementAssets.json`); the synth is the fallback while the file is missing.
   | 'sfx-ws-nope';
 
 const SYNTH: Record<EggSfx, (pitch?: number) => void> = {
@@ -51,7 +51,7 @@ export interface EggSfxOptions {
 }
 
 export function playEggSfx(id: EggSfx, opts: EggSfxOptions = {}): void {
-  // An id with no manifest key has no file to ask for (the loader would throw on it): the synth is the sound.
+  // An id with no manifest key has no file to ask for (the loader would throw on it): the synth is the sound. (The Workshop sfx are all keyed now.)
   if (!(id in allAssetsManifest()) || eggAvailability.isMissing(id)) {
     SYNTH[id](opts.pitch);
     return;

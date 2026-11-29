@@ -12,6 +12,7 @@ import { createRobot, ensureSpriteAnim, ensureSpriteFrames, eggArt, playSpriteOn
 import { boardRectToPage, fitBoard } from './boardView';
 import { loadEggAssets } from './eggAssetLoader';
 import { playEggSfx } from './eggSound';
+import { eggAvailability } from './voiceProvider';
 import { BALL, BALL_ART_SCALE, BELL, BOARD, FLOOR, TRAY, PIT_WALL, RAMP_POLY, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE, BED, heartSlotCentres } from './layout';
 import { Machine, RUN_WATCHER_CONFIG, type MatterLib, type MEngine } from './machine';
 import { HEART_SLOT_COUNT, eggLevel, litHearts, loadProgress, recordMissionAndSave, type MysteryEggProgress } from './progress';
@@ -98,7 +99,12 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private rampPose: { x: number; y: number } | null = null;
   private rampShadow!: Phaser.GameObjects.Graphics;
   /** The halo shown around the ramp while it is held over a spot that would be rejected (a placeholder of `fx-reject-halo`). */
-  private rampIllegal!: Phaser.GameObjects.Graphics;
+  private rampIllegal!: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics;
+  /** The delivered `shadow-ramp-float` art under a floating ramp (null while the art is missing: the code-drawn ellipse is used). */
+  private shadowArt: Phaser.GameObjects.Image | null = null;
+  private shadowShown = false;
+  /** Reject puffs requested this visit (read by the e2e hook). */
+  private puffsRequested = 0;
   /** One drag belongs to the pointer that started it (a second finger is ignored). */
   private readonly pointerGuard = createPointerGuard();
   private playBtn!: EggButton;
@@ -135,6 +141,9 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.hintActive = false;
     this.levelMarkers = createLevelMarkers({ levelNo: LEVEL_NO, alwaysShow: alwaysShowMarkers(this.context.store.getState().settings) });
     this.rampPose = null;
+    this.shadowArt = null;
+    this.shadowShown = false;
+    this.puffsRequested = 0;
     this.parts.clear();
     this.occupied.clear();
     this.buttons.clear();
@@ -292,12 +301,14 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     const part: PartView = { kind, container, slotId: null };
     this.parts.set(kind, part);
     if (kind === 'ramp') {
-      // Halo shown while the ramp is held over a spot that would be rejected (overlap); no text. A shape and a pulse, not only
-      // a colour. TODO(Gemini art): `fx-reject-halo` (display 260 x 160) replaces this code-drawn placeholder.
-      this.rampIllegal = this.add.graphics();
-      this.drawHalo(this.rampIllegal, 0, 0);
+      // Halo shown while the ramp is held over a spot that would be rejected (overlap); no text. A shape and a pulse, not only a
+      // colour. Gemini's `fx-reject-halo` art (display 260 x 160) is the first child of the ramp container, behind the ramp art;
+      // the code-drawn outline is the fallback while the art is missing.
+      this.rampIllegal = this.hasArt('fx-reject-halo')
+        ? this.add.image(0, 0, 'fx-reject-halo').setDisplaySize(REJECT_HALO.w, REJECT_HALO.h)
+        : this.drawHalo(this.add.graphics(), 0, 0);
       this.rampIllegal.setVisible(false);
-      container.add(this.rampIllegal);
+      container.addAt(this.rampIllegal, 0);
       this.tweens.add({ targets: this.rampIllegal, alpha: 0.55, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.rampShadow = this.add.graphics().setDepth(6);
     }
@@ -529,24 +540,40 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     slideBack();
   }
 
-  /** The halo outline of a rejected spot, centred on (cx, cy) in `g`'s space: 260 x 160. Placeholder of `fx-reject-halo`. */
-  private drawHalo(g: Phaser.GameObjects.Graphics, cx: number, cy: number): void {
+  /** Is the delivered art `id` loaded (not missing)? Otherwise the code-drawn fallback is used. */
+  private hasArt(id: string): boolean {
+    return eggAvailability.isReady(id) && this.textures.exists(id);
+  }
+
+  /** The code-drawn halo outline of a rejected spot, centred on (cx, cy) in `g`'s space: 260 x 160. Fallback of `fx-reject-halo`. */
+  private drawHalo(g: Phaser.GameObjects.Graphics, cx: number, cy: number): Phaser.GameObjects.Graphics {
     g.clear();
     g.fillStyle(0xff7043, 0.14);
     g.fillRoundedRect(cx - REJECT_HALO.w / 2, cy - REJECT_HALO.h / 2, REJECT_HALO.w, REJECT_HALO.h, 40);
     g.lineStyle(8, 0xff7043, 0.9);
     g.strokeRoundedRect(cx - REJECT_HALO.w / 2, cy - REJECT_HALO.h / 2, REJECT_HALO.w, REJECT_HALO.h, 40);
+    return g;
   }
 
   /**
-   * The non-colour cue of a rejected drop at the release point: the halo fades out and a small dust puff plays once (3 frames
-   * at 6 fps, 96 x 96). TODO(Gemini art): `fx-reject-halo` and the `fx-reject-puff` strip replace these code-drawn placeholders.
+   * The non-colour cue of a rejected drop at the release point: the halo fades out and a small dust puff plays once. Gemini's
+   * `fx-reject-halo` and `fx-reject-puff` (3 frames, 96 x 96, 6 fps) are used when loaded; code-drawn versions are the fallback.
    */
   private showRejectCue(cue: RejectCue): void {
-    const halo = this.add.graphics().setDepth(390);
-    this.drawHalo(halo, cue.halo.x, cue.halo.y);
+    this.puffsRequested++;
+    const halo = this.hasArt('fx-reject-halo')
+      ? this.add.image(cue.halo.x, cue.halo.y, 'fx-reject-halo').setDisplaySize(REJECT_HALO.w, REJECT_HALO.h).setDepth(390)
+      : this.drawHalo(this.add.graphics().setDepth(390), cue.halo.x, cue.halo.y);
     this.tweens.add({ targets: halo, alpha: 0, duration: 420, onComplete: () => halo.destroy() });
-    const puff = this.add.graphics().setDepth(395);
+    void playSpriteOnce(this, 'fx-reject-puff', cue.puff.x, cue.puff.y, { depth: 420 }).then((sprite) => {
+      if (sprite) sprite.destroy();
+      else if (this.alive) this.drawPlaceholderPuff(cue);
+    });
+  }
+
+  /** The code-drawn puff (3 frames at 6 fps), used only while the `fx-reject-puff` strip is missing. */
+  private drawPlaceholderPuff(cue: RejectCue): void {
+    const puff = this.add.graphics().setDepth(420);
     const radii = [REJECT_PUFF.w * 0.22, REJECT_PUFF.w * 0.34, REJECT_PUFF.w * 0.46];
     const alphas = [0.55, 0.38, 0.18];
     for (let i = 0; i < REJECT_PUFF.frames; i++) {
@@ -571,13 +598,24 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.refreshHintPointer();
   }
 
-  /** The placeholder shadow (a flat ellipse) under a ramp that floats away from the slot; Gemini's art replaces it later. */
+  /**
+   * The soft shadow under a ramp that floats away from the slot: Gemini's `shadow-ramp-float` art (display 200 x 40, depth 6)
+   * centred under it, or the code-drawn ellipse of the same size while the art is missing. Hidden while the ramp is held and
+   * when it sits at the slot.
+   */
   private refreshRampShadow(): void {
     this.rampShadow.clear();
+    this.shadowArt?.setVisible(false);
+    this.shadowShown = false;
     const e = this.rampPose ? floatingRampShadow(this.rampPose) : null;
     if (!e) return;
+    this.shadowShown = true;
+    if (this.hasArt('shadow-ramp-float')) {
+      this.shadowArt ??= this.add.image(0, 0, 'shadow-ramp-float').setDisplaySize(e.w, e.h).setDepth(6);
+      this.shadowArt.setPosition(e.cx, e.cy).setVisible(true);
+      return;
+    }
     this.rampShadow.fillStyle(0x3b2a22, e.alpha);
-    // TODO(Gemini art): `shadow-ramp-float` (display 200 x 40) replaces this code-drawn ellipse of the same size.
     this.rampShadow.fillEllipse(e.cx, e.cy, e.w, e.h);
   }
 
@@ -876,6 +914,13 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       hintsGiven: this.tracker.hintsGiven,
       hintVisible: this.hintPointer !== null,
       slotFilled: this.occupied.has('ramp-slot'),
+      fx: {
+        haloVisible: this.rampIllegal?.visible ?? false,
+        shadowVisible: this.shadowShown,
+        puffs: this.puffsRequested,
+        haloArt: this.rampIllegal instanceof Phaser.GameObjects.Image,
+        shadowArt: this.hasArt('shadow-ramp-float'),
+      },
       markersVisible: this.levelMarkers.visible(),
       failedAttempts: this.levelMarkers.failed,
       ramp: this.rampPose ? { x: this.rampPose.x, y: this.rampPose.y, snapped: this.occupied.has('ramp-slot') } : null,

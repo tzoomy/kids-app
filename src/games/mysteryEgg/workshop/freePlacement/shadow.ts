@@ -1,5 +1,5 @@
-// Free placement: the soft shadow under a part that floats (an unsupported ramp or plank). Placeholder: a flat ellipse of the
-// display size of Gemini's `shadow-ramp-float` (200 x 40 for the 240 px ramp); the real art comes later. Pure TS.
+// Free placement: the soft shadow under a part that floats (an unsupported ramp or plank). The art is
+// `shadow-ramp-float` (200 x 40 for the 240 px ramp); a flat ellipse of that size is the fallback while the file is missing. Pure TS.
 // Spec: docs/specs/workshop-free-placement.md (AC-12).
 
 export interface PartBox {
@@ -10,7 +10,7 @@ export interface PartBox {
   h: number;
 }
 
-/** TODO(Gemini art): `shadow-ramp-float.webp`, display 200 x 40 for a 240 px wide ramp (a separate asset per part width class). */
+/** Gemini's `shadow-ramp-float.webp` (delivered): display 200 x 40 for a 240 px wide ramp (a separate asset per part width class). */
 export const SHADOW_RAMP_FLOAT = { id: 'shadow-ramp-float', w: 200, h: 40, forPartWidth: 240 } as const;
 
 export interface ShadowEllipse {

@@ -13,10 +13,14 @@ Branch `feat/workshop-free-placement-a`. Spec: `docs/specs/workshop-free-placeme
 
 ## Round 2 (decisions) and round 3 (Gemini's early findings), done
 - Round 2: fringe accepted (AC-10 reworded + chain-bypass and illegal-overlap sim tests), grab area unchanged, hint slot (440, 430), soft no, AC-14 on live; `origin/main` (#122) merged.
-- Round 3: B1 grab pick (own box, nearest box edge, nearer centre; tray-layout unit tests at 1180x820 and 820x1180); rejection cues (halo `fx-reject-halo` 260x160, puff `fx-reject-puff` 3 frames 96x96, ~120 ms shake) + `sfx-ws-nope` (renamed from `sfx-ws-nope`, synth, not a manifest key); shadow `shadow-ramp-float` 200x40; one drag per pointer (`pointerGuard.ts`, gameout listener removed on shutdown); engine hardening (invalid input, thin fixtures, full-footprint `landOnSurface`); stale `machine.ts` comment.
-- Placeholders for Gemini (TODO(Gemini art) in code): `fx-reject-halo`, `fx-reject-puff`, `shadow-ramp-float`, `sfx-ws-nope`.
+- Round 3: B1 grab pick (own box, nearest box edge, nearer centre; tray-layout unit tests at 1180x820 and 820x1180); rejection cues (halo `fx-reject-halo` 260x160, puff `fx-reject-puff` 3 frames 96x96, ~120 ms shake) + the soft no (synth first, then Gemini's file); shadow `shadow-ramp-float` 200x40; one drag per pointer (`pointerGuard.ts`, gameout listener removed on shutdown); engine hardening (invalid input, thin fixtures, full-footprint `landOnSurface`); stale `machine.ts` comment.
+- Placeholder ids at that point (replaced in round 4): `fx-reject-halo`, `fx-reject-puff`, `shadow-ramp-float`, `sfx-ws-nope`.
 - Left for later (not done): return a placed ramp to the tray; feedback for drops 55-75 px from the slot; parent switch visible in L1.
 - Pad overlap note: at 820x1180 the gap beside the ramp is about 20 CSS px, so a touch exactly 10 CSS px outside the ramp edge is the midpoint (tie, goes to the nearer centre = the decoy); 9 px or less picks the ramp.
+
+## Round 4 (media), done
+- Merged `media/free-placement` (329b3a5); the sound id is `sfx-ws-nope` again (the delivered file); the art is wired in `MysteryEggBuildScene.ts` (shadow image, halo image as first child of the ramp container, `playSpriteOnce('fx-reject-puff')`), each with its code-drawn fallback; hook field `fx`.
+- No media placeholders remain (fallbacks only).
 
 ## Pending
 - AC-14 device check (Maor on the tablet).

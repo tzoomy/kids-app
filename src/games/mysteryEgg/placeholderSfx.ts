@@ -141,8 +141,8 @@ export function synthSnore(): void {
 // --- Workshop free placement (docs/specs/workshop-free-placement.md, "Sound") ---
 
 /**
- * TODO(Gemini art): a soft, friendly "uh-uh" for a rejected drop (`sfx-ws-nope`): two falling round notes, at most 0.4 s,
- * quiet, never a buzzer. This synth is the placeholder; the id has no manifest key yet, so no file is requested.
+ * Fallback for Gemini's `sfx-ws-nope.ogg` (delivered), used only while that file is missing or unplayable: a soft, friendly "uh-uh" for a rejected drop: two falling round notes, at most 0.4 s,
+ * quiet, never a buzzer.
  */
 export const NOPE_NOTES: readonly { freq: number; duration: number; type: OscillatorType; delay: number; volume: number }[] = [
   { freq: 440, duration: 0.14, type: 'sine', delay: 0, volume: 0.09 },

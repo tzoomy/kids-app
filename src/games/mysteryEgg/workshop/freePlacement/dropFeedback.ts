@@ -6,9 +6,9 @@ import type { L1DropResult } from './l1Board';
 
 export type DropSfx = 'sfx-pop' | 'sfx-ws-nope';
 
-/** TODO(Gemini art): `fx-reject-halo.webp` (display 260 x 160: a soft halo around the 240 x 140 ramp art). Code-drawn until it lands. */
+/** Gemini's `fx-reject-halo.webp` (delivered; display 260 x 160: a soft halo around the 240 x 140 ramp art); code-drawn while missing. */
 export const REJECT_HALO = { id: 'fx-reject-halo', w: 260, h: 160 } as const;
-/** TODO(Gemini art): `fx-reject-puff` strip, 3 frames of display 96 x 96 at 6 fps, played once at the rejection point. */
+/** Gemini's `fx-reject-puff` strip (delivered): 3 frames of display 96 x 96 at 6 fps, played once at the rejection point; code-drawn while missing. */
 export const REJECT_PUFF = { id: 'fx-reject-puff', w: 96, h: 96, frames: 3, fps: 6 } as const;
 /** A short sideways shake of the part at the rejection point before it slides back. */
 export const REJECT_SHAKE = { ms: 120, px: 7 } as const;

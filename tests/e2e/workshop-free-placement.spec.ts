@@ -140,6 +140,43 @@ test.describe('workshop-free-placement (L1)', () => {
     expect(start.slotFilled).toBe(false);
   });
 
+  test('[AC-04] @single-orientation the delivered media is wired: the halo art shows while the ramp is held over a rejected spot, one puff per rejected drop (none for a legal drop or a snap), the shadow art is under a floating ramp and hidden while held and at the slot', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(120_000);
+    await reachBuild(page);
+    const start = await info(page);
+    expect(start?.fx).toMatchObject({ haloVisible: false, shadowVisible: false, puffs: 0, haloArt: true, shadowArt: true });
+
+    // Held over the shelf (a rejected spot): the halo shows; released: one puff, the ramp is back in the tray, no shadow.
+    const from = centre(await rectOf(page, 'partRamp'));
+    const shelf = await boardToPage(page, SHELF);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(shelf.x, shelf.y, { steps: 10 });
+    await waitInfo(page, (i) => i.fx?.haloVisible === true, 'the halo did not show over a rejected spot');
+    await page.mouse.up();
+    const rejected = await waitInfo(page, (i) => i.partsInTray.includes('ramp') && i.fx?.puffs === 1, 'the rejected drop did not request exactly one puff');
+    expect(rejected.fx?.haloVisible).toBe(false);
+    expect(rejected.fx?.shadowVisible).toBe(false);
+
+    // A legal free drop: the shadow shows, no new puff. Held again: the shadow is hidden and the halo stays off over a legal spot.
+    await dragRampTo(page, FREE_A);
+    const free = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined && i.fx?.shadowVisible === true, 'no shadow under the floating ramp');
+    expect(free.fx?.puffs).toBe(1);
+    const held = await boardToPage(page, FREE_A);
+    await page.mouse.move(held.x, held.y);
+    await page.mouse.down();
+    await page.mouse.move(held.x + 30, held.y + 20, { steps: 4 });
+    const lifted = await waitInfo(page, (i) => i.fx?.shadowVisible === false, 'the shadow stayed while the ramp was held');
+    expect(lifted.fx?.haloVisible).toBe(false);
+    // Released near the slot: it snaps, the shadow stays hidden (the ramp is at the slot), still one puff.
+    const slotAt = await boardToPage(page, SLOT);
+    await page.mouse.move(slotAt.x + 20, slotAt.y + 10, { steps: 8 });
+    await page.mouse.up();
+    const snapped = await waitInfo(page, (i) => i.slotFilled, 'the ramp did not snap');
+    expect(snapped.fx).toMatchObject({ shadowVisible: false, haloVisible: false, puffs: 1 });
+  });
+
   test('[AC-05] @single-orientation a grab 20 CSS px outside the ramp edge still drags it; one 60 px outside every part drags nothing', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);
