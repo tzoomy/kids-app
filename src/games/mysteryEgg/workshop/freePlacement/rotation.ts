@@ -1,0 +1,124 @@
+// Free placement: part rotation. Snap angles per part (data), stepping, drag-to-angle and the legality of a rotation. Pure TS, no
+// Phaser. Spec: docs/specs/workshop-features.md (AC-11, AC-12).
+import type { Point, Shape } from './geometry';
+import { landOnSurface, type Surface } from './land';
+import { checkPlacement, type IllegalReason, type LegalityContext } from './legality';
+
+/**
+ * How a part may turn. `fixed`: the spec fixes the angle, no handle is shown (hidden, not locked: a locked cue invites taps that do
+ * nothing). `angles`: the child steps through `snapAngles` (degrees, clockwise, the first entry is the arrival angle). `flip`: two
+ * mirrored orientations toggled by one tap (the L20 ramp, down-right / down-left).
+ */
+export type PartRotation = { mode: 'fixed' } | { mode: 'angles'; snapAngles: readonly number[] } | { mode: 'flip' };
+
+/** A list of fewer than 2 finite angles is fixed. */
+export function rotationOf(snapAngles?: readonly number[]): PartRotation {
+  if (!snapAngles || snapAngles.length < 2 || !snapAngles.every(Number.isFinite)) return { mode: 'fixed' };
+  return { mode: 'angles', snapAngles: [...snapAngles] };
+}
+
+export function isRotatable(r: PartRotation): boolean {
+  return r.mode !== 'fixed';
+}
+
+/**
+ * Per-level rotation table (data: a future level adds a row). The L1 ramp's spec fixes the angle (its sim covers the unrotated wedge
+ * only); the L20 ramp flips by tap; everything else is fixed. Keyed by level number, then part kind.
+ */
+const LEVEL_ROTATION: Readonly<Record<number, Readonly<Record<string, PartRotation>>>> = {
+  1: { ramp: rotationOf([0]) },
+  20: { ramp: { mode: 'flip' } },
+};
+
+export function levelRotation(levelNo: number, kind: string): PartRotation {
+  return LEVEL_ROTATION[levelNo]?.[kind] ?? { mode: 'fixed' };
+}
+
+const norm = (deg: number): number => ((deg % 360) + 360) % 360;
+/** Circular distance between two angles, 0..180. */
+const gap = (a: number, b: number): number => {
+  const d = Math.abs(norm(a) - norm(b));
+  return Math.min(d, 360 - d);
+};
+
+/** The list entry nearest to `deg` (circular distance; the first entry wins a tie). */
+export function nearestAngle(angles: readonly number[], deg: number): number {
+  let best = angles[0] ?? deg;
+  for (const a of angles) if (gap(a, deg) < gap(best, deg)) best = a;
+  return best;
+}
+
+/** The next snap angle (`dir` -1: the previous), wrapping at the ends. A current angle that is not in the list goes to the nearest entry first. */
+export function nextAngle(angles: readonly number[], current: number, dir: 1 | -1 = 1): number {
+  if (angles.length < 2) return angles[0] ?? current;
+  const here = angles.findIndex((a) => gap(a, nearestAngle(angles, current)) < 1e-9);
+  return angles[(here + dir + angles.length) % angles.length];
+}
+
+/** The pointer's angle about a centre: 0 = straight up, 90 = right (clockwise), 0..360. */
+export function angleFromPointer(center: Point, pointer: Point): number {
+  return norm((Math.atan2(pointer.x - center.x, -(pointer.y - center.y)) * 180) / Math.PI);
+}
+
+/** Dragging the handle: the snap angle nearest to the part's start angle plus the sweep of the pointer about the centre. */
+export function dragAngle(angles: readonly number[], startAngle: number, center: Point, startPointer: Point, pointer: Point): number {
+  const sweep = angleFromPointer(center, pointer) - angleFromPointer(center, startPointer);
+  return nearestAngle(angles, startAngle + sweep);
+}
+
+/** A polygon turned clockwise (y down) about its own centre; a circle is unchanged. */
+export function rotatePolygonShape(shape: Shape, deg: number): Shape {
+  if (shape.kind === 'circle') return shape;
+  const rad = (deg * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  return { kind: 'poly', points: shape.points.map((p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c })) };
+}
+
+export type RotateResult = { ok: true; angle: number; y?: number } | { ok: false; reason: IllegalReason | 'no-surface' | 'overhang' };
+
+/**
+ * Is the part legal at `at` turned to `angle`? `ctx.part` is the UNROTATED shape and `ctx.others` must not contain the part itself.
+ * The rotated shape goes through `checkPlacement`; with `surfaces` (a standing part) it re-lands on the surface with the rotated
+ * footprint and the result carries the new y. Pure: nothing is changed, a rejection never nudges.
+ */
+export function rotateTo(args: { ctx: LegalityContext; at: Point; angle: number; surfaces?: readonly Surface[] }): RotateResult {
+  const { ctx, at, angle, surfaces } = args;
+  if (!Number.isFinite(angle)) return { ok: false, reason: 'invalid' };
+  const part = rotatePolygonShape(ctx.part, angle);
+  const context = { ...ctx, part };
+  if (surfaces) {
+    const landed = landOnSurface({ part, x: at.x, y: at.y, surfaces, context });
+    if (landed.ok) return { ok: true, angle, y: landed.y };
+    return { ok: false, reason: landed.reason === 'illegal' ? landed.detail : landed.reason };
+  }
+  const legal = checkPlacement(context, at);
+  return legal.ok ? { ok: true, angle } : { ok: false, reason: legal.reason };
+}
+
+/** The live state of one rotate-handle drag: the preview angle follows the pointer, the last LEGAL angle is what leaving the canvas commits. */
+export interface DragAngleTracker {
+  /** Feeds the pointer; returns the snap angle the preview shows now (legal or not). */
+  move(pointer: Point): number;
+  /** The last snap angle reached that was legal (the start angle when none was: the part is where it began). */
+  lastLegal(): number;
+}
+
+export function createDragAngleTracker(args: {
+  angles: readonly number[];
+  startAngle: number;
+  center: Point;
+  startPointer: Point;
+  isLegal: (angle: number) => boolean;
+}): DragAngleTracker {
+  const { angles, startAngle, center, startPointer, isLegal } = args;
+  let legal = startAngle;
+  return {
+    move(pointer) {
+      const angle = dragAngle(angles, startAngle, center, startPointer, pointer);
+      if (angle === startAngle || isLegal(angle)) legal = angle;
+      return angle;
+    },
+    lastLegal: () => legal,
+  };
+}

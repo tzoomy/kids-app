@@ -1,0 +1,14 @@
+{
+  "ui-rotate-handle": {
+    "path": "art/mystery-egg/ui-rotate-handle.webp",
+    "kind": "webp",
+    "w": 96,
+    "h": 96
+  },
+  "ui-flip-handle": {
+    "path": "art/mystery-egg/ui-flip-handle.webp",
+    "kind": "webp",
+    "w": 96,
+    "h": 96
+  }
+}

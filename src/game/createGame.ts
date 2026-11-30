@@ -161,6 +161,10 @@ declare global {
       seedMysteryEggProgress: (seed: MysteryEggSeed) => void;
       /** Read-only snapshot of the active Mystery Egg scene (hub or mission); null when neither is active. Rectangles are page CSS px. */
       getMysteryEggInfo: () => MysteryEggInfo | WorkshopL20Info | null;
+      /** Seeds the L1 ramp's snap-angle list (config only; null restores the fixed ramp). Fixture for the rotate handle, which no real level uses yet. */
+      seedRotatableRamp: (angles: number[] | null) => void;
+      /** Read-only: the first boot's PreloadScene gate (`idle` | `armed` | `started` | `cancelled`); null before the scene exists. */
+      getPreloadInfo: () => { gate: string; queued: number; missing: number } | null;
       /** Whether the current learning session is reporting listening. Read-only, ?e2e=1 only. */
       isListening: () => boolean;
       /** Names of the currently active scenes. */
@@ -550,6 +554,14 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
     },
     seedMysteryEggProgress(seed) {
       window.localStorage.setItem(mysteryEggKey(context.requireProfileId()), JSON.stringify(seedToSave(seed)));
+    },
+    getPreloadInfo() {
+      const scene = game.scene.getScene('PreloadScene') as PreloadScene | null;
+      return scene ? scene.getPreloadInfo() : null;
+    },
+    seedRotatableRamp(angles) {
+      game.registry.set('seedRampAngles', angles);
+      if (game.scene.isActive('MysteryEggBuildScene')) (game.scene.getScene('MysteryEggBuildScene') as MysteryEggBuildScene).seedRampAngles(angles);
     },
     getMysteryEggInfo() {
       if (game.scene.isActive('WorkshopL20Scene')) {

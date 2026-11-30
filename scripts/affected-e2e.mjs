@@ -281,6 +281,7 @@ export const GAME_RULES = [
       /^public\/(art|audio)\/mystery-egg\//,
       /^tests\/unit\/(mystery-egg|game-shell)[^/]*$/,
       /^tests\/(unit|e2e)\/workshop-free-placement/,
+      /^tests\/(unit|e2e)\/workshop-features/,
     ],
     specs: [
       'tests/e2e/mystery-egg.journey.spec.ts',
@@ -289,6 +290,7 @@ export const GAME_RULES = [
       'tests/e2e/workshop-l20.spec.ts',
       'tests/e2e/preview-route.spec.ts',
       'tests/e2e/workshop-free-placement.spec.ts',
+      'tests/e2e/workshop-features.spec.ts',
     ],
   },
   {
@@ -297,6 +299,20 @@ export const GAME_RULES = [
     id: 'workshop-free-placement',
     match: [/^src\/ui\/parent\.ts$/, /^src\/core\/storage\/schema\.ts$/, /^tests\/(unit|e2e)\/workshop-free-placement/],
     specs: ['tests/e2e/workshop-free-placement.spec.ts'],
+  },
+  {
+    // Workshop features (docs/specs/workshop-features.md): the parent switches (parent screen, settings schema), the first-boot launch
+    // race (main.ts, PreloadScene, the launch scene list) and its own tests select its spec; the engine is under the mystery-egg rule.
+    id: 'workshop-features',
+    match: [
+      /^src\/ui\/parent\.ts$/,
+      /^src\/core\/storage\/schema\.ts$/,
+      /^src\/main\.ts$/,
+      /^src\/anim\/PreloadScene\.ts$/,
+      /^src\/game\/launchScenes\.ts$/,
+      /^tests\/(unit|e2e)\/workshop-features/,
+    ],
+    specs: ['tests/e2e/workshop-features.spec.ts'],
   },
   {
     id: 'science-world',

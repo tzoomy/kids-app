@@ -6,7 +6,7 @@
 // snip:A|B (only with scissors on that string), bell:morning:<body> (any body), goal:morning (the seesaw rang it), domino:<x>:fallen,
 // plus sandbag:hit-seesaw and lantern:floor for sound. Steps are counted from the release of the ball (step 0).
 import { RAMP_POLY } from '../layout';
-import { applyPhysicsConfig, withResolverPin } from '../physicsConfig';
+import { PHYSICS_TIME_SCALE, applyPhysicsConfig, withResolverPin } from '../physicsConfig';
 import { createLever, type Lever, type LeverMatter } from './lever';
 import {
   BALL_START,
@@ -108,6 +108,8 @@ export interface L20Options {
   /** Seeded jitter: every placed part and start object moves by up to +-`jitter` px (the sim's `j()`); 0 = none. */
   seed?: number;
   jitter?: number;
+  /** Engine timeScale (default 1.25, the certified value); only the speed-limit sweeps pass another one. */
+  timeScale?: number;
 }
 
 function mulberry(a: number): () => number {
@@ -154,6 +156,7 @@ export class L20World {
   /** Step of the lever trip / of the snip (null = not yet). */
   trippedAt: number | null = null;
   snipAt: number | null = null;
+  readonly timeScale: number;
   private readonly lever: Lever;
   private readonly rng: () => number;
   private readonly fallen = new Set<string>();
@@ -172,7 +175,8 @@ export class L20World {
     const { Engine, Bodies, Body, Composite, Constraint, Vertices } = M;
     this.rng = mulberry(opts.seed ?? 1);
     this.engine = Engine.create();
-    applyPhysicsConfig(this.engine);
+    this.timeScale = opts.timeScale ?? PHYSICS_TIME_SCALE;
+    applyPhysicsConfig(this.engine, this.timeScale);
     const world = this.engine.world;
     const add = <T>(b: T): T => {
       Composite.add(world, b);

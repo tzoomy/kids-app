@@ -15,6 +15,8 @@ export type FreeDropResult =
  * - Otherwise the part stays where it was dropped if that is legal.
  * - Otherwise it returns, with the reason. Nothing is ever nudged; only the magnet moves a part, and only to a slot.
  * `occupied` holds the ids of slots that already hold a part (callers remove the part being moved first).
+ * `opts.magnet === false` (the parent's snap switch, docs/specs/workshop-features.md AC-01) removes the first rule: nothing ever
+ * snaps, a legal drop stays exactly where it was released; the legality checks are unchanged.
  */
 export function resolveFreeDrop(
   part: PartKind,
@@ -23,9 +25,10 @@ export function resolveFreeDrop(
   occupied: ReadonlySet<string>,
   radiusBoard: number,
   ctx: LegalityContext,
+  opts: { magnet?: boolean } = {},
 ): FreeDropResult {
   let nearest: { slot: SlotDef; d: number } | null = null;
-  for (const slot of slots) {
+  for (const slot of opts.magnet === false ? [] : slots) {
     const d = Math.hypot(drop.x - slot.x, drop.y - slot.y);
     if (d <= radiusBoard && (!nearest || d < nearest.d)) nearest = { slot, d };
   }

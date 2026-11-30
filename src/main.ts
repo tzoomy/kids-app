@@ -12,6 +12,8 @@ import { MysteryEggVoiceProvider } from './games/mysteryEgg/voiceProvider';
 import { AppShell } from './ui/shell';
 import { AppContext } from './game/appContext';
 import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGame';
+import { LAUNCH_STOP_SCENES, launchPlan } from './game/launchScenes';
+import type { PreloadScene } from './anim/PreloadScene';
 import { hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
 import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadHeStrings, loadAudioManifest } from './content/loadContent';
@@ -236,32 +238,19 @@ function pickProfile(profileId: string, startScene?: string): void {
     context.onExitToProfileSelect = returnToProfileSelect;
     game = createGame(document.getElementById('game-root')!, context, startScene);
   } else {
-    game.scene.stop('RestaurantScene');
-    game.scene.stop('HidingScene');
-    game.scene.stop('SortingScene');
-    game.scene.stop('PicnicScene');
-    game.scene.stop('HabitatScene');
-    game.scene.stop('ColouringScene');
-    game.scene.stop('NumberBridgeScene');
-    game.scene.stop('WordTrainScene');
-    game.scene.stop('StickerBoardScene');
-    game.scene.stop('ShadowScene');
-    game.scene.stop('MagnetScene');
-    game.scene.stop('LetterMonsterScene');
-    game.scene.stop('SuitcaseScene');
-    game.scene.stop('SeedFlowerScene');
-    game.scene.stop('PotionScene');
-    game.scene.stop('SinkFloatScene');
-    game.scene.stop('BubblesScene');
-    game.scene.stop('BalloonScene');
-    game.scene.stop('MysteryEggScene');
-    game.scene.stop('MysteryEggBuildScene');
-    game.scene.stop('WorkshopL20Scene');
-    // The scenes that can be running behind a hash launch from the map, the wardrobe or the orchestra: stop them so only the
-    // requested scene runs (a resize would otherwise re-inject the map pins onto it).
-    game.scene.stop('MapScene');
-    game.scene.stop('WardrobeScene');
-    game.scene.stop('OrchestraScene');
+    // A launch during the first boot's preload is handed to the preload (it starts the requested scene when the art is loaded): starting
+    // it here would let the preload start the map over it, and stopping the preload would drop most of the art manifest (AC-16).
+    // (No PreloadScene yet means the game was just created and has not booted: `startScene` is read by the preload's init; a launch in that
+    // sub-frame gap falls to the direct start below, the same as before the first scene exists.)
+    const preload = game.scene.getScene('PreloadScene') as PreloadScene | null;
+    if (preload && launchPlan(preload.getPreloadInfo().gate) === 'redirect-preload') {
+      game.registry.set('startScene', startScene ?? null);
+      preload.redirect(startScene ?? 'MapScene');
+      return;
+    }
+    // Every scene that can be running (or about to start) behind a launch, the first boot's PreloadScene included: only the requested
+    // scene may run (a resize would otherwise re-inject the map pins onto it, and a finishing preload would start the map over it).
+    for (const key of LAUNCH_STOP_SCENES) game.scene.stop(key);
     game.scene.start(startScene ?? 'MapScene');
   }
 }

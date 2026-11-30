@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import type { AppContext } from '../../../game/appContext';
 import { setAppScreen } from '../../../pwa';
 import { transitionTo } from '../../../anim/transitions';
-import { displaySize, workshopManifest } from '../assets';
+import { WORKSHOP_FEATURE_ICON_IDS, displaySize, workshopManifest } from '../assets';
 import { createRobot, ensureSpriteAnim, ensureSpriteFrames, eggArt, panel, type RobotView } from '../art';
 import { boardRectToPage, fitBoard } from '../boardView';
 import { loadEggAssets } from '../eggAssetLoader';
@@ -55,7 +55,11 @@ import {
   type L20Socket,
   type SleeperId,
 } from './l20Level';
-import { configFromPlacements, resolveL20Drop, socketZoneSize, type Placement } from './l20Sockets';
+import { configFromPlacements, exactRadiusBoard, resolveL20Drop, socketZoneSize, type Placement } from './l20Sockets';
+import { RotateHandleView } from './rotateHandleView';
+import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
+import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
+import { isSnapMagnet } from '../../../core/storage/schema';
 import { L20World, type L20Event, type L20Matter, type L20Run } from './l20World';
 import { RopeView, SleeperView, drawDashedCircle } from './l20Views';
 import { BELL_FRIENDS } from './l20Hints';
@@ -66,7 +70,7 @@ export function l20ArtIds(): string[] {
   const own = Object.entries(workshopManifest())
     .filter(([, e]) => e.kind === 'webp' || e.kind === 'sprite')
     .map(([id]) => id);
-  return [...REUSED_ART, ...own];
+  return [...REUSED_ART, ...own, ...WORKSHOP_FEATURE_ICON_IDS];
 }
 
 interface PartDef {
@@ -94,8 +98,6 @@ const BUNNY_SCALE = 0.38;
 const BUNNY_HIT = { w: 120, h: 200 } as const;
 /** A drag counts once the finger moved this far (board px); less is a tap (a tap on the placed ramp flips it). */
 const DRAG_THRESHOLD = 8;
-const MAX_STEPS_PER_FRAME = 6;
-const MAX_FRAME_MS = 100;
 /** The ball is released this long after Play (the world's 60 settle steps already ran inside the new engine). Nothing is cut at Play. */
 const RELEASE_MS = 120;
 /** A failed run is shown this long before the board resets. */
@@ -157,6 +159,9 @@ export class WorkshopL20Scene extends Phaser.Scene {
   private lastRun: { run: L20Run; events: L20Event[] } | null = null;
   private capyBob: Phaser.Tweens.Tween | null = null;
   private accumulator = 0;
+  /** Parent settings, read once when the level starts (docs/specs/workshop-features.md): the snap magnet and the game speed. */
+  private snapMagnet = true;
+  private speed: SpeedInfo = speedInfo('normal');
   private eventsSeen = 0;
   private config: L20Config = { ramp: 'none', slots: [], scissors: 'none' };
 
@@ -227,6 +232,11 @@ export class WorkshopL20Scene extends Phaser.Scene {
   /** Touch targets (spec AC-18): CSS px per world px of the letterboxed board, and the 48 CSS px minimum hit side in world px. */
   private touchScale = 1;
   private touchMin = minHitWorld(1);
+  /** The ramp's flip handle (docs/specs/workshop-features.md AC-15): a visible, 48 CSS px target for the existing tap-to-flip. */
+  private flipHandle: RotateHandleView | null = null;
+  private flipLayout: HandleLayout | null = null;
+  private flipHinted = false;
+  private flipKey = '';
   private touchTick = 0;
 
   constructor() {
@@ -246,7 +256,15 @@ export class WorkshopL20Scene extends Phaser.Scene {
     this.alive = true;
     this.world = null;
     this.lastRun = null;
+    this.flipHandle?.destroy();
+    this.flipHandle = null;
+    this.flipLayout = null;
+    this.flipHinted = false;
+    this.flipKey = '';
     this.accumulator = 0;
+    const settings = this.context.store.getState().settings;
+    this.snapMagnet = isSnapMagnet(settings);
+    this.speed = speedInfo(settings.gameSpeed);
     this.eventsSeen = 0;
     this.config = { ramp: 'none', slots: [], scissors: 'none' };
     this.parts.clear();
@@ -303,6 +321,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off('resize', refit);
       this.alive = false;
+      this.flipHandle?.destroy();
+      this.flipHandle = null;
       this.cancelContinue?.();
       this.cancelContinue = null;
       this.input.off('pointermove', this.onPointerMove, this);
@@ -329,10 +349,13 @@ export class WorkshopL20Scene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     this.updateRopeStubs();
     if (++this.touchTick % 30 === 0) this.refreshTouch();
+    this.syncFlipHandle();
     if (this.phase !== 'playing' || !this.world || this.world.run.state !== 'running') return;
-    this.accumulator += Math.min(delta, MAX_FRAME_MS);
+    // The parent's game speed is a playback rate over the certified physics (gameSpeed.ts): same steps, same outcome, other pace.
+    this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
+    const maxSteps = maxStepsPerFrame(this.speed.stepRate);
     let steps = 0;
-    while (this.accumulator >= L20_STEP_MS && steps < MAX_STEPS_PER_FRAME && this.world.run.state === 'running') {
+    while (this.accumulator >= L20_STEP_MS && steps < maxSteps && this.world.run.state === 'running') {
       this.accumulator -= L20_STEP_MS;
       steps++;
       this.world.step();
@@ -340,6 +363,46 @@ export class WorkshopL20Scene extends Phaser.Scene {
     }
     this.syncViews();
     if ((this.world.run.state as string) === 'ended') this.onRunEnd();
+  }
+
+  /** Shows the flip handle while the ramp sits in R1 and the child builds; re-applied when the pose, phase or live scale changes. */
+  private syncFlipHandle(): void {
+    if (!this.ready || !this.alive) return;
+    const ramp = this.parts.get('ramp');
+    // The handle sits on the corner of the ramp SPRITE's art size (`artW` x `artH`; the container's own size is the enlarged hit area, which would
+    // move the handle off a short sprite). Not the live bounds: those collapse while the flip tween passes through scale 0.
+    const art = ramp ? `${Math.round(ramp.artW)}x${Math.round(ramp.artH)}` : '';
+    const key = `${ramp?.socketId},${ramp?.flipped},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
+    if (key === this.flipKey) return;
+    this.flipKey = key;
+    const r1 = L20_SOCKETS.find((q) => q.id === 'R1');
+    const show = Boolean(ramp && r1 && ramp.socketId === 'R1' && this.phase === 'build' && !this.dragging);
+    this.flipLayout =
+      show && r1 && ramp
+        ? handleLayout({
+            rotation: { mode: 'flip' },
+            placed: true,
+            box: centredBox({ x: r1.x, y: r1.y }, ramp.artW, ramp.artH),
+            cssPerBoard: this.touchScale,
+          })
+        : null;
+    if (!this.flipLayout || !ramp) {
+      this.flipHandle?.hide();
+      return;
+    }
+    this.flipHandle ??= new RotateHandleView(this, 'flip', {
+      onStep: () => {
+        const part = this.parts.get('ramp');
+        if (part && part.socketId === 'R1' && this.phase === 'build') this.flipRamp(part);
+      },
+      onLift: (down, pointer) => this.liftRampFromHandle(down, pointer),
+    });
+    const wasShown = this.flipHandle.visible;
+    this.flipHandle.show(this.flipLayout);
+    if (!wasShown && !this.flipHinted) {
+      this.flipHinted = true;
+      this.flipHandle.pulseOnce();
+    }
   }
 
   // ---------------------------------------------------------------- build
@@ -556,7 +619,7 @@ export class WorkshopL20Scene extends Phaser.Scene {
 
   /** Requests a manifest voice line (the file, else a chime) at the in-game rate, with a speech cue by the speaker. */
   private speak(lineId: string): Promise<boolean> {
-    const request = eggSpeechRequest(lineId, 'game');
+    const request = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
     if (!request) return Promise.resolve(false);
     const done = this.context.audio.play(request).catch(() => false);
     if (this.alive) this.cueFor(lineId);
@@ -619,6 +682,19 @@ export class WorkshopL20Scene extends Phaser.Scene {
     part.container.setDepth(400);
   }
 
+  /**
+   * The flip handle sits on the ramp's corner, so a press there that turns into a drag must lift the ramp like any other grab of it:
+   * the drag starts at the point where the press began (the part keeps its offset) and follows the live pointer from now on.
+   */
+  private liftRampFromHandle(down: { x: number; y: number }, pointer: Phaser.Input.Pointer): void {
+    const part = this.parts.get('ramp');
+    if (!part || this.phase !== 'build' || this.dragging) return;
+    this.hideBreakPoint();
+    this.dragging = { part, dx: part.container.x - down.x, dy: part.container.y - down.y, startX: down.x, startY: down.y, moved: false };
+    part.container.setDepth(400);
+    this.onPointerMove(pointer);
+  }
+
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
     const drag = this.dragging;
     if (!drag) return;
@@ -647,7 +723,10 @@ export class WorkshopL20Scene extends Phaser.Scene {
       return;
     }
     const occupied = new Set(this.occupiedSockets());
-    const drop = resolveL20Drop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, L20_SOCKETS, this.touchMin);
+    const drop = resolveL20Drop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, L20_SOCKETS, this.touchMin, {
+      magnet: this.snapMagnet,
+      exactBoard: exactRadiusBoard(this.touchScale),
+    });
     if (drop.accepted) {
       this.lastDrop = { part: part.def.id, accepted: true, reason: null, socketId: drop.socketId };
       this.place(part, drop.socketId, drop.x, drop.y);
@@ -1400,6 +1479,14 @@ export class WorkshopL20Scene extends Phaser.Scene {
       hintsGiven: this.hintsGiven,
       eggPiece: this.progress?.eggPiece === true,
       eggLevel: this.progress ? eggLevel(this.progress) : 0,
+      profileId: this.profileId,
+      snapMagnet: this.snapMagnet,
+      speed: this.speed,
+      flipHandle: {
+        visible: this.flipHandle?.visible ?? false,
+        rect: this.flipHandle?.visible && this.flipLayout ? boardRectToPage(this, this.flipLayout.x, this.flipLayout.y, this.flipLayout.w, this.flipLayout.h) : null,
+        artInUse: this.flipHandle?.artInUse ?? false,
+      },
       config: { ...this.config, slots: [...this.config.slots] },
       sockets,
       parts,

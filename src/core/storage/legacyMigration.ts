@@ -46,6 +46,8 @@ export function migrateLegacyState(raw: string, now: Date): AppState | null {
       languages: legacy.settings?.langs ?? 'both',
       timeEarning: { enabled: false },
       alwaysShowMarkers: false,
+      snapMagnet: true,
+      gameSpeed: 'normal',
     },
     profiles: legacy.profiles.map((p) => ({
       id: p.id,

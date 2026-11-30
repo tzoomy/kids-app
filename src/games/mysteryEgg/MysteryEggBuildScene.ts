@@ -25,9 +25,15 @@ import { followOrientation } from './orientation';
 import { showContinueAfterVoice } from './successTiming';
 import { REJECT_HALO, REJECT_PUFF, REJECT_SHAKE, dropFeedback, type RejectCue } from './workshop/freePlacement/dropFeedback';
 import { padsFor, pickPart } from './workshop/freePlacement/grabPad';
-import { floatingRampShadow, resolveL1Drop } from './workshop/freePlacement/l1Board';
+import { RAMP_SHAPE, floatingRampShadow, l1RampContext, resolveL1Drop } from './workshop/freePlacement/l1Board';
 import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/levelMarkers';
 import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
+import { RotateHandleView } from './workshop/rotateHandleView';
+import { handleLayout, type HandleLayout } from './workshop/freePlacement/rotateLayout';
+import { createDragAngleTracker, levelRotation, nextAngle, dragAngle, type DragAngleTracker, rotatePolygonShape, rotateTo, rotationOf, type PartRotation } from './workshop/freePlacement/rotation';
+import { boundingBox } from './workshop/freePlacement/geometry';
+import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from './gameSpeed';
+import { isSnapMagnet } from '../../core/storage/schema';
 import { createPointerGuard } from './workshop/freePlacement/pointerGuard';
 import { restoreAfterRejection } from './workshop/freePlacement/restore';
 import { armReadyFlag, resetReadyFlag } from './readyFlag';
@@ -59,8 +65,6 @@ const CAT_WAKE_HOLD_MS = 500;
 const ROBOT_POS = { x: 1170, y: 660 } as const;
 const EAR_POS = { x: 1170, y: 500 } as const;
 const PLAY_POS = { x: 955, y: 725, w: 210, h: 120 } as const;
-const MAX_STEPS_PER_FRAME = 6;
-const MAX_FRAME_MS = 100;
 
 interface PartView {
   kind: PartKind;
@@ -81,6 +85,9 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private watcher = new RunWatcher(RUN_WATCHER_CONFIG);
   private tracker: RunTrackerState = createRunTracker();
   private accumulator = 0;
+  /** Parent settings, read once when the level starts (docs/specs/workshop-features.md): the snap magnet and the game speed. */
+  private snapMagnet = true;
+  private speed: SpeedInfo = speedInfo('normal');
 
   private ballView!: Phaser.GameObjects.Container;
   private catView!: Phaser.GameObjects.Container;
@@ -99,6 +106,17 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private levelMarkers!: LevelMarkers;
   /** Where the ramp stands (art centre, board px) while it is placed on the board; null while it is in the tray. */
   private rampPose: { x: number; y: number } | null = null;
+  /** How the ramp may turn (docs/specs/workshop-features.md): fixed in the real L1, or the e2e fixture's seeded snap angles. */
+  private rampRotation: PartRotation = levelRotation(LEVEL_NO, 'ramp');
+  /** The ramp's committed angle (degrees, clockwise): the model; the container's rotation follows it (a tween is cosmetic). */
+  private rampAngle = 0;
+  private rotateHandle: RotateHandleView | null = null;
+  private handleNow: HandleLayout | null = null;
+  private handleHinted = false;
+  /** The angle a tap was just refused at: the next tap moves on from it, so a refusal never traps the child on one angle. */
+  private refusedAngle: number | null = null;
+  private handleDrag: { startAngle: number; startPointer: { x: number; y: number }; tracker: DragAngleTracker } | null = null;
+  private handleKey = '';
   private rampShadow!: Phaser.GameObjects.Graphics;
   /** The halo shown around the ramp while it is held over a spot that would be rejected (a placeholder of `fx-reject-halo`). */
   private rampIllegal!: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics;
@@ -142,10 +160,23 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.watcher = new RunWatcher(RUN_WATCHER_CONFIG);
     this.tracker = createRunTracker();
     this.accumulator = 0;
+    const settings = this.context.store.getState().settings;
+    this.snapMagnet = isSnapMagnet(settings);
+    this.speed = speedInfo(settings.gameSpeed);
     this.hintPointer = null;
     this.hintActive = false;
     this.levelMarkers = createLevelMarkers({ levelNo: LEVEL_NO, alwaysShow: alwaysShowMarkers(this.context.store.getState().settings) });
     this.rampPose = null;
+    const seeded = this.game.registry.get('seedRampAngles') as number[] | null | undefined;
+    this.rampRotation = seeded ? rotationOf(seeded) : levelRotation(LEVEL_NO, 'ramp');
+    this.rampAngle = this.arrivalAngle();
+    this.rotateHandle?.destroy();
+    this.rotateHandle = null;
+    this.handleNow = null;
+    this.handleHinted = false;
+    this.handleDrag = null;
+    this.refusedAngle = null;
+    this.handleKey = '';
     this.haloPulse = null;
     this.shadowArt = null;
     this.shadowShown = false;
@@ -176,6 +207,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       this.cancelContinue?.();
       this.cancelContinue = null;
       this.levelMarkers.leaveLevel();
+      this.rotateHandle?.destroy();
+      this.rotateHandle = null;
       this.input.off('pointerdown', this.onPointerDown, this);
       this.input.off('pointermove', this.onPointerMove, this);
       this.input.off('pointerup', this.onPointerUp, this);
@@ -199,11 +232,14 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    this.syncRotateHandle();
     if (this.phase !== 'playing') return;
     // Fixed timestep: a slow frame runs more steps (capped), never a longer step.
-    this.accumulator += Math.min(delta, MAX_FRAME_MS);
+    // The parent's game speed is a playback rate: it scales the real time fed to the accumulator, never the physics (gameSpeed.ts).
+    this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
+    const maxSteps = maxStepsPerFrame(this.speed.stepRate);
     let steps = 0;
-    while (this.accumulator >= STEP_MS && steps < MAX_STEPS_PER_FRAME && this.phase === 'playing') {
+    while (this.accumulator >= STEP_MS && steps < maxSteps && this.phase === 'playing') {
       this.accumulator -= STEP_MS;
       steps++;
       const result = this.watcher.update(this.machine.step());
@@ -393,7 +429,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
    * speaker. A line interrupts the current clip, except the success line, which queues behind the cat's line (speech.ts).
    */
   private speak(lineId: string): Promise<boolean> {
-    const request = eggSpeechRequest(lineId, 'game');
+    const request = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
     if (!request) return Promise.resolve(false);
     // Any voice other than the intro's own French lines takes the floor: the story must not chain the request after it.
     if (lineId !== 'vo-fr-story' && lineId !== 'vo-fr-instruction') this.introVoice.otherVoice();
@@ -489,7 +525,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       this.refreshHintPointer();
     }
     this.tweens.killTweensOf(part.container);
-    part.container.setDepth(400).setAngle(0).setScale(PART_HOME[part.kind].scale * 1.1);
+    part.container.setDepth(400).setAngle(part.kind === 'ramp' ? this.rampAngle : 0).setScale(PART_HOME[part.kind].scale * 1.1);
   }
 
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
@@ -499,7 +535,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     part.container.setPosition(p.x + dx, p.y + dy);
     if (part.kind !== 'ramp') return;
     // Red while the spot would be rejected for an overlap (the tray, outside the playfield, is neutral).
-    const would = resolveL1Drop('ramp', { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()));
+    const would = resolveL1Drop('ramp', { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()), { magnet: this.snapMagnet, angle: this.rampAngle });
     this.setHalo(would.kind === 'return' && would.reason !== 'bounds' && would.reason !== 'wrong-part');
   }
 
@@ -530,7 +566,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     const { part } = drag;
     this.setHalo(false);
     const at = { x: part.container.x, y: part.container.y };
-    const drop = resolveL1Drop(part.kind, at, magnetRadiusBoard(this.cssPerBoard()));
+    const drop = resolveL1Drop(part.kind, at, magnetRadiusBoard(this.cssPerBoard()), { magnet: this.snapMagnet, angle: this.rampAngle });
     part.container.setDepth(50);
     const feedback = dropFeedback(drop, at);
     if (feedback.sfx) playEggSfx(feedback.sfx);
@@ -626,14 +662,15 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   /** The model half of placing the ramp: its pose, its static body, its shadow and the hint. Synchronous; the view is `glideRamp`. */
   private commitRamp(pose: { x: number; y: number }): void {
     this.rampPose = pose;
-    this.machine.placeRampAt(pose);
+    this.refusedAngle = null;
+    this.machine.placeRampAt(pose, this.rampAngle);
     this.refreshRampShadow();
     this.refreshHintPointer();
   }
 
   /** The view half: eases the ramp's container to `pose`. */
   private glideRamp(part: PartView, pose: { x: number; y: number }): void {
-    this.tweens.add({ targets: part.container, x: pose.x, y: pose.y, rotation: 0, scale: RAMP_SLOT.w / part.container.width, duration: 160, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: part.container, x: pose.x, y: pose.y, rotation: (this.rampAngle * Math.PI) / 180, scale: RAMP_SLOT.w / part.container.width, duration: 160, ease: 'Back.easeOut' });
   }
 
   /**
@@ -659,6 +696,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
 
   private returnToTray(part: PartView, shake: boolean): void {
     const home = PART_HOME[part.kind];
+    if (part.kind === 'ramp') this.rampAngle = this.arrivalAngle();
     this.tweens.add({
       targets: part.container,
       x: home.x,
@@ -688,7 +726,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     for (const part of this.parts.values()) {
       const c = part.container;
       this.tweens.killTweensOf(c);
-      if (part.kind === 'ramp' && this.rampPose) c.setPosition(this.rampPose.x, this.rampPose.y).setRotation(0).setScale(RAMP_SLOT.w / c.width);
+      if (part.kind === 'ramp' && this.rampPose) c.setPosition(this.rampPose.x, this.rampPose.y).setRotation((this.rampAngle * Math.PI) / 180).setScale(RAMP_SLOT.w / c.width);
       else {
         const home = PART_HOME[part.kind];
         c.setPosition(home.x, home.y).setAngle(0).setScale(home.scale);
@@ -707,7 +745,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.levelMarkers.recordPlay({
       goal,
       partsOnBoard: pose ? 1 : 0,
-      layout: pose ? [{ id: 'ramp', x: pose.x, y: pose.y, state: RAMP_STATE }] : [],
+      layout: pose ? [{ id: 'ramp', x: pose.x, y: pose.y, state: `${RAMP_STATE}@${this.rampAngle}` }] : [],
     });
     this.refreshHintPointer();
   }
@@ -935,6 +973,129 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     transitionTo(this, 'MysteryEggScene', { style: 'fade' });
   }
 
+  // ---------------------------------------------------------------- rotation (docs/specs/workshop-features.md AC-11..AC-14)
+
+  /** The angle a ramp arrives with (the first snap angle, 0 when it cannot turn). */
+  private arrivalAngle(): number {
+    return this.rampRotation.mode === 'angles' ? this.rampRotation.snapAngles[0] : 0;
+  }
+
+  private rampAngles(): readonly number[] {
+    return this.rampRotation.mode === 'angles' ? this.rampRotation.snapAngles : [0];
+  }
+
+  /**
+   * Shows, moves or hides the rotate handle from the model: visible only for a placed, rotatable ramp while the child builds (not
+   * while the ramp is held, not during a run). Re-run when the pose, the angle, the phase or the live board scale changes, so a
+   * resize or a device rotation re-applies the 48 CSS px hit size. The first time it appears in a visit it pulses (the hint).
+   */
+  private syncRotateHandle(): void {
+    if (!this.ready) return;
+    const scale = this.cssPerBoard();
+    const key = `${this.rampPose?.x},${this.rampPose?.y},${this.rampAngle},${this.phase},${this.dragging ? 1 : 0},${scale.toFixed(3)}`;
+    if (key === this.handleKey) return;
+    this.handleKey = key;
+    const pose = this.rampPose;
+    const layout =
+      pose && !this.dragging && this.phase === 'build'
+        ? handleLayout({ rotation: this.rampRotation, placed: true, box: boundingBox({ shape: rotatePolygonShape(RAMP_SHAPE, this.rampAngle), at: pose }), cssPerBoard: scale })
+        : null;
+    this.handleNow = layout;
+    if (!layout) {
+      this.rotateHandle?.hide();
+      return;
+    }
+    this.rotateHandle ??= new RotateHandleView(this, 'rotate', {
+      onStep: () => this.tryRotateRamp(nextAngle(this.rampAngles(), this.refusedAngle ?? this.rampAngle), true),
+      onDragStart: (p) => {
+        const pose = this.rampPose;
+        if (!pose) return;
+        this.handleDrag = {
+          startAngle: this.rampAngle,
+          startPointer: p,
+          tracker: createDragAngleTracker({
+            angles: this.rampAngles(),
+            startAngle: this.rampAngle,
+            center: pose,
+            startPointer: p,
+            isLegal: (a) => rotateTo({ ctx: l1RampContext([], 0), at: pose, angle: a }).ok,
+          }),
+        };
+      },
+      onDrag: (p) => {
+        if (this.handleDrag) this.container('ramp')?.setRotation((this.handleDrag.tracker.move(p) * Math.PI) / 180);
+      },
+      // The pointer left the canvas mid-drag: keep the last LEGAL snap angle the drag reached (the start angle when none), never snap back.
+      onDragLeave: () => {
+        const d = this.handleDrag;
+        this.handleDrag = null;
+        if (d) this.tryRotateRamp(d.tracker.lastLegal());
+      },
+      onDragEnd: (p) => {
+        const d = this.handleDrag;
+        this.handleDrag = null;
+        if (d && this.rampPose) this.tryRotateRamp(dragAngle(this.rampAngles(), d.startAngle, this.rampPose, d.startPointer, p));
+      },
+    });
+    const wasShown = this.rotateHandle.visible;
+    this.rotateHandle.show(layout);
+    if (!wasShown && !this.handleHinted) {
+      this.handleHinted = true;
+      this.rotateHandle.pulseOnce();
+    }
+  }
+
+  private container(kind: PartKind): Phaser.GameObjects.Container | undefined {
+    return this.parts.get(kind)?.container;
+  }
+
+  /**
+   * Turns the placed ramp to `angle` if the rotated wedge is legal there: the MODEL (angle, static body) is committed at once and
+   * the turn of the art is cosmetic (drop-time restore semantics). An illegal turn leaves the angle and the body alone and plays
+   * the rejected-drop cue (soft no, halo, puff, a short wiggle). Returns whether it turned.
+   */
+  private tryRotateRamp(angle: number, byTap = false): boolean {
+    const pose = this.rampPose;
+    const c = this.container('ramp');
+    if (!pose || !c || this.phase !== 'build' || this.dragging) return false;
+    const target = (angle * Math.PI) / 180;
+    const own = (this.rampAngle * Math.PI) / 180;
+    if (angle === this.rampAngle) {
+      this.refusedAngle = null;
+      this.tweens.add({ targets: c, rotation: own, duration: 120 });
+      return true;
+    }
+    const res = rotateTo({ ctx: l1RampContext([], 0), at: pose, angle });
+    this.tweens.killTweensOf(c);
+    if (!res.ok) {
+      this.refusedAngle = byTap ? angle : null;
+      playEggSfx('sfx-ws-nope');
+      this.showRejectCue({
+        halo: { ...REJECT_HALO, x: pose.x, y: pose.y },
+        puff: { ...REJECT_PUFF, x: pose.x, y: pose.y },
+        shakeMs: REJECT_SHAKE.ms,
+      });
+      this.tweens.add({ targets: c, rotation: own + 0.05, duration: REJECT_SHAKE.ms / 4, yoyo: true, repeat: 1, onComplete: () => c.setRotation(own) });
+      return false;
+    }
+    this.refusedAngle = null;
+    this.rampAngle = angle;
+    this.machine.removeRamp();
+    this.machine.placeRampAt(pose, angle);
+    playEggSfx('sfx-pop');
+    this.tweens.add({ targets: c, rotation: target, duration: 140, ease: 'Back.easeOut' });
+    return true;
+  }
+
+  // ---------------------------------------------------------------- e2e seed (config only)
+
+  /** ?e2e=1 seed: gives the ramp a snap-angle list (the rotate-handle fixture); null restores the fixed ramp. */
+  seedRampAngles(angles: number[] | null): void {
+    this.rampRotation = angles ? rotationOf(angles) : levelRotation(LEVEL_NO, 'ramp');
+    if (!this.rampPose) this.rampAngle = this.arrivalAngle();
+    this.handleKey = '';
+  }
+
   // ---------------------------------------------------------------- e2e read hook
 
   /** ?e2e=1 read hook: state and page-px rectangles of everything the child can tap or drag. */
@@ -974,7 +1135,18 @@ export class MysteryEggBuildScene extends Phaser.Scene {
         haloPulsing: Boolean(this.rampIllegal?.visible && this.haloPulse?.isPlaying()),
         shadowArt: this.hasArt('shadow-ramp-float'),
       },
+      rotate: {
+        visible: this.rotateHandle?.visible ?? false,
+        angle: this.rampAngle,
+        angles: [...this.rampAngles()],
+        handle: this.rotateHandle?.visible && this.handleNow ? boardRectToPage(this, this.handleNow.x, this.handleNow.y, this.handleNow.w, this.handleNow.h) : null,
+        hintShown: this.handleHinted,
+        pulses: this.rotateHandle?.pulses ?? 0,
+        artInUse: this.rotateHandle?.artInUse ?? false,
+      },
       markersVisible: this.levelMarkers.visible(),
+      snapMagnet: this.snapMagnet,
+      speed: this.speed,
       failedAttempts: this.levelMarkers.failed,
       ramp: this.rampPose ? { x: this.rampPose.x, y: this.rampPose.y, snapped: this.occupied.has('ramp-slot') } : null,
       ballAtStart: this.phase !== 'playing' && ballStart,
