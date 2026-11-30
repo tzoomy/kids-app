@@ -446,8 +446,15 @@ test.describe('workshop-features: hash launches keep the right scene and profile
     await page.locator('[data-testid="profile-a"]').click();
     await page.evaluate(() => window.location.assign('#/workshop/20'));
     await page.waitForFunction(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.().includes('WorkshopL20Scene') === true, undefined, { timeout: 30_000 });
-    // Give the preload every chance to start the map late (its goNext, its 12 s safety timer): the requested scene stays the only one.
-    await page.waitForTimeout(3_000);
+    // No fixed wait: the launched level is ready, and the preload's gate settled without leaving art behind (a launch must neither let
+    // the preload start the map later nor cut the art load short: the whole art manifest ends up loaded).
+    await l20(page, (i) => i.ready, 'L20 never became ready');
+    const preload = async (): Promise<{ gate: string; queued: number; missing: number } | null | undefined> =>
+      page.evaluate(() => (window as unknown as { __testHooks__?: { getPreloadInfo?: () => { gate: string; queued: number; missing: number } | null } }).__testHooks__?.getPreloadInfo?.());
+    await expect.poll(async () => (await preload())?.gate, { timeout: 30_000 }).toBe('started');
+    const info = await preload();
+    expect(info?.queued, 'the preload queued the art manifest').toBeGreaterThan(0);
+    expect(info?.missing, `art left unloaded by the launch: ${JSON.stringify(info)}`).toBe(0);
     const scenes = await activeScenes(page);
     expect(scenes).toContain('WorkshopL20Scene');
     expect(scenes).not.toContain('MapScene');

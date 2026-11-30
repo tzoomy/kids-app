@@ -13,8 +13,8 @@ Branch `feat/workshop-features-magnet-speed-rotate`, PR #126 (ready). Spec: `doc
 1. DONE: a drag that starts on the L20 flip handle lifts the ramp, only a tap flips (`freePlacement/gesture.ts`, unit + real-drag e2e).
 2. DONE: leaving the canvas mid rotate drag keeps the last legal snap angle (`createDragAngleTracker`, unit + e2e).
 3. DONE: this file brought up to date.
-4. Not started: AC-10 L1 e2e presses Play and measures fast vs slow.
-5. Not started: AC-16 waits on a readiness/gate hook instead of a fixed 3 s.
+4. DONE: AC-10 L1 presses Play and measures fast vs slow in wall clock (mutation-checked).
+5. DONE: AC-16 waits on the `getPreloadInfo` hook (no fixed wait); this also found that stopping the preload dropped 192 of 309 art textures, so a launch is now handed to the preload instead (redirect).
 6. Not started: AC-08 wording (0/10 per speed).
 7. Not started: expose `RotateHandleView.pulses` on the hook, AC-14 asserts 3 pulses.
 8. Not started: size the L20 flip handle box from the ramp sprite bounds.

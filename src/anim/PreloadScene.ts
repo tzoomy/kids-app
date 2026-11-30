@@ -6,7 +6,7 @@ import { getArtManifest } from './artRegistry';
 import { queueArtManifest } from './assetLoader';
 import { PALETTE } from '../assets/colors';
 import { setAppScreen } from '../pwa';
-import { createPreloadGate, type PreloadGate } from './preloadGate';
+import { createPreloadGate, type PreloadGate, type PreloadGateState } from './preloadGate';
 
 const HARD_TIMEOUT_MS = 12000;
 const FILE_TIMEOUT_MS = 8000;
@@ -17,6 +17,8 @@ export interface PreloadData {
 
 export class PreloadScene extends Phaser.Scene {
   private next = 'MapScene';
+  /** Texture keys this preload queued (read by the e2e hook: how many of them are missing). */
+  private queuedKeys: string[] = [];
   private gate: PreloadGate = createPreloadGate(() => undefined);
 
   constructor() {
@@ -34,6 +36,7 @@ export class PreloadScene extends Phaser.Scene {
 
   preload(): void {
     const queued = queueArtManifest(this, getArtManifest(), import.meta.env.BASE_URL);
+    this.queuedKeys = this.load.list.entries.map((f) => f.key);
     if (queued === 0) return;
     this.load.xhr.timeout = FILE_TIMEOUT_MS;
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
@@ -72,6 +75,17 @@ export class PreloadScene extends Phaser.Scene {
 
   create(): void {
     this.goNext();
+  }
+
+  /** ?e2e=1 read hook: the gate's state (`cancelled` once a launch stopped this scene). */
+  getPreloadInfo(): { gate: PreloadGateState; queued: number; missing: number } {
+    const missing = this.queuedKeys.filter((k) => !this.textures.exists(k)).length;
+    return { gate: this.gate.state, queued: this.queuedKeys.length, missing };
+  }
+
+  /** A level launch that arrived while this preload is pending: after the load, start `next` instead of the map. */
+  redirect(next: string): void {
+    this.next = next;
   }
 
   private goNext(): void {

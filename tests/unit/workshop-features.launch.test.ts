@@ -1,17 +1,28 @@
 // Workshop features AC-16: a hash launch during the first boot's preload must end on the requested scene, not on the map
 // (docs/specs/workshop-features.md). The pure parts: the scene list a launch stops and the preload gate.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LAUNCH_STOP_SCENES } from '../../src/game/launchScenes';
+import { LAUNCH_STOP_SCENES, launchPlan } from '../../src/game/launchScenes';
 import { createPreloadGate } from '../../src/anim/preloadGate';
 
 afterEach(() => vi.useRealTimers());
 
 describe('the scenes a launch stops', () => {
-  it('[AC-16] include PreloadScene (its pending goNext must not start the map), the map, the wardrobe, the orchestra and the Workshop scenes, each once', () => {
-    for (const key of ['PreloadScene', 'MapScene', 'WardrobeScene', 'OrchestraScene', 'MysteryEggScene', 'MysteryEggBuildScene', 'WorkshopL20Scene', 'RestaurantScene']) {
+  it('[AC-16] include the map, the wardrobe, the orchestra and the Workshop scenes, each once; PreloadScene is NOT stopped (cutting its art load short leaves most textures unloaded)', () => {
+    for (const key of ['MapScene', 'WardrobeScene', 'OrchestraScene', 'MysteryEggScene', 'MysteryEggBuildScene', 'WorkshopL20Scene', 'RestaurantScene']) {
       expect(LAUNCH_STOP_SCENES, key).toContain(key);
     }
+    expect(LAUNCH_STOP_SCENES).not.toContain('PreloadScene');
     expect(new Set(LAUNCH_STOP_SCENES).size).toBe(LAUNCH_STOP_SCENES.length);
+  });
+});
+
+describe('what a launch does about the first boot\'s preload', () => {
+  it('[AC-16] while the preload has not finished (not yet booted, or loading) the launch is handed to it; once it finished (or there is none) the scene is started directly', () => {
+    expect(launchPlan('idle')).toBe('redirect-preload');
+    expect(launchPlan('armed')).toBe('redirect-preload');
+    expect(launchPlan('started')).toBe('start-scene');
+    expect(launchPlan('cancelled')).toBe('start-scene');
+    expect(launchPlan(null)).toBe('start-scene');
   });
 });
 
@@ -56,5 +67,31 @@ describe('the preload gate', () => {
     gate.go();
     vi.advanceTimersByTime(60000);
     expect(go).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the preload gate reports its state (read by the e2e hook)', () => {
+  it('[AC-16] idle -> armed -> started, and cancelled wins for good', () => {
+    vi.useFakeTimers();
+    const a = createPreloadGate(() => undefined);
+    expect(a.state).toBe('idle');
+    a.arm(12000);
+    expect(a.state).toBe('armed');
+    a.go();
+    expect(a.state).toBe('started');
+    const b = createPreloadGate(() => undefined);
+    b.arm(12000);
+    b.cancel();
+    expect(b.state).toBe('cancelled');
+    b.go();
+    expect(b.state).toBe('cancelled');
+    const c = createPreloadGate(() => undefined);
+    c.cancel();
+    expect(c.state).toBe('cancelled');
+    // The scene's own start() shuts it down right after the gate started the next scene: that cancel changes nothing.
+    const d = createPreloadGate(() => undefined);
+    d.go();
+    d.cancel();
+    expect(d.state).toBe('started');
   });
 });
