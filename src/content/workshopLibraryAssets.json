@@ -114,5 +114,59 @@
     "kind": "webp",
     "w": 56,
     "h": 56
+  },
+  "bg-bruno-light-day": {
+    "path": "art/mystery-egg/bg-bruno-light-day.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-plume-sky": {
+    "path": "art/mystery-egg/bg-plume-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-plume-back": {
+    "path": "art/mystery-egg/bg-plume-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-plume-mid": {
+    "path": "art/mystery-egg/bg-plume-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-plume-fg": {
+    "path": "art/mystery-egg/bg-plume-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "char-plume-asleep": {
+    "path": "art/mystery-egg/char-plume-asleep.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 260
+  },
+  "char-plume-stir": {
+    "path": "art/mystery-egg/char-plume-stir.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 260
+  },
+  "char-plume-awake": {
+    "path": "art/mystery-egg/char-plume-awake.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 260
+  },
+  "prop-wheels": {
+    "path": "art/mystery-egg/prop-wheels.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
   }
 }
