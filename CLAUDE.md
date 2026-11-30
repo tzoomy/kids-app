@@ -46,7 +46,7 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`
 - **Tasks** (`done` / `in progress` / `not started`):
   - T0 plan, progress, spec shell: done (84f616e)
   - T1 goldens at fc03542: done (a27e0a0; AC-03/04/11 rows in the spec)
-  - T2 LevelDef schema: not started
+  - T2 LevelDef schema: done (b42cb11; AC-01)
   - T3 material table: not started
   - T4 WorkshopWorld core: not started
   - T5 part factories A (L20 kinds): not started
@@ -61,6 +61,6 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`
   - T14 delete L20-only modules, docs: not started
   - T15 Gemini nits (e2e baseURL, main.ts startScene comment): not started
   - T16 verify, code review, CI, ready: not started
-- **Last verified command:** after T1: `npm test` (2000 passed), `tsc --noEmit`, `npm run build`, `npm run check:ac` (440 covered), sim50 (11 passed); no e2e spec is affected by a golden-only diff (`node scripts/affected-e2e.mjs`).
-- **Next step:** T2 (LevelDef schema + load checks, `[AC-01]`). Per task: dispatch implementer (sonnet) from the task brief, review, then local checks, update this section, commit, push. SDD ledger (git-ignored): `.superpowers/sdd/engine-p1/progress.md`. Ruling: `matchEvent` lives in `engine/rules.ts` (T7), not T2.
+- **Last verified command:** after T2: `npm test` (2006 passed), `tsc --noEmit`, `npm run build`, `npm run check:ac` (441 covered); no e2e spec affected (`node scripts/affected-e2e.mjs`).
+- **Next step:** T3 (material table, `[AC-02]`). Per task: dispatch implementer (sonnet) from the task brief, review, then local checks, update this section, commit, push. SDD ledger (git-ignored): `.superpowers/sdd/engine-p1/progress.md`. Ruling: `matchEvent` lives in `engine/rules.ts` (T7), not T2.
 - **Gotchas:** the golden JSON (`tests/unit/__golden__/workshop-l20.world.json`, `recordedAt: fc03542`) must never be re-recorded after a refactor (`RECORD=1` only at fc03542 behaviour). Every golden run ends at the 960-step timeout (pinned). Goldens MUST come from `fc03542` code before any refactor. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` / `VOICE_RATE_BY_SPEED` only. New moustache/bruno/grandpere VO entries need `temp: true`. Merge `main`, never rebase or force-push; do not merge the PR. Run the full local check list before every push.
