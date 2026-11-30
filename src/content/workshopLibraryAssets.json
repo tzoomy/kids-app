@@ -168,5 +168,105 @@
     "kind": "webp",
     "w": 80,
     "h": 80
+  },
+  "bg-cocopom-sky": {
+    "path": "art/mystery-egg/bg-cocopom-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-cocopom-back": {
+    "path": "art/mystery-egg/bg-cocopom-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-cocopom-mid": {
+    "path": "art/mystery-egg/bg-cocopom-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-cocopom-fg": {
+    "path": "art/mystery-egg/bg-cocopom-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "char-coco-asleep": {
+    "path": "art/mystery-egg/char-coco-asleep.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-coco-stir": {
+    "path": "art/mystery-egg/char-coco-stir.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-coco-awake": {
+    "path": "art/mystery-egg/char-coco-awake.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-pom-asleep": {
+    "path": "art/mystery-egg/char-pom-asleep.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-pom-stir": {
+    "path": "art/mystery-egg/char-pom-stir.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-pom-awake": {
+    "path": "art/mystery-egg/char-pom-awake.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "prop-book": {
+    "path": "art/mystery-egg/prop-book.webp",
+    "kind": "webp",
+    "w": 56,
+    "h": 76
+  },
+  "prop-ball-light": {
+    "path": "art/mystery-egg/prop-ball-light.webp",
+    "kind": "webp",
+    "w": 48,
+    "h": 48
+  },
+  "prop-ball-heavy": {
+    "path": "art/mystery-egg/prop-ball-heavy.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "prop-glasses": {
+    "path": "art/mystery-egg/prop-glasses.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "prop-balloon-blue": {
+    "path": "art/mystery-egg/prop-balloon-blue.webp",
+    "kind": "webp",
+    "w": 64,
+    "h": 88,
+    "anchor": [
+      31.74,
+      36.9
+    ]
+  },
+  "prop-peg": {
+    "path": "art/mystery-egg/prop-peg.webp",
+    "kind": "webp",
+    "w": 16,
+    "h": 16
   }
 }
