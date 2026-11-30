@@ -29,9 +29,13 @@ export interface ResolverHost {
   Resolver?: Partial<ResolverConstants>;
 }
 
-/** Sets the engine's timeScale. Call once after `Engine.create()` (and for an engine the Phaser plugin owns). */
-export function applyPhysicsConfig(engine: TimedEngine): void {
-  engine.timing.timeScale = PHYSICS_TIME_SCALE;
+/**
+ * Sets the engine's timeScale (default: the certified 1.25). Call once after `Engine.create()` (and for an engine the Phaser
+ * plugin owns). The parent's game speed does NOT change it (`gameSpeed.ts`: it changes how many fixed steps run per real second),
+ * so every level plays the sim-certified physics at every speed; the optional argument exists for the speed sweeps in the tests.
+ */
+export function applyPhysicsConfig(engine: TimedEngine, timeScale: number = PHYSICS_TIME_SCALE): void {
+  engine.timing.timeScale = timeScale;
 }
 
 /** Runs `fn` with the resolver constants pinned; the caller's global values are restored afterwards, even when `fn` throws. */
@@ -51,11 +55,11 @@ export function withResolverPin<T>(M: ResolverHost, fn: () => T): T {
  * Scripted spring contact test (L7/L8/L22): look ahead by the real per-step displacement v x timeScale, otherwise a ball can
  * land and be resolved before the hook sees it move down (seen in L8 at 1.25x). Only a ball moving down needs it.
  */
-export function lookAheadPx(velocityY: number): number {
-  return Math.max(0, velocityY) * PHYSICS_TIME_SCALE;
+export function lookAheadPx(velocityY: number, timeScale: number = PHYSICS_TIME_SCALE): number {
+  return Math.max(0, velocityY) * timeScale;
 }
 
 /** A scripted lift/pulley timer measured in base steps runs `timeScale` times faster: divide it. */
-export function scriptedTimerSteps(baseSteps: number): number {
-  return baseSteps / PHYSICS_TIME_SCALE;
+export function scriptedTimerSteps(baseSteps: number, timeScale: number = PHYSICS_TIME_SCALE): number {
+  return baseSteps / timeScale;
 }

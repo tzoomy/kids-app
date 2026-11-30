@@ -1,12 +1,16 @@
 import { el, formatClock } from './dom';
 import {
+  GAME_SPEEDS,
+  gameSpeedOf,
   isAlwaysShowMarkers,
+  isSnapMagnet,
   isTimeEarningEnabled,
   profileLanguageSetting,
   profileStartPrefs,
   type AgeTrack,
   type AppState,
   type DifficultyPreference,
+  type GameSpeed,
   type LanguageSetting,
 } from '../core/storage/schema';
 import heStrings from '../content/i18n/he.json';
@@ -147,13 +151,57 @@ export function renderParentSettings(
     markersLabel.appendChild(el('span', undefined, t.alwaysShowMarkersLabel));
     body.appendChild(markersLabel);
 
+    // Workshop: the snap magnet (default on). Off = a released part stays exactly where it was dropped.
+    const magnetLabel = el('label', 'shell-toggle');
+    const magnetInput = el('input');
+    magnetInput.type = 'checkbox';
+    magnetInput.dataset.testid = 'parent-snap-magnet';
+    magnetInput.checked = isSnapMagnet(draftSettings);
+    magnetLabel.appendChild(magnetInput);
+    magnetLabel.appendChild(el('span', undefined, `🧲 ${t.snapMagnetLabel}`));
+    body.appendChild(magnetLabel);
+
+    // Workshop: game speed, a three-way choice (placeholder emoji icons; Gemini's art replaces them).
+    const speedGroup = el('div', 'shell-speed');
+    speedGroup.dataset.testid = 'parent-game-speed';
+    speedGroup.setAttribute('role', 'radiogroup');
+    speedGroup.setAttribute('aria-label', t.gameSpeedLabel);
+    speedGroup.appendChild(el('span', 'shell-speed-title', t.gameSpeedLabel));
+    const speedText: Record<GameSpeed, string> = { slow: t.gameSpeed_slow, normal: t.gameSpeed_normal, fast: t.gameSpeed_fast };
+    const speedIcon: Record<GameSpeed, string> = { slow: '🐢', normal: '🚶', fast: '🐇' };
+    const speedInputs = new Map<GameSpeed, HTMLInputElement>();
+    for (const speed of GAME_SPEEDS) {
+      const option = el('label', 'shell-speed-option');
+      const radio = el('input');
+      radio.type = 'radio';
+      radio.name = 'parent-game-speed';
+      radio.value = speed;
+      radio.dataset.testid = `parent-game-speed-${speed}`;
+      radio.checked = gameSpeedOf(draftSettings) === speed;
+      option.appendChild(radio);
+      option.appendChild(el('span', 'shell-speed-icon', speedIcon[speed]));
+      option.appendChild(el('span', undefined, speedText[speed]));
+      speedGroup.appendChild(option);
+      speedInputs.set(speed, radio);
+    }
+    body.appendChild(speedGroup);
+    const chosenSpeed = (): GameSpeed => GAME_SPEEDS.find((sp) => speedInputs.get(sp)?.checked) ?? gameSpeedOf(draftSettings);
+
     const captureTimes = (): AppState['settings'] => {
       draftSettings.learnMinutes = Math.max(1, Number(learnInput.value) || draftSettings.learnMinutes);
       draftSettings.leisureMinutes = Math.max(0, Number(leisureInput.value) || 0);
       draftSettings.dailyEarnCapMinutes = Math.max(0, Number(capInput.value) || 0);
       draftSettings.idleSeconds = Math.max(5, Number(idleInput.value) || draftSettings.idleSeconds);
       draftSettings.alwaysShowMarkers = markersInput.checked;
-      return { ...draftSettings, timeEarning: { enabled: isTimeEarningEnabled(state.settings) }, alwaysShowMarkers: markersInput.checked };
+      draftSettings.snapMagnet = magnetInput.checked;
+      draftSettings.gameSpeed = chosenSpeed();
+      return {
+        ...draftSettings,
+        timeEarning: { enabled: isTimeEarningEnabled(state.settings) },
+        alwaysShowMarkers: markersInput.checked,
+        snapMagnet: magnetInput.checked,
+        gameSpeed: chosenSpeed(),
+      };
     };
 
     body.appendChild(el('hr'));

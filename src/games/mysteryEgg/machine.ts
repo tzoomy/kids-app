@@ -2,7 +2,7 @@
 // Pure TS: the Matter library is passed in (Phaser's bundled build in the scene, the same build headless in tests).
 // Spec: docs/specs/mystery-egg.md (AC-09).
 import { BALL, BELL, FLOOR, LAUNCH_SPEED, PIT_WALL, RAMP_POLY, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE } from './layout';
-import { applyPhysicsConfig, withResolverPin } from './physicsConfig';
+import { PHYSICS_TIME_SCALE, applyPhysicsConfig, withResolverPin } from './physicsConfig';
 import { RUN_TIMEOUT_STEPS, RunWatcher, STEP_MS, type RunResult, type RunSample, type RunWatcherConfig } from './run';
 
 /** The few Matter calls this module uses, so it needs neither Phaser nor the matter-js typings. */
@@ -62,9 +62,10 @@ export class Machine {
     private readonly M: MatterLib,
     private readonly engine: MEngine,
     ballOffset: Offset = { x: 0, y: 0 },
+    timeScale: number = PHYSICS_TIME_SCALE,
   ) {
     const { Bodies, Composite } = M;
-    applyPhysicsConfig(engine);
+    applyPhysicsConfig(engine, timeScale);
     const shelf = Bodies.rectangle(SHELF.x, SHELF.y, SHELF.w, SHELF.h, STATIC);
     M.Body.setAngle(shelf, SHELF.angle);
     this.scenery.push(
@@ -168,6 +169,8 @@ export class Machine {
 
 export interface SimOptions {
   rampPlaced: boolean;
+  /** Engine timeScale (default 1.25, the certified value); only the speed-limit sweeps pass another one. */
+  timeScale?: number;
   ballOffset?: Offset;
   /** Ramp offset from the slot centre (the older way to jitter the slot placement). */
   rampOffset?: Offset;
@@ -184,7 +187,8 @@ export interface SimResult {
 /** Runs one complete Play on a fresh engine, headless. Used by unit tests and as the solver check from the GDD. */
 export function simulateRun(M: MatterLib, opts: SimOptions): SimResult {
   const engine = M.Engine.create();
-  const machine = new Machine(M, engine, opts.ballOffset);
+  const timeScale = opts.timeScale ?? PHYSICS_TIME_SCALE;
+  const machine = new Machine(M, engine, opts.ballOffset, timeScale);
   if (opts.rampPlaced) {
     if (opts.rampAt) machine.placeRampAt(opts.rampAt);
     else machine.placeRamp(opts.rampOffset);

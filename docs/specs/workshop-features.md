@@ -1,0 +1,137 @@
+# `workshop-features` — Workshop parent switches (snap magnet, game speed), part rotation, launch nits
+
+Status: **approved** (the team lead's brief of 2026-11-30 carries Maor's requests: a magnet switch, a game-speed setting, a rotate affordance; the numeric choices and the questions below are listed as open decisions).
+Pass in progress: **1** (read by `npm run check:ac`).
+
+Builds on `docs/specs/workshop-free-placement.md` (PR #123/#125, the free-placement engine and the L1 wiring) and `docs/specs/workshop-l20.md` (the L20 scene). Design sources outside the repo: `workshop-levels-20-v5.md` (§1.2a plank angles, §1.2b timeScale, §8 free placement) and the simulator `sim/` (`results-v5.1-ts100/ts120/ts125/ts130`, `sim/bell-times-v5.1.md`).
+
+## Summary
+
+Four additions, all engine-level so the future levels L2–L19 inherit them:
+
+1. **Snap magnet switch** (parent area, default ON): with it OFF a released part never snaps; it stays exactly where it was released (still subject to the board bounds, overlap, keep-outs, `landOnSurface` and settle-at-place). Attached parts stay socket-based.
+2. **Game speed** (parent area): slow / normal / fast, default normal. It changes how many fixed physics steps run per real second; it never changes the physics, so every level stays winnable at every speed.
+3. **Part rotation**: a big, visible rotate handle on the selected rotatable part that steps through that level's snap angles; hidden where the angle is fixed. Rotation re-runs the legality check with the rotated shape.
+4. **#125 follow-ups from the Gemini review**: a hash launch during the first boot's preload ends on the requested scene, and a map-hash launch keeps the selected profile.
+
+## Learning goals
+
+- **Age 2:** none (the Workshop is the age-5 track's world).
+- **Age 5:** the same as `workshop-free-placement`: spatial reasoning and fine motor control. The parent switches only tune precision and pace to the child; the magnet-off mode is for a child who wants to place parts exactly, the slow speed for a child who needs more time to follow the chain, the fast speed for one who finds it too slow.
+
+## World and why
+
+- **World:** the Workshop (L1 and L20 are wired; L2–L19 do not exist yet).
+- **Why:** Maor asked for the magnet and speed controls and could not find how to rotate a part.
+
+## Mechanic
+
+### 1. Snap magnet (`settings.snapMagnet`)
+
+- `settings.snapMagnet` (boolean, default `true`, per device). Stored like `alwaysShowMarkers`: schema field, normalised on load (**only an explicit `false` turns it off**; a missing or malformed value reads as ON, the safe default), legacy migration default `true`, the parent area toggle (`data-testid="parent-snap-magnet"`, label « קסם הצמדה: חלקים נצמדים למקום הנכון »; a parent-addressed label, the child never sees it).
+- `resolveFreeDrop(…, opts)` gains `magnet?: boolean` (default `true`). With `magnet: false` a legal drop is `free` at the exact release point even right on a slot centre, and an illegal one is a `return` with its reason; `snap` is never returned. The settings are read once when the level scene starts.
+- **L1** (free placement): magnet off = the ramp stays where it is released if legal; it can still be placed exactly in the slot by hand (the slot is just a place; the "snapped" flag of the read hook then reads `false`, the pose equals the slot).
+- **L20** (socket-based; there is no free pose in its physics world and free placement is PR-B): the L20 world has only the socket poses, so a part cannot "stay put" off a socket. Magnet off therefore means **exact placement only**: a part is accepted by a socket when it is released within `L20_EXACT_CSS` = 24 CSS px (converted with the live board scale, never below 12 board px) of the socket centre, and the nearest socket still decides; otherwise it springs back to the tray (`too-far`). Magnet on keeps the current generous radii (ramp 150, strip 60, string 110, at least half the 48 CSS px hit). **Open decision for the owner:** this is the honest L20 reading; the alternative (wire L20 to free placement with free poses, sim the whole surface) is PR-B.
+
+### 2. Game speed (`settings.gameSpeed`)
+
+- `settings.gameSpeed` ∈ `'slow' | 'normal' | 'fast'`, default `'normal'`; a malformed value reads as `normal`. Parent area: a three-way choice (`data-testid="parent-game-speed"` group, radios `parent-game-speed-slow|normal|fast`; labels « איטי », « רגיל », « מהיר » with a turtle / walking / rabbit emoji placeholder, a clear group label « מהירות המשחק »).
+- **Mechanism: the playback rate, not the engine `timeScale`.** The scenes already step the physics at a fixed 1/60 s with an accumulator. The speed multiplies the real time that is fed to the accumulator: `SPEED_STEP_RATE = { slow: 0.75, normal: 1, fast: 1.5 }`. The engine `timeScale` stays the certified 1.25 and the number of steps of every run is identical, so the outcome of every placement (win or fail) is **bit-for-bit the same at every speed**; only the wall-clock changes. The speed is read when the level scene starts (`create()`), never mid-run.
+- **Why not `timeScale`** (the brief's suggestion, slow 1.0 / fast 1.5): measured on the app's own headless worlds (50 jittered runs per row; the sweep test pins the finding):
+
+  | timeScale | L1 ramp in slot | L20 {460,620}+A | L20 {500,620}+A | L20 wrong rows | notes' sim |
+  |---|---|---|---|---|---|
+  | 1.0 | 50/50 (median 4.23 s) | 50/50 (8.48 s) | 50/50 (8.70 s) | 0/50 | all levels pass (two pre-existing CHECK rows) |
+  | **1.25** | 50/50 (3.47 s) | 50/50 (6.17 s) | 50/50 (6.25 s) | 0/50 | **certified** |
+  | 1.4 | 50/50 | **49/50** | 50/50 | 0/50 | — |
+  | 1.5 | 50/50 | **49/50** | 50/50 | 0/50 | — |
+  | 1.6 | 50/50 | **47/50** | 48/50 | 0/50 | — |
+  | 1.3 | — | — | — | — | the notes' sim loses **L8** (19/20) and **L17** (18/20) |
+
+  So a faster `timeScale` breaks L20's first valid set (and L8/L17 in the notes) and the only safe fastest value is 1.25 = normal. Changing only the playback rate keeps the certified physics, so no level can lose its win, now or in L2–L19, and no per-level ceiling table is needed. `MIN_CATCH_FLOOR` (20 px at 1.25) therefore stays valid at every speed (a step never moves further); the L20 16 s run timeout is in steps, so its real-time length scales automatically (21.3 s at slow, 10.7 s at fast), and the same holds for the L1 10 s timeout. The headless worlds (`simulateRun`, `L20World`) and the live ones are the same code at every speed.
+- **Real-time cost of the rate:** at 1.5 the scene runs up to 9 steps per frame on a slow frame (the per-frame cap scales with the rate, `ceil(6 x rate)`), the frame-time clamp (100 ms) is unchanged.
+- **Voice:** the voice `playbackRate` is NOT affected by the game speed (the speed multiplies only the physics accumulator; `voiceProvider` / `speech` rates are read from their own settings). This is intended: a voice at 1.5x would be unintelligible, and a slow voice would drag. Cosmetic tweens (the bell, the friends, the egg flight) run in real time at every speed; only the chain, which is stepped, is faster or slower.
+- **Per-speed times** (real seconds = steps / (60 x rate)): see the table in the AC-08 test output and below.
+
+### 3. Part rotation
+
+- **What exists today (investigation, 2026-11-30):** no rotate handle and no plank handle exist in the app. The `grep` of `rotate|handle|angle|plank` over `src/games/mysteryEgg` and `docs/specs` finds only (a) the L20 **ramp flip**: a tap on the placed ramp mirrors it down-right <-> down-left (`flipRamp`, spec `workshop-l20` Mechanic; no visible cue at all), (b) tween angles for cosmetics, (c) the shared lever plank (a physics fixture, not placed by the child), and (d) the L1 ramp, whose body is the convex wedge `RAMP_POLY`, unrotated (`Machine.placeRampAt` has no angle). The "plank handle" (a round handle on the plank; tap = next 15 degree step, drag = nearest step; 12 states 0 to 90 degrees leaning up-right or up-left) exists only in the design notes (§1.2a, discovered in L4; per-level sets in §1.2a "Per-level snap sets") and in their sketches; no level that uses it (L4, L8, L17, L18, L19) is built.
+- **Data shape** (`rotation.ts`, Phaser-free): a part declares `snapAngles: readonly number[]` (degrees, clockwise positive in board coordinates, the first entry is the arrival angle). Fewer than 2 entries means **fixed**. `nextAngle(angles, current, dir = 1)` steps to the next entry and wraps at the end (`dir = -1` steps back); a current angle that is not in the list steps to the nearest entry first (never skipping). A level's table is plain data (`levelRotation(levelId, partKind)`), so a future level adds a row.
+- **L1:** the ramp's spec fixes the angle (the sim sweep of AC-10 of `workshop-free-placement` covers the unrotated wedge only; the winning region at another angle is not simmed): `snapAngles: [0]`, **the handle is hidden**.
+- **L20:** the ramp has no angle set; it has two **orientations** (down-right, down-left) that the child toggles by tapping the placed ramp. That is the only "rotation" the level has. The flip is existing gameplay, so it is kept as is and gets the same handle, in flip mode (an icon only, one tap = the existing flip, 48 CSS px target): the existing tap on the ramp itself still works. The scissors, the dominoes and the sockets have no angles: no handle. **Open decision for the owner:** whether L20's ramp should also offer angles (it would need a new sim of the whole chain; not added: it would change the level's solution space).
+- **Hide, not locked:** a part whose angle is fixed shows NO handle. A locked cue invites taps that do nothing, and a 5-year-old reads a greyed icon as "broken".
+- **The handle** (`rotateHandle.ts` view + `rotateLayout.ts` pure): shown on the **selected** part = the last part the child touched (grab or tap) that is rotatable and placed on the board (not in the tray); a tap on empty board or on a fixed part clears the selection. It is a round button at the part's top-right corner, drawn at a code-drawn placeholder icon (a circular arrow) on a high-contrast disc, with a hit area of at least **48 CSS px on the shortest side**, computed from the live board scale (`cssPerBoard`, like the grab pads) and re-applied on every resize. On the first selection of a rotatable part in a visit it pulses 3 times and shows the one-time hint line (an arrow-around icon, no text; the voice line is Pass 2). It has `aria-label`-style test handle `data-testid` equivalents in the hook (`rotate.handle`): `{visible, x, y, w, h, angle, angles}` in page px.
+- **Tap** = next snap angle (wrap-around). **Drag the handle** = the nearest snap angle to the pointer's angle about the part centre (committed on release; the preview rotates live).
+- **Free-placement rules after a rotation** (`rotateTo(partPose, angle, ctx)`): the rotated shape (`rotatePolygon` about the part's pose, circle unchanged) goes through `checkPlacement` with the part removed from its own obstacles. Legal: the new angle is committed **synchronously** (model first, the tween is cosmetic; drop-time restore semantics of AC-15 of `workshop-free-placement`). Illegal (overlap, bounds, keep-out, `landOnSurface`): the angle does not change, the existing rejected-drop cue (halo, puff, shake, `sfx-ws-nope`) plays at the part and it stays at the previous angle. A placed part that stands on a surface re-runs `landOnSurface` with the rotated footprint.
+- **Test fixture:** neither L1 nor L20 allows angles, so the feature is proven by unit tests and by a **seed hook**: under `?e2e=1`, `window.__testHooks__.seedRotatableRamp(angles)` (called before the Build scene starts, or while it is in `build`) gives the L1 ramp that `snapAngles` list; the hook only seeds a level config (it performs no game action). The physics of the seeded fixture is not certified (an e2e checks placement and the angle, not a win).
+
+### 4. #125 follow-ups
+
+- **(a) First-boot race:** `pickProfile`'s else branch (a hash launch of a game) also stops `PreloadScene`, so its pending `goNext()` cannot start `MapScene` over the requested game.
+- **(b) Profile kept:** a hash launch from the map with profile-b selected keeps profile-b (`launchProfileId`).
+
+## Difficulty curve
+
+Not adaptive. No change to the hint ladder.
+
+## Leisure
+
+No leisure earning.
+
+## Player journey from the map
+
+Parent area (3 s hold, real gate): settings -> « קסם הצמדה » toggle, « מהירות המשחק » three-way choice -> save. Then profile (age 5) -> egg -> map -> Workshop -> L1 (or `#/workshop/20` for L20) -> drag, Play. Magnet off: a drop near the slot stays put. Rotation: the e2e fixture level only.
+
+- `data-testid`s (DOM, parent area): `parent-snap-magnet`, `parent-game-speed`, `parent-game-speed-slow`, `parent-game-speed-normal`, `parent-game-speed-fast`.
+- Hooks under `?e2e=1`: `getMysteryEggInfo()` gains read-only fields `snapMagnet`, `gameSpeed`, `stepRate`, `timeScale` (the engine's), and `rotate` (`{ visible, selected, angle, angles, handle: {x, y, w, h} | null, hintShown }`; L20: `handle` is the flip handle). New seed hook `seedRotatableRamp(angles)` (config only). Existing: `getBuildingHit`, `getSpokenLines`, `getActiveScenes`. The parent e2e runs WITHOUT `?e2e=1` and reads `localStorage`.
+
+## Acceptance criteria
+
+| ID | Criterion | Pass | Verified by | Orientation | Hooks used |
+|---|---|---|---|---|---|
+| AC-01 | `resolveFreeDrop` with `magnet: false` never returns `snap`: a legal drop on or near a slot is `free` at the exact release point; overlap, bounds, keep-out and a non-accepting slot behave as before; the default (`magnet` omitted or true) is unchanged | 1 | unit | @single-orientation | |
+| AC-02 | `settings.snapMagnet`: default true, persists, only an explicit false turns it off, malformed values read as true, legacy migration default true, the toggle in the parent area (`parent-snap-magnet`) behind the real gate saves it (e2e without `?e2e=1`) | 1 | unit, e2e | @single-orientation | |
+| AC-03 | L1 e2e with real drags: a release about 40 CSS px from the slot snaps with the magnet on; with it off (seeded through the parent switch) the ramp stays exactly where it was released; a release exactly on the slot centre with the magnet off is placed there and Play wins | 1 | e2e | @single-orientation | `getMysteryEggInfo`, `getBuildingHit` |
+| AC-04 | L20: `resolveL20Drop` with the magnet off accepts a socket only within `L20_EXACT_CSS` of its centre (24 CSS px, converted with the live scale, at least 12 board px), otherwise `too-far`; magnet on is unchanged (unit). e2e: a ramp dropped about 60 CSS px from R1 snaps with the magnet on and springs back to the tray with it off; dropped on R1 it is placed with it off | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo` |
+| AC-05 | `settings.gameSpeed`: default `normal`, persists, malformed reads `normal`, legacy migration default; the three-way choice sits in the parent area (`parent-game-speed-*`), one option is checked, saving persists the choice (e2e without `?e2e=1`) | 1 | unit, e2e | @single-orientation | |
+| AC-06 | Speed model: `SPEED_STEP_RATE` is slow 0.75 / normal 1 / fast 1.5, the engine `timeScale` stays 1.25 at every speed, `stepsForFrame` converts a frame time to whole fixed steps with the rate (remainder kept, per-frame cap `ceil(6 x rate)`, frame clamp 100 ms); a malformed speed reads `normal`; the L20 and L1 timeouts are in steps (real length = steps / (60 x rate)) | 1 | unit | @single-orientation | |
+| AC-07 | L1 sim at every speed: the ramp in the slot wins 25 of 25 jittered runs and an empty board fails 0 wins at slow, normal and fast; the results (steps, outcome) are identical across the speeds and the median/p95 bell times in real seconds are recorded in the spec | 1 | unit | @single-orientation | |
+| AC-08 | L20 sim50 at every speed: both valid sets win 50/50, every wrong row 0/50, identical outcomes and step counts at the three speeds; the real-time bell time (median/p95, steps / (60 x rate)) is recorded; the live scene and the headless world share the same engine `timeScale` (1.25) | 1 | unit | @single-orientation | |
+| AC-09 | Evidence for the design: at `timeScale` 1.5 the L20 valid set {460,620}+A no longer wins 50/50 (so a faster engine is not an option), at 1.0 it does; and the voice `playbackRate` is independent of the game speed (`speechRate` and the voice provider ignore `gameSpeed`) | 1 | unit | @single-orientation | |
+| AC-10 | e2e: the scene reads the speed at level start: with `gameSpeed: fast` seeded through the parent area the L1 and L20 scenes report `stepRate` 1.5 and `timeScale` 1.25; a Play at slow takes more real time than at fast (steps per second from the hook), and the outcome (win with the ramp in the slot) is the same | 1 | e2e | @single-orientation | `getMysteryEggInfo` |
+| AC-11 | Rotation data and stepping: `nextAngle` steps, wraps, steps back, snaps an off-list angle to the nearest entry first; `isRotatable` is false for fewer than 2 angles; `levelRotation` gives L1's ramp `[0]` (fixed) and L20's ramp the flip pair; a malformed list is fixed | 1 | unit | @single-orientation | |
+| AC-12 | Legality after rotation: `rotateTo` runs `checkPlacement` with the rotated polygon (the part excluded from its own obstacles): a rotation that overlaps a fixture, leaves the bounds, hits a keep-out or overlaps another part is rejected with its reason and the angle is unchanged; a legal one commits at once; a standing part re-lands with the rotated footprint | 1 | unit | @single-orientation | |
+| AC-13 | Handle layout: the handle's hit side is at least 48 CSS px at every supported viewport (1280x800, 1180x820, 820x1180, 800x1280) from the live scale and is re-applied on resize; it sits at the part's top-right corner; clamped inside the board; hidden (no layout) for a fixed part or a part in the tray | 1 | unit | @single-orientation | |
+| AC-14 | e2e with the seeded rotatable ramp (real taps): the handle is hidden in a plain L1 (fixed ramp) and in the tray; after placing the seeded ramp it shows (at least 48 CSS px); a tap steps to the next angle (and wraps); a drag of the handle snaps to the nearest angle; a rotation that would overlap the shelf is rejected, the angle stays, the rejected-drop cue plays; the first selection pulses the hint once | 1 | e2e | both | `getMysteryEggInfo`, `seedRotatableRamp` |
+| AC-15 | L20: the placed ramp shows the flip handle (at least 48 CSS px, both orientations); a tap on it flips down-right <-> down-left like a tap on the ramp; the handle is not shown on the scissors, the dominoes or the ramp in the tray | 1 | e2e | both | `getMysteryEggInfo` |
+| AC-16 | First-boot race: a hash launch during preload (`pickProfile` else branch) stops `PreloadScene`, so only the requested scene runs (unit on the picker helper; e2e: open `#/workshop/20` on a fresh profile screen and land on L20, not the map) | 1 | unit, e2e | @single-orientation | `getActiveScenes` |
+| AC-17 | From the map with profile-b selected, a hash launch keeps profile-b (`launchProfileId`) | 1 | e2e | @single-orientation | `getActiveScenes`, `getBuildingHit` |
+| AC-18 | Device check, **Maor, on the tablet after merge**: the magnet feel on and off, the three speeds, finding and using the rotate handle (fixture build), the 48 px targets | 1 | device | both | |
+
+## Art, animation, and audio
+
+All placeholders are code-drawn or emoji; Gemini's list (ids, sizes, formats, where wired) is in the PR body and below.
+
+| Id | File | Size | Where | Placeholder today |
+|---|---|---|---|---|
+| `ui-rotate-handle` | `public/art/mystery-egg/ui-rotate-handle.webp` | 96x96 (disc with a circular arrow, transparent, readable on wood and sky) | the rotate handle, drawn at 48+ CSS px | a code-drawn disc with a circular arrow |
+| `ui-flip-handle` | `public/art/mystery-egg/ui-flip-handle.webp` | 96x96 (disc with a left-right arrow) | the L20 ramp flip handle | a code-drawn disc with a two-way arrow |
+| `ui-speed-slow`, `ui-speed-normal`, `ui-speed-fast` | `public/art/ui/speed-*.webp` | 96x96 each (turtle / walking child / rabbit) | the parent three-way choice | emoji 🐢 🚶 🐇 |
+| `ui-magnet` | `public/art/ui/magnet.webp` | 96x96 (a friendly magnet) | the parent magnet toggle | emoji 🧲 |
+
+No new audio and no new voice line. Pass 2 may add a recorded one-time hint for the rotate handle.
+
+## Out of scope
+
+Rotation in L1 and L20 gameplay (angles, a new sim), free-pose placement in L20 (PR-B), levels L2–L19, recorded voice and final art.
+
+## Open decisions for the owner
+
+- **Open decision for the owner:** fast = 1.5x and slow = 0.75x of the playback rate (the engine `timeScale` stays 1.25). Other values are one constant (`SPEED_STEP_RATE`).
+- **Open decision for the owner:** L20 with the magnet off accepts a socket only within 24 CSS px of its centre. (Free poses in L20 are PR-B.)
+- **Open decision for the owner:** should L20's ramp offer angles in addition to the flip (needs a new sim; not added).
+- **Open decision for the owner:** the rotate handle's art and the hint wording; the handle is hidden (not locked) on fixed parts.
+
+## Changelog
+
+- `2026-11-30` — created from the PR-D brief (magnet switch, game speed, part rotation, #125 follow-ups); the speed mechanism is the playback rate instead of the engine `timeScale` because the measured sweep shows `timeScale` above 1.25 loses L20 (and L8/L17 in the notes) — substantive, covered by the team lead's brief; Status stays approved

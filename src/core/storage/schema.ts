@@ -46,7 +46,16 @@ export interface LeisureSettings {
   timeEarning: { enabled: boolean };
   /** Parent switch: show the Workshop slot / socket markers in every level from the first Play. Off by default; per device. */
   alwaysShowMarkers?: boolean;
+  /** Parent switch: parts snap to the nearest right place when released close to it. On by default; per device. Only an explicit false turns it off. */
+  snapMagnet?: boolean;
+  /** Parent choice: how fast the Workshop chain runs (a playback rate over the same physics). Default 'normal'; per device. */
+  gameSpeed?: GameSpeed;
 }
+
+/** The Workshop game speed (docs/specs/workshop-features.md). The rates live in `src/games/mysteryEgg/gameSpeed.ts`. */
+export type GameSpeed = 'slow' | 'normal' | 'fast';
+export const GAME_SPEEDS: readonly GameSpeed[] = ['slow', 'normal', 'fast'];
+export const DEFAULT_GAME_SPEED: GameSpeed = 'normal';
 
 export interface ProfileState {
   /** Total seconds of qualifying active participation, lifetime. */
@@ -82,6 +91,8 @@ export const DEFAULT_SETTINGS: LeisureSettings = {
   languages: 'both',
   timeEarning: { enabled: false },
   alwaysShowMarkers: false,
+  snapMagnet: true,
+  gameSpeed: DEFAULT_GAME_SPEED,
 };
 
 export const DEFAULT_PROFILES: ProfileSettings[] = [
@@ -105,7 +116,28 @@ export function isTimeEarningEnabled(settings: Pick<LeisureSettings, 'timeEarnin
 
 /** Coerces settings read from storage so `timeEarning.enabled` always exists. */
 export function normalizeSettings(settings: LeisureSettings): LeisureSettings {
-  return { ...settings, timeEarning: { enabled: isTimeEarningEnabled(settings) }, alwaysShowMarkers: isAlwaysShowMarkers(settings) };
+  return {
+    ...settings,
+    timeEarning: { enabled: isTimeEarningEnabled(settings) },
+    alwaysShowMarkers: isAlwaysShowMarkers(settings),
+    snapMagnet: isSnapMagnet(settings),
+    gameSpeed: gameSpeedOf(settings),
+  };
+}
+
+/** The snap magnet is on unless the parent explicitly turned it off; a missing or malformed value reads as ON (the safe default). */
+export function isSnapMagnet(settings: Pick<LeisureSettings, 'snapMagnet'> | null | undefined): boolean {
+  return settings?.snapMagnet !== false;
+}
+
+export function isGameSpeed(v: unknown): v is GameSpeed {
+  return v === 'slow' || v === 'normal' || v === 'fast';
+}
+
+/** The stored game speed; a missing or malformed value reads as 'normal'. */
+export function gameSpeedOf(settings: { gameSpeed?: unknown } | null | undefined): GameSpeed {
+  const v = settings?.gameSpeed;
+  return isGameSpeed(v) ? v : DEFAULT_GAME_SPEED;
 }
 
 /** True only when the parent switch "always show markers" is explicitly on; a missing or malformed value reads as off. */

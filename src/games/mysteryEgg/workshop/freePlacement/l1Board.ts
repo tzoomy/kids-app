@@ -61,11 +61,11 @@ export type L1DropResult = FreeDropResult | { kind: 'return'; reason: 'wrong-par
 /**
  * What happens when a tray part is released in mission 1.1. The ramp is free-placed (stays if legal, soft magnet to the slot,
  * rejected on overlap); the ball and the bell are decoys that always return to the tray (AC-12 of `mystery-egg`).
- * `radiusBoard` comes from `magnetRadiusBoard(cssPerBoard)`.
+ * `radiusBoard` comes from `magnetRadiusBoard(cssPerBoard)`; `opts.magnet: false` is the parent's snap switch (never snaps).
  */
-export function resolveL1Drop(kind: PartKind, drop: Point, radiusBoard: number): L1DropResult {
+export function resolveL1Drop(kind: PartKind, drop: Point, radiusBoard: number, opts: { magnet?: boolean } = {}): L1DropResult {
   if (kind !== 'ramp') return { kind: 'return', reason: 'wrong-part' };
-  return resolveFreeDrop(kind, drop, L1_SLOTS, new Set(), radiusBoard, l1RampContext());
+  return resolveFreeDrop(kind, drop, L1_SLOTS, new Set(), radiusBoard, l1RampContext(), opts);
 }
 
 /** The placeholder shadow of a ramp placed away from the slot (a ramp at the slot has none); null when it sits at the slot. */

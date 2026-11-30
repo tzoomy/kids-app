@@ -16,6 +16,16 @@ export type L20Drop = { accepted: true; socketId: string; x: number; y: number }
  */
 export const SNAP_RADIUS: Record<L20Socket['type'], number> = { ramp: 150, strip: 60, string: 110 };
 
+/** With the parent's snap magnet OFF a socket takes a part only when it is released this close to its centre (CSS px). */
+export const L20_EXACT_CSS = 24;
+const L20_EXACT_MIN_BOARD = 12;
+
+/** The exact-placement radius in world px for a live board scale (CSS px per world px); fallback scale 0.8, never below 12 world px. */
+export function exactRadiusBoard(cssPerWorld: number | undefined): number {
+  const s = typeof cssPerWorld === 'number' && Number.isFinite(cssPerWorld) && cssPerWorld > 0 ? cssPerWorld : 0.8;
+  return Math.max(L20_EXACT_MIN_BOARD, L20_EXACT_CSS / s);
+}
+
 /**
  * The drop zone every socket is guaranteed (world px, centred on the socket) for the read hook and the touch-size check: the
  * socket's own size (ramp 240x140, others 60x60) grown to the 48 CSS px minimum `minHit`. The real snap zone is the circle of
@@ -30,6 +40,8 @@ export function socketZoneSize(type: L20Socket['type'], minHit: number): { w: nu
  * Where a dropped part lands. The nearest socket within its own radius decides: if it accepts the part and is free the part
  * snaps to it; a socket of another type springs the part back (`wrong-part`), a taken one too (`occupied`, never hopping to
  * a neighbour); nothing in range is `too-far`. A return is always harmless: the part goes back to the tray.
+ * `opts.magnet === false` (the parent switch, docs/specs/workshop-features.md AC-04): the L20 world has only the socket poses, so
+ * a part cannot stay off a socket; instead a socket takes it only within `opts.exactBoard` (`exactRadiusBoard`) of its centre.
  */
 export function resolveL20Drop(
   part: L20PartKind,
@@ -37,13 +49,15 @@ export function resolveL20Drop(
   occupied: ReadonlySet<string>,
   sockets: readonly L20Socket[] = L20_SOCKETS,
   minHit = 0,
+  opts: { magnet?: boolean; exactBoard?: number } = {},
 ): L20Drop {
+  const exact = opts.magnet === false ? (opts.exactBoard ?? exactRadiusBoard(undefined)) : null;
   let nearest: { socket: L20Socket; d: number } | null = null;
   for (const socket of sockets) {
     const d = Math.hypot(at.x - socket.x, at.y - socket.y);
     // A zone is never narrower than the 48 CSS px hit (`minHit`, world px, from l20Touch): overlapping zones, the strip slots
     // are 40 px apart, resolve to the socket whose CENTRE is nearest.
-    if (d > Math.max(SNAP_RADIUS[socket.type], minHit / 2)) continue;
+    if (d > (exact ?? Math.max(SNAP_RADIUS[socket.type], minHit / 2))) continue;
     if (!nearest || d < nearest.d) nearest = { socket, d };
   }
   if (!nearest) return { accepted: false, reason: 'too-far' };
