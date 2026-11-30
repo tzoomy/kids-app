@@ -173,12 +173,35 @@ test.describe('workshop-features: snap magnet (L20)', () => {
 });
 
 test.describe('workshop-features: game speed', () => {
-  test('[AC-10] @single-orientation the L1 scene reads the speed at level start: fast reports stepRate 1.5 over the unchanged engine timeScale 1.25', async ({ page }, testInfo) => {
+  /** One full L1 win at a speed in its own browser context: the speed the scene reports and the real time of the Play. */
+  async function playL1(browser: Browser, gameSpeed: 'slow' | 'fast'): Promise<{ speed: MysteryEggInfo['speed']; ms: number; win: boolean }> {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: 'http://localhost:4173/kids-app/' });
+    try {
+      const page = await context.newPage();
+      await seedSettings(page, { gameSpeed });
+      const start = await reachL1(page);
+      await dragRampTo(page, { x: SLOT.x + 28, y: SLOT.y + 28 }); // the magnet puts it in the slot
+      await l1(page, (i) => i.slotFilled, 'the ramp did not snap into the slot');
+      await tap(page, 'playBtn');
+      const started = Date.now();
+      await l1(page, (i) => i.phase === 'playing', 'Play never started');
+      const end = await l1(page, (i) => i.phase !== 'playing', 'the run never ended', 60_000);
+      return { speed: start.speed, ms: Date.now() - started, win: end.phase === 'success' };
+    } finally {
+      await context.close();
+    }
+  }
+
+  test('[AC-10] @single-orientation L1 at slow and at fast: the scene reports the rate over the unchanged timeScale, the same placement wins at both, and fast is clearly faster in real time', async ({ browser }, testInfo) => {
     landscapeOnly(testInfo);
-    test.setTimeout(120_000);
-    await seedSettings(page, { gameSpeed: 'fast' });
-    const i = await reachL1(page);
-    expect(i.speed).toEqual({ gameSpeed: 'fast', stepRate: 1.5, timeScale: 1.25 });
+    test.setTimeout(240_000);
+    const slow = await playL1(browser, 'slow');
+    const fast = await playL1(browser, 'fast');
+    expect(slow.speed).toEqual({ gameSpeed: 'slow', stepRate: 0.75, timeScale: 1.25 });
+    expect(fast.speed).toEqual({ gameSpeed: 'fast', stepRate: 1.5, timeScale: 1.25 });
+    expect(slow.win && fast.win, `slow ${JSON.stringify(slow)} / fast ${JSON.stringify(fast)}`).toBe(true);
+    // Expected ratio 2.0 (0.75 vs 1.5); a generous floor keeps a slow CI frame clock (the 100 ms frame clamp) from flaking it.
+    expect(slow.ms / fast.ms, `slow ${slow.ms} ms, fast ${fast.ms} ms`).toBeGreaterThan(1.3);
   });
 
   /** One full L20 solution at a speed in its own browser context: the speed the scene reports and the real time of the Play. */
