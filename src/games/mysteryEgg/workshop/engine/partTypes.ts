@@ -1,0 +1,68 @@
+// Workshop engine: the part library interface (design §6.4) and the world's event/run types. Pure TS, no Phaser.
+import type { z } from 'zod';
+import type { partKind, Placement } from './levelDef';
+import type { WorkshopBody, WorkshopMatter } from './matter';
+
+export type PartKind = z.infer<typeof partKind>;
+
+/** A world event; `step` counts from the start object's release (0 = the release itself). */
+export interface WorldEvent {
+  id: string;
+  step: number;
+}
+
+export interface WorldRun {
+  state: 'idle' | 'running' | 'ended';
+  /** result/reason are set by engine/rules.ts (Task 6/7); the world itself only ends the run. */
+  result: 'win' | 'fail' | null;
+  reason: string | null;
+  endStep: number | null;
+}
+
+/** A static box by corners (lib4 `box()`), staticWood material. */
+export interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export interface BuildCtx {
+  M: WorkshopMatter;
+  world: unknown;
+  /** The seeded jitter `v ± jitter` (the sim's `j()`): one draw per call, so call it only for jittered fields, in a fixed order. */
+  j(v: number): number;
+  /** Adds a static staticWood box by corners and returns it. */
+  addStatic(b: Box): WorkshopBody;
+  emit(id: string): void;
+  placement: Placement;
+}
+
+export interface StepCtx extends BuildCtx {
+  /** Step counter since release. */
+  readonly n: number;
+  readonly running: boolean;
+  readonly events: readonly WorldEvent[];
+  handle(id: string): PartHandle;
+}
+
+export interface PartHandle {
+  /** Named bodies, for trajectory / hook / info reads. */
+  bodies: Record<string, WorkshopBody>;
+  /** Phase (a): e.g. lever check → cord. */
+  mechanism?(ctx: StepCtx): void;
+  /** Phase (c): e.g. domino fallen. */
+  observe?(ctx: StepCtx): void;
+  /** From the world's single `collisionStart` listener, per pair, with the pair's `parent.label`s. */
+  onCollision?(ctx: StepCtx, a: string, b: string): void;
+  /** E.g. rope cut. */
+  remove?(name: string): void;
+}
+
+export interface PartFactory<P> {
+  kind: PartKind;
+  /** Validates the instance's `params` (with defaults applied). */
+  params: z.ZodType<P, z.ZodTypeDef, unknown>;
+  /** Builds bodies/constraints into ctx in a fixed internal order; draws jitter via ctx.j() only for jittered fields. */
+  build(ctx: BuildCtx, inst: { id: string; params: P; variant?: string }): PartHandle;
+}

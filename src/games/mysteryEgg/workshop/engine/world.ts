@@ -1,0 +1,242 @@
+// Workshop engine: WorkshopWorld, the def-driven, Phaser-free physics world (design §4.1 "World step contract").
+// It reproduces L20World (l20World.ts) step for step: seeded mulberry jitter drawn in build order, settle with the resolver pin and
+// no behaviours, release (start object, then bells), and the per-step phases a–g. One world per Play (fresh engine).
+// result/reason and goal emission are engine/rules.ts (Task 6/7); this module only ends the run.
+import { PHYSICS_TIME_SCALE, applyPhysicsConfig, withResolverPin } from '../../physicsConfig';
+import { bellHitBy, createBellSensor, type BellSensor } from '../parts/bell';
+import { partFactory } from '../parts';
+import type { LevelDef, Placement } from './levelDef';
+import { MATERIALS } from './materials';
+import type { WorkshopBody, WorkshopEngine, WorkshopMatter } from './matter';
+import type { Box, BuildCtx, PartHandle, StepCtx, WorldEvent, WorldRun } from './partTypes';
+
+/** Fixed step (ms); timeScale scales it inside Matter. */
+export const STEP_MS = 1000 / 60;
+
+export interface WorldOptions {
+  /** Seeded jitter: every jittered field moves by up to ±`jitter` px (the sim's `j()`); default def.run.jitterDefault. */
+  seed?: number;
+  jitter?: number;
+  /** Engine timeScale (default PHYSICS_TIME_SCALE 1.25); read once at construction. */
+  timeScale?: number;
+}
+
+function mulberry(a: number): () => number {
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+type Fixture = Extract<LevelDef['build'][number], { fixture: unknown }>['fixture'];
+type PartInst = LevelDef['start']['part'];
+
+export class WorkshopWorld {
+  readonly engine: WorkshopEngine;
+  readonly events: WorldEvent[] = [];
+  readonly run: WorldRun = { state: 'idle', result: null, reason: null, endStep: null };
+  readonly timeScale: number;
+  readonly sensors: BellSensor[] = [];
+  /** Part handles in def order (build parts, then the start object after release). */
+  private readonly handles: Array<{ id: string; handle: PartHandle }> = [];
+  private readonly byId = new Map<string, PartHandle>();
+  private readonly rng: () => number;
+  private readonly jitter: number;
+  private readonly buildCtx: BuildCtx;
+  private readonly stepCtx: StepCtx;
+  private n = 0;
+  private restCount = 0;
+
+  constructor(
+    private readonly M: WorkshopMatter,
+    readonly def: LevelDef,
+    readonly placement: Placement,
+    opts: WorldOptions = {},
+  ) {
+    this.rng = mulberry(opts.seed ?? 1);
+    this.jitter = opts.jitter ?? def.run.jitterDefault;
+    this.engine = M.Engine.create();
+    this.timeScale = opts.timeScale ?? PHYSICS_TIME_SCALE;
+    applyPhysicsConfig(this.engine, this.timeScale);
+    const world = this.engine.world;
+
+    this.buildCtx = {
+      M,
+      world,
+      j: (v) => this.j(v),
+      addStatic: (b) => this.box(b),
+      emit: (id) => { this.ev(id); },
+      placement,
+    };
+    const self = this;
+    this.stepCtx = {
+      ...this.buildCtx,
+      get n() { return self.n; },
+      get running() { return self.run.state === 'running'; },
+      get events() { return self.events; },
+      handle: (id) => this.handle(id),
+    };
+
+    // (1) Construction: def.build in order; jitter is drawn only by entries that exist.
+    for (const entry of def.build) {
+      if ('fixture' in entry) this.addFixture(entry.fixture);
+      else this.addPart(entry.part);
+    }
+
+    // (2) Settle: engine updates with the resolver pin; no behaviours, no events, no bells, no collision listener yet.
+    for (let i = 0; i < def.run.settleSteps; i++) this.advance();
+
+    // One collisionStart listener (registered after settle, as L20World), dispatching per pair to parts in def order.
+    M.Events.on(this.engine, 'collisionStart', (e) => {
+      for (const pair of e.pairs) {
+        const a = pair.bodyA.parent?.label ?? pair.bodyA.label;
+        const b = pair.bodyB.parent?.label ?? pair.bodyB.label;
+        for (const { handle } of this.handles) handle.onCollision?.(this.stepCtx, a, b);
+      }
+    });
+  }
+
+  /** The handle of a part instance (build parts at once; the start object after release). */
+  handle(id: string): PartHandle {
+    const h = this.byId.get(id);
+    if (!h) throw new Error(`WorkshopWorld: no part "${id}" in this world`);
+    return h;
+  }
+
+  /** (3) Play: the start object (jittered), then the sensors in def order; the step counter restarts at 0. */
+  release(): void {
+    if (this.run.state !== 'idle') return;
+    const { M, def } = this;
+    const start = this.addPart(def.start.part);
+    if (start) for (const b of Object.values(start.bodies)) M.Body.setVelocity(b, def.start.velocity);
+    for (const s of def.sensors) this.sensors.push(createBellSensor(M, this.engine.world, s));
+    this.n = 0;
+    this.restCount = 0;
+    this.run.state = 'running';
+  }
+
+  /** (4) One fixed step in phase order; returns true while the run goes on. */
+  step(): boolean {
+    if (this.run.state !== 'running') return false;
+    const ctx = this.stepCtx;
+    const { run } = this.def;
+    // (a) mechanisms
+    for (const { handle } of this.handles) handle.mechanism?.(ctx);
+    // (b) sensors in def order; each records only its first hit. Goal emission (def.goal): engine/rules.ts (Task 6/7).
+    for (const s of this.sensors) {
+      if (s.hit !== null) continue;
+      const b = bellHitBy(this.M, s, this.dynamics());
+      if (b) {
+        s.hit = this.n;
+        s.by = b.label;
+        this.ev(`bell:${s.id}:${b.label}`);
+      }
+    }
+    // (c) observers
+    for (const { handle } of this.handles) handle.observe?.(ctx);
+    // (d) engine step
+    this.advance();
+    // (e) rest counting once n > restGraceSteps
+    if (this.n > run.restGraceSteps) {
+      const moving = this.dynamics().some((b) => b.speed > run.restSpeed || b.angularSpeed > run.restAngular);
+      this.restCount = moving ? 0 : this.restCount + 1;
+    }
+    // (f)
+    this.n++;
+    // (g)
+    if (this.restCount >= run.restSteps || this.n >= run.timeoutSteps) this.finish();
+    return this.run.state === 'running';
+  }
+
+  private finish(): void {
+    this.run.state = 'ended';
+    this.run.endStep = this.n;
+    // result/reason: engine/rules.ts (Task 6/7)
+  }
+
+  /** One Matter step with the resolver pin (physicsConfig.ts); the caller's global values are restored. */
+  private advance(): void {
+    withResolverPin(this.M, () => { this.M.Engine.update(this.engine, STEP_MS); });
+  }
+
+  /** The sim's jitter: v ± jitter px, drawn from the seeded generator in creation order (no draw when jitter is 0). */
+  private j(v: number): number {
+    return v + (this.jitter ? (this.rng() * 2 - 1) * this.jitter : 0);
+  }
+
+  private ev(id: string): void {
+    this.events.push({ id, step: this.n });
+  }
+
+  /** Non-static bodies in Composite.allBodies order. */
+  private dynamics(): WorkshopBody[] {
+    return this.M.Composite.allBodies(this.engine.world).filter((b) => !b.isStatic);
+  }
+
+  private rect(cx: number, cy: number, w: number, h: number, angle = 0, opts: object = MATERIALS.staticWood): WorkshopBody {
+    const b = this.M.Bodies.rectangle(cx, cy, w, h, { ...opts });
+    if (angle) this.M.Body.setAngle(b, angle);
+    this.M.Composite.add(this.engine.world, b);
+    return b;
+  }
+
+  private box(b: Box, opts?: object): WorkshopBody {
+    return this.rect((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.x1 - b.x0, b.y1 - b.y0, 0, opts);
+  }
+
+  /** Fixtures are never jittered (lib4 box / floor / chute / seg / rect). */
+  private addFixture(f: Fixture): void {
+    switch (f.kind) {
+      case 'box': {
+        // A fixture stays static whatever its material.
+        const body = this.box(f, { ...MATERIALS[f.material], isStatic: true });
+        if (f.id !== undefined) body.label = f.id;
+        return;
+      }
+      case 'floor':
+        this.box({ x0: -200, y0: f.y, x1: 1500, y1: f.y + 40 });
+        return;
+      case 'chute':
+        this.box({ x0: f.x - 48, y0: f.top, x1: f.x - 42, y1: f.bottom });
+        this.box({ x0: f.x + 42, y0: f.top, x1: f.x + 48, y1: f.bottom });
+        return;
+      case 'seg': {
+        // lib4 seg(): a rect whose top surface runs along a→b.
+        const dx = f.b.x - f.a.x;
+        const dy = f.b.y - f.a.y;
+        const len = Math.hypot(dx, dy);
+        const ang = Math.atan2(dy, dx);
+        const nx = -dy / len;
+        const ny = dx / len;
+        const s = ny > 0 ? 1 : -1;
+        const th = f.thickness;
+        this.rect((f.a.x + f.b.x) / 2 + (s * nx * th) / 2, (f.a.y + f.b.y) / 2 + (s * ny * th) / 2, len, th, ang);
+        return;
+      }
+      case 'rect':
+        this.rect(f.at.x, f.at.y, f.w, f.h, f.angle);
+        return;
+    }
+  }
+
+  /** Builds a part instance, or skips it entirely (no body, no jitter draw) when its socket is empty in the placement. */
+  private addPart(inst: PartInst): PartHandle | null {
+    const factory = partFactory(inst.kind);
+    if (!factory) throw new Error(`WorkshopWorld: no part factory registered for kind "${inst.kind}" (part "${inst.id}")`);
+    let variant: string | undefined;
+    if (inst.socket !== undefined) {
+      const put = this.placement[inst.socket];
+      if (!put) return null;
+      variant = put.variant;
+    }
+    if (this.byId.has(inst.id)) throw new Error(`WorkshopWorld: duplicate part id "${inst.id}"`);
+    const params: unknown = factory.params.parse(inst.params);
+    const handle = factory.build(this.buildCtx, { id: inst.id, params, variant });
+    this.handles.push({ id: inst.id, handle });
+    this.byId.set(inst.id, handle);
+    return handle;
+  }
+}
