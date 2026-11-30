@@ -36,6 +36,7 @@ Rows are added by the task that writes the test (`docs/plans/engine-p1.md`); eve
 
 | ID | Criterion | Pass | Verified by | Orientation | Hooks used |
 |---|---|---|---|---|---|
+| AC-01 | `levelDef` accepts a valid def and rejects an unknown socket in `build`, an unknown hook id, an unknown VO key, an unknown art id, a `markerBand` that differs from `markers.ts`, and a solution that uses a socket with a part it does not accept | 1 | unit | @single-orientation | (none) |
 | AC-03 | The L20 world equals the golden recorded at fc03542: events and run exact, positions within 0.01 px, for every official placement without jitter and for seeded runs 1–5 (later: WorkshopWorld(l20) must pass the same test) | 1 | unit | @single-orientation | none |
 | AC-04 | The L20 sim50 table (seeds 1–50, jitter 2, ten rows) equals the fc03542 golden row by row | 1 | unit | @single-orientation | none |
 | AC-11 | The L20 ball trajectory equals the fc03542 golden within 0.1 px | 1 | unit | @single-orientation | none |

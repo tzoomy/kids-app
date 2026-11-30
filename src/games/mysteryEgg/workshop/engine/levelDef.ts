@@ -1,0 +1,161 @@
+// Workshop engine LevelDef: the frozen zod schema (design §4.2) and the load-time cross-checks. Pure TS, no Phaser.
+// A bad def fails at module load and in unit tests, never silently at runtime. `settings` is deliberately not part of a def
+// (magnet / game speed come from storage).
+import { z } from 'zod';
+import { markerBand } from '../freePlacement/markers';
+
+const pt = z.object({ x: z.number(), y: z.number() });
+const box = z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() });
+/** Event pattern: literal, or a trailing '*' glob on the last segment ('bell:coco:dom*', 'snip:*'). */
+const eventPattern = z.string().regex(/^[a-z0-9-]+(:[a-z0-9*-]+)*$/);
+const assetId = z.string().regex(/^[a-z0-9-]+$/);
+const hookId = z.string().regex(/^[a-z0-9-]+$/); // must resolve in engine/hooks/registry.ts at load
+
+export const materialId = z.enum(['staticWood', 'ball', 'domino', 'seesaw', 'lever', 'hanging', 'balloon', 'book', 'tray']);
+export const partKind = z.enum([
+  // P1 batch A (L20)
+  'ramp', 'ball', 'dominoRow', 'domino', 'seesaw', 'heavyBall', 'rope', 'lever', 'bell',
+  // P1 batch B (notes-sim ports; no live level yet)
+  'basket', 'zone', 'spring', 'balloon', 'catapult', 'plankAt', 'plankFoot', 'plankHinge', 'book', 'pulley', 'tippingTray', 'peg',
+]);
+
+export const fixture = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('box'), id: z.string().optional(), ...box.shape, material: materialId.default('staticWood') }),
+  z.object({ kind: z.literal('floor'), y: z.number().default(700) }), // box(-200,y,1500,y+40)
+  z.object({ kind: z.literal('chute'), x: z.number(), top: z.number().default(40), bottom: z.number().default(150) }), // walls x±42..48
+  z.object({ kind: z.literal('seg'), a: pt, b: pt, thickness: z.number().default(24) }), // lib4 seg(): top surface on a→b
+  z.object({ kind: z.literal('rect'), at: pt, w: z.number(), h: z.number(), angle: z.number().default(0) }),
+]);
+
+/** A part instance. `params` is validated by the part's own zod schema in parts/<kind>.ts. */
+export const partInst = z.object({
+  kind: partKind,
+  id: z.string(), // instance id; also the Matter label unless params.label
+  params: z.record(z.unknown()).default({}),
+  /** Present → the kid fills it: built only when the placement puts a part here (empty → no body, no jitter draw). */
+  socket: z.string().optional(),
+});
+
+export const buildEntry = z.union([z.object({ fixture }), z.object({ part: partInst })]);
+
+export const socketDef = z.object({
+  id: z.string(),
+  type: z.enum(['ramp', 'strip', 'string', 'plank', 'spring', 'free']),
+  at: pt,
+  accepts: z.array(z.string()).min(1), // tray part kinds
+  snapRadius: z.number().positive(), // world px (L20: ramp 150, strip 60, string 110)
+  snapAngles: z.array(z.string()).optional(), // per-level snap set ('0','15R','15L',…,'90')
+});
+
+export const trayItem = z.object({
+  part: z.string(), // tray kind: 'ramp' | 'domino' | 'scissors' | 'plank' | …
+  count: z.number().int().positive(),
+  variants: z.array(z.string()).optional(), // ramp: ['down-right','down-left']
+  flip: z.enum(['tap', 'none']).default('none'), // L3+ teaches tap-to-flip; L2 = 'none'
+});
+
+export const placementSchema = z.record(z.object({ part: z.string(), variant: z.string().optional() })); // socketId → part
+
+export const winRule = z.object({
+  all: z.array(eventPattern).min(1),
+  order: z.array(z.tuple([eventPattern, z.enum(['<', '<=']), eventPattern])).default([]), // first-occurrence steps
+});
+export const goalEmit = z.object({ id: eventPattern, when: eventPattern, requires: z.array(eventPattern).default([]) });
+export const failRule = z.object({
+  reason: z.string(),
+  ifNot: eventPattern.optional(), // fires when this event never happened
+  if: eventPattern.optional(), // fires when it happened
+  ifSocketsEmpty: z.array(z.string()).optional(),
+});
+
+export const levelDef = z.object({
+  id: z.number().int().min(1).max(23),
+  title: z.object({ fr: z.string(), he: z.string().optional(), en: z.string().optional() }),
+  markerBand: z.enum(['early', 'advanced']), // must equal freePlacement/markers.ts markerBand(id)
+  theme: z.string(), // §8.3 vocabulary
+  world: z.object({ width: z.literal(1280), height: z.literal(800) }),
+  run: z.object({
+    settleSteps: z.number().int().min(0),
+    restSteps: z.number().int().default(60), restSpeed: z.number().default(0.05), restAngular: z.number().default(0.005),
+    restGraceSteps: z.number().int().default(60),
+    timeoutSteps: z.number().int().positive(), // real-time 60/s
+    jitterDefault: z.number().default(0),
+  }),
+  build: z.array(buildEntry).min(1), // ORDER IS PHYSICS (§4.1)
+  start: z.object({ part: partInst, velocity: pt.default({ x: 0, y: 0 }) }),
+  sensors: z.array(z.object({ id: z.string(), at: pt, r: z.number().default(44), minSpeed: z.number().default(0.2), minAngular: z.number().default(0.01) })),
+  goal: goalEmit,
+  winWhen: winRule,
+  failReasons: z.array(failRule).min(1), // first match wins; last rule should be unconditional
+  placement: z.object({ mode: z.enum(['sockets', 'free']), sockets: z.array(socketDef) }),
+  tray: z.array(trayItem),
+  solutions: z.array(placementSchema).min(1), // official 50/50 rows; also drive next-needed
+  wrongRows: z.array(z.object({ name: z.string(), placement: placementSchema })).default([]),
+  timeBudget: z.object({ p95Factor: z.literal(1.5), roundTo: z.literal(0.5), maxSec: z.number() }).optional(),
+  hints: z.object({
+    ladder: z.enum(['short-2', 'full-6']), // L1 = short-2, L20 = full-6
+    glowOrder: z.array(z.string()), // socket ids / groups, in next-needed order
+    breakPoint: z.object({ resolver: z.string(), params: z.record(z.unknown()).default({}) }).optional(),
+  }),
+  vo: z.object({
+    intro: z.array(z.string()).default([]), // VoRegistry logical keys
+    ear: z.string(),
+    win: z.array(z.string()).default([]),
+    failByReason: z.record(z.array(z.string())).default({}),
+  }),
+  art: z.object({ bg: z.array(assetId).default([]), extras: z.array(assetId).default([]) }),
+  decor: z.record(z.unknown()).default({}), // scene-only positions (sleepers, nest, capybara); never physics
+  hooks: z.object({ failPlan: hookId.optional(), onWin: hookId.optional(), info: hookId.optional(), nextNeeded: hookId.optional() }).default({}),
+});
+export type LevelDef = z.infer<typeof levelDef>;
+export type Placement = z.infer<typeof placementSchema>;
+
+/** What a def's references must resolve against at load: hook registry ids, VoRegistry logical keys, merged art manifest ids. */
+export interface LevelDefDeps {
+  hooks: ReadonlySet<string>;
+  voKeys: ReadonlySet<string>;
+  artIds: ReadonlySet<string>;
+}
+
+function checkPlacement(where: string, placement: Placement, accepts: ReadonlyMap<string, readonly string[]>): void {
+  for (const [socketId, put] of Object.entries(placement)) {
+    const ok = accepts.get(socketId);
+    if (ok === undefined) throw new Error(`${where}: socket "${socketId}" is not declared in placement.sockets`);
+    if (!ok.includes(put.part)) throw new Error(`${where}: socket "${socketId}" does not accept part "${put.part}" (accepts: ${ok.join(', ')})`);
+  }
+}
+
+/** Parses a def with zod, then runs the load-time cross-checks. Throws an Error naming the offending id. */
+export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
+  const def = levelDef.parse(input);
+  const tag = `LevelDef ${String(def.id)}`;
+
+  const accepts = new Map<string, readonly string[]>(def.placement.sockets.map((s) => [s.id, s.accepts]));
+
+  for (const entry of def.build) {
+    if ('part' in entry && entry.part.socket !== undefined && !accepts.has(entry.part.socket)) {
+      throw new Error(`${tag}: build part "${entry.part.id}" names socket "${entry.part.socket}" that is not declared in placement.sockets`);
+    }
+  }
+
+  for (const [slot, id] of Object.entries(def.hooks)) {
+    if (!deps.hooks.has(id)) throw new Error(`${tag}: hooks.${slot} "${id}" is not a registered hook id`);
+  }
+
+  const voKeys = [...def.vo.intro, def.vo.ear, ...def.vo.win, ...Object.values(def.vo.failByReason).flat()];
+  for (const key of voKeys) {
+    if (!deps.voKeys.has(key)) throw new Error(`${tag}: VO key "${key}" is not in the VoRegistry`);
+  }
+
+  for (const id of [...def.art.bg, ...def.art.extras]) {
+    if (!deps.artIds.has(id)) throw new Error(`${tag}: art id "${id}" is not in the art manifest`);
+  }
+
+  const expectedBand = markerBand(def.id);
+  if (def.markerBand !== expectedBand) throw new Error(`${tag}: markerBand "${def.markerBand}" disagrees with markers.ts markerBand(${String(def.id)}) = "${expectedBand}"`);
+
+  def.solutions.forEach((placement, i) => { checkPlacement(`${tag} solutions[${String(i)}]`, placement, accepts); });
+  def.wrongRows.forEach((row) => { checkPlacement(`${tag} wrongRows "${row.name}"`, row.placement, accepts); });
+
+  return def;
+}
