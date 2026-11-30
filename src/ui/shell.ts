@@ -5,6 +5,7 @@ import type { CreditItem } from '../content/credits';
 import { renderParentGate, renderParentSettings, type ParentSettingsCallbacks, type ParentSettingsView } from './parent';
 import {
   renderMapChrome,
+  renderMapPins,
   RestaurantHud,
   BubblesHud,
   renderPromptBubble,
@@ -126,6 +127,14 @@ export class AppShell {
     this.wardrobeHud = undefined;
     this.clearOverlay();
     renderMapChrome(this.chromeRoot, opts);
+  }
+
+  /**
+   * Repositions the map's world pins (they follow the canvas rect) without rebuilding the rest of the map chrome, so a resize never
+   * replaces the parent button under a finger that is holding it (docs/specs/parent-longpress-gate.md AC-15).
+   */
+  updateMapPins(opts: Pick<MapChromeOptions, 'pins' | 'canvas' | 'gameWidth' | 'gameHeight'>): void {
+    renderMapPins(this.chromeRoot, opts);
   }
 
   setRestaurantChrome(opts: RestaurantChromeOptions): void {

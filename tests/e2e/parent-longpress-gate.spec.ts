@@ -246,4 +246,23 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     await expect(page.locator(SETTINGS_EXIT)).toBeVisible();
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
   });
+
+  test('[AC-15] @single-orientation a window resize during the 3 s hold on the map HUD does not cancel it (the map chrome is not rebuilt under the finger)', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await openProfileSelect(page);
+    await page.locator(PROFILE_A).click();
+    await expect(page.locator('[data-testid="switch-profile-btn"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(PROFILE_A)).toHaveCount(0);
+
+    const startedAt = await pressParentButton(page);
+    await waitUntilHeldFor(startedAt, 1000);
+    // A late layout pass (the scale manager or the browser settling after the map appears) fires `resize` mid-hold.
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await waitUntilHeldFor(startedAt, 2500);
+    await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
+
+    await expect(page.locator(SETTINGS_EXIT)).toBeVisible({ timeout: 5_000 });
+    expect(Date.now() - startedAt, 'settings must not open before the 3 s hold is done').toBeGreaterThanOrEqual(2900);
+    await page.mouse.up();
+  });
 });
