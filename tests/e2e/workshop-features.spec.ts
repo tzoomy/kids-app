@@ -404,6 +404,16 @@ test.describe('workshop-features: L20 flip handle', () => {
     i = await l20(page, (x) => x.flipHandle.visible, 'the flip handle never appeared');
     expect(Math.min(i.flipHandle.rect!.width, i.flipHandle.rect!.height)).toBeGreaterThanOrEqual(48);
     expect(i.config.ramp).toBe('down-right');
+    // The handle sits on the corner of the ramp sprite's own bounds (not a fixed 240 x 140 box): its centre is the top-right corner of
+    // the ramp's page rectangle, and the box follows the sprite when the ramp is flipped.
+    const corner = async (): Promise<{ dx: number; dy: number }> => {
+      const cur = await l20(page, (x) => x.flipHandle.visible && Boolean(x.rects.partRamp), 'handle and ramp rect');
+      const r = cur.rects.partRamp as Rect;
+      const h = centre(cur.flipHandle.rect!);
+      return { dx: h.x - (r.x + r.width), dy: h.y - r.y };
+    };
+    expect(Math.abs((await corner()).dx), 'handle x vs the sprite corner').toBeLessThan(2);
+    expect(Math.abs((await corner()).dy), 'handle y vs the sprite corner').toBeLessThan(2);
     const tapFlip = async (): Promise<void> => {
       const r = (await l20(page, (x) => x.flipHandle.visible, 'no handle')).flipHandle.rect!;
       await page.mouse.click(centre(r).x, centre(r).y);

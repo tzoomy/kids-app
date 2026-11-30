@@ -57,7 +57,7 @@ import {
 } from './l20Level';
 import { configFromPlacements, exactRadiusBoard, resolveL20Drop, socketZoneSize, type Placement } from './l20Sockets';
 import { RotateHandleView } from './rotateHandleView';
-import { handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
+import { boxFromBounds, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
 import { isSnapMagnet } from '../../../core/storage/schema';
 import { L20World, type L20Event, type L20Matter, type L20Run } from './l20World';
@@ -369,13 +369,23 @@ export class WorkshopL20Scene extends Phaser.Scene {
   private syncFlipHandle(): void {
     if (!this.ready || !this.alive) return;
     const ramp = this.parts.get('ramp');
-    const key = `${ramp?.socketId},${ramp?.flipped},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)}`;
+    // The handle sits on the corner of the ramp SPRITE's own size at rest (its art width and height, the part sits at 1:1 in its socket,
+    // so new art of another size is followed). Not the live bounds: those collapse while the flip tween passes through scale 0.
+    const art = ramp ? `${Math.round(ramp.container.width)}x${Math.round(ramp.container.height)}` : '';
+    const key = `${ramp?.socketId},${ramp?.flipped},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
     if (key === this.flipKey) return;
     this.flipKey = key;
     const r1 = L20_SOCKETS.find((q) => q.id === 'R1');
     const show = Boolean(ramp && r1 && ramp.socketId === 'R1' && this.phase === 'build' && !this.dragging);
-    // The ramp art is 240 x 140 around R1; the handle sits at its top-right corner.
-    this.flipLayout = show && r1 ? handleLayout({ rotation: { mode: 'flip' }, placed: true, box: { minX: r1.x - 120, maxX: r1.x + 120, minY: r1.y - 70, maxY: r1.y + 70 }, cssPerBoard: this.touchScale }) : null;
+    this.flipLayout =
+      show && r1 && ramp
+        ? handleLayout({
+            rotation: { mode: 'flip' },
+            placed: true,
+            box: boxFromBounds({ x: r1.x - ramp.container.width / 2, y: r1.y - ramp.container.height / 2, width: ramp.container.width, height: ramp.container.height }),
+            cssPerBoard: this.touchScale,
+          })
+        : null;
     if (!this.flipLayout || !ramp) {
       this.flipHandle?.hide();
       return;

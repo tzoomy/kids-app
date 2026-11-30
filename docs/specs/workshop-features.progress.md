@@ -15,9 +15,9 @@ Branch `feat/workshop-features-magnet-speed-rotate`, PR #126 (ready). Spec: `doc
 3. DONE: this file brought up to date.
 4. DONE: AC-10 L1 presses Play and measures fast vs slow in wall clock (mutation-checked).
 5. DONE: AC-16 waits on the `getPreloadInfo` hook (no fixed wait); this also found that stopping the preload dropped 192 of 309 art textures, so a launch is now handed to the preload instead (redirect).
-6. Not started: AC-08 wording (0/10 per speed).
-7. Not started: expose `RotateHandleView.pulses` on the hook, AC-14 asserts 3 pulses.
-8. Not started: size the L20 flip handle box from the ramp sprite bounds.
+6. DONE: AC-08 wording (0/10 per speed, 0/50 at normal).
+7. DONE: `rotate.pulses` on the hook, AC-14 asserts exactly 3 pulses.
+8. DONE: the L20 flip handle follows the ramp sprite's art size (unit + e2e).
 
 ## Not done / out of scope
 - Angles on the L20 ramp or in real L1/L20 gameplay (new sims needed): an open question in the spec.
