@@ -12,7 +12,7 @@ import { MysteryEggVoiceProvider } from './games/mysteryEgg/voiceProvider';
 import { AppShell } from './ui/shell';
 import { AppContext } from './game/appContext';
 import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGame';
-import { parsePreviewRoute, shouldNavigateToLaunch } from './game/previewRoute';
+import { hashRoute, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
 import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadHeStrings, loadAudioManifest } from './content/loadContent';
 import { heLine } from './content/voiceLines';
@@ -255,7 +255,7 @@ function pickProfile(profileId: string, startScene?: string): void {
     game.scene.stop('MysteryEggScene');
     game.scene.stop('MysteryEggBuildScene');
     game.scene.stop('WorkshopL20Scene');
-    game.scene.start('MapScene');
+    game.scene.start(startScene ?? 'MapScene');
   }
 }
 
@@ -267,13 +267,22 @@ const previewProfile = (previewProfiles.find((p) => p.ageTrack === 'age5') ?? pr
 if (previewRoute && previewProfile) pickProfile(previewProfile, previewRoute.scene);
 else showProfileSelectScreen();
 
+// A hash-only change (`#/workshop/20`; the launchQueue consumer below navigates to such a URL without reloading the page) opens the
+// level in the running app. Any other hash is ignored.
+window.addEventListener('hashchange', () => {
+  const route = hashRoute(window.location.hash);
+  if (route && previewProfile) pickProfile(previewProfile, route.scene);
+});
+
 // Launch queue (manifest `launch_handler` focus-existing): an icon tap only focuses the open app; a shortcut or link that asks for a
 // level (`?level=20`) is delivered here and navigates the open window to it. A plain start_url launch does nothing. Feature-detected.
 const launchQueue = (window as unknown as { launchQueue?: { setConsumer(fn: (params: { targetURL?: string }) => void): void } }).launchQueue;
 // A cold shortcut launch delivers the page's own URL: no navigation then (it would be one extra reload). Never breaks boot.
 try {
   launchQueue?.setConsumer((params) => {
-    if (shouldNavigateToLaunch(params.targetURL, window.location.href, window.location.origin)) window.location.assign(params.targetURL as string);
+    // Resolved against the page's own URL once: the URL that is checked is the URL that is opened.
+    const url = resolveLaunchUrl(params.targetURL, window.location.href);
+    if (url) window.location.assign(url);
   });
 } catch (err) {
   console.warn('launchQueue.setConsumer failed', err);

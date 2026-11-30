@@ -177,6 +177,60 @@ test.describe('workshop-free-placement (L1)', () => {
     expect(snapped.fx).toMatchObject({ shadowVisible: false, haloVisible: false, puffs: 1 });
   });
 
+  test('[AC-15] @single-orientation an illegal drop, an immediate re-grab and a second illegal drop leave the ramp at its last legal spot, not in the tray', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(90_000);
+    await reachBuild(page);
+    await dragRampTo(page, FREE_A);
+    await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'the ramp was not placed');
+    // Lift it from the legal spot, drop it on the table (illegal), and grab it again at once (inside the ~120 ms shake).
+    const held = await boardToPage(page, FREE_A);
+    const table = await boardToPage(page, TABLE);
+    await dragBetween(page, held, table);
+    await page.mouse.move(table.x, table.y);
+    await page.mouse.down();
+    const shelf = await boardToPage(page, SHELF);
+    await page.mouse.move(shelf.x, shelf.y, { steps: 8 });
+    await page.mouse.up();
+    const back = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined && !i.partsInTray.includes('ramp'), 'the ramp left its last legal spot (it went to the tray)');
+    expect(back.ramp?.x).toBeCloseTo(FREE_A.x, 0);
+    expect(back.ramp?.y).toBeCloseTo(FREE_A.y, 0);
+    expect(back.partsInTray.sort()).toEqual(['ball', 'bell']);
+  });
+
+  test('[AC-15] @single-orientation Play tapped right after an illegal drop runs with the ramp at its last legal spot (the ramp is not added after launch)', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(120_000);
+    await reachBuild(page);
+    await dragRampTo(page, { x: SLOT.x + 28, y: SLOT.y + 28 }); // snaps into the winning slot
+    await waitInfo(page, (i) => i.slotFilled, 'the ramp did not snap');
+    // Lift it and drop it on the table (illegal), then tap Play inside the shake window.
+    await dragBetween(page, await boardToPage(page, SLOT), await boardToPage(page, TABLE));
+    await tap(page, 'playBtn');
+    const playing = await info(page);
+    expect(playing?.phase).toBe('playing');
+    expect(playing?.slotFilled).toBe(true);
+    expect(playing?.ramp).toEqual({ x: SLOT.x, y: SLOT.y, snapped: true });
+    await waitInfo(page, (i) => i.phase === 'success', 'the ball never rang the bell: the run did not use the restored ramp', 45_000);
+  });
+
+  test('[AC-17] @single-orientation the halo pulse runs only while the halo is shown (held over a rejected spot), never while it is hidden', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(90_000);
+    await reachBuild(page);
+    expect((await info(page))?.fx).toMatchObject({ haloVisible: false, haloPulsing: false });
+    const from = centre(await rectOf(page, 'partRamp'));
+    const shelf = await boardToPage(page, SHELF);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await waitInfo(page, (i) => i.fx?.haloVisible === false && i.fx?.haloPulsing === false, 'the halo pulsed while hidden (held in the tray)');
+    await page.mouse.move(shelf.x, shelf.y, { steps: 10 });
+    await waitInfo(page, (i) => i.fx?.haloVisible === true && i.fx?.haloPulsing === true, 'the halo did not pulse while shown');
+    await page.mouse.move(from.x, from.y, { steps: 10 }); // back over a legal (tray) spot: hidden again
+    await waitInfo(page, (i) => i.fx?.haloVisible === false && i.fx?.haloPulsing === false, 'the halo kept pulsing after it was hidden');
+    await page.mouse.up();
+  });
+
   test('[AC-05] @single-orientation a grab 20 CSS px outside the ramp edge still drags it; one 60 px outside every part drags nothing', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);

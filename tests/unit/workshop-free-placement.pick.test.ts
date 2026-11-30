@@ -79,12 +79,19 @@ describe('grab pick on a tray-like layout', () => {
 
   it('[AC-05] ties on the edge distance go to the nearer centre', () => {
     const pads = padsFor([{ id: 'a', x: 100, y: 100, w: 40, h: 40 }, { id: 'b', x: 200, y: 100, w: 80, h: 40 }], 1);
-    // x 150 is 30 from a's box edge (120) and 10 from b's (160)? no: 160 - 150 = 10, so b; check a symmetric tie instead:
     expect(pickPart({ x: 130, y: 100 }, pads)?.id).toBe('a'); // 10 from a, 30 from b
     const tie = padsFor([{ id: 'a', x: 100, y: 100, w: 40, h: 40 }, { id: 'b', x: 180, y: 100, w: 40, h: 40 }], 1);
     expect(pickPart({ x: 140, y: 100 }, tie)?.id).toBe('a'); // 20 from both box edges, equal centres distance 40: a first (stable)
-    const tie2 = padsFor([{ id: 'a', x: 100, y: 100, w: 40, h: 40 }, { id: 'b', x: 170, y: 100, w: 60, h: 40 }], 1);
-    // box edges: a right 120, b left 140; point 130 is 10 from both; centres: a 30, b 40 -> a
-    expect(pickPart({ x: 130, y: 100 }, tie2)?.id).toBe('a');
+    // Equal edge distance, different centres: the nearer centre wins whichever way the array is ordered (so it fails for an
+    // array-order tie-break). Box edges: a right 120, b left 140; the point 130 is 10 from both; centres: a 30, b 40 -> a.
+    const a = { id: 'a', x: 100, y: 100, w: 40, h: 40 };
+    const b = { id: 'b', x: 170, y: 100, w: 60, h: 40 };
+    expect(pickPart({ x: 130, y: 100 }, padsFor([a, b], 1))?.id).toBe('a');
+    expect(pickPart({ x: 130, y: 100 }, padsFor([b, a], 1))?.id).toBe('a');
+    // The mirror, where the LATER pad in the first ordering must win.
+    const c = { id: 'c', x: 100, y: 100, w: 60, h: 40 }; // right edge 130
+    const d = { id: 'd', x: 170, y: 100, w: 40, h: 40 }; // left edge 150; the point 140 is 10 from both; centres: c 40, d 30 -> d
+    expect(pickPart({ x: 140, y: 100 }, padsFor([c, d], 1))?.id).toBe('d');
+    expect(pickPart({ x: 140, y: 100 }, padsFor([d, c], 1))?.id).toBe('d');
   });
 });

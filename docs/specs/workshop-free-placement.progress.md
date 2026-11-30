@@ -23,6 +23,11 @@ Branch `feat/workshop-free-placement-a`. Spec: `docs/specs/workshop-free-placeme
 - No media placeholders remain (fallbacks only).
 - CI e2e failed on 570f5f9 in `game-shell.journey` AC-01 (`intro.rects.goBtn` undefined): the three new art ids made the Build scene's assets load asynchronously, so a hook poll could run between the scene's `ready` flag and the next update (when the Go button becomes tappable). Fixed at the source: the scene's `ready` (hook) and `__GAME_READY__` are set on the first update after the build, so `ready` now means tappable.
 
+## Follow-up (branch `fix/fp-followup-nits`)
+- AC-15 rejected drop restores the model at drop time (`restore.ts`, `commitRamp`/`glideRamp`, `settleParts` on Play); AC-16 ready hook (`readyFlag.ts`); AC-17 halo pulse only while shown (`fx.haloPulsing`); grabPad header, a tie test independent of array order; `pointerGuard.start` before `startDrag` kept (comment).
+- PR #124 nits (L20 spec AC-23): `resolveLaunchUrl` (one base), `hashchange` handler, `pickProfile` starts the requested scene when the game exists.
+- Not applied: the other Mystery Egg scenes (`MysteryEggScene`, `WorkshopL20Scene`) set `__GAME_READY__ = true` directly in the load callback (guarded by `alive`), not through a `once` listener, so the listener bug does not exist there; neither resets the flag in `create()` (listed in the PR).
+
 ## Pending
 - AC-14 device check (Maor on the tablet).
 - PR-B: wire L20 (after PR #122), L2–L19 do not exist yet.

@@ -245,6 +245,19 @@ test.describe('workshop L20', () => {
     expect((await getSpokenLines(page)).filter((l) => l.source !== 'clip')).toEqual([]);
   });
 
+  test('[AC-23] @single-orientation a hash-only launch target (same page, only the #hash changes) opens L20 in the already running app: the page does not reload', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    await page.goto('./?e2e=1');
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    await page.evaluate(() => { (window as unknown as { __sameDocument?: boolean }).__sameDocument = true; });
+    // What `window.location.assign(<same page>#/workshop/20)` does for the launchQueue consumer: only the hash changes.
+    await page.evaluate(() => window.location.assign('#/workshop/20'));
+    // The game does not exist before the first profile pick, so the hook may be missing for a moment: poll defensively.
+    await page.waitForFunction(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.().includes('WorkshopL20Scene') === true, undefined, { timeout: 20_000 });
+    await waitInfo(page, (i) => i.ready && Boolean(i.rects.playBtn), 'L20 never became ready after a hash-only launch');
+    expect(await page.evaluate(() => (window as unknown as { __sameDocument?: boolean }).__sameDocument)).toBe(true);
+  });
+
   test('[AC-11] @single-orientation without ?level the app boots exactly as before: the profile screen, no L20 scene', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     await page.goto('./?e2e=1');

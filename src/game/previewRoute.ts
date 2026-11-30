@@ -48,14 +48,29 @@ export function launchRoute(targetURL: string | undefined, origin: string): Prev
 }
 
 /**
- * Whether the launchQueue consumer should navigate: only for a same-origin level route whose full URL (the hash counts) differs from
- * the current location. A cold shortcut launch delivers the page's own URL, which must not cause an extra reload. Pure.
+ * The absolute URL the launchQueue consumer must navigate to, or null when it must do nothing. The target is resolved against the
+ * CURRENT page URL (the base the browser itself uses for `location.assign`), so the check and the navigation see the same URL.
+ * Null for a plain start_url launch, a missing/garbage target, another origin, a URL that is not a level route, and the page's own
+ * URL (a cold shortcut launch delivers it and must not cost an extra reload; the hash counts). Pure.
  */
-export function shouldNavigateToLaunch(targetURL: string | undefined, currentHref: string, origin: string): boolean {
-  if (!launchRoute(targetURL, origin)) return false;
+export function resolveLaunchUrl(targetURL: string | undefined, currentHref: string): string | null {
+  if (!targetURL || !targetURL.trim()) return null;
   try {
-    return new URL((targetURL as string).trim(), origin).href !== new URL(currentHref).href;
+    const current = new URL(currentHref);
+    const url = new URL(targetURL.trim(), current);
+    if (url.origin !== current.origin || !parsePreviewRoute(url.search, url.hash)) return null;
+    return url.href === current.href ? null : url.href;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Whether the launchQueue consumer should navigate (see `resolveLaunchUrl`). Pure. */
+export function shouldNavigateToLaunch(targetURL: string | undefined, currentHref: string): boolean {
+  return resolveLaunchUrl(targetURL, currentHref) !== null;
+}
+
+/** The level route a `#hash` alone asks for (`#/workshop/20`, `#/level/20`), for the running app's `hashchange` handler. Pure. */
+export function hashRoute(hash: string): PreviewRoute | null {
+  return parsePreviewRoute('', hash);
 }

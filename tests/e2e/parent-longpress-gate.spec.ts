@@ -1,5 +1,4 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
-import { getStableBox } from './helpers/journey';
 
 // Parent long-press gate (docs/specs/parent-longpress-gate.md, AC-09..AC-13).
 // Real mouse input only: move to the button centre, press, wait, release. These tests deliberately run
@@ -26,10 +25,54 @@ async function openProfileSelect(page: Page): Promise<void> {
   await expect(page.locator(GATE_BTN)).toBeVisible();
 }
 
-/** Moves the real mouse to the centre of the parent button and presses. Returns the press time (Node clock). */
+/**
+ * Waits until the parent button is settled: visible, no running CSS/Web animation or transition on it or its ancestors, and its
+ * bounding box unchanged for several consecutive animation frames (a profile-select re-render, a fade-in or a layout shift right
+ * after load would otherwise move or replace it under a 3 s hold, which then never completes under 2 workers). Returns the box.
+ */
+async function settledGateButtonBox(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
+  await expect(page.locator(GATE_BTN)).toBeVisible();
+  const handle = await page.waitForFunction(
+    (selector) => {
+      const w = window as unknown as { __gateSettle?: { el: Element | null; key: string; frames: number; raf: number } };
+      const state = (w.__gateSettle ??= { el: null, key: '', frames: 0, raf: 0 });
+      if (!state.raf) {
+        const tick = (): void => {
+          const el = document.querySelector(selector);
+          const r = el?.getBoundingClientRect();
+          const animating = !!el && (el.getAnimations({ subtree: false }).length > 0 || (el.parentElement?.getAnimations().length ?? 0) > 0);
+          const key = r ? `${r.x.toFixed(1)}|${r.y.toFixed(1)}|${r.width.toFixed(1)}|${r.height.toFixed(1)}` : '';
+          state.frames = el && el === state.el && key === state.key && r && r.width > 0 && !animating ? state.frames + 1 : 0;
+          state.el = el;
+          state.key = key;
+          state.raf = requestAnimationFrame(tick);
+        };
+        state.raf = requestAnimationFrame(tick);
+      }
+      if (state.frames < 5) return null; // about 80 ms at 60 fps with an unchanged box
+      const r = document.querySelector(selector)!.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    },
+    GATE_BTN,
+    { polling: 'raf', timeout: 10_000 },
+  );
+  const box = (await handle.jsonValue()) as { x: number; y: number; width: number; height: number };
+  await page.evaluate(() => {
+    const st = (window as unknown as { __gateSettle?: { raf: number } }).__gateSettle;
+    if (st?.raf) cancelAnimationFrame(st.raf);
+    delete (window as unknown as { __gateSettle?: unknown }).__gateSettle;
+  });
+  return box;
+}
+
+/** Moves the real mouse to the centre of the settled parent button and presses. Returns the press time (Node clock). */
 async function pressParentButton(page: Page): Promise<number> {
-  const box = await getStableBox(page, 'parent-gate-btn');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const box = await settledGateButtonBox(page);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  // The press must land on the button itself (not on something that slid over it while the mouse moved).
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="parent-gate-btn"]') !== null, [cx, cy]), 'the parent button is under the pointer').toBe(true);
   await page.mouse.down();
   return Date.now();
 }
