@@ -268,5 +268,85 @@
     "kind": "webp",
     "w": 16,
     "h": 16
+  },
+  "char-pip-asleep": {
+    "path": "art/mystery-egg/char-pip-asleep.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 240
+  },
+  "char-pip-stir": {
+    "path": "art/mystery-egg/char-pip-stir.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 240
+  },
+  "char-pip-awake": {
+    "path": "art/mystery-egg/char-pip-awake.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 240
+  },
+  "prop-catapult": {
+    "path": "art/mystery-egg/prop-catapult.webp",
+    "kind": "webp",
+    "w": 368,
+    "h": 83,
+    "anchor": [
+      72.3,
+      28.53
+    ]
+  },
+  "prop-hopper": {
+    "path": "art/mystery-egg/prop-hopper.webp",
+    "kind": "webp",
+    "w": 130,
+    "h": 90
+  },
+  "prop-bird": {
+    "path": "art/mystery-egg/prop-bird.webp",
+    "kind": "webp",
+    "w": 44,
+    "h": 44
+  },
+  "prop-birdhouse": {
+    "path": "art/mystery-egg/prop-birdhouse.webp",
+    "kind": "webp",
+    "w": 180,
+    "h": 80,
+    "anchor": [
+      89.5,
+      23.14
+    ]
+  },
+  "prop-boots": {
+    "path": "art/mystery-egg/prop-boots.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "bg-pip-sky": {
+    "path": "art/mystery-egg/bg-pip-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-pip-back": {
+    "path": "art/mystery-egg/bg-pip-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-pip-mid": {
+    "path": "art/mystery-egg/bg-pip-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-pip-fg": {
+    "path": "art/mystery-egg/bg-pip-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
   }
 }
