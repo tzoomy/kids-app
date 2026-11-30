@@ -1,0 +1,42 @@
+# `workshop-engine` — shared Workshop engine (P1: world, scene, VO and art registries; L20 migrated)
+
+Status: **approved** (Maor approved the design `workshop-v5-notes/engine/design.md` and the plan `docs/plans/engine-p1.md`, 2026-12-01).
+Pass in progress: **1** (read by `npm run check:ac`).
+
+## Summary
+
+An engineering spec with no new child-facing behaviour. Adding a Workshop level becomes one level-def file plus art and VO keys: a Phaser-free `WorkshopWorld` (shared Matter config, material table, part library ported from the notes sim), a zod `LevelDef`, a generic `WorkshopScene`, a shared VO registry with a voice-chain player, and additive art-registry fields. L20 is the only playable level and is migrated onto it with **no behaviour change**, proved by goldens recorded at `fc03542` before any refactor. `WorkshopL20Scene` stays a thin subclass (same scene key, routes, read hook).
+
+## Learning goals
+
+- **Age 2:** none (the Workshop is the age-5 track's world).
+- **Age 5:** unchanged from `workshop-l20`.
+
+## World and why
+
+- **World:** the Workshop. **Why:** so L2–L19 and the bonus levels are data, not 20 copies of world, scene and voice code (design §1).
+
+## Mechanic
+
+Unchanged from `docs/specs/workshop-l20.md`; its ACs must stay green. The engine contract is the design's §4.1 step contract and §6 physics layer: construction in def order, jitter drawn only for entries that exist, settle, release, per-step phases, rest and timeout, win and fail rules from the def.
+
+Out of scope: any new playable level, L1 migration (P2), new parent UI, new child-facing copy, recorded EN voice.
+
+## Difficulty curve and leisure
+
+Unchanged (`workshop-l20.md`).
+
+## Player journey from the map
+
+Unchanged. Handles used: `getBuildingHit('workshop')` hooks and the L20 `data-testid`s of `workshop-l20.md`; the read hook `getMysteryEggInfo()` keeps its shape. **No new hook or handle** is added by this spec.
+
+## Acceptance criteria
+
+Rows are added by the task that writes the test (`docs/plans/engine-p1.md`); every row below has a non-skipped `[AC-xx]` test in `tests/unit/workshop-engine.*.test.ts`.
+
+| ID | Criterion | Pass | Verified by | Orientation | Hooks used |
+|---|---|---|---|---|---|
+
+## Changelog
+
+- 2026-12-01: created for P1 (engine + L20 migration). ACs are added with their tests; goldens recorded at `fc03542`.

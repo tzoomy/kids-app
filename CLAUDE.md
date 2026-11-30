@@ -37,3 +37,30 @@ Project hooks live in committed `.claude/settings.json` and `.claude/hooks/`. Se
   - **Fails closed** (exit 2 with a reason) when a `git push` is present but cannot be analysed: unterminated quotes, shell expansion (`$VAR`, `$(...)`, backticks) in the push, an unknown current branch for a bare push, or an internal error while analysing the push. Rewrite the command in a simpler, explicit form.
 - **Changed-file check** (`Stop`): runs in the top level of the hook input `cwd` (falling back to `$CLAUDE_PROJECT_DIR`, then the script's repo). If the changed files (`git diff` against `HEAD` plus new untracked, non-ignored files) include TypeScript, it runs `tsc --noEmit` and `vitest related --run` on the existing changed files (deleted paths are skipped for vitest). Failures from tsc or vitest are reported back to Claude (exit 2).
   - **Fails open** (exit 0) on its own problems so it never traps the session: `stop_hook_active` is true (no loops), no TS changes, no usable repo, missing local `tsc`/`vitest`, or an internal error such as `mktemp` failing.
+
+## Progress (engine P1)
+
+Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`; gotchas: `docs/specs/workshop-engine.progress.md`). Update this section after every task, in the same commit as the task.
+
+- **Branch:** `feat/workshop-engine-p1` (worktree `/workspace/wt-engine-p1`), base `main` @ `fc03542`. **Last pushed SHA:** none yet. **PR:** none yet (draft after the plan and the first golden commit).
+- **Tasks** (`done` / `in progress` / `not started`):
+  - T0 plan, progress, spec shell: in progress
+  - T1 goldens at fc03542: not started
+  - T2 LevelDef schema: not started
+  - T3 material table: not started
+  - T4 WorkshopWorld core: not started
+  - T5 part factories A (L20 kinds): not started
+  - T6 L20 def + golden equality: not started
+  - T7 rules, simulate, sim50 on the engine: not started
+  - T8 part factories B (all notes-sim ports): not started
+  - T9 trajectory, break point, resolver isolation: not started
+  - T10 hints: not started
+  - T11 VO registry + voice-chain player: not started
+  - T12 art registry extensions: not started
+  - T13 generic WorkshopScene + thin WorkshopL20Scene: not started
+  - T14 delete L20-only modules, docs: not started
+  - T15 Gemini nits (e2e baseURL, main.ts startScene comment): not started
+  - T16 verify, code review, CI, ready: not started
+- **Last verified command:** none yet.
+- **Next step:** T0 commit, then T1: record the goldens (`RECORD=1 npx vitest run tests/unit/workshop-engine.golden.test.ts`) from today's `L20World` before touching any world or scene code.
+- **Gotchas:** goldens MUST come from `fc03542` code before any refactor. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` / `VOICE_RATE_BY_SPEED` only. New moustache/bruno/grandpere VO entries need `temp: true`. Merge `main`, never rebase or force-push; do not merge the PR. Run the full local check list before every push.
