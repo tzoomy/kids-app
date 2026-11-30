@@ -117,7 +117,7 @@ deleted at the end: l20World.ts, l20Level.ts, l20Trajectory.ts, l20BreakPoint.ts
 
 **Files:** Create `parts/{ramp,dominoRow,seesaw,heavyBall,rope,lever}.ts` (`parts/lever.ts` wraps `workshop/lever.ts`); test `workshop-engine.partsA.test.ts` (`[AC-02]`).
 
-**Interfaces — Produces** lever params `{ pivot, post?, cord: { polyline, handle, target: { kind:'snip'; bySocket } | { kind:'bell'; id } | { kind:'release'; bySocket } } }` (emits `lever:tripped`, then `snip:<suffix>`); rope params `{ anchor, body, length, jitterAnchor }`; dominoRow params `{ fixed: number[]; slots: number[]; tableTop: number }` (placed slots from `placement['slot-<x>']`).
+**Interfaces — Produces** lever params `{ pivot, post?, cord: { polyline, handle, target: { kind:'snip'; bySocket } | { kind:'bell'; id } | { kind:'release'; bySocket } } }` (emits `lever:tripped`, then `snip:<suffix>`); rope params `{ anchor, body, length, jitterAnchor }`; dominoRow params `{ fixed: number[]; slots: number[]; tableTop: number; insertAt: number }` (L20: `insertAt: 2`; creation order is `[...fixed.slice(0, insertAt), ...placedSlotsAscending, ...fixed.slice(insertAt)]`, NOT ascending x) (placed slots from `placement['slot-<x>']`).
 
 - [ ] Red: per factory, body options and geometry equal `L20World`'s (ramp `down-left` mirrors; dominoes ascending x, label `dom<x>`; seesaw rest angle `asin(68/160)`; rope A anchor draws jitter, rope B does not; lever geometry equals `leverGeometry({ x: 1125, y: 548 })`). Run FAIL; implement; PASS. Commit.
 
