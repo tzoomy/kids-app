@@ -65,6 +65,27 @@ async function settledGateButtonBox(page: Page): Promise<{ x: number; y: number;
   return box;
 }
 
+
+/**
+ * Diagnostics for the map-HUD hold: records, in the page, everything that can end a hold (pointer leave / cancel / capture loss,
+ * window blur, resize, and the button being replaced or detached) so a CI failure says WHY the 3 s hold never completed.
+ */
+async function recordHoldBreakers(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const log: string[] = [];
+    const t0 = performance.now();
+    const note = (what: string): void => void log.push(`${Math.round(performance.now() - t0)}ms ${what}`);
+    const w = window as unknown as { __holdLog?: string[] };
+    w.__holdLog = log;
+    const btn = document.querySelector('[data-testid="parent-gate-btn"]');
+    for (const type of ['pointerleave', 'pointercancel', 'lostpointercapture', 'blur', 'pointerup']) btn?.addEventListener(type, () => note(`button ${type}`));
+    for (const type of ['blur', 'resize', 'orientationchange', 'visibilitychange']) window.addEventListener(type, () => note(`window ${type}`));
+    window.addEventListener('pointerdown', (e) => note(`pointerdown id ${e.pointerId} on ${(e.target as Element | null)?.tagName}`), true);
+    new MutationObserver(() => note(`chrome mutated; original button connected: ${btn?.isConnected}; same node in DOM: ${document.querySelector('[data-testid="parent-gate-btn"]') === btn}`)).observe(document.body, { childList: true, subtree: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { __holdLog?: string[] }).__holdLog ?? []);
+}
+
 /** Moves the real mouse to the centre of the settled parent button and presses. Returns the press time (Node clock). */
 async function pressParentButton(page: Page): Promise<number> {
   const box = await settledGateButtonBox(page);
@@ -232,12 +253,13 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     await expect(page.locator('[data-testid="switch-profile-btn"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
 
+    const breakers = await recordHoldBreakers(page);
     const startedAt = await pressParentButton(page);
     await waitUntilHeldFor(startedAt, 2500);
     await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
 
-    await expect(page.locator(SETTINGS_EXIT)).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator(SETTINGS_EXIT), `the hold never completed; events during the hold: ${JSON.stringify(await breakers())}`).toBeVisible({ timeout: 5_000 });
     expect(Date.now() - startedAt, 'settings must not open before the 3 s hold is done').toBeGreaterThanOrEqual(2900);
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
 
@@ -254,6 +276,7 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     await expect(page.locator('[data-testid="switch-profile-btn"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
 
+    const breakers = await recordHoldBreakers(page);
     const startedAt = await pressParentButton(page);
     await waitUntilHeldFor(startedAt, 1000);
     // A late layout pass (the scale manager or the browser settling after the map appears) fires `resize` mid-hold.
@@ -261,7 +284,7 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     await waitUntilHeldFor(startedAt, 2500);
     await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
 
-    await expect(page.locator(SETTINGS_EXIT)).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator(SETTINGS_EXIT), `the hold never completed; events during the hold: ${JSON.stringify(await breakers())}`).toBeVisible({ timeout: 5_000 });
     expect(Date.now() - startedAt, 'settings must not open before the 3 s hold is done').toBeGreaterThanOrEqual(2900);
     await page.mouse.up();
   });
