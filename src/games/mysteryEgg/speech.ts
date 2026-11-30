@@ -10,8 +10,8 @@ export const GAME_SPEECH_RATE = 1.2;
 export const SLIDE_SPEECH_RATE = 1;
 
 /**
- * In-game voice rate by the parent's game speed (docs/specs/workshop-features.md). **Pending owner confirmation**: the decision is
- * kept in this ONE table so it is a one-line change. Today: 1.2 at normal and fast (the speed multiplies the physics only), 1.0 at
+ * In-game voice rate by the parent's game speed (docs/specs/workshop-features.md). Confirmed by the team lead (2026-11-30); the decision is
+ * kept in this ONE table so it stays a one-line change. Today: 1.2 at normal and fast (the speed multiplies the physics only), 1.0 at
  * slow (a slower game gets the recorded pace). Slide voice-over is not affected (always `SLIDE_SPEECH_RATE`).
  */
 export const VOICE_RATE_BY_SPEED: Record<GameSpeed, number> = { slow: 1.0, normal: GAME_SPEECH_RATE, fast: GAME_SPEECH_RATE };

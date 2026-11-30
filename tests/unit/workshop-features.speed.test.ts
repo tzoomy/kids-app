@@ -82,7 +82,7 @@ describe('game speed: a playback rate over the certified physics', () => {
   });
 });
 
-describe('the voice rate follows the game speed through ONE table (pending owner confirmation)', () => {
+describe('the voice rate follows the game speed through ONE table (confirmed by the team lead)', () => {
   it('[AC-09] VOICE_RATE_BY_SPEED: slow 1.0, normal 1.2, fast 1.2; a malformed speed reads as normal', () => {
     expect(VOICE_RATE_BY_SPEED).toEqual({ slow: 1.0, normal: 1.2, fast: 1.2 });
     expect(VOICE_RATE_BY_SPEED.normal).toBe(GAME_SPEECH_RATE);

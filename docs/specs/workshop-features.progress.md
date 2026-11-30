@@ -25,5 +25,5 @@ Branch `feat/workshop-features-magnet-speed-rotate`, PR #126 (draft).
 - Item 3 rotate: DONE (engine, L1 fixture handle e2e both orientations, L20 flip handle e2e both orientations, spec section)
 - Item 4a preload race: DONE (PreloadScene stopped by a launch, gate cancelled; e2e reproduced red 3/3 then green)
 - Item 4b profile-b e2e: DONE (lock-in test, green; reads profileId from the L20 info)
-- Item 5 verification: full affected e2e 225 passed / 111 skipped / 0 failed (before review fixes); code review done, fixes applied (tap refusal, handle gameout, spec drift); final re-verification + CI pending
+- Item 5 verification: affected e2e green (225 passed full set; 52 passed features+l20 after review fixes); voice rates confirmed by the team lead; CI watch pending. PR stays DRAFT (the team lead marks it ready).
 Last verified command: `npx playwright test tests/e2e/workshop-features.spec.ts --project=landscape-1280x800 --workers=2` (7 passed).

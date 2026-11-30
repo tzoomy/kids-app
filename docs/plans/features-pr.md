@@ -28,10 +28,10 @@
 - [ ] Commit + push; progress file.
 
 ### Item 2: Game speed (finish and verify) + voice rate table
-**Interfaces:** `VOICE_RATE_BY_SPEED: Record<GameSpeed, number>` = slow 1.0, normal 1.2, fast 1.2 in `src/games/mysteryEgg/speech.ts`; `gameSpeechRate(speed): number`; `eggSpeechRequest(lineId, kind, speed?: GameSpeed)` (slide rate stays 1.0 at every speed). Marked **pending owner confirmation** in code and spec.
+**Interfaces:** `VOICE_RATE_BY_SPEED: Record<GameSpeed, number>` = slow 1.0, normal 1.2, fast 1.2 in `src/games/mysteryEgg/speech.ts`; `gameSpeechRate(speed): number`; `eggSpeechRequest(lineId, kind, speed?: GameSpeed)` (slide rate stays 1.0 at every speed). Confirmed by the team lead 2026-11-30.
 - [ ] Red: replace the AC-09 "voice independent of the speed" test with the table test (slow 1.0, normal/fast 1.2, malformed speed = 1.2, slide always 1.0) and a source-level check that the table is the only place that mentions speed in `speech.ts`. Run it red.
 - [ ] Implement the table; pass `speed.gameSpeed` from both scenes' speech calls (grep `eggSpeechRequest`); keep default behaviour identical.
-- [ ] Update the spec (voice paragraph, pending owner confirmation, per-speed time table from the sim output, changelog).
+- [ ] Update the spec (voice paragraph, per-speed time table from the sim output, changelog).
 - [ ] Verify: L20 sim50 (`workshop-l20.sim50`) and `workshop-features.sim` at three speeds; e2e speed tests.
 - [ ] Commit + push; progress file.
 

@@ -4,7 +4,7 @@
 // The scenes step Matter at a fixed 1/60 s from an accumulator. The speed multiplies the real time that is fed to the accumulator,
 // so a run takes the same number of steps (and has the same outcome) at every speed; only the wall-clock changes. The engine
 // `timeScale` is NOT touched: raising it above 1.25 loses L20 (49/50) and, in the design sim, L8 and L17 (see the spec's sweep).
-// The voice pace follows the speed through its own one-line table in speech.ts (pending owner confirmation); cosmetic tweens run in real time.
+// The voice pace follows the speed through its own one-line table in speech.ts (confirmed by the team lead 2026-11-30); cosmetic tweens run in real time.
 import { DEFAULT_GAME_SPEED, GAME_SPEEDS, gameSpeedOf, isGameSpeed, type GameSpeed } from '../../core/storage/schema';
 import { PHYSICS_TIME_SCALE } from './physicsConfig';
 
