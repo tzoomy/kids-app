@@ -354,9 +354,8 @@ test.describe('workshop-features: L20 flip handle', () => {
     await tapFlip();
     await l20(page, (x) => x.config.ramp === 'down-right', 'the handle did not flip it back');
     // lifting the ramp to the tray hides it
-    const tray = i.parts.find((p) => p.id === 'ramp')!;
     const out = await l20(page, (x) => Boolean(x.rects.partRamp), 'ramp rect');
-    await drag(page, centre(out.rects.partRamp as Rect), { x: tray.x * 0 + 40, y: 40 });
+    await drag(page, centre(out.rects.partRamp as Rect), { x: 40, y: 40 });
     await l20(page, (x) => x.parts.find((p) => p.id === 'ramp')?.socketId === null, 'the ramp was not lifted');
     expect((await l20(page, () => true, 'info')).flipHandle.visible).toBe(false);
   });
