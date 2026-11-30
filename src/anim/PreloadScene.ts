@@ -29,6 +29,8 @@ export class PreloadScene extends Phaser.Scene {
     setAppScreen('loading');
     // `startScene` (registry) is set by the `?level=20` preview route; without it the app starts on the map as always.
     this.next = data?.next ?? (this.registry.get('startScene') as string | null | undefined) ?? 'MapScene';
+    // Read once: a later restart of this scene must not re-launch the level (a redirect sets the registry before the first init).
+    this.registry.set('startScene', null);
     // One gate per start: it starts the next scene once, and never after the scene was stopped (a level launch during the preload).
     this.gate = createPreloadGate(() => this.scene.start(this.next));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.gate.cancel());

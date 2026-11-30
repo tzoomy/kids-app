@@ -15,7 +15,7 @@ import {
   rotateTo,
   rotationOf,
 } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
-import { HANDLE_MIN_CSS, boxFromBounds, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
+import { HANDLE_MIN_CSS, centredBox, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { Machine, type MatterLib } from '../../src/games/mysteryEgg/machine';
 import { RAMP_SHAPE, resolveL1Drop } from '../../src/games/mysteryEgg/workshop/freePlacement/l1Board';
@@ -220,13 +220,12 @@ describe('leaving the canvas during a rotate drag', () => {
   });
 });
 
-describe('the handle box comes from the sprite bounds', () => {
-  it('[AC-13] boxFromBounds turns a sprite\'s display rectangle into the part box (a mirrored sprite has a negative width), so the handle follows the art whatever its size', () => {
-    expect(boxFromBounds({ x: 80, y: 370, width: 240, height: 140 })).toEqual({ minX: 80, maxX: 320, minY: 370, maxY: 510 });
-    expect(boxFromBounds({ x: 320, y: 370, width: -240, height: 140 })).toEqual({ minX: 80, maxX: 320, minY: 370, maxY: 510 });
-    expect(boxFromBounds({ x: 10, y: 20, width: 100, height: -50 })).toEqual({ minX: 10, maxX: 110, minY: -30, maxY: 20 });
+describe('the part box around a socket', () => {
+  it('[AC-13] centredBox is the art-size box centred on the socket, whatever the hit area (a 48 CSS px hit grown past a short sprite must not move the handle)', () => {
+    expect(centredBox({ x: 200, y: 440 }, 240, 140)).toEqual({ minX: 80, maxX: 320, minY: 370, maxY: 510 });
+    expect(centredBox({ x: 200, y: 440 }, 240, 60)).toEqual({ minX: 80, maxX: 320, minY: 410, maxY: 470 });
     // a different sprite size moves the handle's corner with it
-    const h = handleLayout({ rotation: { mode: 'flip' }, placed: true, box: boxFromBounds({ x: 100, y: 300, width: 300, height: 120 }), cssPerBoard: 1 })!;
+    const h = handleLayout({ rotation: { mode: 'flip' }, placed: true, box: centredBox({ x: 250, y: 360 }, 300, 120), cssPerBoard: 1 })!;
     expect(h.x).toBeCloseTo(400, 0);
     expect(h.y).toBeCloseTo(300, 0);
   });

@@ -108,7 +108,6 @@ export const FREE_PLACEMENT_ASSET_IDS = ['shadow-ramp-float', 'fx-reject-halo', 
  */
 export const WORKSHOP_FEATURE_ICON_IDS = ['ui-rotate-handle', 'ui-flip-handle'] as const;
 
-
 /** Every id of the combined manifest. */
 export const MYSTERY_EGG_ASSET_IDS = [...PROTOTYPE_ASSET_IDS, ...GAME_SHELL_ASSET_IDS] as const;
 export type MysteryEggAssetId = (typeof MYSTERY_EGG_ASSET_IDS)[number];

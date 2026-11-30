@@ -33,9 +33,7 @@ export function handleLayout(args: { rotation: PartRotation; placed: boolean; bo
   return { x, y, w: side, h: side };
 }
 
-/** The part box of a sprite's display rectangle (a mirrored sprite reports a negative width or height). */
-export function boxFromBounds(r: { x: number; y: number; width: number; height: number }): Box {
-  const x2 = r.x + r.width;
-  const y2 = r.y + r.height;
-  return { minX: Math.min(r.x, x2), maxX: Math.max(r.x, x2), minY: Math.min(r.y, y2), maxY: Math.max(r.y, y2) };
+/** The box of a sprite of `w` x `h` (its ART size, never its enlarged hit area) centred on a point. */
+export function centredBox(center: { x: number; y: number }, w: number, h: number): Box {
+  return { minX: center.x - w / 2, maxX: center.x + w / 2, minY: center.y - h / 2, maxY: center.y + h / 2 };
 }

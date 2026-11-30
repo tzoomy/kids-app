@@ -240,6 +240,8 @@ function pickProfile(profileId: string, startScene?: string): void {
   } else {
     // A launch during the first boot's preload is handed to the preload (it starts the requested scene when the art is loaded): starting
     // it here would let the preload start the map over it, and stopping the preload would drop most of the art manifest (AC-16).
+    // (No PreloadScene yet means the game was just created and has not booted: `startScene` is read by the preload's init; a launch in that
+    // sub-frame gap falls to the direct start below, the same as before the first scene exists.)
     const preload = game.scene.getScene('PreloadScene') as PreloadScene | null;
     if (preload && launchPlan(preload.getPreloadInfo().gate) === 'redirect-preload') {
       game.registry.set('startScene', startScene ?? null);
