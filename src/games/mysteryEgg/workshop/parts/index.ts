@@ -1,13 +1,25 @@
-// Part registry: kind → factory. Task 4 registers `ball`; batch A (Task 5) and batch B (Task 8) add the rest.
+// Part registry: kind → factory. Task 4 registers `ball`; batch A (Task 5, the L20 kinds) is below; batch B (Task 8) adds the rest.
 // The world throws for a kind with no factory. Pure TS, no Phaser.
 import type { PartFactory, PartKind } from '../engine/partTypes';
 import { ballFactory } from './ball';
+import { dominoRowFactory } from './dominoRow';
+import { heavyBallFactory } from './heavyBall';
+import { leverFactory } from './lever';
+import { rampFactory } from './ramp';
+import { ropeFactory } from './rope';
+import { seesawFactory } from './seesaw';
 
 /** Each factory validates its own params, so the registry erases P. */
 type AnyFactory = PartFactory<any>;
 
 export const PART_FACTORIES: Partial<Record<PartKind, AnyFactory>> = {
   ball: ballFactory,
+  ramp: rampFactory,
+  dominoRow: dominoRowFactory,
+  seesaw: seesawFactory,
+  heavyBall: heavyBallFactory,
+  rope: ropeFactory,
+  lever: leverFactory,
 };
 
 export function partFactory(kind: PartKind): AnyFactory | undefined {
