@@ -6,6 +6,7 @@ import rawManifest from '../../content/mysteryEggAssets.json';
 import rawShellManifest from '../../content/gameShellAssets.json';
 import rawWorkshopManifest from '../../content/workshopAssets.json';
 import rawFreePlacementManifest from '../../content/freePlacementAssets.json';
+import rawFeatureIconsManifest from '../../content/workshopFeatureIcons.json';
 
 export const assetKindSchema = z.enum(['svg', 'webp', 'sprite', 'vo', 'sfx']);
 export type AssetKind = z.infer<typeof assetKindSchema>;
@@ -99,6 +100,15 @@ export const WORKSHOP_ASSET_IDS = [
  */
 export const FREE_PLACEMENT_ASSET_IDS = ['shadow-ramp-float', 'fx-reject-halo', 'fx-reject-puff', 'sfx-ws-nope'] as const;
 
+/**
+ * In-game Workshop feature icons (rotate / flip handles) from media/workshop-feature-icons.
+ * Parent-area speed and magnet icons live under art/ui/ and are not in this registry
+ * (the art path regex only allows art/mystery-egg or art/game-shell).
+ * A separate file so the L20 50-key pin and the free-placement 4-key pin stay exact.
+ */
+export const WORKSHOP_FEATURE_ICON_IDS = ['ui-rotate-handle', 'ui-flip-handle'] as const;
+
+
 /** Every id of the combined manifest. */
 export const MYSTERY_EGG_ASSET_IDS = [...PROTOTYPE_ASSET_IDS, ...GAME_SHELL_ASSET_IDS] as const;
 export type MysteryEggAssetId = (typeof MYSTERY_EGG_ASSET_IDS)[number];
@@ -141,6 +151,11 @@ export function parseFreePlacementManifest(input: unknown): AssetManifest {
   return parseExact(input, FREE_PLACEMENT_ASSET_IDS, 'Free placement manifest');
 }
 
+/** Validates `workshopFeatureIcons.json` and requires exactly its ids. */
+export function parseWorkshopFeatureIconsManifest(input: unknown): AssetManifest {
+  return parseExact(input, WORKSHOP_FEATURE_ICON_IDS, 'Workshop feature-icons manifest');
+}
+
 /** One combined manifest from several files; the same id in two files is an error. */
 export function mergeManifests(...parts: AssetManifest[]): AssetManifest {
   const out: AssetManifest = {};
@@ -173,10 +188,17 @@ export function freePlacementManifest(): AssetManifest {
   return cachedFreePlacement;
 }
 
+let cachedFeatureIcons: AssetManifest | null = null;
+/** The Workshop feature-icon manifest alone (rotate / flip handles). */
+export function workshopFeatureIconsManifest(): AssetManifest {
+  cachedFeatureIcons ??= parseWorkshopFeatureIconsManifest(rawFeatureIconsManifest);
+  return cachedFeatureIcons;
+}
+
 let cachedAll: AssetManifest | null = null;
-/** Every manifest file merged (1.1 + game shell + Workshop + free placement); a duplicated key throws. Lookups by id use this. */
+/** Every manifest file merged (1.1 + game shell + Workshop + free placement + feature icons); a duplicated key throws. Lookups by id use this. */
 export function allAssetsManifest(): AssetManifest {
-  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest());
+  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest(), workshopFeatureIconsManifest());
   return cachedAll;
 }
 
