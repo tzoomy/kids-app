@@ -5,6 +5,7 @@ import { BOUNDS, type LegalityContext } from '../../src/games/mysteryEgg/worksho
 import { rectShape, type Shape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
 import {
   angleFromPointer,
+  createDragAngleTracker,
   dragAngle,
   isRotatable,
   levelRotation,
@@ -184,5 +185,37 @@ describe('the L1 ramp at an angle', () => {
       // same vertex set (Matter may start the ring elsewhere)
       for (const w of want) expect(got.some((g) => Math.hypot(g.x - w.x, g.y - w.y) < 0.6), `angle ${angle}`).toBe(true);
     }
+  });
+});
+
+describe('leaving the canvas during a rotate drag', () => {
+  const c = { x: 100, y: 100 };
+  const start = { x: 100, y: 0 }; // straight above the centre = the part's start angle
+  const at = (deg: number) => ({ x: c.x + 100 * Math.sin((deg * Math.PI) / 180), y: c.y - 100 * Math.cos((deg * Math.PI) / 180) });
+  const angles = [0, 30, 60, 90];
+
+  it('[AC-14] the tracker remembers the last snap angle that was legal, ignoring illegal ones reached after it', () => {
+    const illegal = new Set([90]);
+    const t = createDragAngleTracker({ angles, startAngle: 0, center: c, startPointer: start, isLegal: (a) => !illegal.has(a) });
+    expect(t.lastLegal()).toBe(0); // nothing reached yet: the start angle
+    expect(t.move(at(31))).toBe(30);
+    expect(t.lastLegal()).toBe(30);
+    expect(t.move(at(62))).toBe(60);
+    expect(t.lastLegal()).toBe(60);
+    expect(t.move(at(88))).toBe(90); // the preview follows the pointer...
+    expect(t.lastLegal()).toBe(60); // ...but the last LEGAL angle stays at 60
+  });
+
+  it('[AC-14] with no legal angle reached the start angle is committed; an illegal first stop never counts', () => {
+    const t = createDragAngleTracker({ angles, startAngle: 30, center: c, startPointer: start, isLegal: (a) => a === 30 });
+    t.move(at(0 + 95)); // sweep to ~95 degrees from the start angle 30 -> nearest entry 90 (illegal)
+    expect(t.lastLegal()).toBe(30);
+  });
+
+  it('[AC-14] reaching the start angle again counts as legal (the part is where it began)', () => {
+    const t = createDragAngleTracker({ angles, startAngle: 0, center: c, startPointer: start, isLegal: (a) => a === 0 });
+    t.move(at(60));
+    t.move(at(2));
+    expect(t.lastLegal()).toBe(0);
   });
 });

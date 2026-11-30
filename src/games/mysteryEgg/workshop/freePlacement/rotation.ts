@@ -95,3 +95,30 @@ export function rotateTo(args: { ctx: LegalityContext; at: Point; angle: number;
   const legal = checkPlacement(context, at);
   return legal.ok ? { ok: true, angle } : { ok: false, reason: legal.reason };
 }
+
+/** The live state of one rotate-handle drag: the preview angle follows the pointer, the last LEGAL angle is what leaving the canvas commits. */
+export interface DragAngleTracker {
+  /** Feeds the pointer; returns the snap angle the preview shows now (legal or not). */
+  move(pointer: Point): number;
+  /** The last snap angle reached that was legal (the start angle when none was: the part is where it began). */
+  lastLegal(): number;
+}
+
+export function createDragAngleTracker(args: {
+  angles: readonly number[];
+  startAngle: number;
+  center: Point;
+  startPointer: Point;
+  isLegal: (angle: number) => boolean;
+}): DragAngleTracker {
+  const { angles, startAngle, center, startPointer, isLegal } = args;
+  let legal = startAngle;
+  return {
+    move(pointer) {
+      const angle = dragAngle(angles, startAngle, center, startPointer, pointer);
+      if (angle === startAngle || isLegal(angle)) legal = angle;
+      return angle;
+    },
+    lastLegal: () => legal,
+  };
+}

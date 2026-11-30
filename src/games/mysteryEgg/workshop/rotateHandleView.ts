@@ -15,6 +15,8 @@ export interface HandleCallbacks {
   onDrag?: (p: { x: number; y: number }) => void;
   onDragStart?: (p: { x: number; y: number }) => void;
   onDragEnd?: (p: { x: number; y: number }) => void;
+  /** The pointer left the canvas (or the touch was cancelled) in the middle of a drag: the scene decides what to keep. */
+  onDragLeave?: () => void;
   /**
    * Only for the `flip` mode (the handle sits ON the part): a press that moved past the tap threshold is a DRAG of the part, not a
    * flip. The view lets go of the gesture and hands over the point where the press began and the live pointer; only a tap flips.
@@ -118,7 +120,7 @@ export class RotateHandleView {
   private onOut(): void {
     const d = this.down;
     this.down = null;
-    if (d?.dragging) this.cb.onDragEnd?.({ x: d.x, y: d.y });
+    if (d?.dragging) this.cb.onDragLeave?.();
   }
 
   private onUp(pointer: Phaser.Input.Pointer): void {

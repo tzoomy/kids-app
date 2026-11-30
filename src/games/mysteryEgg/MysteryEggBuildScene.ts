@@ -30,7 +30,7 @@ import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/
 import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
 import { RotateHandleView } from './workshop/rotateHandleView';
 import { handleLayout, type HandleLayout } from './workshop/freePlacement/rotateLayout';
-import { levelRotation, nextAngle, dragAngle, rotatePolygonShape, rotateTo, rotationOf, type PartRotation } from './workshop/freePlacement/rotation';
+import { createDragAngleTracker, levelRotation, nextAngle, dragAngle, type DragAngleTracker, rotatePolygonShape, rotateTo, rotationOf, type PartRotation } from './workshop/freePlacement/rotation';
 import { boundingBox } from './workshop/freePlacement/geometry';
 import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from './gameSpeed';
 import { isSnapMagnet } from '../../core/storage/schema';
@@ -115,7 +115,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private handleHinted = false;
   /** The angle a tap was just refused at: the next tap moves on from it, so a refusal never traps the child on one angle. */
   private refusedAngle: number | null = null;
-  private handleDrag: { startAngle: number; startPointer: { x: number; y: number } } | null = null;
+  private handleDrag: { startAngle: number; startPointer: { x: number; y: number }; tracker: DragAngleTracker } | null = null;
   private handleKey = '';
   private rampShadow!: Phaser.GameObjects.Graphics;
   /** The halo shown around the ramp while it is held over a spot that would be rejected (a placeholder of `fx-reject-halo`). */
@@ -1008,10 +1008,28 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.rotateHandle ??= new RotateHandleView(this, 'rotate', {
       onStep: () => this.tryRotateRamp(nextAngle(this.rampAngles(), this.refusedAngle ?? this.rampAngle), true),
       onDragStart: (p) => {
-        this.handleDrag = { startAngle: this.rampAngle, startPointer: p };
+        const pose = this.rampPose;
+        if (!pose) return;
+        this.handleDrag = {
+          startAngle: this.rampAngle,
+          startPointer: p,
+          tracker: createDragAngleTracker({
+            angles: this.rampAngles(),
+            startAngle: this.rampAngle,
+            center: pose,
+            startPointer: p,
+            isLegal: (a) => rotateTo({ ctx: l1RampContext([], 0), at: pose, angle: a }).ok,
+          }),
+        };
       },
       onDrag: (p) => {
-        if (this.handleDrag && this.rampPose) this.container('ramp')?.setRotation((dragAngle(this.rampAngles(), this.handleDrag.startAngle, this.rampPose, this.handleDrag.startPointer, p) * Math.PI) / 180);
+        if (this.handleDrag) this.container('ramp')?.setRotation((this.handleDrag.tracker.move(p) * Math.PI) / 180);
+      },
+      // The pointer left the canvas mid-drag: keep the last LEGAL snap angle the drag reached (the start angle when none), never snap back.
+      onDragLeave: () => {
+        const d = this.handleDrag;
+        this.handleDrag = null;
+        if (d) this.tryRotateRamp(d.tracker.lastLegal());
       },
       onDragEnd: (p) => {
         const d = this.handleDrag;

@@ -339,6 +339,33 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
   });
 });
 
+test.describe('workshop-features: rotate drag leaving the canvas', () => {
+  test('[AC-14] @single-orientation leaving the canvas in the middle of a handle drag keeps the last LEGAL snap angle, not the start angle', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(150_000);
+    await reachL1(page);
+    await seedRampAngles(page, ANGLES);
+    // Near the top edge angles 0 and 30 are legal, 60 and 90 would leave the board.
+    await dragRampTo(page, { x: 640, y: 140 });
+    await l1(page, (i) => i.rotate?.visible === true && Math.abs((i.ramp?.y ?? 0) - 140) < 1.5, 'the ramp is not at y 140 with a handle');
+    await page.waitForTimeout(400);
+    const ramp = centre(await rectOf(page, 'partRamp'));
+    const h0 = centre((await rotateInfo(page)).handle!);
+    const radius = Math.hypot(h0.x - ramp.x, h0.y - ramp.y);
+    const a0 = Math.atan2(h0.x - ramp.x, -(h0.y - ramp.y));
+    const at = (deg: number): Pt => ({ x: ramp.x + radius * Math.sin(a0 + (deg * Math.PI) / 180), y: ramp.y - radius * Math.cos(a0 + (deg * Math.PI) / 180) });
+    await page.mouse.move(h0.x, h0.y);
+    await page.mouse.down();
+    await page.mouse.move(at(15).x, at(15).y, { steps: 4 });
+    await page.mouse.move(at(30).x, at(30).y, { steps: 4 }); // 30: legal
+    await page.mouse.move(at(60).x, at(60).y, { steps: 4 }); // 60: illegal (leaves the board)
+    await page.locator('canvas').dispatchEvent('mouseout'); // the pointer leaves the canvas with the button still down
+    await page.mouse.up();
+    const after = await l1(page, (i) => i.rotate?.angle === 30, 'leaving the canvas did not keep the last legal angle (30)');
+    expect(after.ramp?.y).toBeCloseTo(140, 0);
+  });
+});
+
 test.describe('workshop-features: L20 flip handle', () => {
   test.setTimeout(90_000);
   test('[AC-15] the placed ramp shows a 48 px flip handle that flips it down-right / down-left; none for a ramp in the tray, the dominoes or the scissors', async ({ page }) => {
