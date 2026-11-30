@@ -1,29 +1,26 @@
-# workshop-features — progress (resumed; plan in `docs/plans/features-pr.md`)
+# workshop-features — progress (round 3 in progress; plan in `docs/plans/features-pr.md`)
 
-Branch `feat/workshop-features-magnet-speed-rotate`. Spec: `docs/specs/workshop-features.md`.
+Branch `feat/workshop-features-magnet-speed-rotate`, PR #126 (ready). Spec: `docs/specs/workshop-features.md`.
 
-## Done
-- Spec written (all ACs, art list, open decisions).
-- Item 1 snap magnet: AC-01, AC-02, AC-03, AC-04 (schema, migration, parent toggle, `resolveFreeDrop`/`resolveL20Drop` options, L1 + L20 scene wiring, unit + e2e).
-- Item 2 game speed: AC-05, AC-06, AC-07, AC-08, AC-09, AC-10. Mechanism = playback rate (`gameSpeed.ts`), engine timeScale stays 1.25 (timeScale 1.4+ loses L20 49/50; sweep in spec). Per-speed times from `tests/unit/workshop-features.sim.test.ts` output (L1 median bell 4.63/3.47/2.32 s slow/normal/fast; L20 {460,620}: 8.22/6.17/4.11 s).
-- e2e `tests/e2e/workshop-features.spec.ts` (landscape): 7 passed.
+## Done (all verified; CI green on 699b0b4 before round 3)
+- Item 1 snap magnet (AC-01..04): schema, migration, parent toggle, engine options, L1 and L20 wiring, unit + e2e.
+- Item 2 game speed (AC-05..10): playback rate (slow 0.75 / normal 1 / fast 1.5) over the unchanged timeScale 1.25; voice rate table `VOICE_RATE_BY_SPEED` (slow 1.0, normal/fast 1.2, confirmed by the team lead 2026-11-30); per-speed sims in the spec.
+- Item 3 rotation (AC-11..15): engine (`rotation.ts`, `rotateLayout.ts`), handle view, L1 fixture handle (`seedRotatableRamp`), L20 flip handle; hidden on fixed parts.
+- Item 4 launch (AC-16, AC-17): PreloadScene stopped and its gate cancelled on a launch; profile-b lock-in.
+- Code review round 2 fixes (refused tap, lost pointer, spec drift) and Grok round-3 items below.
 
-## Not done (next steps)
-1. Rotation (AC-11..AC-15): `freePlacement/rotation.ts` (nextAngle, rotateTo with rotated polygon, levelRotation), `rotateLayout.ts` (>=48 CSS px handle), `rotateHandle.ts` view, Build scene wiring + `seedRotatableRamp` hook + `rotate` info field, L20 flip handle; unit + e2e (both orientations). Investigation result is already in the spec (no plank handle exists in the app).
-2. #125 nits (AC-16, AC-17): `src/main.ts` pickProfile else branch must stop PreloadScene; e2e for hash launch during preload; e2e map-hash launch keeps profile-b.
-3. Fill the per-speed table in the spec (numbers above); portrait run of the new e2e; `scripts/affected-e2e.mjs` mapping for `workshop-features` + `tests/unit/affectedE2e.test.ts`; `npm run check:ac`; full affected test run; add spec changelog lines.
-4. Open the PR as ready only after CI green (test-and-build + e2e).
+## Round 3 (review `/workspace/grok-reviews/pr126.md`, APPROVE with small fixes)
+1. DONE: a drag that starts on the L20 flip handle lifts the ramp, only a tap flips (`freePlacement/gesture.ts`, unit + real-drag e2e).
+2. DONE: leaving the canvas mid rotate drag keeps the last legal snap angle (`createDragAngleTracker`, unit + e2e).
+3. DONE: this file brought up to date.
+4. Not started: AC-10 L1 e2e presses Play and measures fast vs slow.
+5. Not started: AC-16 waits on a readiness/gate hook instead of a fixed 3 s.
+6. Not started: AC-08 wording (0/10 per speed).
+7. Not started: expose `RotateHandleView.pulses` on the hook, AC-14 asserts 3 pulses.
+8. Not started: size the L20 flip handle box from the ramp sprite bounds.
 
-## Gotchas
-- New unit tests were written before the code for magnet/settings/speed (run red first); the sim test was a characterisation test (green at once).
-- Commits use the repo's existing author identity via `git -c user.name/email`.
+## Not done / out of scope
+- Angles on the L20 ramp or in real L1/L20 gameplay (new sims needed): an open question in the spec.
+- Gemini media (`ui-rotate-handle`, `ui-flip-handle`, `ui-speed-*`, `ui-magnet`): placeholders only.
 
-## Resume status (brief2, owner approved)
-Branch `feat/workshop-features-magnet-speed-rotate`, PR #126 (draft).
-- Item 1 magnet: DONE (units, landscape e2e 7 passed; portrait skips @single-orientation; affected-e2e mapping added)
-- Item 2 speed: DONE (engine, e2e, VOICE_RATE_BY_SPEED table, per-speed table in the spec)
-- Item 3 rotate: DONE (engine, L1 fixture handle e2e both orientations, L20 flip handle e2e both orientations, spec section)
-- Item 4a preload race: DONE (PreloadScene stopped by a launch, gate cancelled; e2e reproduced red 3/3 then green)
-- Item 4b profile-b e2e: DONE (lock-in test, green; reads profileId from the L20 info)
-- Item 5 verification: affected e2e green (225 passed full set; 52 passed features+l20 after review fixes); voice rates confirmed by the team lead; CI watch pending. PR stays DRAFT (the team lead marks it ready).
-Last verified command: `npx playwright test tests/e2e/workshop-features.spec.ts --project=landscape-1280x800 --workers=2` (7 passed).
+Last verified command: `npx playwright test tests/e2e/workshop-features.spec.ts -g "leaving the canvas|rotate handle|flip handle" --workers=2` (7 passed).
