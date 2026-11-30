@@ -1,0 +1,262 @@
+// Workshop features (docs/specs/workshop-features.md): the parent switches (snap magnet, game speed), the rotate handle and the #125
+// follow-ups. Real taps and real pointer drags only; the ?e2e=1 hooks only READ state (getMysteryEggInfo, getActiveScenes) except
+// the config-only seed `seedRotatableRamp`. The persisted settings are SEEDED in localStorage before load (state seeding), and the
+// parent journey runs WITHOUT ?e2e=1 (the real parent gate). Landscape first: @single-orientation tests run in the landscape project.
+import { test, expect, type Browser, type Page } from '@playwright/test';
+import type { MysteryEggInfo, WorkshopL20Info } from '../../src/games/mysteryEgg/types';
+import { DEFAULT_SETTINGS, STORAGE_KEY, defaultAppState, type LeisureSettings } from '../../src/core/storage/schema';
+import { enterMapByTap, getStableBox, tapTestId, waitForScene } from './helpers/journey';
+
+const LANDSCAPE = 'landscape-1280x800';
+const SLOT = { x: 440, y: 430 };
+
+function landscapeOnly(testInfo: { project: { name: string } }): void {
+  if (testInfo.project.name !== LANDSCAPE) test.skip();
+}
+
+type Rect = { x: number; y: number; width: number; height: number };
+type Pt = { x: number; y: number };
+const centre = (r: Rect): Pt => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+
+/** Seeds the persisted settings before the app loads (only when nothing is stored yet, so a reload keeps the user's saved state). */
+async function seedSettings(page: Page, patch: Partial<LeisureSettings>): Promise<void> {
+  const blob = JSON.stringify({ ...defaultAppState(), settings: { ...DEFAULT_SETTINGS, ...patch } });
+  await page.addInitScript(([key, value]) => {
+    if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, value);
+  }, [STORAGE_KEY, blob] as const);
+}
+
+async function infoOf<T>(page: Page): Promise<T | null> {
+  return page.evaluate(() => {
+    const hooks = (window as unknown as { __testHooks__?: { getMysteryEggInfo: () => unknown } }).__testHooks__;
+    return (hooks?.getMysteryEggInfo() ?? null) as never;
+  });
+}
+async function waitFor<T>(page: Page, check: (i: T) => boolean, message: string, timeout = 40_000): Promise<T> {
+  const deadline = Date.now() + timeout;
+  let last: T | null = null;
+  for (;;) {
+    last = await infoOf<T>(page);
+    if (last && check(last)) return last;
+    if (Date.now() > deadline) throw new Error(`${message}; last: ${JSON.stringify(last && { ...(last as object), rects: undefined, sockets: undefined })}`);
+    await page.waitForTimeout(100);
+  }
+}
+
+async function drag(page: Page, from: Pt, to: Pt): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 6 });
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+// ------------------------------------------------------------------ L1 (mission 1.1) helpers
+const l1 = (page: Page, check: (i: MysteryEggInfo) => boolean, message: string, timeout?: number): Promise<MysteryEggInfo> => waitFor<MysteryEggInfo>(page, check, message, timeout);
+async function rectOf(page: Page, target: keyof MysteryEggInfo['rects']): Promise<Rect> {
+  const i = await l1(page, (x) => Boolean(x.rects[target]), `target ${target} never appeared`);
+  return i.rects[target] as Rect;
+}
+async function tap(page: Page, target: keyof MysteryEggInfo['rects']): Promise<void> {
+  const c = centre(await rectOf(page, target));
+  await page.mouse.click(c.x, c.y);
+}
+async function boardToPage(page: Page, board: Pt): Promise<Pt> {
+  const slot = await rectOf(page, 'slot');
+  const k = slot.width / 240;
+  const c = centre(slot);
+  return { x: c.x + (board.x - SLOT.x) * k, y: c.y + (board.y - SLOT.y) * k };
+}
+/** Profile -> map -> egg button -> hub -> Workshop building -> intro -> go (the real journey to L1). */
+async function reachL1(page: Page): Promise<MysteryEggInfo> {
+  await enterMapByTap(page, 'profile-a');
+  await tapTestId(page, 'mystery-egg-btn');
+  await waitForScene(page, 'MysteryEggScene');
+  const first = await l1(page, (i) => i.ready && i.scene === 'MysteryEggScene' && i.phase !== 'hub', 'hub never became ready');
+  if (first.phase === 'intro') await tap(page, 'skipBtn');
+  await l1(page, (i) => i.scene === 'MysteryEggScene' && i.phase === 'map', 'the map never became interactive');
+  await tap(page, 'world-workshop');
+  const deadline = Date.now() + 40_000;
+  for (;;) {
+    const i = await infoOf<MysteryEggInfo>(page);
+    if (i?.scene === 'MysteryEggBuildScene' && i.ready && i.phase === 'intro') break;
+    if (i?.scene === 'MysteryEggScene' && i.phase === 'entry' && i.rects.skipBtn) await tap(page, 'skipBtn');
+    if (Date.now() > deadline) throw new Error(`the Workshop never opened; last: ${JSON.stringify(i && { scene: i.scene, phase: i.phase })}`);
+    await page.waitForTimeout(100);
+  }
+  await tap(page, 'goBtn');
+  return l1(page, (i) => i.phase === 'build', 'build phase never started');
+}
+async function dragRampTo(page: Page, board: Pt): Promise<void> {
+  await drag(page, centre(await rectOf(page, 'partRamp')), await boardToPage(page, board));
+}
+
+// ------------------------------------------------------------------ L20 helpers
+const l20 = (page: Page, check: (i: WorkshopL20Info) => boolean, message: string, timeout?: number): Promise<WorkshopL20Info> =>
+  waitFor<WorkshopL20Info>(page, (i) => i.scene === 'WorkshopL20Scene' && check(i), message, timeout);
+async function openL20(page: Page): Promise<WorkshopL20Info> {
+  await page.goto('./?level=20&e2e=1');
+  await waitForScene(page, 'WorkshopL20Scene');
+  return l20(page, (i) => i.ready && Boolean(i.rects.playBtn) && Boolean(i.rects.partRamp), 'L20 never became ready');
+}
+async function dragRampNear(page: Page, dx: number): Promise<WorkshopL20Info> {
+  const i = await l20(page, (x) => Boolean(x.rects.partRamp), 'ramp missing');
+  const r1 = i.sockets.find((s) => s.id === 'R1')!;
+  await drag(page, centre(i.rects.partRamp as Rect), { x: centre(r1.rect).x + dx, y: centre(r1.rect).y });
+  return l20(page, (x) => x.lastDrop?.part === 'ramp', 'no drop was recorded');
+}
+async function dragPartToSocket(page: Page, part: 'ramp' | 'domino1' | 'domino2' | 'scissors', socketId: string): Promise<void> {
+  const key = { ramp: 'partRamp', domino1: 'partDomino1', domino2: 'partDomino2', scissors: 'partScissors' }[part] as keyof WorkshopL20Info['rects'];
+  const i = await l20(page, (x) => Boolean(x.rects[key]) && x.sockets.some((s) => s.id === socketId), 'part or socket missing');
+  await drag(page, centre(i.rects[key] as Rect), centre(i.sockets.find((s) => s.id === socketId)!.rect));
+  await l20(page, (x) => x.parts.find((p) => p.id === part)?.socketId === socketId, `${part} never snapped to ${socketId}`);
+}
+
+test.describe('workshop-features: snap magnet (L1)', () => {
+  test('[AC-03] @single-orientation magnet ON (default): a release about 40 CSS px from the slot snaps into it', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(120_000);
+    await reachL1(page);
+    const start = await l1(page, (i) => i.phase === 'build', 'no build');
+    expect(start.snapMagnet).toBe(true);
+    await dragRampTo(page, { x: SLOT.x + 28, y: SLOT.y + 28 });
+    const snapped = await l1(page, (i) => i.slotFilled, 'a drop 40 CSS px from the slot did not snap with the magnet on');
+    expect(snapped.ramp).toEqual({ x: SLOT.x, y: SLOT.y, snapped: true });
+  });
+
+  test('[AC-03] @single-orientation magnet OFF: a release about 40 CSS px from the slot stays exactly there; placed exactly on the slot Play still wins', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(150_000);
+    await seedSettings(page, { snapMagnet: false });
+    await reachL1(page);
+    const start = await l1(page, (i) => i.phase === 'build', 'no build');
+    expect(start.snapMagnet).toBe(false);
+    const drop = { x: SLOT.x + 28, y: SLOT.y + 28 };
+    await dragRampTo(page, drop);
+    const stayed = await l1(page, (i) => i.ramp !== null && i.ramp !== undefined, 'the ramp was not placed');
+    expect(stayed.ramp?.snapped).toBe(false);
+    expect(stayed.slotFilled).toBe(false);
+    expect(stayed.ramp?.x).toBeCloseTo(drop.x, 0);
+    expect(stayed.ramp?.y).toBeCloseTo(drop.y, 0);
+    // Re-grab it at its centre and put it exactly on the slot by hand: it is placed there (not "snapped": no magnet), and Play wins.
+    await drag(page, await boardToPage(page, drop), await boardToPage(page, SLOT));
+    const exact = await l1(page, (i) => Boolean(i.ramp) && Math.abs((i.ramp?.x ?? 0) - SLOT.x) < 1.5 && Math.abs((i.ramp?.y ?? 0) - SLOT.y) < 1.5, 'the ramp did not stay on the slot');
+    expect(exact.ramp?.snapped).toBe(false);
+    await tap(page, 'playBtn');
+    await l1(page, (i) => i.phase === 'success', 'the ball never rang the bell', 45_000);
+  });
+});
+
+test.describe('workshop-features: snap magnet (L20)', () => {
+  test.setTimeout(90_000);
+
+  test('[AC-04] @single-orientation magnet ON (default): a ramp released about 60 CSS px from R1 snaps into it', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    await openL20(page);
+    const drop = await dragRampNear(page, 60);
+    expect(drop.snapMagnet).toBe(true);
+    expect(drop.lastDrop).toMatchObject({ part: 'ramp', accepted: true, socketId: 'R1' });
+  });
+
+  test('[AC-04] @single-orientation magnet OFF: the same drop springs back to the tray (too-far); released on R1 it is placed', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    await seedSettings(page, { snapMagnet: false });
+    await openL20(page);
+    const far = await dragRampNear(page, 60);
+    expect(far.snapMagnet).toBe(false);
+    expect(far.lastDrop).toMatchObject({ part: 'ramp', accepted: false, reason: 'too-far' });
+    const tray = await l20(page, (i) => i.parts.find((p) => p.id === 'ramp')?.inTray === true, 'the ramp did not return to the tray');
+    expect(tray.config.ramp).toBe('none');
+    const near = await dragRampNear(page, 6);
+    expect(near.lastDrop).toMatchObject({ part: 'ramp', accepted: true, socketId: 'R1' });
+  });
+});
+
+test.describe('workshop-features: game speed', () => {
+  test('[AC-10] @single-orientation the L1 scene reads the speed at level start: fast reports stepRate 1.5 over the unchanged engine timeScale 1.25', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(120_000);
+    await seedSettings(page, { gameSpeed: 'fast' });
+    const i = await reachL1(page);
+    expect(i.speed).toEqual({ gameSpeed: 'fast', stepRate: 1.5, timeScale: 1.25 });
+  });
+
+  /** One full L20 solution at a speed in its own browser context: the speed the scene reports and the real time of the Play. */
+  async function playL20(browser: Browser, gameSpeed: 'slow' | 'fast'): Promise<{ speed: WorkshopL20Info['speed']; ms: number; win: boolean; events: string[] }> {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: 'http://localhost:4173/kids-app/' });
+    try {
+      const page = await context.newPage();
+      await seedSettings(page, { gameSpeed });
+      await openL20(page);
+      await dragPartToSocket(page, 'ramp', 'R1');
+      await dragPartToSocket(page, 'domino1', 'slot-460');
+      await dragPartToSocket(page, 'domino2', 'slot-620');
+      await dragPartToSocket(page, 'scissors', 'string-A');
+      const before = await l20(page, (i) => i.phase === 'build' && Boolean(i.rects.playBtn), 'no Play');
+      await page.mouse.click(centre(before.rects.playBtn as Rect).x, centre(before.rects.playBtn as Rect).y);
+      const started = Date.now();
+      await l20(page, (i) => i.phase === 'playing', 'Play never started');
+      const end = await l20(page, (i) => i.phase !== 'playing', 'the run never ended', 60_000);
+      const ms = Date.now() - started;
+      const done = await l20(page, (i) => i.run.state === 'ended', 'the run never ended');
+      return { speed: before.speed, ms, win: done.run.result === 'win' && end.phase !== 'feedback', events: done.events.map((e) => e.id) };
+    } finally {
+      await context.close();
+    }
+  }
+
+  test('[AC-10] @single-orientation L20 at slow and at fast: the same solution wins with the same events; slow takes clearly longer in real time', async ({ browser }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(240_000);
+    const slow = await playL20(browser, 'slow');
+    const fast = await playL20(browser, 'fast');
+    expect(slow.speed).toEqual({ gameSpeed: 'slow', stepRate: 0.75, timeScale: 1.25 });
+    expect(fast.speed).toEqual({ gameSpeed: 'fast', stepRate: 1.5, timeScale: 1.25 });
+    expect(slow.win && fast.win, `slow ${slow.events} / fast ${fast.events}`).toBe(true);
+    expect(fast.events.filter((e) => e.startsWith('goal') || e.startsWith('snip') || e.startsWith('lever'))).toEqual(slow.events.filter((e) => e.startsWith('goal') || e.startsWith('snip') || e.startsWith('lever')));
+    // Expected ratio 2.0 (0.75 vs 1.5); a generous floor keeps a slow CI frame clock from flaking it.
+    expect(slow.ms / fast.ms, `slow ${slow.ms} ms, fast ${fast.ms} ms`).toBeGreaterThan(1.5);
+  });
+});
+
+// The parent switches behind the REAL parent gate: no ?e2e=1 (that bypass skips the gate); the stored settings are read from localStorage.
+test.describe('workshop-features: parent area', () => {
+  async function holdParentButton(page: Page): Promise<void> {
+    const box = await getStableBox(page, 'parent-gate-btn');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(page.locator('[data-testid="parent-exit-btn"]')).toBeVisible({ timeout: 6_000 });
+    await page.mouse.up();
+  }
+  const stored = (page: Page): Promise<{ snapMagnet?: boolean; gameSpeed?: string }> =>
+    page.evaluate((key) => (JSON.parse(window.localStorage.getItem(key) ?? '{}') as { settings?: { snapMagnet?: boolean; gameSpeed?: string } }).settings ?? {}, STORAGE_KEY);
+
+  test('[AC-02] [AC-05] @single-orientation the real parent hold: the magnet is on and the speed is normal by default; turning the magnet off and choosing fast persists across a reload', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(90_000);
+    await page.goto('./');
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    await holdParentButton(page);
+    const magnet = page.locator('[data-testid="parent-snap-magnet"]');
+    await expect(magnet).toBeVisible();
+    await expect(magnet).toBeChecked();
+    await expect(page.locator('[data-testid="parent-game-speed-normal"]')).toBeChecked();
+    for (const id of ['slow', 'normal', 'fast']) {
+      const box = await page.locator(`[data-testid="parent-game-speed-${id}"]`).locator('xpath=ancestor::label').boundingBox();
+      expect(Math.min(box!.width, box!.height), `${id} option is at least 48 px`).toBeGreaterThanOrEqual(48);
+    }
+    await magnet.uncheck();
+    await page.locator('[data-testid="parent-game-speed-fast"]').locator('xpath=ancestor::label').click();
+    await expect(page.locator('[data-testid="parent-game-speed-fast"]')).toBeChecked();
+    await page.locator('[data-testid="parent-save-btn"]').click();
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    expect(await stored(page)).toMatchObject({ snapMagnet: false, gameSpeed: 'fast' });
+
+    await page.reload();
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    expect(await stored(page)).toMatchObject({ snapMagnet: false, gameSpeed: 'fast' });
+    await holdParentButton(page);
+    await expect(page.locator('[data-testid="parent-snap-magnet"]')).not.toBeChecked();
+    await expect(page.locator('[data-testid="parent-game-speed-fast"]')).toBeChecked();
+  });
+});

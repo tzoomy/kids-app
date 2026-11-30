@@ -28,6 +28,8 @@ import { padsFor, pickPart } from './workshop/freePlacement/grabPad';
 import { floatingRampShadow, resolveL1Drop } from './workshop/freePlacement/l1Board';
 import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/levelMarkers';
 import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
+import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from './gameSpeed';
+import { isSnapMagnet } from '../../core/storage/schema';
 import { createPointerGuard } from './workshop/freePlacement/pointerGuard';
 import { restoreAfterRejection } from './workshop/freePlacement/restore';
 import { armReadyFlag, resetReadyFlag } from './readyFlag';
@@ -59,8 +61,6 @@ const CAT_WAKE_HOLD_MS = 500;
 const ROBOT_POS = { x: 1170, y: 660 } as const;
 const EAR_POS = { x: 1170, y: 500 } as const;
 const PLAY_POS = { x: 955, y: 725, w: 210, h: 120 } as const;
-const MAX_STEPS_PER_FRAME = 6;
-const MAX_FRAME_MS = 100;
 
 interface PartView {
   kind: PartKind;
@@ -81,6 +81,9 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private watcher = new RunWatcher(RUN_WATCHER_CONFIG);
   private tracker: RunTrackerState = createRunTracker();
   private accumulator = 0;
+  /** Parent settings, read once when the level starts (docs/specs/workshop-features.md): the snap magnet and the game speed. */
+  private snapMagnet = true;
+  private speed: SpeedInfo = speedInfo('normal');
 
   private ballView!: Phaser.GameObjects.Container;
   private catView!: Phaser.GameObjects.Container;
@@ -142,6 +145,9 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.watcher = new RunWatcher(RUN_WATCHER_CONFIG);
     this.tracker = createRunTracker();
     this.accumulator = 0;
+    const settings = this.context.store.getState().settings;
+    this.snapMagnet = isSnapMagnet(settings);
+    this.speed = speedInfo(settings.gameSpeed);
     this.hintPointer = null;
     this.hintActive = false;
     this.levelMarkers = createLevelMarkers({ levelNo: LEVEL_NO, alwaysShow: alwaysShowMarkers(this.context.store.getState().settings) });
@@ -201,9 +207,11 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (this.phase !== 'playing') return;
     // Fixed timestep: a slow frame runs more steps (capped), never a longer step.
-    this.accumulator += Math.min(delta, MAX_FRAME_MS);
+    // The parent's game speed is a playback rate: it scales the real time fed to the accumulator, never the physics (gameSpeed.ts).
+    this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
+    const maxSteps = maxStepsPerFrame(this.speed.stepRate);
     let steps = 0;
-    while (this.accumulator >= STEP_MS && steps < MAX_STEPS_PER_FRAME && this.phase === 'playing') {
+    while (this.accumulator >= STEP_MS && steps < maxSteps && this.phase === 'playing') {
       this.accumulator -= STEP_MS;
       steps++;
       const result = this.watcher.update(this.machine.step());
@@ -499,7 +507,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     part.container.setPosition(p.x + dx, p.y + dy);
     if (part.kind !== 'ramp') return;
     // Red while the spot would be rejected for an overlap (the tray, outside the playfield, is neutral).
-    const would = resolveL1Drop('ramp', { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()));
+    const would = resolveL1Drop('ramp', { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()), { magnet: this.snapMagnet });
     this.setHalo(would.kind === 'return' && would.reason !== 'bounds' && would.reason !== 'wrong-part');
   }
 
@@ -530,7 +538,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     const { part } = drag;
     this.setHalo(false);
     const at = { x: part.container.x, y: part.container.y };
-    const drop = resolveL1Drop(part.kind, at, magnetRadiusBoard(this.cssPerBoard()));
+    const drop = resolveL1Drop(part.kind, at, magnetRadiusBoard(this.cssPerBoard()), { magnet: this.snapMagnet });
     part.container.setDepth(50);
     const feedback = dropFeedback(drop, at);
     if (feedback.sfx) playEggSfx(feedback.sfx);
@@ -975,6 +983,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
         shadowArt: this.hasArt('shadow-ramp-float'),
       },
       markersVisible: this.levelMarkers.visible(),
+      snapMagnet: this.snapMagnet,
+      speed: this.speed,
       failedAttempts: this.levelMarkers.failed,
       ramp: this.rampPose ? { x: this.rampPose.x, y: this.rampPose.y, snapped: this.occupied.has('ramp-slot') } : null,
       ballAtStart: this.phase !== 'playing' && ballStart,

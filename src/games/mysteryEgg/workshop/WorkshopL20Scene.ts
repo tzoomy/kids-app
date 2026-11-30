@@ -55,7 +55,9 @@ import {
   type L20Socket,
   type SleeperId,
 } from './l20Level';
-import { configFromPlacements, resolveL20Drop, socketZoneSize, type Placement } from './l20Sockets';
+import { configFromPlacements, exactRadiusBoard, resolveL20Drop, socketZoneSize, type Placement } from './l20Sockets';
+import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
+import { isSnapMagnet } from '../../../core/storage/schema';
 import { L20World, type L20Event, type L20Matter, type L20Run } from './l20World';
 import { RopeView, SleeperView, drawDashedCircle } from './l20Views';
 import { BELL_FRIENDS } from './l20Hints';
@@ -94,8 +96,6 @@ const BUNNY_SCALE = 0.38;
 const BUNNY_HIT = { w: 120, h: 200 } as const;
 /** A drag counts once the finger moved this far (board px); less is a tap (a tap on the placed ramp flips it). */
 const DRAG_THRESHOLD = 8;
-const MAX_STEPS_PER_FRAME = 6;
-const MAX_FRAME_MS = 100;
 /** The ball is released this long after Play (the world's 60 settle steps already ran inside the new engine). Nothing is cut at Play. */
 const RELEASE_MS = 120;
 /** A failed run is shown this long before the board resets. */
@@ -157,6 +157,9 @@ export class WorkshopL20Scene extends Phaser.Scene {
   private lastRun: { run: L20Run; events: L20Event[] } | null = null;
   private capyBob: Phaser.Tweens.Tween | null = null;
   private accumulator = 0;
+  /** Parent settings, read once when the level starts (docs/specs/workshop-features.md): the snap magnet and the game speed. */
+  private snapMagnet = true;
+  private speed: SpeedInfo = speedInfo('normal');
   private eventsSeen = 0;
   private config: L20Config = { ramp: 'none', slots: [], scissors: 'none' };
 
@@ -247,6 +250,9 @@ export class WorkshopL20Scene extends Phaser.Scene {
     this.world = null;
     this.lastRun = null;
     this.accumulator = 0;
+    const settings = this.context.store.getState().settings;
+    this.snapMagnet = isSnapMagnet(settings);
+    this.speed = speedInfo(settings.gameSpeed);
     this.eventsSeen = 0;
     this.config = { ramp: 'none', slots: [], scissors: 'none' };
     this.parts.clear();
@@ -330,9 +336,11 @@ export class WorkshopL20Scene extends Phaser.Scene {
     this.updateRopeStubs();
     if (++this.touchTick % 30 === 0) this.refreshTouch();
     if (this.phase !== 'playing' || !this.world || this.world.run.state !== 'running') return;
-    this.accumulator += Math.min(delta, MAX_FRAME_MS);
+    // The parent's game speed is a playback rate over the certified physics (gameSpeed.ts): same steps, same outcome, other pace.
+    this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
+    const maxSteps = maxStepsPerFrame(this.speed.stepRate);
     let steps = 0;
-    while (this.accumulator >= L20_STEP_MS && steps < MAX_STEPS_PER_FRAME && this.world.run.state === 'running') {
+    while (this.accumulator >= L20_STEP_MS && steps < maxSteps && this.world.run.state === 'running') {
       this.accumulator -= L20_STEP_MS;
       steps++;
       this.world.step();
@@ -647,7 +655,10 @@ export class WorkshopL20Scene extends Phaser.Scene {
       return;
     }
     const occupied = new Set(this.occupiedSockets());
-    const drop = resolveL20Drop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, L20_SOCKETS, this.touchMin);
+    const drop = resolveL20Drop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, L20_SOCKETS, this.touchMin, {
+      magnet: this.snapMagnet,
+      exactBoard: exactRadiusBoard(this.touchScale),
+    });
     if (drop.accepted) {
       this.lastDrop = { part: part.def.id, accepted: true, reason: null, socketId: drop.socketId };
       this.place(part, drop.socketId, drop.x, drop.y);
@@ -1400,6 +1411,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
       hintsGiven: this.hintsGiven,
       eggPiece: this.progress?.eggPiece === true,
       eggLevel: this.progress ? eggLevel(this.progress) : 0,
+      snapMagnet: this.snapMagnet,
+      speed: this.speed,
       config: { ...this.config, slots: [...this.config.slots] },
       sockets,
       parts,

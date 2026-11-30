@@ -111,6 +111,9 @@ export interface MysteryEggInfo {
   slotFilled: boolean;
   /** Free placement (docs/specs/workshop-free-placement.md): the slot marker (glow) is drawn right now. */
   markersVisible?: boolean;
+  /** Parent switches read when the level started (docs/specs/workshop-features.md): the snap magnet and the game speed (rate over the unchanged engine timeScale). */
+  snapMagnet?: boolean;
+  speed?: { gameSpeed: 'slow' | 'normal' | 'fast'; stepRate: number; timeScale: number };
   /** Free placement: failed attempts counted by the shared attempt counter (not the help ladder's `failedRuns`). */
   failedAttempts?: number;
   /** Free placement: where the ramp stands on the board (art centre, board px; `snapped` = in the slot), or null in the tray. */
@@ -138,6 +141,9 @@ export interface WorkshopL20Info {
   /** Persisted: the final shell piece is earned. */
   eggPiece: boolean;
   eggLevel: number;
+  /** Parent switches read when the level started (docs/specs/workshop-features.md). */
+  snapMagnet: boolean;
+  speed: { gameSpeed: 'slow' | 'normal' | 'fast'; stepRate: number; timeScale: number };
   /** What the placements make right now (the physics config the next Play uses). */
   config: L20Config;
   /** Every typed socket: its type, what it accepts, centre (world px), what sits in it, and its page rectangle. */
