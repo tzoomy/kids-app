@@ -422,5 +422,51 @@
     "kind": "webp",
     "w": 1280,
     "h": 800
+  },
+  "prop-key": {
+    "path": "art/mystery-egg/prop-key.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "prop-tray-tip": {
+    "path": "art/mystery-egg/prop-tray-tip.webp",
+    "kind": "webp",
+    "w": 84,
+    "h": 16,
+    "anchor": [
+      3.0,
+      8.0
+    ]
+  },
+  "bg-town-sky": {
+    "path": "art/mystery-egg/bg-town-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-town-back": {
+    "path": "art/mystery-egg/bg-town-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-town-mid": {
+    "path": "art/mystery-egg/bg-town-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-town-fg": {
+    "path": "art/mystery-egg/bg-town-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-town-light-day": {
+    "path": "art/mystery-egg/bg-town-light-day.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
   }
 }
