@@ -1237,9 +1237,10 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 96px;
-  min-height: 56px;
-  padding: 6px 10px;
+  flex-direction: column;
+  min-width: 112px;
+  min-height: 148px;
+  padding: 8px 10px;
   border: 2px solid #c9c9c9;
   border-radius: 14px;
   background: #fff;
@@ -1260,9 +1261,23 @@ body {
   padding: 0;
 }
 
-.shell-speed-icon {
-  font-size: 28px;
+.shell-speed-icon,
+.shell-icon-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
   line-height: 1;
+}
+
+.shell-speed-icon img,
+.shell-icon-slot img {
+  display: block;
+  image-rendering: auto;
+}
+
+.shell-icon-slot {
+  font-size: 40px;
 }
 
 .shell-profile-actions {

@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import type { AppContext } from '../../../game/appContext';
 import { setAppScreen } from '../../../pwa';
 import { transitionTo } from '../../../anim/transitions';
-import { displaySize, workshopManifest } from '../assets';
+import { WORKSHOP_FEATURE_ICON_IDS, displaySize, workshopManifest } from '../assets';
 import { createRobot, ensureSpriteAnim, ensureSpriteFrames, eggArt, panel, type RobotView } from '../art';
 import { boardRectToPage, fitBoard } from '../boardView';
 import { loadEggAssets } from '../eggAssetLoader';
@@ -70,7 +70,7 @@ export function l20ArtIds(): string[] {
   const own = Object.entries(workshopManifest())
     .filter(([, e]) => e.kind === 'webp' || e.kind === 'sprite')
     .map(([id]) => id);
-  return [...REUSED_ART, ...own];
+  return [...REUSED_ART, ...own, ...WORKSHOP_FEATURE_ICON_IDS];
 }
 
 interface PartDef {
@@ -1485,6 +1485,7 @@ export class WorkshopL20Scene extends Phaser.Scene {
       flipHandle: {
         visible: this.flipHandle?.visible ?? false,
         rect: this.flipHandle?.visible && this.flipLayout ? boardRectToPage(this, this.flipLayout.x, this.flipLayout.y, this.flipLayout.w, this.flipLayout.h) : null,
+        artInUse: this.flipHandle?.artInUse ?? false,
       },
       config: { ...this.config, slots: [...this.config.slots] },
       sockets,

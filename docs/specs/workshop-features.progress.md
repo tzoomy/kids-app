@@ -19,8 +19,10 @@ Branch `feat/workshop-features-magnet-speed-rotate`, PR #126 (ready). Spec: `doc
 7. DONE: `rotate.pulses` on the hook, AC-14 asserts exactly 3 pulses.
 8. DONE: the L20 flip handle follows the ramp sprite's art size (unit + e2e).
 
+## Round 3 addition (brief4)
+- DONE: Gemini's icons merged and wired (handles via the manifest with code-drawn fallback, parent icons by path with emoji fallback); unit + e2e with and without the texture.
+
 ## Not done / out of scope
 - Angles on the L20 ramp or in real L1/L20 gameplay (new sims needed): an open question in the spec.
-- Gemini media (`ui-rotate-handle`, `ui-flip-handle`, `ui-speed-*`, `ui-magnet`): placeholders only.
 
 Last verified command: `npx playwright test tests/e2e/workshop-features.spec.ts -g "leaving the canvas|rotate handle|flip handle" --workers=2` (7 passed).

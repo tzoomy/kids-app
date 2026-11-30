@@ -1142,6 +1142,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
         handle: this.rotateHandle?.visible && this.handleNow ? boardRectToPage(this, this.handleNow.x, this.handleNow.y, this.handleNow.w, this.handleNow.h) : null,
         hintShown: this.handleHinted,
         pulses: this.rotateHandle?.pulses ?? 0,
+        artInUse: this.rotateHandle?.artInUse ?? false,
       },
       markersVisible: this.levelMarkers.visible(),
       snapMagnet: this.snapMagnet,

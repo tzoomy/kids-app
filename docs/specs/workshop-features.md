@@ -125,16 +125,16 @@ Parent area (3 s hold, real gate): settings -> « קסם הצמדה » toggle, �
 
 ## Art, animation, and audio
 
-All placeholders are code-drawn or emoji; Gemini's list (ids, sizes, formats, where wired) is in the PR body and below.
+Gemini's icons (branch `media/workshop-feature-icons`, merged) are wired; each keeps its placeholder as a fallback:
 
-| Id | File | Size | Where | Placeholder today |
+| Id | File | Display | Wired in | Fallback if the file is missing or fails |
 |---|---|---|---|---|
-| `ui-rotate-handle` | `public/art/mystery-egg/ui-rotate-handle.webp` | 96x96 (disc with a circular arrow, transparent, readable on wood and sky) | the rotate handle, drawn at 48+ CSS px | a code-drawn disc with a circular arrow |
-| `ui-flip-handle` | `public/art/mystery-egg/ui-flip-handle.webp` | 96x96 (disc with a left-right arrow) | the L20 ramp flip handle | a code-drawn disc with a two-way arrow |
-| `ui-speed-slow`, `ui-speed-normal`, `ui-speed-fast` | `public/art/ui/speed-*.webp` | 96x96 each (turtle / walking child / rabbit) | the parent three-way choice | emoji 🐢 🚶 🐇 |
-| `ui-magnet` | `public/art/ui/magnet.webp` | 96x96 (a friendly magnet) | the parent magnet toggle | emoji 🧲 |
+| `ui-rotate-handle` | `public/art/mystery-egg/ui-rotate-handle.webp` (manifest `src/content/workshopFeatureIcons.json`, merged into `allAssetsManifest()`) | 96x96 art drawn at 92% of the 48+ CSS px handle square | `workshop/rotateHandleView.ts` (L1 fixture handle), loaded by the Build scene's default art list | the code-drawn disc with a circular arrow |
+| `ui-flip-handle` | `public/art/mystery-egg/ui-flip-handle.webp` (same manifest; added to `l20ArtIds()`) | same | `workshop/rotateHandleView.ts` (L20 ramp flip handle) | the code-drawn disc with a two-way arrow |
+| `speed-slow`, `speed-normal`, `speed-fast` | `public/art/ui/speed-*.webp`, 192 px files | 96 CSS px (`<img width/height 96>`, crisp at 2x) | `src/ui/parent.ts` (parent speed choice), by PATH: `art/ui/` is outside the asset manifest's path rule | emoji 🐢 🚶 🐇 (the `<img>` is replaced in place on `error`, same test id) |
+| `magnet` | `public/art/ui/magnet.webp`, 192 px | 64 CSS px | `src/ui/parent.ts` (magnet toggle), by path | emoji 🧲 |
 
-No new audio and no new voice line. Pass 2 may add a recorded one-time hint for the rotate handle.
+The L20 50-key pin (`workshopAssets.json`) and the free-placement 4-key pin still hold: the two handle ids live in their own file `workshopFeatureIcons.json`. The hook reports `rotate.artInUse` and `flipHandle.artInUse` (false = the code-drawn fallback). No new audio and no new voice line. Pass 2 may add a recorded one-time hint for the rotate handle.
 
 ## Out of scope
 
@@ -157,3 +157,4 @@ Rotation in L1 and L20 gameplay (angles, a new sim), free-pose placement in L20 
 - `2026-11-30` — the team lead confirmed the voice rates (slow 1.0, normal and fast 1.2); the open-decision wording removed everywhere, the single `VOICE_RATE_BY_SPEED` table kept — minor (a recorded decision)
 - `2026-11-30` — round 3 (Grok review of PR #126): the flip handle hands a drag to the part (only a tap flips); leaving the canvas mid rotate drag keeps the last legal snap angle; AC-16 reworked: the earlier fix (stop the PreloadScene) was measured to drop 192 of 309 art textures, so a launch during the first boot is now handed to the preload (`launchPlan`, `getPreloadInfo` hook with `queued`/`missing`); the earlier note that the preload loads nothing was wrong and is removed — AC-16 changed in meaning, requested by the team lead's review; Status stays approved
 - `2026-11-30` — round 3 (Grok): AC-08 wording matches the sim counts (0/10 per speed, 0/50 at normal); AC-10 L1 presses Play and measures fast vs slow in wall clock; AC-14 asserts exactly 3 hint pulses from the hook; the L20 flip handle follows the ramp sprite's size — minor
+- `2026-11-30` — round 3 addition: Gemini's icons merged (`media/workshop-feature-icons`) and wired (handles through the asset manifest, parent icons by path), each with its placeholder fallback; hook fields `rotate.artInUse` and `flipHandle.artInUse` — minor (media delivery and a hook addition)

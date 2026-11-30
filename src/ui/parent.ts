@@ -85,6 +85,29 @@ export interface ParentSettingsView {
 
 const LANGUAGE_OPTIONS: readonly LanguageSetting[] = ['both', 'en', 'fr'];
 
+/**
+ * A parent-area icon: Gemini's webp by PATH (`art/ui/*.webp` is not in the asset manifest, whose path rule only allows
+ * `art/mystery-egg` and `art/game-shell`), shown at `size` CSS px (the files are 192 px, so they stay crisp). If the file fails to
+ * load the <img> is replaced in place by its emoji placeholder (same test id), so the option never loses its icon.
+ */
+function iconImg(testid: string, path: string, emoji: string, size: number, className: string): HTMLElement {
+  const holder = el('span', className);
+  const img = el('img');
+  img.src = `${import.meta.env.BASE_URL}${path}`;
+  img.width = size;
+  img.height = size;
+  img.alt = '';
+  img.decoding = 'async';
+  img.dataset.testid = testid;
+  img.addEventListener('error', () => {
+    const fallback = el('span', undefined, emoji);
+    fallback.dataset.testid = testid;
+    img.replaceWith(fallback);
+  });
+  holder.appendChild(img);
+  return holder;
+}
+
 export function renderParentSettings(
   root: HTMLElement,
   state: AppState,
@@ -158,7 +181,8 @@ export function renderParentSettings(
     magnetInput.dataset.testid = 'parent-snap-magnet';
     magnetInput.checked = isSnapMagnet(draftSettings);
     magnetLabel.appendChild(magnetInput);
-    magnetLabel.appendChild(el('span', undefined, `🧲 ${t.snapMagnetLabel}`));
+    magnetLabel.appendChild(iconImg('parent-snap-magnet-icon', 'art/ui/magnet.webp', '🧲', 64, 'shell-icon-slot'));
+    magnetLabel.appendChild(el('span', undefined, t.snapMagnetLabel));
     body.appendChild(magnetLabel);
 
     // Workshop: game speed, a three-way choice (placeholder emoji icons; Gemini's art replaces them).
@@ -169,6 +193,7 @@ export function renderParentSettings(
     speedGroup.appendChild(el('span', 'shell-speed-title', t.gameSpeedLabel));
     const speedText: Record<GameSpeed, string> = { slow: t.gameSpeed_slow, normal: t.gameSpeed_normal, fast: t.gameSpeed_fast };
     const speedIcon: Record<GameSpeed, string> = { slow: '🐢', normal: '🚶', fast: '🐇' };
+    const speedPath: Record<GameSpeed, string> = { slow: 'art/ui/speed-slow.webp', normal: 'art/ui/speed-normal.webp', fast: 'art/ui/speed-fast.webp' };
     const speedInputs = new Map<GameSpeed, HTMLInputElement>();
     for (const speed of GAME_SPEEDS) {
       const option = el('label', 'shell-speed-option');
@@ -179,7 +204,7 @@ export function renderParentSettings(
       radio.dataset.testid = `parent-game-speed-${speed}`;
       radio.checked = gameSpeedOf(draftSettings) === speed;
       option.appendChild(radio);
-      option.appendChild(el('span', 'shell-speed-icon', speedIcon[speed]));
+      option.appendChild(iconImg(`parent-speed-icon-${speed}`, speedPath[speed], speedIcon[speed], 96, 'shell-speed-icon'));
       option.appendChild(el('span', undefined, speedText[speed]));
       speedGroup.appendChild(option);
       speedInputs.set(speed, radio);

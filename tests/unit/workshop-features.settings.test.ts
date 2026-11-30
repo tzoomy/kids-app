@@ -127,3 +127,42 @@ describe('settings.gameSpeed (default normal)', () => {
     expect(q<HTMLInputElement>(again.root, 'parent-game-speed-slow').checked).toBe(true);
   });
 });
+
+describe('the parent-area icons (Gemini art by path, emoji fallback)', () => {
+  const ICONS: Array<[string, string, string, number]> = [
+    ['parent-speed-icon-slow', 'art/ui/speed-slow.webp', '🐢', 96],
+    ['parent-speed-icon-normal', 'art/ui/speed-normal.webp', '🚶', 96],
+    ['parent-speed-icon-fast', 'art/ui/speed-fast.webp', '🐇', 96],
+    ['parent-snap-magnet-icon', 'art/ui/magnet.webp', '🧲', 64],
+  ];
+
+  it('[AC-05] each icon is an <img> of the delivered file at its CSS display size (the 192 px files shown at half size stay crisp)', () => {
+    const { root } = render();
+    for (const [id, path, , size] of ICONS) {
+      const img = q<HTMLImageElement>(root, id);
+      expect(img, id).not.toBeNull();
+      expect(img.tagName).toBe('IMG');
+      expect(img.getAttribute('src'), id).toMatch(new RegExp(`${path.replace('.', '\\.')}$`));
+      expect(img.getAttribute('width'), id).toBe(String(size));
+      expect(img.getAttribute('height'), id).toBe(String(size));
+      expect(img.getAttribute('alt'), 'decorative: the option text names it').toBe('');
+    }
+  });
+
+  it('[AC-05] an icon that fails to load is replaced by its emoji placeholder, in place, and the option stays usable', () => {
+    const { root } = render();
+    for (const [id, , emoji] of ICONS) {
+      const img = q<HTMLImageElement>(root, id);
+      const parent = img.parentElement!;
+      img.dispatchEvent(new Event('error'));
+      expect(root.querySelector(`img[data-testid="${id}"]`), id).toBeNull();
+      const fallback = q<HTMLElement>(root, id);
+      expect(fallback.textContent, id).toBe(emoji);
+      expect(fallback.parentElement).toBe(parent);
+    }
+    // the radios still work after the fallback
+    const fast = q<HTMLInputElement>(root, 'parent-game-speed-fast');
+    fast.checked = true;
+    q<HTMLButtonElement>(root, 'parent-save-btn').click();
+  });
+});

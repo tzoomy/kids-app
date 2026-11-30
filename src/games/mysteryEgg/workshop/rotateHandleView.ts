@@ -3,6 +3,7 @@
 // Tap = `onStep`; dragging it around the part = `onDrag` (live) then `onDragEnd`. Placeholder art: Gemini's `ui-rotate-handle` /
 // `ui-flip-handle` replace the drawing. Spec: docs/specs/workshop-features.md (AC-14, AC-15).
 import Phaser from 'phaser';
+import { eggAvailability } from '../voiceProvider';
 import { classifyGesture } from './freePlacement/gesture';
 import type { HandleLayout } from './freePlacement/rotateLayout';
 
@@ -31,6 +32,8 @@ export class RotateHandleView {
   private pulse: Phaser.Tweens.Tween | null = null;
   private down: { id: number; x: number; y: number; dragging: boolean } | null = null;
   private size = 0;
+  /** Gemini's `ui-rotate-handle` / `ui-flip-handle` (96 x 96); created once the texture exists, else the code-drawn disc is shown. */
+  private image: Phaser.GameObjects.Image | null = null;
   /** Completed hint pulses (each breath in and out), read by the e2e hook: 3 after the first appearance. */
   pulses = 0;
 
@@ -49,6 +52,11 @@ export class RotateHandleView {
     scene.input.on('gameout', this.onOut, this);
   }
 
+  /** Gemini's handle texture is drawn (false = the code-drawn fallback, used while the file is missing or failed to load). */
+  get artInUse(): boolean {
+    return this.image?.visible === true;
+  }
+
   get visible(): boolean {
     return this.container.visible;
   }
@@ -62,6 +70,19 @@ export class RotateHandleView {
       (this.zone.input.hitArea as Phaser.Geom.Rectangle).setTo(0, 0, layout.w, layout.h);
     }
     if (Math.abs(layout.w - this.size) > 0.5) this.draw(layout.w);
+    this.showArt(layout.w);
+  }
+
+  /** The delivered texture replaces the drawn disc while it is loaded; a missing or failed file leaves the code-drawn handle. */
+  private showArt(side: number): void {
+    const id = this.mode === 'rotate' ? 'ui-rotate-handle' : 'ui-flip-handle';
+    const ready = eggAvailability.isReady(id) && this.scene.textures.exists(id);
+    if (ready && !this.image) {
+      this.image = this.scene.add.image(0, 0, id);
+      this.container.add(this.image);
+    }
+    this.image?.setVisible(ready).setDisplaySize(side * 0.92, side * 0.92);
+    this.art.setVisible(!ready);
   }
 
   hide(): void {

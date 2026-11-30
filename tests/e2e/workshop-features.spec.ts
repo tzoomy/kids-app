@@ -312,6 +312,7 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
     r = await rotateInfo(page);
     expect(Math.min(r.handle!.width, r.handle!.height), 'handle hit side in CSS px').toBeGreaterThanOrEqual(48);
     expect(r.hintShown).toBe(true);
+    expect(r.artInUse, "Gemini's ui-rotate-handle texture is drawn (not the code-drawn fallback)").toBe(true);
     // The hint is exactly 3 pulses (the handle breathes three times), once per visit.
     await expect.poll(async () => (await rotateInfo(page)).pulses, { timeout: 5_000 }).toBe(3);
 
@@ -362,6 +363,48 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
     await tapHandle();
     const moved = await l1(page, (i) => i.rotate?.angle === 0, 'repeated taps stayed stuck on an illegal angle');
     expect(moved.fx?.puffs).toBe((before.fx?.puffs ?? 0) + 2);
+  });
+});
+
+test.describe('workshop-features: handle art fallback', () => {
+  test('[AC-14] @single-orientation if the handle texture fails to load the code-drawn handle takes its place and works the same', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(150_000);
+    await page.route('**/art/mystery-egg/ui-rotate-handle.webp', (route) => route.abort());
+    await reachL1(page);
+    await seedRampAngles(page, ANGLES);
+    await dragRampTo(page, { x: 640, y: 250 });
+    await l1(page, (i) => i.rotate?.visible === true, 'the handle never appeared without its texture');
+    const r = await rotateInfo(page);
+    expect(r.artInUse, 'the texture is missing: the code-drawn handle is used').toBe(false);
+    expect(Math.min(r.handle!.width, r.handle!.height)).toBeGreaterThanOrEqual(48);
+    await page.waitForTimeout(400);
+    const h = centre((await rotateInfo(page)).handle!);
+    await page.mouse.click(h.x, h.y);
+    await l1(page, (i) => i.rotate?.angle === 30, 'the fallback handle did not step to 30');
+  });
+
+  test('[AC-15] @single-orientation the L20 flip handle uses the delivered texture, and the code-drawn one if it fails to load', async ({ page, browser }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(120_000);
+    await openL20(page);
+    await dragPartToSocket(page, 'ramp', 'R1');
+    const withArt = await l20(page, (x) => x.flipHandle.visible, 'no flip handle');
+    expect(withArt.flipHandle.artInUse).toBe(true);
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: 'http://localhost:4173/kids-app/' });
+    try {
+      const p2 = await context.newPage();
+      await p2.route('**/art/mystery-egg/ui-flip-handle.webp', (route) => route.abort());
+      await openL20(p2);
+      await dragPartToSocket(p2, 'ramp', 'R1');
+      const without = await l20(p2, (x) => x.flipHandle.visible, 'no flip handle without its texture');
+      expect(without.flipHandle.artInUse).toBe(false);
+      const c = centre(without.flipHandle.rect!);
+      await p2.mouse.click(c.x, c.y);
+      await l20(p2, (x) => x.config.ramp === 'down-left', 'the fallback flip handle did not flip');
+    } finally {
+      await context.close();
+    }
   });
 });
 
