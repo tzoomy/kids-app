@@ -14,7 +14,7 @@ import {
 import { PHYSICS_TIME_SCALE, applyPhysicsConfig } from '../../src/games/mysteryEgg/physicsConfig';
 import { RUN_TIMEOUT_STEPS, STEP_MS } from '../../src/games/mysteryEgg/run';
 import { L20_STEP_MS, L20_TIMEOUT_STEPS } from '../../src/games/mysteryEgg/workshop/l20Level';
-import { GAME_SPEECH_RATE, SLIDE_SPEECH_RATE, eggSpeechRequest } from '../../src/games/mysteryEgg/speech';
+import { GAME_SPEECH_RATE, SLIDE_SPEECH_RATE, VOICE_RATE_BY_SPEED, eggSpeechRequest, gameSpeechRate } from '../../src/games/mysteryEgg/speech';
 import { Machine, type MatterLib } from '../../src/games/mysteryEgg/machine';
 import { L20World, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
 
@@ -82,14 +82,31 @@ describe('game speed: a playback rate over the certified physics', () => {
   });
 });
 
-describe('the voice rate is independent of the game speed', () => {
-  it('[AC-09] speech requests carry the fixed rates (game 1.2, slide 1.0) whatever the speed; the voice code never reads the speed', () => {
-    for (const speed of ['slow', 'normal', 'fast'] as const) {
-      speedInfo(speed);
-      expect(eggSpeechRequest('vo-he-robot-help-1', 'game')?.rate, speed).toBe(GAME_SPEECH_RATE);
-      expect(eggSpeechRequest('vo-he-robot-help-1', 'slide')?.rate, speed).toBe(SLIDE_SPEECH_RATE);
+describe('the voice rate follows the game speed through ONE table (pending owner confirmation)', () => {
+  it('[AC-09] VOICE_RATE_BY_SPEED: slow 1.0, normal 1.2, fast 1.2; a malformed speed reads as normal', () => {
+    expect(VOICE_RATE_BY_SPEED).toEqual({ slow: 1.0, normal: 1.2, fast: 1.2 });
+    expect(VOICE_RATE_BY_SPEED.normal).toBe(GAME_SPEECH_RATE);
+    expect(gameSpeechRate('slow')).toBe(1.0);
+    expect(gameSpeechRate('normal')).toBe(1.2);
+    expect(gameSpeechRate('fast')).toBe(1.2);
+    expect(gameSpeechRate(undefined)).toBe(1.2);
+    expect(gameSpeechRate('turbo')).toBe(1.2);
+  });
+
+  it('[AC-09] in-game requests carry the table rate of the speed (omitted speed = normal = today\'s 1.2); slide requests stay 1.0 at every speed', () => {
+    expect(eggSpeechRequest('vo-he-robot-help-1', 'game')?.rate).toBe(1.2);
+    expect(eggSpeechRequest('vo-he-robot-help-1', 'game', 'slow')?.rate).toBe(1.0);
+    expect(eggSpeechRequest('vo-he-robot-help-1', 'game', 'normal')?.rate).toBe(1.2);
+    expect(eggSpeechRequest('vo-he-robot-help-1', 'game', 'fast')?.rate).toBe(1.2);
+    for (const speed of ['slow', 'normal', 'fast'] as const) expect(eggSpeechRequest('vo-shell-intro-1-hero', 'slide', speed)?.rate ?? 1).toBe(SLIDE_SPEECH_RATE);
+  });
+
+  it('[AC-09] the table is the only speed-dependent voice rule: the voice provider never reads the speed, and the game speed module never touches the voice rate', () => {
+    expect(readFileSync('src/games/mysteryEgg/voiceProvider.ts', 'utf8')).not.toMatch(/gameSpeed|stepRate|VOICE_RATE_BY_SPEED/);
+    expect(readFileSync('src/games/mysteryEgg/gameSpeed.ts', 'utf8')).not.toMatch(/playbackRate|VOICE_RATE/);
+    // both scenes pass the speed they read at level start
+    for (const f of ['src/games/mysteryEgg/MysteryEggBuildScene.ts', 'src/games/mysteryEgg/workshop/WorkshopL20Scene.ts']) {
+      expect(readFileSync(f, 'utf8'), f).toMatch(/eggSpeechRequest\(lineId, 'game', this\.speed\.gameSpeed\)/);
     }
-    const src = readFileSync('src/games/mysteryEgg/speech.ts', 'utf8') + readFileSync('src/games/mysteryEgg/voiceProvider.ts', 'utf8');
-    expect(src).not.toMatch(/gameSpeed|stepRate|SPEED_STEP_RATE/);
   });
 });

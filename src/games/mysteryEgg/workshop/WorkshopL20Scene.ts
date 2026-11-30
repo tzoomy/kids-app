@@ -564,7 +564,7 @@ export class WorkshopL20Scene extends Phaser.Scene {
 
   /** Requests a manifest voice line (the file, else a chime) at the in-game rate, with a speech cue by the speaker. */
   private speak(lineId: string): Promise<boolean> {
-    const request = eggSpeechRequest(lineId, 'game');
+    const request = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
     if (!request) return Promise.resolve(false);
     const done = this.context.audio.play(request).catch(() => false);
     if (this.alive) this.cueFor(lineId);

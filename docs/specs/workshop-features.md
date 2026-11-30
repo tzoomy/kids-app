@@ -50,8 +50,20 @@ Four additions, all engine-level so the future levels L2–L19 inherit them:
 
   So a faster `timeScale` breaks L20's first valid set (and L8/L17 in the notes) and the only safe fastest value is 1.25 = normal. Changing only the playback rate keeps the certified physics, so no level can lose its win, now or in L2–L19, and no per-level ceiling table is needed. `MIN_CATCH_FLOOR` (20 px at 1.25) therefore stays valid at every speed (a step never moves further); the L20 16 s run timeout is in steps, so its real-time length scales automatically (21.3 s at slow, 10.7 s at fast), and the same holds for the L1 10 s timeout. The headless worlds (`simulateRun`, `L20World`) and the live ones are the same code at every speed.
 - **Real-time cost of the rate:** at 1.5 the scene runs up to 9 steps per frame on a slow frame (the per-frame cap scales with the rate, `ceil(6 x rate)`), the frame-time clamp (100 ms) is unchanged.
-- **Voice:** the voice `playbackRate` is NOT affected by the game speed (the speed multiplies only the physics accumulator; `voiceProvider` / `speech` rates are read from their own settings). This is intended: a voice at 1.5x would be unintelligible, and a slow voice would drag. Cosmetic tweens (the bell, the friends, the egg flight) run in real time at every speed; only the chain, which is stepped, is faster or slower.
-- **Per-speed times** (real seconds = steps / (60 x rate)): see the table in the AC-08 test output and below.
+- **Voice** (`VOICE_RATE_BY_SPEED` in `speech.ts`, ONE table, **pending owner confirmation**): the in-game voice rate stays today's 1.2 at normal and fast and is 1.0 at slow; slide voice-over stays 1.0 at every speed. The table is the only place that links the speed to the voice (the voice provider and `gameSpeed.ts` never mention each other), so the decision is a one-line change. Cosmetic tweens (the bell, the friends, the egg flight) run in real time at every speed; only the stepped chain is faster or slower.
+- **Per-speed results** (`tests/unit/workshop-features.sim.test.ts`, the scene's own accumulator at 60 fps; real seconds = steps / (60 x rate)); outcomes and step counts are identical at the three speeds:
+
+  | World | Speed (rate) | Result | Bell median / p95 (s) |
+  |---|---|---|---|
+  | L1 ramp in slot (50 jittered runs; empty board 0/25) | slow (0.75) | 50/50 | 4.63 / 4.75 |
+  | | normal (1) | 50/50 | 3.47 / 3.55 |
+  | | fast (1.5) | 50/50 | 2.32 / 2.38 |
+  | L20 {460,620} + A (50 runs, 8 wrong rows 0/10 per speed, 0/50 at normal) | slow | 50/50 | 8.22 / 8.44 |
+  | | normal | 50/50 | 6.17 / 6.33 |
+  | | fast | 50/50 | 4.11 / 4.22 |
+  | L20 {500,620} + A | slow | 50/50 | 8.33 / 8.73 |
+  | | normal | 50/50 | 6.25 / 6.55 |
+  | | fast | 50/50 | 4.17 / 4.37 |
 
 ### 3. Part rotation
 
@@ -97,7 +109,7 @@ Parent area (3 s hold, real gate): settings -> « קסם הצמדה » toggle, �
 | AC-06 | Speed model: `SPEED_STEP_RATE` is slow 0.75 / normal 1 / fast 1.5, the engine `timeScale` stays 1.25 at every speed, `stepsForFrame` converts a frame time to whole fixed steps with the rate (remainder kept, per-frame cap `ceil(6 x rate)`, frame clamp 100 ms); a malformed speed reads `normal`; the L20 and L1 timeouts are in steps (real length = steps / (60 x rate)) | 1 | unit | @single-orientation | |
 | AC-07 | L1 sim at every speed: the ramp in the slot wins 25 of 25 jittered runs and an empty board fails 0 wins at slow, normal and fast; the results (steps, outcome) are identical across the speeds and the median/p95 bell times in real seconds are recorded in the spec | 1 | unit | @single-orientation | |
 | AC-08 | L20 sim50 at every speed: both valid sets win 50/50, every wrong row 0/50, identical outcomes and step counts at the three speeds; the real-time bell time (median/p95, steps / (60 x rate)) is recorded; the live scene and the headless world share the same engine `timeScale` (1.25) | 1 | unit | @single-orientation | |
-| AC-09 | Evidence for the design: at `timeScale` 1.5 the L20 valid set {460,620}+A no longer wins 50/50 (so a faster engine is not an option), at 1.0 it does; and the voice `playbackRate` is independent of the game speed (`speechRate` and the voice provider ignore `gameSpeed`) | 1 | unit | @single-orientation | |
+| AC-09 | Evidence for the design: at `timeScale` 1.5 the L20 valid set {460,620}+A no longer wins 50/50 (so a faster engine is not an option), at 1.0 it does; and the voice rate follows the speed through the single `VOICE_RATE_BY_SPEED` table (slow 1.0, normal 1.2, fast 1.2, pending owner confirmation; slides 1.0), the voice provider never reads the speed | 1 | unit | @single-orientation | |
 | AC-10 | e2e: the scene reads the speed at level start: with `gameSpeed: fast` seeded through the parent area the L1 and L20 scenes report `stepRate` 1.5 and `timeScale` 1.25; a Play at slow takes more real time than at fast (steps per second from the hook), and the outcome (win with the ramp in the slot) is the same | 1 | e2e | @single-orientation | `getMysteryEggInfo` |
 | AC-11 | Rotation data and stepping: `nextAngle` steps, wraps, steps back, snaps an off-list angle to the nearest entry first; `isRotatable` is false for fewer than 2 angles; `levelRotation` gives L1's ramp `[0]` (fixed) and L20's ramp the flip pair; a malformed list is fixed | 1 | unit | @single-orientation | |
 | AC-12 | Legality after rotation: `rotateTo` runs `checkPlacement` with the rotated polygon (the part excluded from its own obstacles): a rotation that overlaps a fixture, leaves the bounds, hits a keep-out or overlaps another part is rejected with its reason and the angle is unchanged; a legal one commits at once; a standing part re-lands with the rotated footprint | 1 | unit | @single-orientation | |
@@ -127,6 +139,7 @@ Rotation in L1 and L20 gameplay (angles, a new sim), free-pose placement in L20 
 
 ## Open decisions for the owner
 
+- **Open decision for the owner:** the voice rate by speed (`VOICE_RATE_BY_SPEED`: 1.2 at normal and fast, 1.0 at slow); kept in one table so it is easy to change.
 - **Open decision for the owner:** fast = 1.5x and slow = 0.75x of the playback rate (the engine `timeScale` stays 1.25). Other values are one constant (`SPEED_STEP_RATE`).
 - **Open decision for the owner:** L20 with the magnet off accepts a socket only within 24 CSS px of its centre. (Free poses in L20 are PR-B.)
 - **Open decision for the owner:** should L20's ramp offer angles in addition to the flip (needs a new sim; not added).
@@ -135,3 +148,4 @@ Rotation in L1 and L20 gameplay (angles, a new sim), free-pose placement in L20 
 ## Changelog
 
 - `2026-11-30` — created from the PR-D brief (magnet switch, game speed, part rotation, #125 follow-ups); the speed mechanism is the playback rate instead of the engine `timeScale` because the measured sweep shows `timeScale` above 1.25 loses L20 (and L8/L17 in the notes) — substantive, covered by the team lead's brief; Status stays approved
+- `2026-11-30` — resume (brief2): the voice rate now follows the speed through one table (`VOICE_RATE_BY_SPEED`, pending owner confirmation) instead of being independent of it; per-speed result table filled in; `workshop-features` e2e mapping — AC-09 changed in meaning, requested by the team lead; Status stays approved

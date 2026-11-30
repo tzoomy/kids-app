@@ -401,7 +401,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
    * speaker. A line interrupts the current clip, except the success line, which queues behind the cat's line (speech.ts).
    */
   private speak(lineId: string): Promise<boolean> {
-    const request = eggSpeechRequest(lineId, 'game');
+    const request = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
     if (!request) return Promise.resolve(false);
     // Any voice other than the intro's own French lines takes the floor: the story must not chain the request after it.
     if (lineId !== 'vo-fr-story' && lineId !== 'vo-fr-instruction') this.introVoice.otherVoice();

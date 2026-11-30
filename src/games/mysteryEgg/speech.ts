@@ -2,19 +2,32 @@
 // Spec: docs/specs/mystery-egg.md (AC-21 single voice, AC-23 in-game rate), docs/specs/game-shell.md (AC-27 slide rate).
 import type { SpeechRequest } from '../../core/audio/types';
 import { allAssetsManifest } from './assets';
+import { DEFAULT_GAME_SPEED, isGameSpeed, type GameSpeed } from '../../core/storage/schema';
 
 /** In-game speech (mission voice and help lines in the build and map scenes) plays 20% faster than recorded. */
 export const GAME_SPEECH_RATE = 1.2;
 /** Slide voice-over (intro and world entry) plays at the recorded speed (Gemini records slower retakes for it). */
 export const SLIDE_SPEECH_RATE = 1;
 
+/**
+ * In-game voice rate by the parent's game speed (docs/specs/workshop-features.md). **Pending owner confirmation**: the decision is
+ * kept in this ONE table so it is a one-line change. Today: 1.2 at normal and fast (the speed multiplies the physics only), 1.0 at
+ * slow (a slower game gets the recorded pace). Slide voice-over is not affected (always `SLIDE_SPEECH_RATE`).
+ */
+export const VOICE_RATE_BY_SPEED: Record<GameSpeed, number> = { slow: 1.0, normal: GAME_SPEECH_RATE, fast: GAME_SPEECH_RATE };
+
+/** The in-game voice rate for a speed; a missing or malformed speed reads as normal. */
+export function gameSpeechRate(speed: unknown): number {
+  return VOICE_RATE_BY_SPEED[isGameSpeed(speed) ? speed : DEFAULT_GAME_SPEED];
+}
+
 export type SpeechKind = 'game' | 'slide';
 
-/** The request for a manifest voice line at the rate of its kind; null when the id is not a voice line with a transcript. */
-export function eggSpeechRequest(lineId: string, kind: SpeechKind): SpeechRequest | null {
+/** The request for a manifest voice line at the rate of its kind (in-game lines: by the game speed, `gameSpeechRate`); null when the id is not a voice line with a transcript. */
+export function eggSpeechRequest(lineId: string, kind: SpeechKind, speed?: GameSpeed): SpeechRequest | null {
   const entry = allAssetsManifest()[lineId];
   if (!entry || entry.kind !== 'vo' || !entry.lang || !entry.transcript) return null;
-  return { lineId, lang: entry.lang, text: entry.transcript, rate: kind === 'slide' ? SLIDE_SPEECH_RATE : GAME_SPEECH_RATE };
+  return { lineId, lang: entry.lang, text: entry.transcript, rate: kind === 'slide' ? SLIDE_SPEECH_RATE : gameSpeechRate(speed) };
 }
 
 export type VoicePlayMode = 'interrupt' | 'queue';
