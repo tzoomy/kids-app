@@ -47,6 +47,7 @@ export const leverFactory: PartFactory<LeverParams> = {
         if (!lever.check()) return;
         sctx.emit('lever:tripped');
         for (const [socket, ropeId] of Object.entries(t.bySocket)) {
+          // Any part in a `string-*` socket counts as scissors (L20 accepts only scissors there); check the part kind if a level differs.
           if (!sctx.placement[socket]) continue;
           const rope = sctx.handle(ropeId);
           if (!rope.remove) throw new Error(`lever "${inst.id}": part "${ropeId}" cannot be cut`);

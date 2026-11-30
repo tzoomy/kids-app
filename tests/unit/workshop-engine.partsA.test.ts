@@ -253,14 +253,19 @@ describe('batch-A part factories equal L20World body for body (design §5.1, §6
     expect([d.friction, d.frictionStatic, d.restitution, d.density]).toEqual([0.3, 0.5, 0.05, 0.002]);
   });
 
-  it('[AC-02] dominoRow: L20 order is NOT ascending x (slots 460/500 come after 540); without insertAt the row sorts ascending', () => {
+  it('[AC-02] dominoRow: insertAt is required; L20 insertAt 2 gives L20World order, which is NOT ascending x (460/500 after 540)', () => {
+    const f = partFactory('dominoRow')!;
+    const noInsert = { fixed: P.dominoRow.fixed, slots: P.dominoRow.slots, tableTop: P.dominoRow.tableTop };
+    expect(() => f.params.parse(noInsert)).toThrow(/insertAt/);
+    expect(() => f.params.parse({ ...noInsert, insertAt: -1 })).toThrow();
+    expect(() => f.params.parse({ ...noInsert, insertAt: 1.5 })).toThrow();
     const cfg = { ...SOL, slots: [460, 500] };
     const h = harness(placementOf(cfg));
-    const asc = { fixed: P.dominoRow.fixed, slots: P.dominoRow.slots, tableTop: P.dominoRow.tableTop };
-    h.part('dominoRow', 'dominoRow', asc);
-    expect(h.rec.map((r) => (r.ref as RawBody).label)).toEqual(['dom400', 'dom460', 'dom500', 'dom540', 'dom710', 'dom780', 'dom860', 'dom940']);
+    h.part('dominoRow', 'dominoRow', P.dominoRow);
+    const order = ['dom400', 'dom540', 'dom460', 'dom500', 'dom710', 'dom780', 'dom860', 'dom940'];
+    expect(h.rec.map((r) => (r.ref as RawBody).label)).toEqual(order);
     const ref = l20Record(cfg).slice(FIXTURES_BEFORE_RAMP + 1, FIXTURES_BEFORE_RAMP + 9).map((r) => (r.ref as RawBody).label);
-    expect(ref).toEqual(['dom400', 'dom540', 'dom460', 'dom500', 'dom710', 'dom780', 'dom860', 'dom940']);
+    expect(ref).toEqual(order);
   });
 
   it('[AC-02] dominoRow observe: domino:<x>:fallen once when |sin(angle)| > 0.866', () => {
