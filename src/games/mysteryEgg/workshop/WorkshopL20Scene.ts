@@ -1413,6 +1413,7 @@ export class WorkshopL20Scene extends Phaser.Scene {
       eggLevel: this.progress ? eggLevel(this.progress) : 0,
       snapMagnet: this.snapMagnet,
       speed: this.speed,
+      flipHandle: { visible: false, rect: null },
       config: { ...this.config, slots: [...this.config.slots] },
       sockets,
       parts,

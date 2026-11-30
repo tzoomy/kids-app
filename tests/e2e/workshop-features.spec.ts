@@ -260,3 +260,104 @@ test.describe('workshop-features: parent area', () => {
     await expect(page.locator('[data-testid="parent-game-speed-fast"]')).toBeChecked();
   });
 });
+
+// ------------------------------------------------------------------ rotation (AC-14, AC-15): both orientations
+const ANGLES = [0, 30, 60, 90];
+const seedRampAngles = (page: Page, angles: number[] | null): Promise<void> =>
+  page.evaluate((a) => (window as unknown as { __testHooks__: { seedRotatableRamp: (x: number[] | null) => void } }).__testHooks__.seedRotatableRamp(a), angles);
+const rotateInfo = async (page: Page): Promise<NonNullable<MysteryEggInfo['rotate']>> => (await l1(page, (i) => Boolean(i.rotate), 'no rotate info')).rotate!;
+
+test.describe('workshop-features: rotate handle (L1 fixture)', () => {
+  test('[AC-14] a fixed ramp (plain L1) never shows a handle, placed or not', async ({ page }) => {
+    test.setTimeout(120_000);
+    await reachL1(page);
+    expect((await rotateInfo(page)).handle).toBeNull();
+    await dragRampTo(page, { x: 640, y: 250 });
+    await l1(page, (i) => Boolean(i.ramp), 'ramp not placed');
+    const r = await rotateInfo(page);
+    expect(r).toMatchObject({ visible: false, handle: null, angles: [0] });
+  });
+
+  test('[AC-14] a rotatable ramp: hidden in the tray, a 48 px handle after placing (hint pulse once), tap steps and wraps, drag snaps, an illegal step is rejected with the cue', async ({ page }) => {
+    test.setTimeout(180_000);
+    await reachL1(page);
+    await seedRampAngles(page, ANGLES);
+    let r = await rotateInfo(page);
+    expect(r).toMatchObject({ visible: false, handle: null, angles: ANGLES, angle: 0 });
+    await dragRampTo(page, { x: 640, y: 250 });
+    await l1(page, (i) => Boolean(i.rotate?.visible), 'the handle never appeared after placing the rotatable ramp');
+    r = await rotateInfo(page);
+    expect(Math.min(r.handle!.width, r.handle!.height), 'handle hit side in CSS px').toBeGreaterThanOrEqual(48);
+    expect(r.hintShown).toBe(true);
+
+    const tapHandle = async (): Promise<void> => {
+      // The handle follows the turned part on the next frames: click once its rectangle has stopped moving.
+      let h = (await rotateInfo(page)).handle!;
+      for (let n = 0; n < 20; n++) {
+        await page.waitForTimeout(120);
+        const next = (await rotateInfo(page)).handle!;
+        const still = Math.abs(next.x - h.x) < 0.5 && Math.abs(next.y - h.y) < 0.5;
+        h = next;
+        if (still) break;
+      }
+      await page.mouse.click(centre(h).x, centre(h).y);
+      await page.waitForTimeout(250); // the handle follows the turned part on the next frames
+    };
+    for (const expected of [30, 60, 90, 0]) {
+      await tapHandle();
+      await l1(page, (i) => i.rotate?.angle === expected, `a tap did not step to ${expected}`);
+    }
+    // drag the handle clockwise about the part centre by 60 degrees: the nearest snap angle is 60
+    const ramp = centre(await rectOf(page, 'partRamp'));
+    const h0 = centre((await rotateInfo(page)).handle!);
+    const radius = Math.hypot(h0.x - ramp.x, h0.y - ramp.y);
+    const a0 = Math.atan2(h0.x - ramp.x, -(h0.y - ramp.y));
+    const a1 = a0 + (60 * Math.PI) / 180;
+    await drag(page, h0, { x: ramp.x + radius * Math.sin(a1), y: ramp.y - radius * Math.cos(a1) });
+    await l1(page, (i) => i.rotate?.angle === 60, 'a handle drag did not snap to 60');
+    await tapHandle();
+    await l1(page, (i) => i.rotate?.angle === 90, 'a tap after the drag did not step to 90');
+    await tapHandle();
+    await l1(page, (i) => i.rotate?.angle === 0, 'a tap at 90 did not wrap back to 0');
+
+    // Near the top edge a 60 degree turn would leave the board: it is rejected, the angle stays, the cue plays once.
+    await drag(page, centre(await rectOf(page, 'partRamp')), await boardToPage(page, { x: 640, y: 140 }));
+    await l1(page, (i) => Math.abs((i.ramp?.y ?? 0) - 140) < 1.5, 'the ramp did not stay at y 140');
+    const before = await l1(page, (i) => i.rotate?.visible === true, 'no handle');
+    await tapHandle();
+    await l1(page, (i) => i.rotate?.angle === 30, 'the legal 30 degree step did not happen');
+    await tapHandle();
+    const rejected = await l1(page, (i) => (i.fx?.puffs ?? 0) === (before.fx?.puffs ?? 0) + 1, 'the illegal step did not play the rejected-drop cue');
+    expect(rejected.rotate?.angle).toBe(30);
+    expect(rejected.ramp?.y).toBeCloseTo(140, 0);
+  });
+});
+
+test.describe('workshop-features: L20 flip handle', () => {
+  test.setTimeout(90_000);
+  test('[AC-15] the placed ramp shows a 48 px flip handle that flips it down-right / down-left; none for a ramp in the tray, the dominoes or the scissors', async ({ page }) => {
+    await openL20(page);
+    let i = await l20(page, (x) => Boolean(x.rects.partRamp), 'ramp');
+    expect(i.flipHandle).toMatchObject({ visible: false, rect: null });
+    await dragPartToSocket(page, 'ramp', 'R1');
+    await dragPartToSocket(page, 'domino1', 'slot-460');
+    await dragPartToSocket(page, 'scissors', 'string-A');
+    i = await l20(page, (x) => x.flipHandle.visible, 'the flip handle never appeared');
+    expect(Math.min(i.flipHandle.rect!.width, i.flipHandle.rect!.height)).toBeGreaterThanOrEqual(48);
+    expect(i.config.ramp).toBe('down-right');
+    const tapFlip = async (): Promise<void> => {
+      const r = (await l20(page, (x) => x.flipHandle.visible, 'no handle')).flipHandle.rect!;
+      await page.mouse.click(centre(r).x, centre(r).y);
+    };
+    await tapFlip();
+    await l20(page, (x) => x.config.ramp === 'down-left', 'the handle did not flip the ramp');
+    await tapFlip();
+    await l20(page, (x) => x.config.ramp === 'down-right', 'the handle did not flip it back');
+    // lifting the ramp to the tray hides it
+    const tray = i.parts.find((p) => p.id === 'ramp')!;
+    const out = await l20(page, (x) => Boolean(x.rects.partRamp), 'ramp rect');
+    await drag(page, centre(out.rects.partRamp as Rect), { x: tray.x * 0 + 40, y: 40 });
+    await l20(page, (x) => x.parts.find((p) => p.id === 'ramp')?.socketId === null, 'the ramp was not lifted');
+    expect((await l20(page, () => true, 'info')).flipHandle.visible).toBe(false);
+  });
+});

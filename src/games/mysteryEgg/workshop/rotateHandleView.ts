@@ -1,0 +1,143 @@
+// The rotate / flip handle of a selected part: a round, high-contrast button with a code-drawn circular (rotate) or two-way (flip)
+// arrow, and an invisible hit area of at least 48 CSS px (the layout from `rotateLayout.ts` is applied by the scene on every resize).
+// Tap = `onStep`; dragging it around the part = `onDrag` (live) then `onDragEnd`. Placeholder art: Gemini's `ui-rotate-handle` /
+// `ui-flip-handle` replace the drawing. Spec: docs/specs/workshop-features.md (AC-14, AC-15).
+import Phaser from 'phaser';
+import type { HandleLayout } from './freePlacement/rotateLayout';
+
+export type HandleMode = 'rotate' | 'flip';
+/** A pointer that moves farther than this (board px) from where it went down is a drag, not a tap. */
+const DRAG_THRESHOLD = 12;
+const DEPTH = 450;
+
+export interface HandleCallbacks {
+  onStep: () => void;
+  /** Only for the `rotate` mode: the pointer moved while dragging the handle. */
+  onDrag?: (p: { x: number; y: number }) => void;
+  onDragStart?: (p: { x: number; y: number }) => void;
+  onDragEnd?: (p: { x: number; y: number }) => void;
+}
+
+export class RotateHandleView {
+  private readonly container: Phaser.GameObjects.Container;
+  private readonly art: Phaser.GameObjects.Graphics;
+  private readonly zone: Phaser.GameObjects.Zone;
+  private pulse: Phaser.Tweens.Tween | null = null;
+  private down: { id: number; x: number; y: number; dragging: boolean } | null = null;
+  private size = 0;
+  /** Pulses started (the first selection's hint), read by the e2e hook. */
+  pulses = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly mode: HandleMode,
+    private readonly cb: HandleCallbacks,
+  ) {
+    this.art = scene.add.graphics();
+    this.container = scene.add.container(0, 0, [this.art]).setDepth(DEPTH).setVisible(false);
+    this.zone = scene.add.zone(0, 0, 10, 10).setDepth(DEPTH).setInteractive();
+    this.zone.on('pointerdown', this.onDown, this);
+    scene.input.on('pointermove', this.onMove, this);
+    scene.input.on('pointerup', this.onUp, this);
+  }
+
+  get visible(): boolean {
+    return this.container.visible;
+  }
+
+  /** Shows the handle at `layout` (board px); the hit zone is the full layout square, the drawn disc a little smaller. */
+  show(layout: HandleLayout): void {
+    this.container.setPosition(layout.x, layout.y).setVisible(true);
+    this.zone.setPosition(layout.x, layout.y).setSize(layout.w, layout.h).setActive(true);
+    if (this.zone.input) {
+      this.zone.input.enabled = true;
+      (this.zone.input.hitArea as Phaser.Geom.Rectangle).setTo(0, 0, layout.w, layout.h);
+    }
+    if (Math.abs(layout.w - this.size) > 0.5) this.draw(layout.w);
+  }
+
+  hide(): void {
+    this.container.setVisible(false);
+    if (this.zone.input) this.zone.input.enabled = false;
+    this.stopPulse();
+    this.down = null;
+  }
+
+  /** The first-selection hint: the handle breathes three times (cosmetic). */
+  pulseOnce(): void {
+    this.stopPulse();
+    this.pulses++;
+    this.container.setScale(1);
+    this.pulse = this.scene.tweens.add({ targets: this.container, scale: 1.25, duration: 260, yoyo: true, repeat: 2, ease: 'Sine.easeInOut', onComplete: () => this.container.setScale(1) });
+  }
+
+  private stopPulse(): void {
+    this.pulse?.remove();
+    this.pulse = null;
+    this.container.setScale(1);
+  }
+
+  destroy(): void {
+    this.scene.input.off('pointermove', this.onMove, this);
+    this.scene.input.off('pointerup', this.onUp, this);
+    this.stopPulse();
+    this.zone.destroy();
+    this.container.destroy();
+  }
+
+  private onDown(pointer: Phaser.Input.Pointer): void {
+    if (!this.container.visible || this.down) return;
+    const p = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    this.down = { id: pointer.id, x: p.x, y: p.y, dragging: false };
+  }
+
+  private onMove(pointer: Phaser.Input.Pointer): void {
+    const d = this.down;
+    if (!d || d.id !== pointer.id) return;
+    const p = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    if (!d.dragging && this.mode === 'rotate' && Math.hypot(p.x - d.x, p.y - d.y) > DRAG_THRESHOLD) {
+      d.dragging = true;
+      this.cb.onDragStart?.({ x: d.x, y: d.y });
+    }
+    if (d.dragging) this.cb.onDrag?.({ x: p.x, y: p.y });
+  }
+
+  private onUp(pointer: Phaser.Input.Pointer): void {
+    const d = this.down;
+    if (!d || d.id !== pointer.id) return;
+    this.down = null;
+    const p = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    if (d.dragging) this.cb.onDragEnd?.({ x: p.x, y: p.y });
+    else this.cb.onStep();
+  }
+
+  /** The code-drawn placeholder: a white disc with a green ring and a circular arrow (rotate) or a two-way arrow (flip). */
+  private draw(side: number): void {
+    this.size = side;
+    const r = side * 0.46;
+    const g = this.art;
+    g.clear();
+    g.fillStyle(0x000000, 0.18);
+    g.fillCircle(2, 4, r);
+    g.fillStyle(0xffffff, 0.96);
+    g.fillCircle(0, 0, r);
+    g.lineStyle(Math.max(4, side * 0.06), 0x2f7d32, 1);
+    g.strokeCircle(0, 0, r);
+    g.lineStyle(Math.max(4, side * 0.09), 0x2f7d32, 1);
+    g.fillStyle(0x2f7d32, 1);
+    const a = r * 0.55;
+    if (this.mode === 'rotate') {
+      g.beginPath();
+      g.arc(0, 0, a, Phaser.Math.DegToRad(-60), Phaser.Math.DegToRad(230), false);
+      g.strokePath();
+      const tip = Phaser.Math.DegToRad(230);
+      const cx = Math.cos(tip) * a;
+      const cy = Math.sin(tip) * a;
+      g.fillTriangle(cx - a * 0.55, cy - a * 0.1, cx + a * 0.2, cy + a * 0.55, cx + a * 0.45, cy - a * 0.35);
+    } else {
+      g.lineBetween(-a, 0, a, 0);
+      g.fillTriangle(-a - a * 0.35, 0, -a + a * 0.25, -a * 0.45, -a + a * 0.25, a * 0.45);
+      g.fillTriangle(a + a * 0.35, 0, a - a * 0.25, -a * 0.45, a - a * 0.25, a * 0.45);
+    }
+  }
+}

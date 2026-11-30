@@ -101,13 +101,20 @@ export class Machine {
     this.placeRampAt({ x: RAMP_SLOT.x + offset.x, y: RAMP_SLOT.y + offset.y });
   }
 
-  /** Puts the ramp at a pose (the art centre, board px; unrotated): a static body from then on. Idempotent while one is placed. */
-  placeRampAt(pose: Offset = RAMP_SLOT): void {
+  /**
+   * Puts the ramp at a pose (the art centre, board px) turned by `angleDeg` (clockwise, about the art centre; default 0 = the
+   * arrival pose): a static body from then on. Idempotent while one is placed.
+   */
+  placeRampAt(pose: Offset = RAMP_SLOT, angleDeg = 0): void {
     if (this.ramp) return;
     const { Bodies, Vertices, Composite } = this.M;
-    // The wedge is a convex polygon around the pose, unrotated. fromVertices puts the body's centre of mass at the
-    // given position, so we pass the pose + the polygon's centroid and the vertices land on pose + RAMP_POLY.
-    const verts = RAMP_POLY.map((p) => ({ ...p }));
+    // The wedge is a convex polygon around the pose, turned about the art centre like the art and the legality shape. fromVertices
+    // puts the body's centre of mass at the given position, so we pass the pose + the polygon's centroid and the vertices land on
+    // pose + the turned RAMP_POLY.
+    const rad = (angleDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const verts = RAMP_POLY.map((p) => (angleDeg === 0 ? { ...p } : { x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos }));
     const com = Vertices.centre(verts);
     this.ramp = Bodies.fromVertices(pose.x + com.x, pose.y + com.y, [verts], STATIC);
     Composite.add(this.engine.world, this.ramp);

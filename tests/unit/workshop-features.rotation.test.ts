@@ -15,6 +15,9 @@ import {
   rotationOf,
 } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
 import { HANDLE_MIN_CSS, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
+import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
+import { Machine, type MatterLib } from '../../src/games/mysteryEgg/machine';
+import { RAMP_SHAPE, resolveL1Drop } from '../../src/games/mysteryEgg/workshop/freePlacement/l1Board';
 import { BOARD_WIDTH } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
 
 const wall = (x: number, y: number, w: number, h: number) => ({ shape: rectShape(w, h), at: { x, y } });
@@ -152,5 +155,34 @@ describe('the rotate handle layout', () => {
     expect(handleLayout({ rotation: { mode: 'flip' }, placed: true, box, cssPerBoard: 1 })).not.toBeNull();
     const fb = handleLayout({ rotation: angles, placed: true, box, cssPerBoard: Number.NaN })!;
     expect(fb.w * 0.8).toBeGreaterThanOrEqual(HANDLE_MIN_CSS);
+  });
+});
+
+describe('the L1 ramp at an angle', () => {
+  it('[AC-12] resolveL1Drop uses the rotated wedge: at y 140 the ramp is legal turned 0 or 30 degrees but leaves the board turned 60', () => {
+    const at = { x: 640, y: 140 };
+    expect(resolveL1Drop('ramp', at, 40, { magnet: false, angle: 0 })).toMatchObject({ kind: 'free' });
+    expect(resolveL1Drop('ramp', at, 40, { magnet: false, angle: 30 })).toMatchObject({ kind: 'free' });
+    expect(resolveL1Drop('ramp', at, 40, { magnet: false, angle: 60 })).toEqual({ kind: 'return', reason: 'bounds' });
+    expect(resolveL1Drop('ramp', at, 40, { magnet: false })).toMatchObject({ kind: 'free' }); // omitted = 0
+  });
+
+  it('[AC-12] Machine.placeRampAt(pose, angle) puts the static wedge at the pose turned about the art centre (the same shape the legality check uses)', () => {
+    const Matter = MatterModule as unknown as MatterLib;
+    const turned = (angle: number): { x: number; y: number }[] => {
+      const machine = new Machine(Matter, Matter.Engine.create());
+      machine.placeRampAt({ x: 640, y: 300 }, angle);
+      const v = machine.rampVertices();
+      machine.dispose();
+      return v;
+    };
+    for (const angle of [0, 30, 90]) {
+      const shape = rotatePolygonShape(RAMP_SHAPE, angle) as unknown as { points: { x: number; y: number }[] };
+      const want = shape.points.map((p) => ({ x: p.x + 640, y: p.y + 300 }));
+      const got = turned(angle);
+      expect(got).toHaveLength(want.length);
+      // same vertex set (Matter may start the ring elsewhere)
+      for (const w of want) expect(got.some((g) => Math.hypot(g.x - w.x, g.y - w.y) < 0.6), `angle ${angle}`).toBe(true);
+    }
   });
 });

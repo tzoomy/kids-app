@@ -114,6 +114,8 @@ export interface MysteryEggInfo {
   /** Parent switches read when the level started (docs/specs/workshop-features.md): the snap magnet and the game speed (rate over the unchanged engine timeScale). */
   snapMagnet?: boolean;
   speed?: { gameSpeed: 'slow' | 'normal' | 'fast'; stepRate: number; timeScale: number };
+  /** The rotate handle (docs/specs/workshop-features.md AC-14): shown only for a placed, rotatable part; `handle` is its page rectangle (CSS px). */
+  rotate?: { visible: boolean; angle: number; angles: number[]; handle: EggPageRect | null; hintShown: boolean };
   /** Free placement: failed attempts counted by the shared attempt counter (not the help ladder's `failedRuns`). */
   failedAttempts?: number;
   /** Free placement: where the ramp stands on the board (art centre, board px; `snapped` = in the slot), or null in the tray. */
@@ -146,6 +148,8 @@ export interface WorkshopL20Info {
   speed: { gameSpeed: 'slow' | 'normal' | 'fast'; stepRate: number; timeScale: number };
   /** What the placements make right now (the physics config the next Play uses). */
   config: L20Config;
+  /** The L20 ramp's flip handle (AC-15): shown only while the ramp sits in its socket; `rect` is its page rectangle (CSS px). */
+  flipHandle: { visible: boolean; rect: EggPageRect | null };
   /** Every typed socket: its type, what it accepts, centre (world px), what sits in it, and its page rectangle. */
   sockets: Array<{ id: string; type: 'ramp' | 'strip' | 'string'; accepts: L20PartKind; x: number; y: number; occupiedBy: string | null; glowing: boolean; rect: EggPageRect }>;
   /** Every tray part: where it is (world px), which socket holds it, the ramp's direction. */
