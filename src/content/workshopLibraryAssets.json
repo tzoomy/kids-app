@@ -496,5 +496,27 @@
     "kind": "webp",
     "w": 80,
     "h": 80
+  },
+  "prop-cup": {
+    "path": "art/mystery-egg/prop-cup.webp",
+    "kind": "webp",
+    "w": 136,
+    "h": 140,
+    "anchor": [
+      67.62,
+      2.0
+    ]
+  },
+  "prop-fence": {
+    "path": "art/mystery-egg/prop-fence.webp",
+    "kind": "webp",
+    "w": 40,
+    "h": 80
+  },
+  "bg-moustache-light-day": {
+    "path": "art/mystery-egg/bg-moustache-light-day.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
   }
 }
