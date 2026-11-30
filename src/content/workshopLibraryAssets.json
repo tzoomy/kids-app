@@ -1,0 +1,118 @@
+{
+  "bg-moustache-sky": {
+    "path": "art/mystery-egg/bg-moustache-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-moustache-back": {
+    "path": "art/mystery-egg/bg-moustache-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-moustache-mid": {
+    "path": "art/mystery-egg/bg-moustache-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-moustache-fg": {
+    "path": "art/mystery-egg/bg-moustache-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-bruno-sky": {
+    "path": "art/mystery-egg/bg-bruno-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-bruno-back": {
+    "path": "art/mystery-egg/bg-bruno-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-bruno-mid": {
+    "path": "art/mystery-egg/bg-bruno-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-bruno-fg": {
+    "path": "art/mystery-egg/bg-bruno-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "char-moustache-asleep": {
+    "path": "art/mystery-egg/char-moustache-asleep.webp",
+    "kind": "webp",
+    "w": 320,
+    "h": 220
+  },
+  "char-moustache-stir": {
+    "path": "art/mystery-egg/char-moustache-stir.webp",
+    "kind": "webp",
+    "w": 320,
+    "h": 220
+  },
+  "char-moustache-awake": {
+    "path": "art/mystery-egg/char-moustache-awake.webp",
+    "kind": "webp",
+    "w": 320,
+    "h": 320
+  },
+  "char-bruno-asleep": {
+    "path": "art/mystery-egg/char-bruno-asleep.webp",
+    "kind": "webp",
+    "w": 220,
+    "h": 240
+  },
+  "char-bruno-stir": {
+    "path": "art/mystery-egg/char-bruno-stir.webp",
+    "kind": "webp",
+    "w": 220,
+    "h": 240
+  },
+  "char-bruno-awake": {
+    "path": "art/mystery-egg/char-bruno-awake.webp",
+    "kind": "webp",
+    "w": 220,
+    "h": 240
+  },
+  "prop-paint-pot": {
+    "path": "art/mystery-egg/prop-paint-pot.webp",
+    "kind": "webp",
+    "w": 140,
+    "h": 80,
+    "anchor": [
+      64.57,
+      19.15
+    ]
+  },
+  "prop-basket": {
+    "path": "art/mystery-egg/prop-basket.webp",
+    "kind": "webp",
+    "w": 140,
+    "h": 80,
+    "anchor": [
+      60.43,
+      23.3
+    ]
+  },
+  "prop-plank": {
+    "path": "art/mystery-egg/prop-plank.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 24
+  },
+  "prop-parcel": {
+    "path": "art/mystery-egg/prop-parcel.webp",
+    "kind": "webp",
+    "w": 56,
+    "h": 56
+  }
+}

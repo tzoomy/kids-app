@@ -3,9 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ALL_ONE_X_ART_IDS, mysteryEggManifest } from '../../src/games/mysteryEgg/assets';
-import workshopManifest from '../../src/content/workshopAssets.json';
-import freePlacementManifest from '../../src/content/freePlacementAssets.json';
+import { allAssetsManifest, isOneXArtId, mysteryEggManifest } from '../../src/games/mysteryEgg/assets';
 
 const publicDir = path.resolve(__dirname, '..', '..', 'public');
 
@@ -35,22 +33,19 @@ describe('mystery-egg media files (Gemini PR #108)', () => {
   });
 
   it('[AC-14] every file in public/art/mystery-egg and public/audio/mystery-egg is listed in the manifest', () => {
-    // Workshop media (L20 contract, src/content/workshopAssets.json) shares the mystery-egg folders.
-    const listed = new Set([...Object.values(manifest), ...Object.values(workshopManifest), ...Object.values(freePlacementManifest)].map((e) => e.path));
+    // Workshop media (L20 + the library pack) shares the mystery-egg folders.
+    const listed = new Set(Object.values(allAssetsManifest()).map((e) => e.path));
     for (const dir of ['art/mystery-egg', 'audio/mystery-egg', 'art/game-shell', 'audio/game-shell']) {
       if (!fs.existsSync(path.join(publicDir, dir))) continue; // the game shell folders arrive with Gemini's media PR
       for (const name of fs.readdirSync(path.join(publicDir, dir))) expect(listed.has(`${dir}/${name}`), `${dir}/${name}`).toBe(true);
     }
   });
 
-  it('[AC-14] WebP pixel sizes are 2x the display size (1x for hub-bg, map-bg, the shell slides and the Workshop backgrounds), times the frame count for a strip; only files that exist are checked', () => {
-    // Both manifests: the mystery-egg one and the Workshop L20 one (its dawn/morning backgrounds are 1x, every other art file 2x).
-    type Entry = { path: string; kind: string; w?: number; h?: number; frames?: number };
-    const entries: Array<[string, Entry]> = [...Object.entries(manifest), ...Object.entries(workshopManifest), ...Object.entries(freePlacementManifest)];
-    for (const [id, e] of entries) {
+  it('[AC-14] WebP pixel sizes are 2x the display size (1x for hub-bg, map-bg, the shell slides, the Workshop L20 backgrounds, and library bg-* layers), times the frame count for a strip; only files that exist are checked', () => {
+    for (const [id, e] of Object.entries(allAssetsManifest())) {
       if (e.kind !== 'webp' && e.kind !== 'sprite') continue;
       if (!fs.existsSync(path.join(publicDir, e.path))) continue; // media not delivered yet
-      const k = ALL_ONE_X_ART_IDS.includes(id) ? 1 : 2;
+      const k = isOneXArtId(id) ? 1 : 2;
       const { width, height } = webpSize(path.join(publicDir, e.path));
       expect([width, height], id).toEqual([(e.w as number) * k * (e.frames ?? 1), (e.h as number) * k]);
     }

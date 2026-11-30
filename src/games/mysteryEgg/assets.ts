@@ -6,6 +6,7 @@ import rawManifest from '../../content/mysteryEggAssets.json';
 import rawShellManifest from '../../content/gameShellAssets.json';
 import rawWorkshopManifest from '../../content/workshopAssets.json';
 import rawFreePlacementManifest from '../../content/freePlacementAssets.json';
+import rawWorkshopLibraryManifest from '../../content/workshopLibraryAssets.json';
 
 export const assetKindSchema = z.enum(['svg', 'webp', 'sprite', 'vo', 'sfx']);
 export type AssetKind = z.infer<typeof assetKindSchema>;
@@ -25,7 +26,12 @@ export const assetEntrySchema = z
     frames: z.number().int().positive().optional(),
     fps: z.number().positive().optional(),
     transcript: z.string().min(1).optional(),
-    lang: z.enum(['fr', 'he']).optional(),
+    lang: z.enum(['fr', 'he', 'en']).optional(),
+    // Additive optional fields (workshop library contract §2 / §6). Existing manifests omit them.
+    anchor: z.tuple([z.number(), z.number()]).optional(),
+    scale: z.number().positive().optional(),
+    aliases: z.array(z.string().min(1)).optional(),
+    temp: z.boolean().optional(), // true = placeholder voice (Moustache / Bruno / Grand-père); swap later by re-recording the same key
   })
   .superRefine((e, ctx) => {
     const need = (ok: boolean, message: string): void => {
@@ -111,6 +117,15 @@ export const WORKSHOP_ONE_X_ART_IDS: readonly string[] = ['ws-l20-bg-dawn', 'ws-
 /** Every 1x art id of every manifest. */
 export const ALL_ONE_X_ART_IDS: readonly string[] = [...ONE_X_ART_IDS, ...WORKSHOP_ONE_X_ART_IDS];
 
+/** Full-screen workshop library layers (`bg-*`) are 1×, as are the pre-existing ids in ALL_ONE_X_ART_IDS. */
+export function isOneXArtId(id: string): boolean {
+  return ALL_ONE_X_ART_IDS.includes(id) || id.startsWith('bg-');
+}
+
+/** New workshop library ids (design §8.3 / assets-contract). The set is not pinned; it grows pack by pack. */
+export const WORKSHOP_LIBRARY_ID_RE =
+  /^(bg-[a-z]+-(sky|back|mid|fg|light-dawn|light-day)|char-[a-z]+-[a-z]+|prop-[a-z0-9-]+|sfx-ws-[a-z0-9-]+|vo-(he|fr|en)-[a-z0-9-]+)$/;
+
 export type AssetManifest = Record<string, AssetEntry>;
 
 function parseExact(input: unknown, ids: readonly string[], label: string): AssetManifest {
@@ -139,6 +154,17 @@ export function parseWorkshopManifest(input: unknown): AssetManifest {
 /** Validates `freePlacementAssets.json` and requires exactly its ids. */
 export function parseFreePlacementManifest(input: unknown): AssetManifest {
   return parseExact(input, FREE_PLACEMENT_ASSET_IDS, 'Free placement manifest');
+}
+
+/** Validates `workshopLibraryAssets.json`: schema + §8.3 id regex. The key list is not pinned. */
+export function parseWorkshopLibraryManifest(input: unknown): AssetManifest {
+  const parsed = z.record(assetEntrySchema).parse(input);
+  for (const id of Object.keys(parsed)) {
+    if (!WORKSHOP_LIBRARY_ID_RE.test(id)) {
+      throw new Error(`Workshop library id does not match the contract regex: ${id}`);
+    }
+  }
+  return parsed;
 }
 
 /** One combined manifest from several files; the same id in two files is an error. */
@@ -173,10 +199,22 @@ export function freePlacementManifest(): AssetManifest {
   return cachedFreePlacement;
 }
 
+let cachedWorkshopLibrary: AssetManifest | null = null;
+/** The growing workshop art library (L2–L19 / L21–L23 packs). */
+export function workshopLibraryManifest(): AssetManifest {
+  cachedWorkshopLibrary ??= parseWorkshopLibraryManifest(rawWorkshopLibraryManifest);
+  return cachedWorkshopLibrary;
+}
+
 let cachedAll: AssetManifest | null = null;
-/** Every manifest file merged (1.1 + game shell + Workshop + free placement); a duplicated key throws. Lookups by id use this. */
+/** Every manifest file merged (1.1 + game shell + Workshop + free placement + library); a duplicated key throws. Lookups by id use this. */
 export function allAssetsManifest(): AssetManifest {
-  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest());
+  cachedAll ??= mergeManifests(
+    mysteryEggManifest(),
+    workshopManifest(),
+    freePlacementManifest(),
+    workshopLibraryManifest(),
+  );
   return cachedAll;
 }
 
