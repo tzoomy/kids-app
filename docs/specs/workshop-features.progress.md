@@ -20,7 +20,7 @@ Branch `feat/workshop-features-magnet-speed-rotate`. Spec: `docs/specs/workshop-
 
 ## Resume status (brief2, owner approved)
 Branch `feat/workshop-features-magnet-speed-rotate`, PR #126 (draft).
-- Item 1 magnet: verifying (units + landscape e2e green; portrait + affected-e2e mapping pending)
+- Item 1 magnet: DONE (units, landscape e2e 7 passed; portrait skips @single-orientation; affected-e2e mapping added)
 - Item 2 speed: engine + e2e done; voice rate table (VOICE_RATE_BY_SPEED) pending
 - Item 3 rotate: not started
 - Item 4a preload race: not started
