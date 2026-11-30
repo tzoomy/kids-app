@@ -3,7 +3,7 @@
 // the preview route `?level=20` (no map building exists for it yet).
 import { test, expect, type Page } from '@playwright/test';
 import type { WorkshopL20Info } from '../../src/games/mysteryEgg/types';
-import { getActiveScenes, getSpokenLines, waitForScene } from './helpers/journey';
+import { enterMapByTap, getActiveScenes, getSpokenLines, waitForScene } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
 type Rect = { x: number; y: number; width: number; height: number };
@@ -245,17 +245,41 @@ test.describe('workshop L20', () => {
     expect((await getSpokenLines(page)).filter((l) => l.source !== 'clip')).toEqual([]);
   });
 
-  test('[AC-23] @single-orientation a hash-only launch target (same page, only the #hash changes) opens L20 in the already running app: the page does not reload', async ({ page }, testInfo) => {
-    landscapeOnly(testInfo);
-    await page.goto('./?e2e=1');
-    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+  /** The shell of the hash-only launch: what `window.location.assign(<same page>#/workshop/20)` does for the launchQueue consumer. */
+  async function launchByHash(page: Page): Promise<void> {
     await page.evaluate(() => { (window as unknown as { __sameDocument?: boolean }).__sameDocument = true; });
-    // What `window.location.assign(<same page>#/workshop/20)` does for the launchQueue consumer: only the hash changes.
     await page.evaluate(() => window.location.assign('#/workshop/20'));
-    // The game does not exist before the first profile pick, so the hook may be missing for a moment: poll defensively.
+    // The game may not exist yet (profile screen): poll the hook defensively.
     await page.waitForFunction(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.().includes('WorkshopL20Scene') === true, undefined, { timeout: 20_000 });
     await waitInfo(page, (i) => i.ready && Boolean(i.rects.playBtn), 'L20 never became ready after a hash-only launch');
-    expect(await page.evaluate(() => (window as unknown as { __sameDocument?: boolean }).__sameDocument)).toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { __sameDocument?: boolean }).__sameDocument), 'the page reloaded').toBe(true);
+  }
+
+  /** The child sees a clean L20: no profile overlay, no map scene, and a resize brings no world pins back. Both viewports. */
+  async function expectCleanL20(page: Page): Promise<void> {
+    await expect(page.locator('[data-testid="profile-a"]')).toHaveCount(0);
+    await expect(page.locator('.shell-overlay > *')).toHaveCount(0);
+    await expect(page.locator('.shell-fullscreen')).toHaveCount(0);
+    const scenes = await page.evaluate(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.() ?? []);
+    expect(scenes).toContain('WorkshopL20Scene');
+    expect(scenes).not.toContain('MapScene');
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await page.waitForTimeout(400);
+    await expect(page.locator('.shell-map-pin')).toHaveCount(0);
+  }
+
+  test('[AC-23] a hash-only launch target (same page, only the #hash changes) opens L20 from the profile screen: no reload, the profile overlay is gone, no map scene, no pins after a resize', async ({ page }) => {
+    await page.goto('./?e2e=1');
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    await launchByHash(page);
+    await expectCleanL20(page);
+  });
+
+  test('[AC-23] a hash-only launch target opens L20 from the running map: the map scene is stopped, its pins never come back on the L20 board after a resize', async ({ page }) => {
+    await enterMapByTap(page, 'profile-a');
+    await expect(page.locator('.shell-map-pin').first()).toBeVisible();
+    await launchByHash(page);
+    await expectCleanL20(page);
   });
 
   test('[AC-11] @single-orientation without ?level the app boots exactly as before: the profile screen, no L20 scene', async ({ page }, testInfo) => {

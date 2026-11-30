@@ -12,7 +12,7 @@ import { MysteryEggVoiceProvider } from './games/mysteryEgg/voiceProvider';
 import { AppShell } from './ui/shell';
 import { AppContext } from './game/appContext';
 import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGame';
-import { hashRoute, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
+import { hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
 import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadHeStrings, loadAudioManifest } from './content/loadContent';
 import { heLine } from './content/voiceLines';
@@ -219,6 +219,8 @@ function pickProfile(profileId: string, startScene?: string): void {
   context.currentProfileId = profileId;
   audioManager.stopAll();
   warmupAudioOnce();
+  // Whatever overlay is on top (the profile select, a parent screen) goes away: a scene started here (a level launch) never clears it.
+  shell.clearOverlay();
 
   if (!game) {
     context.onRequestParent = () =>
@@ -255,6 +257,11 @@ function pickProfile(profileId: string, startScene?: string): void {
     game.scene.stop('MysteryEggScene');
     game.scene.stop('MysteryEggBuildScene');
     game.scene.stop('WorkshopL20Scene');
+    // The scenes that can be running behind a hash launch from the map, the wardrobe or the orchestra: stop them so only the
+    // requested scene runs (a resize would otherwise re-inject the map pins onto it).
+    game.scene.stop('MapScene');
+    game.scene.stop('WardrobeScene');
+    game.scene.stop('OrchestraScene');
     game.scene.start(startScene ?? 'MapScene');
   }
 }
@@ -262,8 +269,7 @@ function pickProfile(profileId: string, startScene?: string): void {
 // Preview route (`?level=20` / `#/workshop/20`): straight into Workshop level 20 with the age-5 profile (else the first), no profile screen,
 // intro or map. Without it the app starts on the profile select exactly as before.
 const previewRoute = parsePreviewRoute(window.location.search, window.location.hash);
-const previewProfiles = store.getState().profiles;
-const previewProfile = (previewProfiles.find((p) => p.ageTrack === 'age5') ?? previewProfiles[0])?.id;
+const previewProfile = launchProfileId(null, store.getState().profiles);
 if (previewRoute && previewProfile) pickProfile(previewProfile, previewRoute.scene);
 else showProfileSelectScreen();
 
@@ -271,7 +277,9 @@ else showProfileSelectScreen();
 // level in the running app. Any other hash is ignored.
 window.addEventListener('hashchange', () => {
   const route = hashRoute(window.location.hash);
-  if (route && previewProfile) pickProfile(previewProfile, route.scene);
+  // The profile that is already selected keeps playing; only the profile screen falls back to the preview profile.
+  const profile = launchProfileId(context.currentProfileId, store.getState().profiles);
+  if (route && profile) pickProfile(profile, route.scene);
 });
 
 // Launch queue (manifest `launch_handler` focus-existing): an icon tap only focuses the open app; a shortcut or link that asks for a

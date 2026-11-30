@@ -1,6 +1,6 @@
 // `?level=20` boots straight into Workshop L20 (preview route); without it the app boots exactly as before (AC-10, AC-11).
 import { describe, expect, it } from 'vitest';
-import { bootTarget, hashRoute, launchRoute, parsePreviewRoute, PREVIEW_LEVELS, resolveLaunchUrl, shouldNavigateToLaunch } from '../../src/game/previewRoute';
+import { bootTarget, hashRoute, launchProfileId, launchRoute, parsePreviewRoute, PREVIEW_LEVELS, resolveLaunchUrl, shouldNavigateToLaunch } from '../../src/game/previewRoute';
 
 describe('workshop L20 preview route', () => {
   it('[AC-10] ?level=20 selects the L20 scene, with or without other params', () => {
@@ -135,5 +135,28 @@ describe('workshop L20 hash-only launch (AC-23)', () => {
   it('[AC-23] a hash-only L20 launch target is still a launch that navigates (the hash counts)', () => {
     expect(shouldNavigateToLaunch(`${PAGE}#/workshop/20`, PAGE)).toBe(true);
     expect(parsePreviewRoute('', new URL(`${PAGE}#/workshop/20`).hash)).toEqual({ level: 20, scene: 'WorkshopL20Scene' });
+  });
+});
+
+describe('workshop L20 hash launch: which profile (AC-23)', () => {
+  const profiles = [
+    { id: 'a', ageTrack: 'age5' },
+    { id: 'b', ageTrack: 'age2' },
+  ];
+
+  it('[AC-23] a profile that is already selected keeps playing: the hash launch does not switch to the age-5 preview profile', () => {
+    expect(launchProfileId('b', profiles)).toBe('b');
+    expect(launchProfileId('a', profiles)).toBe('a');
+  });
+
+  it('[AC-23] with no profile selected (the profile screen) it is the age-5 profile, else the first one', () => {
+    expect(launchProfileId(null, profiles)).toBe('a');
+    expect(launchProfileId(null, [...profiles].reverse())).toBe('a');
+    expect(launchProfileId(null, [{ id: 'x', ageTrack: 'age2' }, { id: 'y', ageTrack: 'age2' }])).toBe('x');
+    expect(launchProfileId(null, [])).toBeNull();
+  });
+
+  it('[AC-23] a stale current id that is not one of the profiles falls back to the preview profile', () => {
+    expect(launchProfileId('gone', profiles)).toBe('a');
   });
 });

@@ -74,3 +74,12 @@ export function shouldNavigateToLaunch(targetURL: string | undefined, currentHre
 export function hashRoute(hash: string): PreviewRoute | null {
   return parsePreviewRoute('', hash);
 }
+
+/**
+ * Which profile a level launch (the `?level=N` boot or a hash-only launch in the running app) plays with: the profile that is
+ * already selected, else the age-5 profile, else the first one; null when there are no profiles. Pure.
+ */
+export function launchProfileId(current: string | null, profiles: ReadonlyArray<{ id: string; ageTrack: string }>): string | null {
+  if (current !== null && profiles.some((p) => p.id === current)) return current;
+  return (profiles.find((p) => p.ageTrack === 'age5') ?? profiles[0])?.id ?? null;
+}
