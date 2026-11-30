@@ -380,10 +380,13 @@ export class WorkshopL20Scene extends Phaser.Scene {
       this.flipHandle?.hide();
       return;
     }
-    this.flipHandle ??= new RotateHandleView(this, 'flip', { onStep: () => {
-      const part = this.parts.get('ramp');
-      if (part && part.socketId === 'R1' && this.phase === 'build') this.flipRamp(part);
-    } });
+    this.flipHandle ??= new RotateHandleView(this, 'flip', {
+      onStep: () => {
+        const part = this.parts.get('ramp');
+        if (part && part.socketId === 'R1' && this.phase === 'build') this.flipRamp(part);
+      },
+      onLift: (down, pointer) => this.liftRampFromHandle(down, pointer),
+    });
     const wasShown = this.flipHandle.visible;
     this.flipHandle.show(this.flipLayout);
     if (!wasShown && !this.flipHinted) {
@@ -667,6 +670,19 @@ export class WorkshopL20Scene extends Phaser.Scene {
     part = this.partAt(p.x, p.y, part);
     this.dragging = { part, dx: part.container.x - p.x, dy: part.container.y - p.y, startX: p.x, startY: p.y, moved: false };
     part.container.setDepth(400);
+  }
+
+  /**
+   * The flip handle sits on the ramp's corner, so a press there that turns into a drag must lift the ramp like any other grab of it:
+   * the drag starts at the point where the press began (the part keeps its offset) and follows the live pointer from now on.
+   */
+  private liftRampFromHandle(down: { x: number; y: number }, pointer: Phaser.Input.Pointer): void {
+    const part = this.parts.get('ramp');
+    if (!part || this.phase !== 'build' || this.dragging) return;
+    this.hideBreakPoint();
+    this.dragging = { part, dx: part.container.x - down.x, dy: part.container.y - down.y, startX: down.x, startY: down.y, moved: false };
+    part.container.setDepth(400);
+    this.onPointerMove(pointer);
   }
 
   private onPointerMove(pointer: Phaser.Input.Pointer): void {

@@ -3,11 +3,10 @@
 // Tap = `onStep`; dragging it around the part = `onDrag` (live) then `onDragEnd`. Placeholder art: Gemini's `ui-rotate-handle` /
 // `ui-flip-handle` replace the drawing. Spec: docs/specs/workshop-features.md (AC-14, AC-15).
 import Phaser from 'phaser';
+import { classifyGesture } from './freePlacement/gesture';
 import type { HandleLayout } from './freePlacement/rotateLayout';
 
 export type HandleMode = 'rotate' | 'flip';
-/** A pointer that moves farther than this (board px) from where it went down is a drag, not a tap. */
-const DRAG_THRESHOLD = 12;
 const DEPTH = 450;
 
 export interface HandleCallbacks {
@@ -16,6 +15,11 @@ export interface HandleCallbacks {
   onDrag?: (p: { x: number; y: number }) => void;
   onDragStart?: (p: { x: number; y: number }) => void;
   onDragEnd?: (p: { x: number; y: number }) => void;
+  /**
+   * Only for the `flip` mode (the handle sits ON the part): a press that moved past the tap threshold is a DRAG of the part, not a
+   * flip. The view lets go of the gesture and hands over the point where the press began and the live pointer; only a tap flips.
+   */
+  onLift?: (down: { x: number; y: number }, pointer: Phaser.Input.Pointer) => void;
 }
 
 export class RotateHandleView {
@@ -98,7 +102,13 @@ export class RotateHandleView {
     const d = this.down;
     if (!d || d.id !== pointer.id) return;
     const p = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    if (!d.dragging && this.mode === 'rotate' && Math.hypot(p.x - d.x, p.y - d.y) > DRAG_THRESHOLD) {
+    if (!d.dragging && classifyGesture(d, p) === 'drag') {
+      if (this.mode === 'flip') {
+        // Hand the gesture to the part drag: this press is no longer ours, so its release can never flip.
+        this.down = null;
+        this.cb.onLift?.({ x: d.x, y: d.y }, pointer);
+        return;
+      }
       d.dragging = true;
       this.cb.onDragStart?.({ x: d.x, y: d.y });
     }

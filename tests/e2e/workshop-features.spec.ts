@@ -359,6 +359,19 @@ test.describe('workshop-features: L20 flip handle', () => {
     await l20(page, (x) => x.config.ramp === 'down-left', 'the handle did not flip the ramp');
     await tapFlip();
     await l20(page, (x) => x.config.ramp === 'down-right', 'the handle did not flip it back');
+    // A DRAG that starts on the handle lifts the ramp (the normal part drag) and never flips it; only a tap flips.
+    const handle = centre((await l20(page, (x) => x.flipHandle.visible, 'no handle')).flipHandle.rect!);
+    await page.mouse.move(handle.x, handle.y);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + 30, handle.y + 30, { steps: 6 });
+    await page.mouse.move(handle.x + 60, handle.y + 60, { steps: 6 });
+    const lifted = await l20(page, (x) => x.parts.find((p) => p.id === 'ramp')?.socketId === null, 'a drag from the handle did not lift the ramp');
+    expect(lifted.config.ramp).toBe('none');
+    expect(lifted.flipHandle.visible, 'the handle is hidden while the ramp is held').toBe(false);
+    await page.mouse.up();
+    const back = await l20(page, (x) => x.parts.find((p) => p.id === 'ramp')?.socketId === 'R1', 'the lifted ramp did not snap back into R1');
+    expect(back.config.ramp, 'a drag never flips').toBe('down-right');
+    expect(back.parts.find((p) => p.id === 'ramp')?.flipped).toBe(false);
     // lifting the ramp to the tray hides it
     const out = await l20(page, (x) => Boolean(x.rects.partRamp), 'ramp rect');
     await drag(page, centre(out.rects.partRamp as Rect), { x: 40, y: 40 });
