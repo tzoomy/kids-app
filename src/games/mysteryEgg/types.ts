@@ -115,7 +115,7 @@ export interface MysteryEggInfo {
   snapMagnet?: boolean;
   speed?: { gameSpeed: 'slow' | 'normal' | 'fast'; stepRate: number; timeScale: number };
   /** The rotate handle (docs/specs/workshop-features.md AC-14): shown only for a placed, rotatable part; `handle` is its page rectangle (CSS px). */
-  rotate?: { visible: boolean; angle: number; angles: number[]; handle: EggPageRect | null; hintShown: boolean };
+  rotate?: { visible: boolean; angle: number; angles: number[]; handle: EggPageRect | null; hintShown: boolean; /** Completed hint pulses of the handle (3 after the first appearance). */ pulses: number };
   /** Free placement: failed attempts counted by the shared attempt counter (not the help ladder's `failedRuns`). */
   failedAttempts?: number;
   /** Free placement: where the ramp stands on the board (art centre, board px; `snapped` = in the slot), or null in the tray. */

@@ -31,7 +31,7 @@ export class RotateHandleView {
   private pulse: Phaser.Tweens.Tween | null = null;
   private down: { id: number; x: number; y: number; dragging: boolean } | null = null;
   private size = 0;
-  /** Pulses started (the first selection's hint), read by the e2e hook. */
+  /** Completed hint pulses (each breath in and out), read by the e2e hook: 3 after the first appearance. */
   pulses = 0;
 
   constructor(
@@ -71,12 +71,25 @@ export class RotateHandleView {
     this.down = null;
   }
 
-  /** The first-selection hint: the handle breathes three times (cosmetic). */
+  /** The first-selection hint: the handle breathes three times (cosmetic); `pulses` counts each completed breath. */
   pulseOnce(): void {
     this.stopPulse();
-    this.pulses++;
     this.container.setScale(1);
-    this.pulse = this.scene.tweens.add({ targets: this.container, scale: 1.25, duration: 260, yoyo: true, repeat: 2, ease: 'Sine.easeInOut', onComplete: () => this.container.setScale(1) });
+    const breathe = (left: number): void => {
+      this.pulse = this.scene.tweens.add({
+        targets: this.container,
+        scale: 1.25,
+        duration: 260,
+        yoyo: true,
+        ease: 'Sine.easeInOut',
+        onComplete: () => {
+          this.pulses++;
+          this.container.setScale(1);
+          if (left > 1) breathe(left - 1);
+        },
+      });
+    };
+    breathe(3);
   }
 
   private stopPulse(): void {

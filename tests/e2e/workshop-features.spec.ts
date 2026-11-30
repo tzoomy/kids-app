@@ -312,6 +312,8 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
     r = await rotateInfo(page);
     expect(Math.min(r.handle!.width, r.handle!.height), 'handle hit side in CSS px').toBeGreaterThanOrEqual(48);
     expect(r.hintShown).toBe(true);
+    // The hint is exactly 3 pulses (the handle breathes three times), once per visit.
+    await expect.poll(async () => (await rotateInfo(page)).pulses, { timeout: 5_000 }).toBe(3);
 
     const tapHandle = async (): Promise<void> => {
       // The handle follows the turned part on the next frames: click once its rectangle has stopped moving.
@@ -347,6 +349,7 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
     await drag(page, centre(await rectOf(page, 'partRamp')), await boardToPage(page, { x: 640, y: 140 }));
     await l1(page, (i) => Math.abs((i.ramp?.y ?? 0) - 140) < 1.5, 'the ramp did not stay at y 140');
     const before = await l1(page, (i) => i.rotate?.visible === true, 'no handle');
+    expect((await rotateInfo(page)).pulses, 'the hint does not repeat when the handle comes back').toBe(3);
     await tapHandle();
     await l1(page, (i) => i.rotate?.angle === 30, 'the legal 30 degree step did not happen');
     await tapHandle();
