@@ -113,6 +113,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private rotateHandle: RotateHandleView | null = null;
   private handleNow: HandleLayout | null = null;
   private handleHinted = false;
+  /** The angle a tap was just refused at: the next tap moves on from it, so a refusal never traps the child on one angle. */
+  private refusedAngle: number | null = null;
   private handleDrag: { startAngle: number; startPointer: { x: number; y: number } } | null = null;
   private handleKey = '';
   private rampShadow!: Phaser.GameObjects.Graphics;
@@ -173,6 +175,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.handleNow = null;
     this.handleHinted = false;
     this.handleDrag = null;
+    this.refusedAngle = null;
     this.handleKey = '';
     this.haloPulse = null;
     this.shadowArt = null;
@@ -659,6 +662,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   /** The model half of placing the ramp: its pose, its static body, its shadow and the hint. Synchronous; the view is `glideRamp`. */
   private commitRamp(pose: { x: number; y: number }): void {
     this.rampPose = pose;
+    this.refusedAngle = null;
     this.machine.placeRampAt(pose, this.rampAngle);
     this.refreshRampShadow();
     this.refreshHintPointer();
@@ -1002,7 +1006,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       return;
     }
     this.rotateHandle ??= new RotateHandleView(this, 'rotate', {
-      onStep: () => this.tryRotateRamp(nextAngle(this.rampAngles(), this.rampAngle)),
+      onStep: () => this.tryRotateRamp(nextAngle(this.rampAngles(), this.refusedAngle ?? this.rampAngle), true),
       onDragStart: (p) => {
         this.handleDrag = { startAngle: this.rampAngle, startPointer: p };
       },
@@ -1032,19 +1036,21 @@ export class MysteryEggBuildScene extends Phaser.Scene {
    * the turn of the art is cosmetic (drop-time restore semantics). An illegal turn leaves the angle and the body alone and plays
    * the rejected-drop cue (soft no, halo, puff, a short wiggle). Returns whether it turned.
    */
-  private tryRotateRamp(angle: number): boolean {
+  private tryRotateRamp(angle: number, byTap = false): boolean {
     const pose = this.rampPose;
     const c = this.container('ramp');
     if (!pose || !c || this.phase !== 'build' || this.dragging) return false;
     const target = (angle * Math.PI) / 180;
     const own = (this.rampAngle * Math.PI) / 180;
     if (angle === this.rampAngle) {
+      this.refusedAngle = null;
       this.tweens.add({ targets: c, rotation: own, duration: 120 });
       return true;
     }
     const res = rotateTo({ ctx: l1RampContext([], 0), at: pose, angle });
     this.tweens.killTweensOf(c);
     if (!res.ok) {
+      this.refusedAngle = byTap ? angle : null;
       playEggSfx('sfx-ws-nope');
       this.showRejectCue({
         halo: { ...REJECT_HALO, x: pose.x, y: pose.y },
@@ -1054,6 +1060,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       this.tweens.add({ targets: c, rotation: own + 0.05, duration: REJECT_SHAKE.ms / 4, yoyo: true, repeat: 1, onComplete: () => c.setRotation(own) });
       return false;
     }
+    this.refusedAngle = null;
     this.rampAngle = angle;
     this.machine.removeRamp();
     this.machine.placeRampAt(pose, angle);

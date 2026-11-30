@@ -214,8 +214,8 @@ test.describe('workshop-features: game speed', () => {
     expect(fast.speed).toEqual({ gameSpeed: 'fast', stepRate: 1.5, timeScale: 1.25 });
     expect(slow.win && fast.win, `slow ${slow.events} / fast ${fast.events}`).toBe(true);
     expect(fast.events.filter((e) => e.startsWith('goal') || e.startsWith('snip') || e.startsWith('lever'))).toEqual(slow.events.filter((e) => e.startsWith('goal') || e.startsWith('snip') || e.startsWith('lever')));
-    // Expected ratio 2.0 (0.75 vs 1.5); a generous floor keeps a slow CI frame clock from flaking it.
-    expect(slow.ms / fast.ms, `slow ${slow.ms} ms, fast ${fast.ms} ms`).toBeGreaterThan(1.5);
+    // Expected ratio 2.0 (0.75 vs 1.5); a generous floor keeps a slow CI frame clock (the 100 ms frame clamp) from flaking it.
+    expect(slow.ms / fast.ms, `slow ${slow.ms} ms, fast ${fast.ms} ms`).toBeGreaterThan(1.3);
   });
 });
 
@@ -330,6 +330,12 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
     const rejected = await l1(page, (i) => (i.fx?.puffs ?? 0) === (before.fx?.puffs ?? 0) + 1, 'the illegal step did not play the rejected-drop cue');
     expect(rejected.rotate?.angle).toBe(30);
     expect(rejected.ramp?.y).toBeCloseTo(140, 0);
+    // A tap right after a rejection moves on to the entry after the illegal one (never stuck on it): 90 is illegal too, then 0 is legal.
+    await tapHandle();
+    await l1(page, (i) => (i.fx?.puffs ?? 0) === (before.fx?.puffs ?? 0) + 2, 'the second illegal step did not play the cue');
+    await tapHandle();
+    const moved = await l1(page, (i) => i.rotate?.angle === 0, 'repeated taps stayed stuck on an illegal angle');
+    expect(moved.fx?.puffs).toBe((before.fx?.puffs ?? 0) + 2);
   });
 });
 

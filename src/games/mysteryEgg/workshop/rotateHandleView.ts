@@ -39,6 +39,8 @@ export class RotateHandleView {
     this.zone.on('pointerdown', this.onDown, this);
     scene.input.on('pointermove', this.onMove, this);
     scene.input.on('pointerup', this.onUp, this);
+    // A pointer that leaves the canvas (or a cancelled touch) never delivers its pointerup: forget it instead of staying dead.
+    scene.input.on('gameout', this.onOut, this);
   }
 
   get visible(): boolean {
@@ -80,6 +82,7 @@ export class RotateHandleView {
   destroy(): void {
     this.scene.input.off('pointermove', this.onMove, this);
     this.scene.input.off('pointerup', this.onUp, this);
+    this.scene.input.off('gameout', this.onOut, this);
     this.stopPulse();
     this.zone.destroy();
     this.container.destroy();
@@ -100,6 +103,12 @@ export class RotateHandleView {
       this.cb.onDragStart?.({ x: d.x, y: d.y });
     }
     if (d.dragging) this.cb.onDrag?.({ x: p.x, y: p.y });
+  }
+
+  private onOut(): void {
+    const d = this.down;
+    this.down = null;
+    if (d?.dragging) this.cb.onDragEnd?.({ x: d.x, y: d.y });
   }
 
   private onUp(pointer: Phaser.Input.Pointer): void {
