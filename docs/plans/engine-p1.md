@@ -137,7 +137,18 @@ deleted at the end: l20World.ts, l20Level.ts, l20Trajectory.ts, l20BreakPoint.ts
 - [ ] Red: `bell:coco:dom*` matches `bell:coco:dom940`, not `bell:coco:lever`; `<=` passes on equal steps and `<` fails; fail rules are first-match; `goal:morning` is not emitted when `snip:*` comes after the morning hit; `simulate` rejects `{ 'slot-999': … }`. FAIL; implement.
 - [ ] Point `workshop-l20.sim50.test.ts` at `simulate(Matter, l20, placementFrom(config), { seed, jitter: 2 })` keeping titles and expectations; add `[AC-04] sim50 rows equal the golden on the engine`. Run both files: PASS with identical printed rows. Commit.
 
+### Task 7b: Magnet-off inclusive-boundary rounding (L20; QA 2026-12-01)
+
+**Files:** Modify `src/games/mysteryEgg/workshop/l20Sockets.ts` (`resolveL20Drop`; Task 13/14 carries the fix into `engine/placement/sockets.ts`); test `tests/unit/workshop-features.magnet.test.ts` (`[AC-04]` of `workshop-features`).
+
+**Why:** with the magnet OFF a release at exactly 24 CSS px is rejected on 820x1180 (scale 0.5762: exact = 41.65 board px) because `d > exact` compares floats at an inclusive boundary. Evidence: `/workspace/qa-reports/2026-12-01-pr126/l20-rerun-magnet-off-820/`. Mention it in the PR body.
+
+- [ ] Red: `[AC-04] magnet off: a release at exactly 24 CSS px is accepted at scales 0.5762, 1 and 0.6406, and 28 CSS px is rejected`: for each scale, `exactBoard = exactRadiusBoard(scale)`, drop at `d = 24 / scale` board px from a socket centre (`resolveL20Drop(..., { magnet: false, exactBoard })`) → `accepted`; at `28 / scale` → `too-far`. Run FAIL on 0.5762.
+- [ ] Fix: tolerate rounding at the inclusive boundary (`d > exact + EXACT_EPSILON_BOARD`, 0.5 board px, magnet-off branch only; the magnet-on radii are unchanged). Existing `exactRadiusBoard` expectations unchanged. Run the magnet tests: PASS. Commit.
+
 ### Task 8: Part factories, batch B (all remaining notes-sim factories)
+
+**Also in this task:** the lever `bell` and `release` cord targets (they throw "not implemented" after Task 5) are implemented here with tests (needed by L13/L15).
 
 **Files:** Create `parts/{basket,zone,spring,balloon,catapult,plank,book,pulley,tippingTray}.ts` (`plank.ts`: `plankAt`, `plankFoot`, `plankHinge`; `tippingTray.ts` includes the peg); test `workshop-engine.partsB.test.ts` (`[AC-05]`). Port lib4 `/workspace/kids-app/design/v4-sim/lib4.cjs` + `sim/core.cjs` + `sim/levels.cjs` line by line.
 
@@ -195,6 +206,8 @@ deleted at the end: l20World.ts, l20Level.ts, l20Trajectory.ts, l20BreakPoint.ts
 
 ### Task 16: Verify, review, ready
 
+- [ ] Before this task (end of Task 15): run the **full local Playwright e2e** (`npx playwright test --workers=2`), not only the affected specs; read the failures.
+- [ ] PR body gets a **Deviations from design.md** section: dominoRow `insertAt` (L20 order is not ascending x), `staticWood` friction (Matter `setStatic` forces 1), no `settings` field in `LevelDef`, physicsConfig refactor already shipped, goldens at `fc03542`, plus the Task 7b QA fix.
 - [ ] superpowers:verification-before-completion: run every command of the local list and read the output; record the golden comparison (sim50 rows and trajectories) for the PR body.
 - [ ] superpowers:requesting-code-review: a code-review subagent on the whole diff vs `fc03542`; fix valid findings test-first; list them in the PR body.
 - [ ] Watch CI (waits under 10 minutes). If e2e fails once, `gh run rerun --failed` once, then investigate (the parent-hold flake is known). `gh pr ready` only when everything is done and CI is green. Do not merge.

@@ -10,6 +10,7 @@ import { L20World, simulateL20, type L20Matter } from '../../src/games/mysteryEg
 import { trajectoryFor, type TrajectoryPoint } from '../../src/games/mysteryEgg/workshop/l20Trajectory';
 import { parseLevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
@@ -247,6 +248,27 @@ describe('workshop engine: L20 as a LevelDef', () => {
           }
         }
       });
+    }
+  });
+
+  it('[AC-04] sim50 rows equal the fc03542 golden on the engine', () => {
+    expect(golden.sim50.length).toBe(10);
+    for (const row of golden.sim50) {
+      const config = SIM50.find(([n]) => n === row.name)?.[1];
+      expect(config, `${row.name} config`).toBeDefined();
+      const now: Sim50Row = { name: row.name, wins: 0, reasons: {}, times: [] };
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const out = simulate(EM, l20Def, placementFrom(config as L20Config), { seed, jitter: 2 });
+        const reason = out.run.reason ?? '-';
+        now.reasons[reason] = (now.reasons[reason] ?? 0) + 1;
+        if (out.run.result === 'win') {
+          now.wins++;
+          now.times.push(out.events.find((e) => e.id === 'goal:morning')?.step ?? NaN);
+        }
+      }
+      expect(now.wins, `${row.name} wins`).toBe(row.wins);
+      expect(now.reasons, `${row.name} reasons`).toEqual(row.reasons);
+      expect(now.times, `${row.name} win steps`).toEqual(row.times);
     }
   });
 
