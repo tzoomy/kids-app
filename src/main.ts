@@ -12,7 +12,7 @@ import { MysteryEggVoiceProvider } from './games/mysteryEgg/voiceProvider';
 import { AppShell } from './ui/shell';
 import { AppContext } from './game/appContext';
 import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGame';
-import { parsePreviewRoute, shouldNavigateToLaunch } from './game/previewRoute';
+import { hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
 import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadHeStrings, loadAudioManifest } from './content/loadContent';
 import { heLine } from './content/voiceLines';
@@ -219,6 +219,8 @@ function pickProfile(profileId: string, startScene?: string): void {
   context.currentProfileId = profileId;
   audioManager.stopAll();
   warmupAudioOnce();
+  // Whatever overlay is on top (the profile select, a parent screen) goes away: a scene started here (a level launch) never clears it.
+  shell.clearOverlay();
 
   if (!game) {
     context.onRequestParent = () =>
@@ -255,17 +257,30 @@ function pickProfile(profileId: string, startScene?: string): void {
     game.scene.stop('MysteryEggScene');
     game.scene.stop('MysteryEggBuildScene');
     game.scene.stop('WorkshopL20Scene');
-    game.scene.start('MapScene');
+    // The scenes that can be running behind a hash launch from the map, the wardrobe or the orchestra: stop them so only the
+    // requested scene runs (a resize would otherwise re-inject the map pins onto it).
+    game.scene.stop('MapScene');
+    game.scene.stop('WardrobeScene');
+    game.scene.stop('OrchestraScene');
+    game.scene.start(startScene ?? 'MapScene');
   }
 }
 
 // Preview route (`?level=20` / `#/workshop/20`): straight into Workshop level 20 with the age-5 profile (else the first), no profile screen,
 // intro or map. Without it the app starts on the profile select exactly as before.
 const previewRoute = parsePreviewRoute(window.location.search, window.location.hash);
-const previewProfiles = store.getState().profiles;
-const previewProfile = (previewProfiles.find((p) => p.ageTrack === 'age5') ?? previewProfiles[0])?.id;
+const previewProfile = launchProfileId(null, store.getState().profiles);
 if (previewRoute && previewProfile) pickProfile(previewProfile, previewRoute.scene);
 else showProfileSelectScreen();
+
+// A hash-only change (`#/workshop/20`; the launchQueue consumer below navigates to such a URL without reloading the page) opens the
+// level in the running app. Any other hash is ignored.
+window.addEventListener('hashchange', () => {
+  const route = hashRoute(window.location.hash);
+  // The profile that is already selected keeps playing; only the profile screen falls back to the preview profile.
+  const profile = launchProfileId(context.currentProfileId, store.getState().profiles);
+  if (route && profile) pickProfile(profile, route.scene);
+});
 
 // Launch queue (manifest `launch_handler` focus-existing): an icon tap only focuses the open app; a shortcut or link that asks for a
 // level (`?level=20`) is delivered here and navigates the open window to it. A plain start_url launch does nothing. Feature-detected.
@@ -273,7 +288,9 @@ const launchQueue = (window as unknown as { launchQueue?: { setConsumer(fn: (par
 // A cold shortcut launch delivers the page's own URL: no navigation then (it would be one extra reload). Never breaks boot.
 try {
   launchQueue?.setConsumer((params) => {
-    if (shouldNavigateToLaunch(params.targetURL, window.location.href, window.location.origin)) window.location.assign(params.targetURL as string);
+    // Resolved against the page's own URL once: the URL that is checked is the URL that is opened.
+    const url = resolveLaunchUrl(params.targetURL, window.location.href);
+    if (url) window.location.assign(url);
   });
 } catch (err) {
   console.warn('launchQueue.setConsumer failed', err);

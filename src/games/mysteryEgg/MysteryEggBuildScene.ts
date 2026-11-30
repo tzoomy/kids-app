@@ -29,6 +29,8 @@ import { floatingRampShadow, resolveL1Drop } from './workshop/freePlacement/l1Bo
 import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/levelMarkers';
 import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
 import { createPointerGuard } from './workshop/freePlacement/pointerGuard';
+import { restoreAfterRejection } from './workshop/freePlacement/restore';
+import { armReadyFlag, resetReadyFlag } from './readyFlag';
 import { BOARD_WIDTH, displayScale, magnetRadiusBoard } from './workshop/freePlacement/scale';
 import { drawArrowIcon, drawEarIcon, drawHomeIcon, drawPlayIcon, goalCard, makeButton, speechCue, type EggButton } from './ui';
 
@@ -100,6 +102,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private rampShadow!: Phaser.GameObjects.Graphics;
   /** The halo shown around the ramp while it is held over a spot that would be rejected (a placeholder of `fx-reject-halo`). */
   private rampIllegal!: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics;
+  /** The halo's pulse; paused while the halo is hidden (it only runs while the halo is shown). */
+  private haloPulse: Phaser.Tweens.Tween | null = null;
   /** The delivered `shadow-ramp-float` art under a floating ramp (null while the art is missing: the code-drawn ellipse is used). */
   private shadowArt: Phaser.GameObjects.Image | null = null;
   private shadowShown = false;
@@ -133,6 +137,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.progress = loadProgress(window.localStorage, this.profileId);
     this.phase = 'intro';
     this.ready = false;
+    resetReadyFlag(window);
     this.alive = true;
     this.watcher = new RunWatcher(RUN_WATCHER_CONFIG);
     this.tracker = createRunTracker();
@@ -141,6 +146,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.hintActive = false;
     this.levelMarkers = createLevelMarkers({ levelNo: LEVEL_NO, alwaysShow: alwaysShowMarkers(this.context.store.getState().settings) });
     this.rampPose = null;
+    this.haloPulse = null;
     this.shadowArt = null;
     this.shadowShown = false;
     this.puffsRequested = 0;
@@ -183,7 +189,8 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       // Ready means tappable: Phaser adds a new interactive object to the hit-test list at the scene's next update, and the
       // buttons built above flip their own `ready` on that same event (registered first, so it runs first). When the art loads
       // asynchronously (the loader's DOM callback) a hook poll could otherwise see `ready` one frame before the Go button.
-      this.events.once(Phaser.Scenes.Events.UPDATE, () => {
+      // The listener goes away if the scene shuts down or is destroyed before that update (armReadyFlag).
+      armReadyFlag(this.events, { update: Phaser.Scenes.Events.UPDATE, shutdown: Phaser.Scenes.Events.SHUTDOWN, destroy: Phaser.Scenes.Events.DESTROY }, () => {
         if (!this.alive) return;
         this.ready = true;
         window.__GAME_READY__ = true;
@@ -315,7 +322,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
         : this.drawHalo(this.add.graphics(), 0, 0);
       this.rampIllegal.setVisible(false);
       container.addAt(this.rampIllegal, 0);
-      this.tweens.add({ targets: this.rampIllegal, alpha: 0.55, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.haloPulse = this.tweens.add({ targets: this.rampIllegal, alpha: 0.55, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', paused: true });
       this.rampShadow = this.add.graphics().setDepth(6);
     }
     if (kind === 'ramp') this.tweens.add({ targets: container, angle: 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -463,6 +470,9 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     );
     const hit = pickPart(p, pads);
     const part = hit ? this.parts.get(hit.id as PartKind) : undefined;
+    // The guard decides first: it refuses a second finger, and only the finger it accepted may lift a part (startDrag has side effects:
+    // it removes a placed ramp's body). startDrag itself cannot refuse, so a started guard always has a drag behind it; the guard is
+    // released by onPointerUp / onGameOut / endAny.
     if (part && this.pointerGuard.start(pointer.id)) this.startDrag(part, p);
   }
 
@@ -490,7 +500,17 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     if (part.kind !== 'ramp') return;
     // Red while the spot would be rejected for an overlap (the tray, outside the playfield, is neutral).
     const would = resolveL1Drop('ramp', { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()));
-    this.rampIllegal.setVisible(would.kind === 'return' && would.reason !== 'bounds' && would.reason !== 'wrong-part');
+    this.setHalo(would.kind === 'return' && would.reason !== 'bounds' && would.reason !== 'wrong-part');
+  }
+
+  /** Shows or hides the rejection halo; its pulse runs only while it is shown (a hidden halo costs no tween updates). */
+  private setHalo(show: boolean): void {
+    this.rampIllegal.setVisible(show);
+    if (show) this.haloPulse?.resume();
+    else {
+      this.haloPulse?.pause();
+      this.rampIllegal.setAlpha(1);
+    }
   }
 
   /** Only the pointer that holds the drag can end it; another finger lifting is ignored. */
@@ -508,7 +528,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     if (!drag) return;
     this.dragging = null;
     const { part } = drag;
-    this.rampIllegal?.setVisible(false);
+    this.setHalo(false);
     const at = { x: part.container.x, y: part.container.y };
     const drop = resolveL1Drop(part.kind, at, magnetRadiusBoard(this.cssPerBoard()));
     part.container.setDepth(50);
@@ -524,22 +544,24 @@ export class MysteryEggBuildScene extends Phaser.Scene {
       this.placeRamp(part, { x: drop.x, y: drop.y });
       return;
     }
-    // Rejected (overlap, out of bounds) or a decoy: the part slides back to its last legal spot, else to the tray, with the soft
-    // no (dropFeedback.ts). No text, no nudging, no penalty. A decoy gets a small shake.
-    const slideBack = (): void => {
-      if (part.kind === 'ramp' && drag.origin) {
-        if (drag.origin.slotId) {
-          this.occupied.add(drag.origin.slotId);
-          part.slotId = drag.origin.slotId;
-        }
-        this.placeRamp(part, { x: drag.origin.x, y: drag.origin.y });
-        return;
+    // Rejected (overlap, out of bounds) or a decoy. The MODEL is restored right now: the ramp is back at its last legal spot (a
+    // static body again, the slot taken again), or in the tray when it has none. The shake and the slide are cosmetic only, so a
+    // re-grab or a Play inside the shake sees the restored state (docs/specs/workshop-free-placement.md AC-15).
+    const back = restoreAfterRejection(part.kind, drag.origin);
+    if (back) {
+      if (back.slotId) {
+        this.occupied.add(back.slotId);
+        part.slotId = back.slotId;
       }
-      this.returnToTray(part, drop.reason === 'wrong-part');
+      this.commitRamp({ x: back.x, y: back.y });
+    }
+    const slideBack = (): void => {
+      if (back) this.glideRamp(part, { x: back.x, y: back.y });
+      else this.returnToTray(part, drop.reason === 'wrong-part');
     };
     if (feedback.reject) {
       this.showRejectCue(feedback.reject);
-      // A short shake at the rejection point, then the slide back.
+      // A short shake at the rejection point, then the slide back. A re-grab or Play kills this tween (its onComplete never runs).
       this.tweens.add({ targets: part.container, x: at.x + REJECT_SHAKE.px, duration: REJECT_SHAKE.ms / 4, yoyo: true, repeat: 1, ease: 'Sine.easeInOut', onComplete: () => { part.container.x = at.x; slideBack(); } });
       return;
     }
@@ -597,11 +619,21 @@ export class MysteryEggBuildScene extends Phaser.Scene {
 
   /** Puts the ramp on the board at `pose` (a static body from now on) and eases the view there. */
   private placeRamp(part: PartView, pose: { x: number; y: number }): void {
+    this.commitRamp(pose);
+    this.glideRamp(part, pose);
+  }
+
+  /** The model half of placing the ramp: its pose, its static body, its shadow and the hint. Synchronous; the view is `glideRamp`. */
+  private commitRamp(pose: { x: number; y: number }): void {
     this.rampPose = pose;
     this.machine.placeRampAt(pose);
-    this.tweens.add({ targets: part.container, x: pose.x, y: pose.y, rotation: 0, scale: RAMP_SLOT.w / part.container.width, duration: 160, ease: 'Back.easeOut' });
     this.refreshRampShadow();
     this.refreshHintPointer();
+  }
+
+  /** The view half: eases the ramp's container to `pose`. */
+  private glideRamp(part: PartView, pose: { x: number; y: number }): void {
+    this.tweens.add({ targets: part.container, x: pose.x, y: pose.y, rotation: 0, scale: RAMP_SLOT.w / part.container.width, duration: 160, ease: 'Back.easeOut' });
   }
 
   /**
@@ -642,12 +674,26 @@ export class MysteryEggBuildScene extends Phaser.Scene {
 
   private onPlay(): void {
     if (this.phase !== 'build' || this.dragging) return;
+    this.settleParts();
     this.phase = 'playing';
     this.accumulator = 0;
     this.watcher = new RunWatcher(RUN_WATCHER_CONFIG);
     this.playBtn.setEnabled(false);
     this.machine.launch();
     playEggSfx('sfx-ball-roll');
+  }
+
+  /** Finishes any shake or slide at once: every part sits where the model says (a Play inside the shake window). */
+  private settleParts(): void {
+    for (const part of this.parts.values()) {
+      const c = part.container;
+      this.tweens.killTweensOf(c);
+      if (part.kind === 'ramp' && this.rampPose) c.setPosition(this.rampPose.x, this.rampPose.y).setRotation(0).setScale(RAMP_SLOT.w / c.width);
+      else {
+        const home = PART_HOME[part.kind];
+        c.setPosition(home.x, home.y).setAngle(0).setScale(home.scale);
+      }
+    }
   }
 
   private syncBall(): void {
@@ -925,6 +971,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
         shadowVisible: this.shadowShown,
         puffs: this.puffsRequested,
         haloArt: this.rampIllegal instanceof Phaser.GameObjects.Image,
+        haloPulsing: Boolean(this.rampIllegal?.visible && this.haloPulse?.isPlaying()),
         shadowArt: this.hasArt('shadow-ramp-float'),
       },
       markersVisible: this.levelMarkers.visible(),

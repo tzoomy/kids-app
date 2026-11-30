@@ -1,4 +1,5 @@
-// Free placement: invisible grab pads (>= 48 CSS px on both axes) and the nearest-centre pick.
+// Free placement: invisible grab pads (>= 48 CSS px on both axes) and the pick: own box first, then the nearest box edge, then
+// the nearer centre as the tie-break.
 // Pure TS, no Phaser. Spec: docs/specs/workshop-free-placement.md (AC-05).
 import { cssToBoard } from './scale';
 

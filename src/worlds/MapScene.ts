@@ -185,11 +185,15 @@ export class MapScene extends Phaser.Scene {
       });
     };
     paintChrome();
-    this.scale.on('resize', paintChrome);
-    window.addEventListener('resize', paintChrome);
+    // A resize only moves the pins (they follow the canvas): rebuilding the whole chrome would replace the parent button while a
+    // 3 s hold is running on it and cancel the hold.
+    const repositionPins = () =>
+      context.shell.updateMapPins({ pins, canvas: this.game.canvas, gameWidth: this.scale.width, gameHeight: this.scale.height });
+    this.scale.on('resize', repositionPins);
+    window.addEventListener('resize', repositionPins);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.scale.off('resize', paintChrome);
-      window.removeEventListener('resize', paintChrome);
+      this.scale.off('resize', repositionPins);
+      window.removeEventListener('resize', repositionPins);
     });
 
     // One gentle "where shall we go" line per app session (not every visit), after a short pause.

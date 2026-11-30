@@ -1,6 +1,6 @@
 // `?level=20` boots straight into Workshop L20 (preview route); without it the app boots exactly as before (AC-10, AC-11).
 import { describe, expect, it } from 'vitest';
-import { bootTarget, launchRoute, parsePreviewRoute, PREVIEW_LEVELS, shouldNavigateToLaunch } from '../../src/game/previewRoute';
+import { bootTarget, hashRoute, launchProfileId, launchRoute, parsePreviewRoute, PREVIEW_LEVELS, resolveLaunchUrl, shouldNavigateToLaunch } from '../../src/game/previewRoute';
 
 describe('workshop L20 preview route', () => {
   it('[AC-10] ?level=20 selects the L20 scene, with or without other params', () => {
@@ -72,23 +72,91 @@ describe('workshop L20 launch navigation (no extra reload on a cold shortcut lau
   const L20_URL = `${ORIGIN}/kids-app/?level=20`;
 
   it('[AC-22] the launch URL equals the page\'s own URL (cold shortcut launch) -> no navigation', () => {
-    expect(shouldNavigateToLaunch(L20_URL, L20_URL, ORIGIN)).toBe(false);
-    expect(shouldNavigateToLaunch('/kids-app/?level=20', L20_URL, ORIGIN)).toBe(false);
-    expect(shouldNavigateToLaunch(`${ORIGIN}/kids-app/#/workshop/20`, `${ORIGIN}/kids-app/#/workshop/20`, ORIGIN)).toBe(false);
+    expect(shouldNavigateToLaunch(L20_URL, L20_URL)).toBe(false);
+    expect(shouldNavigateToLaunch('/kids-app/?level=20', L20_URL)).toBe(false);
+    expect(shouldNavigateToLaunch(`${ORIGIN}/kids-app/#/workshop/20`, `${ORIGIN}/kids-app/#/workshop/20`)).toBe(false);
   });
 
   it('[AC-22] a different level route (another path, query or hash) -> navigate; the hash counts', () => {
-    expect(shouldNavigateToLaunch(L20_URL, `${ORIGIN}/kids-app/`, ORIGIN)).toBe(true);
-    expect(shouldNavigateToLaunch(L20_URL, `${ORIGIN}/kids-app/?level=20&e2e=1`, ORIGIN)).toBe(true);
-    expect(shouldNavigateToLaunch(`${ORIGIN}/kids-app/#/workshop/20`, `${ORIGIN}/kids-app/#/level/20`, ORIGIN)).toBe(true);
-    expect(shouldNavigateToLaunch(L20_URL, `${ORIGIN}/kids-app/?level=20#x`, ORIGIN)).toBe(true);
+    expect(shouldNavigateToLaunch(L20_URL, `${ORIGIN}/kids-app/`)).toBe(true);
+    expect(shouldNavigateToLaunch(L20_URL, `${ORIGIN}/kids-app/?level=20&e2e=1`)).toBe(true);
+    expect(shouldNavigateToLaunch(`${ORIGIN}/kids-app/#/workshop/20`, `${ORIGIN}/kids-app/#/level/20`)).toBe(true);
+    expect(shouldNavigateToLaunch(L20_URL, `${ORIGIN}/kids-app/?level=20#x`)).toBe(true);
   });
 
   it('[AC-22] a plain start_url launch, a missing or garbage URL and another origin never navigate', () => {
-    expect(shouldNavigateToLaunch(`${ORIGIN}/kids-app/`, L20_URL, ORIGIN)).toBe(false);
-    expect(shouldNavigateToLaunch(undefined, L20_URL, ORIGIN)).toBe(false);
-    expect(shouldNavigateToLaunch('', L20_URL, ORIGIN)).toBe(false);
-    expect(shouldNavigateToLaunch('http://[bad', L20_URL, ORIGIN)).toBe(false);
-    expect(shouldNavigateToLaunch('https://evil.example/kids-app/?level=20', L20_URL, ORIGIN)).toBe(false);
+    expect(shouldNavigateToLaunch(`${ORIGIN}/kids-app/`, L20_URL)).toBe(false);
+    expect(shouldNavigateToLaunch(undefined, L20_URL)).toBe(false);
+    expect(shouldNavigateToLaunch('', L20_URL)).toBe(false);
+    expect(shouldNavigateToLaunch('http://[bad', L20_URL)).toBe(false);
+    expect(shouldNavigateToLaunch('https://evil.example/kids-app/?level=20', L20_URL)).toBe(false);
+  });
+});
+
+describe('workshop L20 launch navigation: one base for the check and the navigation (AC-23)', () => {
+  const ORIGIN = 'https://tzoomy.github.io';
+  const PAGE = `${ORIGIN}/kids-app/`;
+
+  it('[AC-23] a relative target is resolved against the CURRENT page (the browser\'s own base), in the check and in the navigation alike', () => {
+    expect(resolveLaunchUrl('?level=20', PAGE)).toBe(`${PAGE}?level=20`);
+    expect(resolveLaunchUrl('#/workshop/20', PAGE)).toBe(`${PAGE}#/workshop/20`);
+    expect(resolveLaunchUrl('/kids-app/?level=20', PAGE)).toBe(`${PAGE}?level=20`);
+    expect(resolveLaunchUrl(`${PAGE}?level=20`, PAGE)).toBe(`${PAGE}?level=20`);
+  });
+
+  it('[AC-23] a relative target that is the page\'s own URL does not navigate (no extra reload)', () => {
+    expect(resolveLaunchUrl('?level=20', `${PAGE}?level=20`)).toBeNull();
+    expect(shouldNavigateToLaunch('?level=20', `${PAGE}?level=20`)).toBe(false);
+    expect(shouldNavigateToLaunch('#/workshop/20', `${PAGE}#/workshop/20`)).toBe(false);
+  });
+
+  it('[AC-23] the URL that is navigated to is exactly the one that was checked: navigate iff resolveLaunchUrl returns a URL', () => {
+    for (const [target, current] of [['?level=20', PAGE], ['#/workshop/20', PAGE], ['?level=20', `${PAGE}?level=20`], [`${PAGE}?level=20`, PAGE], ['?level=19', PAGE], [undefined, PAGE], ['https://evil.example/kids-app/?level=20', PAGE]] as const) {
+      expect(shouldNavigateToLaunch(target, current), `${target} from ${current}`).toBe(resolveLaunchUrl(target, current) !== null);
+    }
+  });
+
+  it('[AC-23] a plain start_url, garbage, another origin and a non-level route resolve to null', () => {
+    for (const bad of [undefined, '', '   ', 'http://[bad', PAGE, `${PAGE}?level=19`, 'https://evil.example/kids-app/?level=20', 'javascript:alert(1)']) {
+      expect(resolveLaunchUrl(bad, PAGE), String(bad)).toBeNull();
+    }
+  });
+});
+
+describe('workshop L20 hash-only launch (AC-23)', () => {
+  const PAGE = 'https://tzoomy.github.io/kids-app/';
+
+  it('[AC-23] the running app\'s hashchange handler maps #/workshop/20 and #/level/20 to L20 and ignores every other hash', () => {
+    expect(hashRoute('#/workshop/20')).toEqual({ level: 20, scene: 'WorkshopL20Scene' });
+    expect(hashRoute('#/level/20')).toEqual({ level: 20, scene: 'WorkshopL20Scene' });
+    for (const hash of ['', '#', '#/workshop/19', '#/workshop/', '#level=20', '#/other/20', '#/workshop/20/x']) expect(hashRoute(hash), hash).toBeNull();
+  });
+
+  it('[AC-23] a hash-only L20 launch target is still a launch that navigates (the hash counts)', () => {
+    expect(shouldNavigateToLaunch(`${PAGE}#/workshop/20`, PAGE)).toBe(true);
+    expect(parsePreviewRoute('', new URL(`${PAGE}#/workshop/20`).hash)).toEqual({ level: 20, scene: 'WorkshopL20Scene' });
+  });
+});
+
+describe('workshop L20 hash launch: which profile (AC-23)', () => {
+  const profiles = [
+    { id: 'a', ageTrack: 'age5' },
+    { id: 'b', ageTrack: 'age2' },
+  ];
+
+  it('[AC-23] a profile that is already selected keeps playing: the hash launch does not switch to the age-5 preview profile', () => {
+    expect(launchProfileId('b', profiles)).toBe('b');
+    expect(launchProfileId('a', profiles)).toBe('a');
+  });
+
+  it('[AC-23] with no profile selected (the profile screen) it is the age-5 profile, else the first one', () => {
+    expect(launchProfileId(null, profiles)).toBe('a');
+    expect(launchProfileId(null, [...profiles].reverse())).toBe('a');
+    expect(launchProfileId(null, [{ id: 'x', ageTrack: 'age2' }, { id: 'y', ageTrack: 'age2' }])).toBe('x');
+    expect(launchProfileId(null, [])).toBeNull();
+  });
+
+  it('[AC-23] a stale current id that is not one of the profiles falls back to the preview profile', () => {
+    expect(launchProfileId('gone', profiles)).toBe('a');
   });
 });

@@ -1,5 +1,4 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
-import { getStableBox } from './helpers/journey';
 
 // Parent long-press gate (docs/specs/parent-longpress-gate.md, AC-09..AC-13).
 // Real mouse input only: move to the button centre, press, wait, release. These tests deliberately run
@@ -26,10 +25,95 @@ async function openProfileSelect(page: Page): Promise<void> {
   await expect(page.locator(GATE_BTN)).toBeVisible();
 }
 
-/** Moves the real mouse to the centre of the parent button and presses. Returns the press time (Node clock). */
+/**
+ * Waits until the parent button is settled: visible, no running CSS/Web animation or transition on it or its ancestors, and its
+ * bounding box unchanged for several consecutive animation frames (a profile-select re-render, a fade-in or a layout shift right
+ * after load would otherwise move or replace it under a 3 s hold, which then never completes under 2 workers). Returns the box.
+ */
+async function settledGateButtonBox(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
+  await expect(page.locator(GATE_BTN)).toBeVisible();
+  const handle = await page.waitForFunction(
+    (selector) => {
+      const w = window as unknown as { __gateSettle?: { el: Element | null; key: string; frames: number; raf: number } };
+      const state = (w.__gateSettle ??= { el: null, key: '', frames: 0, raf: 0 });
+      if (!state.raf) {
+        const tick = (): void => {
+          const el = document.querySelector(selector);
+          const r = el?.getBoundingClientRect();
+          const animating = !!el && (el.getAnimations({ subtree: false }).length > 0 || (el.parentElement?.getAnimations().length ?? 0) > 0);
+          const key = r ? `${r.x.toFixed(1)}|${r.y.toFixed(1)}|${r.width.toFixed(1)}|${r.height.toFixed(1)}` : '';
+          state.frames = el && el === state.el && key === state.key && r && r.width > 0 && !animating ? state.frames + 1 : 0;
+          state.el = el;
+          state.key = key;
+          state.raf = requestAnimationFrame(tick);
+        };
+        state.raf = requestAnimationFrame(tick);
+      }
+      if (state.frames < 5) return null; // about 80 ms at 60 fps with an unchanged box
+      const r = document.querySelector(selector)!.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    },
+    GATE_BTN,
+    { polling: 'raf', timeout: 10_000 },
+  );
+  const box = (await handle.jsonValue()) as { x: number; y: number; width: number; height: number };
+  await page.evaluate(() => {
+    const st = (window as unknown as { __gateSettle?: { raf: number } }).__gateSettle;
+    if (st?.raf) cancelAnimationFrame(st.raf);
+    delete (window as unknown as { __gateSettle?: unknown }).__gateSettle;
+  });
+  return box;
+}
+
+
+/**
+ * Diagnostics for the map-HUD hold: records, in the page, everything that can end a hold (pointer leave / cancel / capture loss,
+ * window blur, resize, and the button being replaced or detached) so a CI failure says WHY the 3 s hold never completed.
+ */
+async function recordHoldBreakers(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const log: string[] = [];
+    const t0 = performance.now();
+    const note = (what: string): void => void log.push(`${Math.round(performance.now() - t0)}ms ${what}`);
+    const w = window as unknown as { __holdLog?: string[] };
+    w.__holdLog = log;
+    const btn = document.querySelector('[data-testid="parent-gate-btn"]');
+    for (const type of ['pointerleave', 'pointercancel', 'lostpointercapture', 'blur', 'pointerup']) btn?.addEventListener(type, () => note(`button ${type}`));
+    for (const type of ['blur', 'resize', 'orientationchange', 'visibilitychange']) window.addEventListener(type, () => note(`window ${type}`));
+    window.addEventListener('pointerdown', (e) => note(`pointerdown id ${e.pointerId} on ${(e.target as Element | null)?.tagName}`), true);
+    // A heartbeat: a stalled main thread or throttled timers show up as a long gap; also the hold's own progress at read time.
+    let last = performance.now();
+    let maxGap = 0;
+    setInterval(() => {
+      const now = performance.now();
+      maxGap = Math.max(maxGap, now - last);
+      last = now;
+    }, 100);
+    (window as unknown as { __holdState?: () => string }).__holdState = () =>
+      `maxTimerGapMs ${Math.round(maxGap)}; visibility ${document.visibilityState}; focus ${document.hasFocus()}; progress ${document.querySelector('[data-testid="parent-gate-progress"]')?.getAttribute('aria-valuenow') ?? 'none'}; ` +
+      `settings exit ${document.querySelectorAll('[data-testid="parent-exit-btn"]').length}; button connected ${btn?.isConnected}; matches :hover ${btn?.matches(':hover')}; at ${Math.round(performance.now() - t0)}ms`;
+    new MutationObserver(() => note(`chrome mutated; original button connected: ${btn?.isConnected}; same node in DOM: ${document.querySelector('[data-testid="parent-gate-btn"]') === btn}`)).observe(document.body, { childList: true, subtree: true });
+  });
+  const nodeSide: string[] = [];
+  page.on('pageerror', (err) => nodeSide.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' || msg.type() === 'warning') nodeSide.push(`console.${msg.type()}: ${msg.text().slice(0, 200)}`);
+  });
+  return async () => [
+    ...(await page.evaluate(() => (window as unknown as { __holdLog?: string[] }).__holdLog ?? [])),
+    await page.evaluate(() => (window as unknown as { __holdState?: () => string }).__holdState?.() ?? 'no state'),
+    ...nodeSide,
+  ];
+}
+
+/** Moves the real mouse to the centre of the settled parent button and presses. Returns the press time (Node clock). */
 async function pressParentButton(page: Page): Promise<number> {
-  const box = await getStableBox(page, 'parent-gate-btn');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const box = await settledGateButtonBox(page);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  // The press must land on the button itself (not on something that slid over it while the mouse moved).
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="parent-gate-btn"]') !== null, [cx, cy]), 'the parent button is under the pointer').toBe(true);
   await page.mouse.down();
   return Date.now();
 }
@@ -189,12 +273,13 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     await expect(page.locator('[data-testid="switch-profile-btn"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
 
+    const breakers = await recordHoldBreakers(page);
     const startedAt = await pressParentButton(page);
     await waitUntilHeldFor(startedAt, 2500);
     await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
 
-    await expect(page.locator(SETTINGS_EXIT)).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator(SETTINGS_EXIT), `the hold never completed; events during the hold: ${JSON.stringify(await breakers())}`).toBeVisible({ timeout: 5_000 });
     expect(Date.now() - startedAt, 'settings must not open before the 3 s hold is done').toBeGreaterThanOrEqual(2900);
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
 
@@ -202,5 +287,25 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     await page.waitForTimeout(600);
     await expect(page.locator(SETTINGS_EXIT)).toBeVisible();
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
+  });
+
+  test('[AC-15] @single-orientation a window resize during the 3 s hold on the map HUD does not cancel it (the map chrome is not rebuilt under the finger)', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await openProfileSelect(page);
+    await page.locator(PROFILE_A).click();
+    await expect(page.locator('[data-testid="switch-profile-btn"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(PROFILE_A)).toHaveCount(0);
+
+    const breakers = await recordHoldBreakers(page);
+    const startedAt = await pressParentButton(page);
+    await waitUntilHeldFor(startedAt, 1000);
+    // A late layout pass (the scale manager or the browser settling after the map appears) fires `resize` mid-hold.
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await waitUntilHeldFor(startedAt, 2500);
+    await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
+
+    await expect(page.locator(SETTINGS_EXIT), `the hold never completed; events during the hold: ${JSON.stringify(await breakers())}`).toBeVisible({ timeout: 5_000 });
+    expect(Date.now() - startedAt, 'settings must not open before the 3 s hold is done').toBeGreaterThanOrEqual(2900);
+    await page.mouse.up();
   });
 });
