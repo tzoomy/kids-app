@@ -348,5 +348,79 @@
     "kind": "webp",
     "w": 1280,
     "h": 800
+  },
+  "char-grandpere-asleep": {
+    "path": "art/mystery-egg/char-grandpere-asleep.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 280
+  },
+  "char-grandpere-stir": {
+    "path": "art/mystery-egg/char-grandpere-stir.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 280
+  },
+  "char-grandpere-awake": {
+    "path": "art/mystery-egg/char-grandpere-awake.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 280
+  },
+  "prop-balloon-red": {
+    "path": "art/mystery-egg/prop-balloon-red.webp",
+    "kind": "webp",
+    "w": 64,
+    "h": 88,
+    "anchor": [
+      31.77,
+      37.1
+    ]
+  },
+  "prop-telescope": {
+    "path": "art/mystery-egg/prop-telescope.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "prop-bucket": {
+    "path": "art/mystery-egg/prop-bucket.webp",
+    "kind": "webp",
+    "w": 160,
+    "h": 80,
+    "anchor": [
+      79.89,
+      14.0
+    ]
+  },
+  "prop-pulley": {
+    "path": "art/mystery-egg/prop-pulley.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "bg-grandpere-sky": {
+    "path": "art/mystery-egg/bg-grandpere-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-grandpere-back": {
+    "path": "art/mystery-egg/bg-grandpere-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-grandpere-mid": {
+    "path": "art/mystery-egg/bg-grandpere-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-grandpere-fg": {
+    "path": "art/mystery-egg/bg-grandpere-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
   }
 }
