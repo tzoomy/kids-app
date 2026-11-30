@@ -1,12 +1,13 @@
 // Workshop engine: WorkshopWorld, the def-driven, Phaser-free physics world (design §4.1 "World step contract").
 // It reproduces L20World (l20World.ts) step for step: seeded mulberry jitter drawn in build order, settle with the resolver pin and
 // no behaviours, release (start object, then bells), and the per-step phases a–g. One world per Play (fresh engine).
-// result/reason and goal emission are engine/rules.ts (Task 6/7); this module only ends the run.
+// Goal emission (def.goal, phase b) and the end-of-run result/reason use engine/rules.ts, exactly as L20World does.
 import { PHYSICS_TIME_SCALE, applyPhysicsConfig, withResolverPin } from '../../physicsConfig';
 import { bellHitBy, createBellSensor, type BellSensor } from '../parts/bell';
 import { partFactory } from '../parts';
 import type { LevelDef, Placement } from './levelDef';
 import { MATERIALS } from './materials';
+import { evaluateRun, shouldEmitGoal } from './rules';
 import type { WorkshopBody, WorkshopEngine, WorkshopMatter } from './matter';
 import type { Box, BuildCtx, PartHandle, StepCtx, WorldEvent, WorldRun } from './partTypes';
 
@@ -125,14 +126,18 @@ export class WorkshopWorld {
     const { run } = this.def;
     // (a) mechanisms
     for (const { handle } of this.handles) handle.mechanism?.(ctx);
-    // (b) sensors in def order; each records only its first hit. Goal emission (def.goal): engine/rules.ts (Task 6/7).
+    // (b) sensors in def order; each records only its first hit. Right after a hit, the goal event (def.goal) fires when the hit
+    // matches goal.when and every goal.requires pattern already happened (L20World: the seesaw rang the morning bell after a domino
+    // rang Coco's bell and the cord cut a string; same step).
     for (const s of this.sensors) {
       if (s.hit !== null) continue;
       const b = bellHitBy(this.M, s, this.dynamics());
       if (b) {
         s.hit = this.n;
         s.by = b.label;
-        this.ev(`bell:${s.id}:${b.label}`);
+        const id = `bell:${s.id}:${b.label}`;
+        this.ev(id);
+        if (shouldEmitGoal(this.def.goal, id, this.events)) this.ev(this.def.goal.id);
       }
     }
     // (c) observers
@@ -154,7 +159,9 @@ export class WorkshopWorld {
   private finish(): void {
     this.run.state = 'ended';
     this.run.endStep = this.n;
-    // result/reason: engine/rules.ts (Task 6/7)
+    const { result, reason } = evaluateRun(this.def, this.events, this.placement);
+    this.run.result = result;
+    this.run.reason = reason;
   }
 
   /** One Matter step with the resolver pin (physicsConfig.ts); the caller's global values are restored. */

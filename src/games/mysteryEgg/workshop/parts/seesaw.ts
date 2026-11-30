@@ -3,6 +3,8 @@
 // Params: { pivot: Point; armLeft; armRight; thickness; ledgeTop; density? (default MATERIALS.seesaw.density 0.001) }.
 // Rest angle = asin(min(0.99, (ledgeTop - pivot.y) / armRight)) (L20: asin(68/160)). Body friction/restitution: MATERIALS.seesaw.
 // Label: 'seesaw' (the L20 goal reads bell:morning:seesaw). Handle bodies: { seesaw }.
+// Optional `hitEvent: { by, id }`: emits `id` once, the first time a collisionStart pair joins the seesaw and the body labelled `by`
+// (L20: { by: 'sandbag', id: 'sandbag:hit-seesaw' }, for sound; = L20World's collision listener, not gated on the run state).
 import { z } from 'zod';
 import { MATERIALS } from '../engine/materials';
 import type { PartFactory } from '../engine/partTypes';
@@ -15,6 +17,7 @@ const seesawParams = z.object({
   thickness: z.number().positive(),
   ledgeTop: z.number(),
   density: z.number().positive().default(MATERIALS.seesaw.density ?? 0.001),
+  hitEvent: z.object({ by: z.string(), id: z.string() }).optional(),
 });
 export type SeesawParams = z.infer<typeof seesawParams>;
 
@@ -45,6 +48,20 @@ export const seesawFactory: PartFactory<SeesawParams> = {
       }),
     );
     seesaw.label = 'seesaw';
-    return { bodies: { seesaw } };
+    const hit = p.hitEvent;
+    let hitDone = false;
+    return {
+      bodies: { seesaw },
+      onCollision: hit
+        ? (sctx, a, b) => {
+            if (hitDone) return;
+            const has = (l: string): boolean => a === l || b === l;
+            if (has(hit.by) && has('seesaw')) {
+              hitDone = true;
+              sctx.emit(hit.id);
+            }
+          }
+        : undefined,
+    };
   },
 };

@@ -13,7 +13,7 @@ export interface WorldEvent {
 
 export interface WorldRun {
   state: 'idle' | 'running' | 'ended';
-  /** result/reason are set by engine/rules.ts (Task 6/7); the world itself only ends the run. */
+  /** Set at the end of the run from def.winWhen / def.failReasons (engine/rules.ts evaluateRun); null while idle or running. */
   result: 'win' | 'fail' | null;
   reason: string | null;
   endStep: number | null;

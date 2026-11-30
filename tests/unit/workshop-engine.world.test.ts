@@ -104,9 +104,10 @@ describe('WorkshopWorld step contract (design §4.1)', () => {
     expect(bells[0].id).toBe('bell:bell:std');
     expect(bells[0].step).toBeGreaterThan(0);
     expect(world.run.state).toBe('ended');
-    // result/reason are rules.ts (Task 6/7).
-    expect(world.run.result).toBeNull();
-    expect(world.run.reason).toBeNull();
+    // result/reason come from def.winWhen / def.failReasons at the end (engine/rules.ts); the goal event follows the bell hit.
+    expect(world.run.result).toBe('win');
+    expect(world.run.reason).toBe('goal');
+    expect(world.events.find((e) => e.id === 'goal:bell')?.step).toBe(bells[0].step);
   });
 
   it('settle steps run before release and emit nothing', () => {

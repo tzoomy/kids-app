@@ -6,8 +6,11 @@ import { markerBand } from '../freePlacement/markers';
 
 const pt = z.object({ x: z.number(), y: z.number() });
 const box = z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() });
-/** Event pattern: literal, or a trailing '*' glob on the last segment ('bell:coco:dom*', 'snip:*'). */
-const eventPattern = z.string().regex(/^[a-z0-9-]+(:[a-z0-9*-]+)*$/);
+/**
+ * Event pattern: literal, or a trailing '*' glob on the last segment only ('bell:coco:dom*', 'snip:*'). Segments after the first may
+ * hold capitals: L20's event ids are 'snip:A' / 'snip:B' (engine/rules.ts matchEvent).
+ */
+const eventPattern = z.string().regex(/^[a-z0-9-]+(:[A-Za-z0-9-]+)*(:[A-Za-z0-9-]*\*)?$/);
 const assetId = z.string().regex(/^[a-z0-9-]+$/);
 const hookId = z.string().regex(/^[a-z0-9-]+$/); // must resolve in engine/hooks/registry.ts at load
 

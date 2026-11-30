@@ -8,6 +8,11 @@ import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import type { L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
 import { L20World, simulateL20, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
 import { trajectoryFor, type TrajectoryPoint } from '../../src/games/mysteryEgg/workshop/l20Trajectory';
+import { parseLevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
+import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
+import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
 
 const Matter = MatterModule as unknown as L20Matter;
 const GOLDEN_PATH = resolve(__dirname, '__golden__/workshop-l20.world.json');
@@ -190,5 +195,82 @@ describe('workshop engine goldens (recorded at fc03542)', () => {
         expect(Math.abs(now[i].y - p.y), `${row.name} [${i}].y`).toBeLessThanOrEqual(0.1001);
       });
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Task 6: the def-driven WorkshopWorld built from the L20 LevelDef must reproduce the same golden rows (events, run, samples).
+const EM = MatterModule as unknown as WorkshopMatter;
+
+function engineSnapshot(world: WorkshopWorld): Record<string, [number, number, number]> {
+  const out: Record<string, [number, number, number]> = {};
+  for (const b of EM.Composite.allBodies(world.engine.world)) {
+    if (b.isStatic) continue;
+    let label = b.label;
+    for (let i = 2; label in out; i++) label = `${b.label}#${i}`;
+    out[label] = [r2(b.position.x), r2(b.position.y), r2(b.angle)];
+  }
+  return out;
+}
+
+function engineRow(row: WorldRow): WorldRow {
+  const opts = row.seed === null ? { jitter: 0 } : { seed: row.seed, jitter: row.jitter };
+  const world = new WorkshopWorld(EM, l20Def, placementFrom(row.config), opts);
+  world.release();
+  const samples: NonNullable<WorldRow['samples']> = [{ step: 0, bodies: engineSnapshot(world) }];
+  let n = 0;
+  while (world.step()) {
+    n++;
+    if (n % SAMPLE_EVERY === 0) samples.push({ step: n, bodies: engineSnapshot(world) });
+  }
+  const { result, reason, endStep } = world.run;
+  return { ...row, run: { state: world.run.state, result, reason, endStep } as WorldRow['run'], events: world.events.map((e) => ({ ...e })), samples };
+}
+
+describe('workshop engine: L20 as a LevelDef', () => {
+  it('[AC-03] WorkshopWorld(l20) equals the fc03542 golden', () => {
+    expect(golden.world.length).toBe(11 + SEEDED.length * 5);
+    for (const row of golden.world) {
+      const now = engineRow(row);
+      expect(now.events, `${row.name} events`).toEqual(row.events);
+      expect(now.run, `${row.name} run`).toEqual(row.run);
+      if (!row.samples) continue;
+      expect(now.samples?.length, `${row.name} sample count`).toBe(row.samples.length);
+      row.samples.forEach((s, i) => {
+        const got = now.samples?.[i];
+        expect(got?.step, `${row.name} sample ${i} step`).toBe(s.step);
+        expect(Object.keys(got?.bodies ?? {}).sort(), `${row.name} step ${s.step} bodies`).toEqual(Object.keys(s.bodies).sort());
+        for (const [label, want] of Object.entries(s.bodies)) {
+          const have = got?.bodies[label] ?? [NaN, NaN, NaN];
+          for (let k = 0; k < 3; k++) {
+            expect(Math.abs(have[k] - want[k]), `${row.name} step ${s.step} ${label}[${k}]`).toBeLessThanOrEqual(0.0101);
+          }
+        }
+      });
+    }
+  });
+
+  it('[AC-03] placementFrom maps R1, slot-<x> and string-A|B, omitting empty sockets', () => {
+    expect(placementFrom({ ramp: 'down-left', slots: [460, 620], scissors: 'B' })).toEqual({
+      R1: { part: 'ramp', variant: 'down-left' },
+      'slot-460': { part: 'domino' },
+      'slot-620': { part: 'domino' },
+      'string-B': { part: 'scissors' },
+    });
+    expect(placementFrom({ ramp: 'none', slots: [], scissors: 'none' })).toEqual({});
+    expect(LEVELS[20]).toBe(l20Def);
+  });
+
+  it('[AC-03] the L20 def passes the load cross-checks (sockets, solutions, wrong rows, markerBand) against its own names', () => {
+    const d = l20Def;
+    const deps = {
+      hooks: new Set(Object.values(d.hooks)),
+      voKeys: new Set([...d.vo.intro, d.vo.ear, ...d.vo.win, ...Object.values(d.vo.failByReason).flat()]),
+      artIds: new Set([...d.art.bg, ...d.art.extras]),
+    };
+    expect(() => parseLevelDef(d, deps)).not.toThrow();
+    expect(d.wrongRows.map((r) => r.name)).toEqual(WRONG.map(([n]) => n));
+    expect(d.wrongRows.map((r) => r.placement)).toEqual(WRONG.map(([, c]) => placementFrom(c)));
+    expect(d.solutions).toEqual(SOLUTIONS.map(([, c]) => placementFrom(c)));
   });
 });
