@@ -51,7 +51,7 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`
   - T4 WorkshopWorld core: done (e36b0dc; AC-10 world half; result/reason + goal emission deferred to T6/T7)
   - T5 part factories A (L20 kinds): done (2e61bcb; AC-02; dominoRow needs insertAt: 2; lever bell/release targets not implemented)
   - T6 L20 def + golden equality: done (5bc961d; WorkshopWorld(l20) == fc03542 golden on all 31 world rows; AC-03)
-  - T7 rules, simulate, sim50 on the engine: not started
+  - T7 rules, simulate, sim50 on the engine: done (1fb0812; AC-06; AC-04 on engine)
   - T7b magnet-off inclusive-boundary rounding (L20, QA 2026-12-01; epsilon in `resolveL20Drop`, test at 24/28 CSS px): not started
   - T8 part factories B (all notes-sim ports) + lever bell/release targets: not started
   - T9 trajectory, break point, resolver isolation: not started
@@ -62,6 +62,6 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`
   - T14 delete L20-only modules, docs: not started
   - T15 Gemini nits (e2e baseURL, main.ts startScene comment): not started
   - T16 verify (full local Playwright e2e `--workers=2` first), code review, CI, ready; PR body needs "Deviations from design.md" (dominoRow insertAt, setStatic friction) and the T7b note: not started
-- **Last verified command:** after T6: `npm test`, `tsc --noEmit`, `npm run build`, `npm run check:ac` all green; no e2e spec affected (engine files are not imported by the scene yet).
-- **Next step:** T7 (rules AC-06 tests incl. cases the goldens never reach; `simulate`; sim50 test switched to the engine). Per task: dispatch implementer (sonnet) from the task brief, review, then local checks, update this section, commit, push. SDD ledger (git-ignored): `.superpowers/sdd/engine-p1/progress.md`. Ruling: `matchEvent` lives in `engine/rules.ts` (T7), not T2.
+- **Last verified command:** after T7: `npm test`, `tsc --noEmit`, `npm run build`, `npm run check:ac` all green; sim50 prints identical rows on the engine; no e2e spec affected yet.
+- **Next step:** T7b (magnet-off boundary fix in `l20Sockets.ts` + the two rules.ts doc nits), then T8. Per task: dispatch implementer (sonnet) from the task brief, review, then local checks, update this section, commit, push. SDD ledger (git-ignored): `.superpowers/sdd/engine-p1/progress.md`. Ruling: `matchEvent` lives in `engine/rules.ts` (T7), not T2.
 - **Gotchas:** the golden JSON (`tests/unit/__golden__/workshop-l20.world.json`, `recordedAt: fc03542`) must never be re-recorded after a refactor (`RECORD=1` only at fc03542 behaviour). Every golden run ends at the 960-step timeout (pinned). Goldens MUST come from `fc03542` code before any refactor. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` / `VOICE_RATE_BY_SPEED` only. New moustache/bruno/grandpere VO entries need `temp: true`. Merge `main`, never rebase or force-push; do not merge the PR. Run the full local check list before every push.
