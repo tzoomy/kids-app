@@ -468,5 +468,33 @@
     "kind": "webp",
     "w": 1280,
     "h": 800
+  },
+  "prop-mailbox": {
+    "path": "art/mystery-egg/prop-mailbox.webp",
+    "kind": "webp",
+    "w": 170,
+    "h": 80,
+    "anchor": [
+      85.39,
+      16.5
+    ]
+  },
+  "prop-mailbox-lid": {
+    "path": "art/mystery-egg/prop-mailbox-lid.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 40
+  },
+  "prop-fish": {
+    "path": "art/mystery-egg/prop-fish.webp",
+    "kind": "webp",
+    "w": 44,
+    "h": 44
+  },
+  "prop-whisk": {
+    "path": "art/mystery-egg/prop-whisk.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
   }
 }
