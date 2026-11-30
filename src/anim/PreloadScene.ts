@@ -6,6 +6,7 @@ import { getArtManifest } from './artRegistry';
 import { queueArtManifest } from './assetLoader';
 import { PALETTE } from '../assets/colors';
 import { setAppScreen } from '../pwa';
+import { createPreloadGate, type PreloadGate } from './preloadGate';
 
 const HARD_TIMEOUT_MS = 12000;
 const FILE_TIMEOUT_MS = 8000;
@@ -16,8 +17,7 @@ export interface PreloadData {
 
 export class PreloadScene extends Phaser.Scene {
   private next = 'MapScene';
-  private safety: number | undefined;
-  private started = false;
+  private gate: PreloadGate = createPreloadGate(() => undefined);
 
   constructor() {
     super('PreloadScene');
@@ -27,7 +27,9 @@ export class PreloadScene extends Phaser.Scene {
     setAppScreen('loading');
     // `startScene` (registry) is set by the `?level=20` preview route; without it the app starts on the map as always.
     this.next = data?.next ?? (this.registry.get('startScene') as string | null | undefined) ?? 'MapScene';
-    this.started = false;
+    // One gate per start: it starts the next scene once, and never after the scene was stopped (a level launch during the preload).
+    this.gate = createPreloadGate(() => this.scene.start(this.next));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.gate.cancel());
   }
 
   preload(): void {
@@ -38,7 +40,7 @@ export class PreloadScene extends Phaser.Scene {
       console.warn(`[art] failed to load ${file.key} (${file.src}); using fallback art`);
     });
     this.drawIndicator();
-    this.safety = window.setTimeout(() => this.goNext(), HARD_TIMEOUT_MS);
+    this.gate.arm(HARD_TIMEOUT_MS);
   }
 
   private drawIndicator(): void {
@@ -73,10 +75,6 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   private goNext(): void {
-    if (this.started) return;
-    this.started = true;
-    if (this.safety !== undefined) window.clearTimeout(this.safety);
-    this.safety = undefined;
-    this.scene.start(this.next);
+    this.gate.go();
   }
 }

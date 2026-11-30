@@ -360,3 +360,40 @@ test.describe('workshop-features: L20 flip handle', () => {
     expect((await l20(page, () => true, 'info')).flipHandle.visible).toBe(false);
   });
 });
+
+// ------------------------------------------------------------------ #125 follow-ups (AC-16, AC-17)
+const activeScenes = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.() ?? []);
+
+test.describe('workshop-features: hash launches keep the right scene and profile', () => {
+  test.setTimeout(120_000);
+
+  test('[AC-16] @single-orientation a hash launch while the first boot is still preloading ends on L20, never on the map', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    await page.goto('./?e2e=1');
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    // The profile tap creates the game; the launch arrives while its first scene (PreloadScene) has not finished booting. A real tap,
+    // then the hash change in the very next call (no waiting for any scene).
+    await page.locator('[data-testid="profile-a"]').click();
+    await page.evaluate(() => window.location.assign('#/workshop/20'));
+    await page.waitForFunction(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.().includes('WorkshopL20Scene') === true, undefined, { timeout: 30_000 });
+    // Give the preload every chance to start the map late (its goNext, its 12 s safety timer): the requested scene stays the only one.
+    await page.waitForTimeout(3_000);
+    const scenes = await activeScenes(page);
+    expect(scenes).toContain('WorkshopL20Scene');
+    expect(scenes).not.toContain('MapScene');
+    expect(scenes).not.toContain('PreloadScene');
+    await expect(page.locator('.shell-map-pin')).toHaveCount(0);
+  });
+
+  test('[AC-17] @single-orientation a hash launch from the map with profile-b selected keeps profile-b', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    await enterMapByTap(page, 'profile-b');
+    await expect(page.locator('.shell-map-pin').first()).toBeVisible();
+    await page.evaluate(() => window.location.assign('#/workshop/20'));
+    await page.waitForFunction(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.().includes('WorkshopL20Scene') === true, undefined, { timeout: 30_000 });
+    const i = await l20(page, (x) => x.ready, 'L20 never became ready after the hash launch');
+    expect(i.profileId).toBe('b');
+    expect(await activeScenes(page)).not.toContain('MapScene');
+  });
+});

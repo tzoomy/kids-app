@@ -79,7 +79,7 @@ Four additions, all engine-level so the future levels L2–L19 inherit them:
 
 ### 4. #125 follow-ups
 
-- **(a) First-boot race:** `pickProfile`'s else branch (a hash launch of a game) also stops `PreloadScene`, so its pending `goNext()` cannot start `MapScene` over the requested game.
+- **(a) First-boot race:** `pickProfile`'s else branch (a hash launch of a game) also stops `PreloadScene` (the scene list is `LAUNCH_STOP_SCENES` in `src/game/launchScenes.ts`), and the preload's gate (`src/anim/preloadGate.ts`) is cancelled on shutdown, so neither its `goNext()` nor its 12 s safety timer can start `MapScene` over the requested game. The race window is the first boot: the profile tap creates the game and the launch arrives before PreloadScene has finished (reproduced by the e2e: both scenes were active before the fix).
 - **(b) Profile kept:** a hash launch from the map with profile-b selected keeps profile-b (`launchProfileId`).
 
 ## Difficulty curve
@@ -116,8 +116,8 @@ Parent area (3 s hold, real gate): settings -> « קסם הצמדה » toggle, �
 | AC-13 | Handle layout: the handle's hit side is at least 48 CSS px at every supported viewport (1280x800, 1180x820, 820x1180, 800x1280) from the live scale and is re-applied on resize; it sits at the part's top-right corner; clamped inside the board; hidden (no layout) for a fixed part or a part in the tray | 1 | unit | @single-orientation | |
 | AC-14 | e2e with the seeded rotatable ramp (real taps): the handle is hidden in a plain L1 (fixed ramp) and in the tray; after placing the seeded ramp it shows (at least 48 CSS px); a tap steps to the next angle (and wraps); a drag of the handle snaps to the nearest angle; a rotation that would overlap the shelf is rejected, the angle stays, the rejected-drop cue plays; the first selection pulses the hint once | 1 | e2e | both | `getMysteryEggInfo`, `seedRotatableRamp` |
 | AC-15 | L20: the placed ramp shows the flip handle (at least 48 CSS px, both orientations); a tap on it flips down-right <-> down-left like a tap on the ramp; the handle is not shown on the scissors, the dominoes or the ramp in the tray | 1 | e2e | both | `getMysteryEggInfo` |
-| AC-16 | First-boot race: a hash launch during preload (`pickProfile` else branch) stops `PreloadScene`, so only the requested scene runs (unit on the picker helper; e2e: open `#/workshop/20` on a fresh profile screen and land on L20, not the map) | 1 | unit, e2e | @single-orientation | `getActiveScenes` |
-| AC-17 | From the map with profile-b selected, a hash launch keeps profile-b (`launchProfileId`) | 1 | e2e | @single-orientation | `getActiveScenes`, `getBuildingHit` |
+| AC-16 | First-boot race: a hash launch during preload (`pickProfile` else branch) stops `PreloadScene`, so only the requested scene runs (unit: the launch scene list and the preload gate; e2e: tap a profile and launch `#/workshop/20` at once, land on L20 with no map) | 1 | unit, e2e | @single-orientation | `getActiveScenes` |
+| AC-17 | From the map with profile-b selected, a hash launch keeps profile-b (`launchProfileId`) | 1 | e2e | @single-orientation | `getActiveScenes`, `getMysteryEggInfo` (`profileId`) |
 | AC-18 | Device check, **Maor, on the tablet after merge**: the magnet feel on and off, the three speeds, finding and using the rotate handle (fixture build), the 48 px targets | 1 | device | both | |
 
 ## Art, animation, and audio
@@ -149,3 +149,4 @@ Rotation in L1 and L20 gameplay (angles, a new sim), free-pose placement in L20 
 
 - `2026-11-30` — created from the PR-D brief (magnet switch, game speed, part rotation, #125 follow-ups); the speed mechanism is the playback rate instead of the engine `timeScale` because the measured sweep shows `timeScale` above 1.25 loses L20 (and L8/L17 in the notes) — substantive, covered by the team lead's brief; Status stays approved
 - `2026-11-30` — resume (brief2): the voice rate now follows the speed through one table (`VOICE_RATE_BY_SPEED`, pending owner confirmation) instead of being independent of it; per-speed result table filled in; `workshop-features` e2e mapping — AC-09 changed in meaning, requested by the team lead; Status stays approved
+- `2026-11-30` — resume (brief2): rotation shipped (L1 fixture handle + L20 flip handle), launch race fixed (PreloadScene stopped and its gate cancelled), profile-b lock-in test; the L20 info gains a read-only `profileId` — minor (a hook addition)

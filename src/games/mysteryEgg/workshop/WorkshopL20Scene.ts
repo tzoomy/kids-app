@@ -1453,6 +1453,7 @@ export class WorkshopL20Scene extends Phaser.Scene {
       hintsGiven: this.hintsGiven,
       eggPiece: this.progress?.eggPiece === true,
       eggLevel: this.progress ? eggLevel(this.progress) : 0,
+      profileId: this.profileId,
       snapMagnet: this.snapMagnet,
       speed: this.speed,
       flipHandle: {

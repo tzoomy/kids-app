@@ -23,7 +23,7 @@ Branch `feat/workshop-features-magnet-speed-rotate`, PR #126 (draft).
 - Item 1 magnet: DONE (units, landscape e2e 7 passed; portrait skips @single-orientation; affected-e2e mapping added)
 - Item 2 speed: DONE (engine, e2e, VOICE_RATE_BY_SPEED table, per-speed table in the spec)
 - Item 3 rotate: DONE (engine, L1 fixture handle e2e both orientations, L20 flip handle e2e both orientations, spec section)
-- Item 4a preload race: not started
-- Item 4b profile-b e2e: not started
+- Item 4a preload race: DONE (PreloadScene stopped by a launch, gate cancelled; e2e reproduced red 3/3 then green)
+- Item 4b profile-b e2e: DONE (lock-in test, green; reads profileId from the L20 info)
 - Item 5 verification / code review / ready: not started
 Last verified command: `npx playwright test tests/e2e/workshop-features.spec.ts --project=landscape-1280x800 --workers=2` (7 passed).

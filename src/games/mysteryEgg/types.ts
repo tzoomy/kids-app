@@ -143,6 +143,8 @@ export interface WorkshopL20Info {
   /** Persisted: the final shell piece is earned. */
   eggPiece: boolean;
   eggLevel: number;
+  /** The profile playing this level (read-only; locks in that a hash launch keeps the selected profile). */
+  profileId: string;
   /** Parent switches read when the level started (docs/specs/workshop-features.md). */
   snapMagnet: boolean;
   speed: { gameSpeed: 'slow' | 'normal' | 'fast'; stepRate: number; timeScale: number };
