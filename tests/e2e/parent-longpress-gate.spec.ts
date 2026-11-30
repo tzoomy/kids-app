@@ -81,9 +81,29 @@ async function recordHoldBreakers(page: Page): Promise<() => Promise<string[]>> 
     for (const type of ['pointerleave', 'pointercancel', 'lostpointercapture', 'blur', 'pointerup']) btn?.addEventListener(type, () => note(`button ${type}`));
     for (const type of ['blur', 'resize', 'orientationchange', 'visibilitychange']) window.addEventListener(type, () => note(`window ${type}`));
     window.addEventListener('pointerdown', (e) => note(`pointerdown id ${e.pointerId} on ${(e.target as Element | null)?.tagName}`), true);
+    // A heartbeat: a stalled main thread or throttled timers show up as a long gap; also the hold's own progress at read time.
+    let last = performance.now();
+    let maxGap = 0;
+    setInterval(() => {
+      const now = performance.now();
+      maxGap = Math.max(maxGap, now - last);
+      last = now;
+    }, 100);
+    (window as unknown as { __holdState?: () => string }).__holdState = () =>
+      `maxTimerGapMs ${Math.round(maxGap)}; visibility ${document.visibilityState}; focus ${document.hasFocus()}; progress ${document.querySelector('[data-testid="parent-gate-progress"]')?.getAttribute('aria-valuenow') ?? 'none'}; ` +
+      `settings exit ${document.querySelectorAll('[data-testid="parent-exit-btn"]').length}; button connected ${btn?.isConnected}; matches :hover ${btn?.matches(':hover')}; at ${Math.round(performance.now() - t0)}ms`;
     new MutationObserver(() => note(`chrome mutated; original button connected: ${btn?.isConnected}; same node in DOM: ${document.querySelector('[data-testid="parent-gate-btn"]') === btn}`)).observe(document.body, { childList: true, subtree: true });
   });
-  return () => page.evaluate(() => (window as unknown as { __holdLog?: string[] }).__holdLog ?? []);
+  const nodeSide: string[] = [];
+  page.on('pageerror', (err) => nodeSide.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' || msg.type() === 'warning') nodeSide.push(`console.${msg.type()}: ${msg.text().slice(0, 200)}`);
+  });
+  return async () => [
+    ...(await page.evaluate(() => (window as unknown as { __holdLog?: string[] }).__holdLog ?? [])),
+    await page.evaluate(() => (window as unknown as { __holdState?: () => string }).__holdState?.() ?? 'no state'),
+    ...nodeSide,
+  ];
 }
 
 /** Moves the real mouse to the centre of the settled parent button and presses. Returns the press time (Node clock). */
