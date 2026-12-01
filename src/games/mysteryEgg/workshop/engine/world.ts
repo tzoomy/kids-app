@@ -54,6 +54,8 @@ export class WorkshopWorld {
   private readonly stepCtx: StepCtx;
   private n = 0;
   private restCount = 0;
+  /** The start object's handle (kept from release()); `run.bounds` looks at its bodies only. */
+  private startHandle: PartHandle | null = null;
   private destroyed = false;
   /** The single collisionStart listener (registered after settle); kept so destroy() can take it off the engine. */
   private collisionListener: ((e: { pairs: Array<{ bodyA: WorkshopBody; bodyB: WorkshopBody }> }) => void) | null = null;
@@ -138,6 +140,7 @@ export class WorkshopWorld {
     if (this.destroyed || this.run.state !== 'idle') return;
     const { M, def } = this;
     const start = this.addPart(def.start.part);
+    this.startHandle = start;
     if (start) for (const b of Object.values(start.bodies)) M.Body.setVelocity(b, def.start.velocity);
     for (const s of def.sensors) this.sensors.push(createBellSensor(M, this.engine.world, s));
     this.n = 0;
@@ -152,19 +155,10 @@ export class WorkshopWorld {
     const { run } = this.def;
     // (a) mechanisms
     for (const { handle } of this.handles) handle.mechanism?.(ctx);
-    // (b) sensors in def order; each records only its first hit. Right after a hit, the goal event (def.goal) fires when the hit
-    // matches goal.when and every goal.requires pattern already happened (L20World: the seesaw rang the morning bell after a domino
-    // rang Coco's bell and the cord cut a string; same step).
-    for (const s of this.sensors) {
-      if (s.hit !== null) continue;
-      const b = bellHitBy(this.M, s, this.dynamics());
-      if (b) {
-        s.hit = this.n;
-        s.by = b.label;
-        const id = `bell:${s.id}:${b.label}`;
-        this.ev(id);
-        if (shouldEmitGoal(this.def.goal, id, this.events)) this.ev(this.def.goal.id);
-      }
+    // (b) sensors in def order (see sensorPhase)
+    if (this.sensorPhase()) {
+      this.finish();
+      return false;
     }
     // (c) observers
     for (const { handle } of this.handles) handle.observe?.(ctx);
@@ -180,11 +174,53 @@ export class WorkshopWorld {
     // (f)
     this.n++;
     // (g)
-    if (this.restCount >= run.restSteps || this.n >= run.timeoutSteps) this.finish();
+    // endOnGoal: RunWatcher tests the goal first on the same advance, so a bell touch on the advance where bounds, rest or timeout also trip
+    // is a win. The next step's phase b would see exactly this position and n, so it is checked here, before the other end checks.
+    if (run.endOnGoal && this.sensorPhase()) {
+      this.finish();
+      return false;
+    }
+    // End checks mirror RunWatcher: bounds, then rest, then timeout (the goal ends the run in phase b of endOnGoal levels).
+    if (this.outOfBounds()) this.finish('run:out-of-bounds');
+    else if (this.restCount >= run.restSteps) this.finish('run:at-rest');
+    else if (this.n >= run.timeoutSteps) this.finish('run:timeout');
     return this.run.state === 'running';
   }
 
-  private finish(): void {
+  /**
+   * Phase b: sensors in def order; each records only its first hit. Right after a hit, the goal event (def.goal) fires when the hit
+   * matches goal.when and every goal.requires pattern already happened (L20World: the seesaw rang the morning bell after a domino
+   * rang Coco's bell and the cord cut a string; same step). Returns true when the goal was emitted AND `run.endOnGoal` is on (the caller
+   * ends the run at once, before observers and the engine advance); always false with endOnGoal off, so the loop is unchanged.
+   */
+  private sensorPhase(): boolean {
+    for (const s of this.sensors) {
+      if (s.hit !== null) continue;
+      const b = bellHitBy(this.M, s, this.dynamics());
+      if (b) {
+        s.hit = this.n;
+        s.by = b.label;
+        const id = `bell:${s.id}:${b.label}`;
+        this.ev(id);
+        if (shouldEmitGoal(this.def.goal, id, this.events)) {
+          this.ev(this.def.goal.id);
+          if (this.def.run.endOnGoal) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** True when `run.bounds` is set and a start-object body's centre is outside it. */
+  private outOfBounds(): boolean {
+    const b = this.def.run.bounds;
+    if (!b || !this.startHandle) return false;
+    return Object.values(this.startHandle.bodies).some((body) => body.position.x < b.minX || body.position.x > b.maxX || body.position.y > b.maxY);
+  }
+
+  /** Ends the run. `cause` (def.run.endEvents) is emitted first so failReasons can name it; the goal end passes none. */
+  private finish(cause?: 'run:out-of-bounds' | 'run:at-rest' | 'run:timeout'): void {
+    if (cause && this.def.run.endEvents) this.ev(cause);
     this.run.state = 'ended';
     this.run.endStep = this.n;
     // The state is already 'ended': a throw here would leave an ended run without a result, so the live path never throws.

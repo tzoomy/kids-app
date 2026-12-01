@@ -92,6 +92,12 @@ export const levelDef = z.object({
     restGraceSteps: z.number().int().default(60),
     timeoutSteps: z.number().int().positive(), // real-time 60/s
     jitterDefault: z.number().default(0),
+    // Run-end options for single-goal levels (L1; all default off, so L20 is unchanged). `endOnGoal`: the run ends in the step that emits
+    // def.goal.id. `bounds`: the run ends when a start-object body's centre has x < minX, x > maxX or y > maxY. `endEvents`: the world
+    // emits `run:out-of-bounds`, `run:at-rest` or `run:timeout` (the cause) before the result is evaluated, so failReasons can name it.
+    endOnGoal: z.boolean().default(false),
+    bounds: z.object({ minX: z.number(), maxX: z.number(), maxY: z.number() }).optional(),
+    endEvents: z.boolean().default(false),
   }),
   build: z.array(buildEntry).min(1), // ORDER IS PHYSICS (§4.1)
   start: z.object({ part: partInst, velocity: pt.default({ x: 0, y: 0 }) }),
