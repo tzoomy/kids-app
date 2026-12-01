@@ -7,7 +7,9 @@ import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { parseLevelDef, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import { MATERIALS } from '../../src/games/mysteryEgg/workshop/engine/materials';
 import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import type { PartKind } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
+import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { atwood } from '../../src/games/mysteryEgg/workshop/parts/pulley';
 import { trayPegBox } from '../../src/games/mysteryEgg/workshop/parts/tippingTray';
 
@@ -64,6 +66,11 @@ function play(world: WorkshopWorld): WorkshopWorld {
 const ids = (w: WorkshopWorld, prefix: string) => w.events.filter((e) => e.id.startsWith(prefix)).map((e) => [e.step, e.id]);
 
 describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4)', () => {
+  it('all batch-B kinds are registered', () => {
+    const kinds: PartKind[] = ['basket', 'zone', 'spring', 'balloon', 'catapult', 'plankAt', 'plankFoot', 'plankHinge', 'book', 'pulley', 'tippingTray', 'peg'];
+    for (const k of kinds) expect(partFactory(k)?.kind, k).toBe(k);
+  });
+
   // ---- basket / zone (lib4 l.31-34, l.62) -------------------------------------------------------------------------------------
 
   it('[AC-05] basket: open-top static walls (wall 12 default); a ball inside emits basket:<id>:<label> once', () => {
@@ -373,5 +380,57 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
     expect(pairs).toContain('peg+tray');
     const free = trayRun(false);
     expect(Math.abs(hit.position.y - free.position.y) + Math.abs(hit.angle - free.angle)).toBeGreaterThan(0.1);
+  });
+
+  // ---- lever cord targets 'bell' and 'release' (levels.cjs X.L13, X.L15) ---------------------------------------------------------
+
+  const cord = (target: unknown) => ({ polyline: [{ x: 0, y: 0 }, { x: 10, y: 0 }], handle: { x: 10, y: 0 }, target });
+
+  it('[AC-05] lever bell target: on the trip the cord rings the named bell, `bell:<id>` right after lever:tripped (X.L13 R: both at 72)', () => {
+    // X.L13 (H = [486, 600, 470, 555], PX 640): walls, chute 300, hopper, the lever (640, 600) whose cord rings 'ship', its post, settle
+    // 60, ramp R (300, 330), ball (300, 95). (The sim builds the ramp after settle; here it is built before: static and far away.)
+    const def = mkDef({
+      build: [
+        floor, box(20, 40, 1260, 60), box(20, 60, 40, 700), box(1250, 60, 1270, 700), { fixture: { kind: 'chute', x: 300 } },
+        box(480, 470, 486, 555), box(600, 470, 606, 555),
+        part('lever', 'lever', { pivot: { x: 640, y: 600 }, cord: cord({ kind: 'bell', id: 'ship' }) }), box(634, 610, 646, 700),
+        part('ramp', 'ramp', { x: 300, y: 330 }),
+      ],
+      start: { params: { x: 300, y: 95 } },
+      run: { settleSteps: 60, timeoutSteps: 600 },
+    });
+    const w = play(new WorkshopWorld(Matter, def, {}));
+    expect(w.events.map((e) => [e.step, e.id])).toEqual([[72, 'lever:tripped'], [72, 'bell:ship']]);
+  });
+
+  it('[AC-05] lever release target: the cord lets go the balloon held in the first filled socket (X.L15 blue L: trip 50, blue rings 238)', () => {
+    // X.L15: walls, ceiling, the divider, chute 120, held balloons red (480, 600) / blue (800, 600) air 0.03, ramp L (800, 350), the
+    // lever (200, 610) with release target, its post, settle 60, ball (120, 95), bell (940, 110).
+    const def = mkDef({
+      build: [
+        floor, box(20, 40, 40, 700), box(1240, 40, 1260, 700), box(20, 40, 1260, 60), box(640, 60, 660, 300), { fixture: { kind: 'chute', x: 120 } },
+        part('balloon', 'red', { x: 480, y: 600, air: 0.03, held: true }), part('balloon', 'blue', { x: 800, y: 600, air: 0.03, held: true }),
+        part('ramp', 'ramp', { x: 800, y: 350 }, 'R1'),
+        part('lever', 'lever', { pivot: { x: 200, y: 610 }, cord: cord({ kind: 'release', bySocket: { 'string-red': 'red', 'string-blue': 'blue' } }) }), box(194, 620, 206, 700),
+      ],
+      start: { params: { x: 120, y: 95 } },
+      sensors: [{ id: 'bell', at: { x: 940, y: 110 } }],
+      run: { settleSteps: 60, timeoutSteps: 900 },
+      sockets: [{ id: 'R1', accepts: ['ramp'] }, { id: 'string-red', accepts: ['scissors'] }, { id: 'string-blue', accepts: ['scissors'] }],
+    });
+    const w = play(new WorkshopWorld(Matter, def, { R1: { part: 'ramp', variant: 'down-left' }, 'string-blue': { part: 'scissors' } }));
+    expect(w.events.map((e) => [e.step, e.id])).toEqual([[50, 'lever:tripped'], [50, 'release:blue'], [238, 'bell:bell:blue']]);
+    expect((w.handle('red') as unknown as { held: boolean }).held).toBe(true);
+    expect((w.handle('blue') as unknown as { held: boolean }).held).toBe(false);
+    expect(w.handle('red').bodies.red.position.y).toBeGreaterThan(600); // still pinned on the floor
+  });
+
+  it('[AC-05] lever release target: a target part without release() is a def error at the trip', () => {
+    const def = mkDef({
+      build: [floor, part('book', 'book', { x: 900, y: 662 }), part('lever', 'lever', { pivot: { x: 640, y: 600 }, cord: cord({ kind: 'release', bySocket: { 'string-a': 'book' } }) }), box(634, 610, 646, 700)],
+      start: { params: { x: 565, y: 400, jitter: false } },
+      sockets: [{ id: 'string-a', accepts: ['scissors'] }],
+    });
+    expect(() => play(new WorkshopWorld(Matter, def, { 'string-a': { part: 'scissors' } }))).toThrow(/cannot be released/);
   });
 });
