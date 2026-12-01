@@ -2,12 +2,14 @@
 // The world throws for a kind with no factory. Pure TS, no Phaser.
 import type { PartFactory, PartKind } from '../engine/partTypes';
 import { ballFactory } from './ball';
+import { basketFactory } from './basket';
 import { dominoRowFactory } from './dominoRow';
 import { heavyBallFactory } from './heavyBall';
 import { leverFactory } from './lever';
 import { rampFactory } from './ramp';
 import { ropeFactory } from './rope';
 import { seesawFactory } from './seesaw';
+import { zoneFactory } from './zone';
 
 /** Each factory validates its own params, so the registry erases P. */
 type AnyFactory = PartFactory<any>;
@@ -20,6 +22,9 @@ export const PART_FACTORIES: Partial<Record<PartKind, AnyFactory>> = {
   heavyBall: heavyBallFactory,
   rope: ropeFactory,
   lever: leverFactory,
+  // batch B (Task 8: notes-sim ports, no live level yet)
+  basket: basketFactory,
+  zone: zoneFactory,
 };
 
 export function partFactory(kind: PartKind): AnyFactory | undefined {

@@ -4,6 +4,7 @@
 // Optional `landEvent: { id, belowY }`: emits `id` once, the first time a collisionStart pair involves this body while the run is
 // running and the body's centre is below `belowY` (L20 lantern: { id: 'lantern:floor', belowY: 500 }, = L20World's listener).
 import { z } from 'zod';
+import { markBall } from '../engine/balls';
 import { MATERIALS, densityForMass } from '../engine/materials';
 import type { PartFactory } from '../engine/partTypes';
 
@@ -25,6 +26,7 @@ export const heavyBallFactory: PartFactory<HeavyBallParams> = {
     const y = ctx.j(p.y);
     const b = ctx.M.Bodies.circle(x, y, p.r, { ...MATERIALS.hanging, density: densityForMass(p.mass, p.r) });
     b.label = inst.id;
+    markBall(b, { r: p.r }); // lib4 heavyBall() pushes to this.balls too (side data only, engine/balls.ts)
     ctx.M.Composite.add(ctx.world, b);
     const land = p.landEvent;
     let landed = false;

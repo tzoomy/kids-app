@@ -12,9 +12,13 @@ export interface WorkshopBody {
   angularSpeed: number;
   isStatic: boolean;
   parent: WorkshopBody;
+  /** Read by the balloon lift (lib4 balloon(): `b.mass * g.y * g.scale * (1 + lift)`). */
+  mass: number;
 }
 export interface WorkshopConstraint {
   bodyB: WorkshopBody | null;
+  /** World anchor; the tipping tray moves it each step (levels.cjs X.L19 `hinge.pointA.y = cy`). */
+  pointA: { x: number; y: number };
 }
 export interface WorkshopEngine {
   world: unknown;
@@ -34,6 +38,8 @@ export interface WorkshopMatter extends LeverMatter {
     setAngle(b: WorkshopBody, a: number): void;
     rotate(b: WorkshopBody, a: number, point?: { x: number; y: number }): void;
     setVelocity(b: WorkshopBody, v: { x: number; y: number }): void;
+    setPosition(b: WorkshopBody, p: { x: number; y: number }): void;
+    applyForce(b: WorkshopBody, at: { x: number; y: number }, force: { x: number; y: number }): void;
   };
   Composite: { add(world: unknown, item: unknown): void; remove(world: unknown, item: unknown): void; allBodies(world: unknown): WorkshopBody[] };
   Constraint: { create(opts: object): WorkshopConstraint };

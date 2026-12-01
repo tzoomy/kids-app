@@ -3,6 +3,7 @@
 // L20 ball), label?: string (default: the instance id, e.g. 'std' → events `bell:<sensor>:std`) }.
 // The start velocity (def.start.velocity) is set by the world after build. Handle bodies: { ball }.
 import { z } from 'zod';
+import { markBall } from '../engine/balls';
 import { BALL_KINDS, MATERIALS } from '../engine/materials';
 import type { PartFactory } from '../engine/partTypes';
 
@@ -26,6 +27,7 @@ export const ballFactory: PartFactory<BallParams> = {
     const y = p.jitter ? ctx.j(p.y) : p.y;
     const ball = ctx.M.Bodies.circle(x, y, k.r, { ...MATERIALS.ball, density: k.density });
     ball.label = p.label ?? inst.id;
+    markBall(ball, { r: k.r, kind: p.kind }); // side data only (engine/balls.ts): spring / basket / pulley read it
     ctx.M.Composite.add(ctx.world, ball);
     return { bodies: { ball } };
   },

@@ -36,6 +36,10 @@ export interface BuildCtx {
   addStatic(b: Box): WorkshopBody;
   emit(id: string): void;
   placement: Placement;
+  /** The engine's timeScale (WorkshopWorld.timeScale): the spring look-ahead and the pulley timer read it (core.cjs `TS`). */
+  readonly timeScale: number;
+  /** The engine's live gravity object (`engine.gravity`): the balloon lift reads it each step (lib4 balloon() `this.eng.gravity`). */
+  readonly gravity: { readonly x: number; readonly y: number; readonly scale: number };
 }
 
 export interface StepCtx extends BuildCtx {
@@ -57,6 +61,8 @@ export interface PartHandle {
   onCollision?(ctx: StepCtx, a: string, b: string): void;
   /** E.g. rope cut. */
   remove?(name: string): void;
+  /** E.g. a held balloon let go (the lever's `release` cord target, levels.cjs L15 `red.held = false`). */
+  release?(): void;
 }
 
 export interface PartFactory<P> {

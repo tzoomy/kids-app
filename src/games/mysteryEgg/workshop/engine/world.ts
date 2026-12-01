@@ -71,6 +71,8 @@ export class WorkshopWorld {
       addStatic: (b) => this.box(b),
       emit: (id) => { this.ev(id); },
       placement,
+      timeScale: this.timeScale,
+      gravity: this.engine.gravity,
     };
     const self = this;
     this.stepCtx = {

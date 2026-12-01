@@ -109,6 +109,8 @@ function harness(placement: Placement, opts: { seed?: number; jitter?: number } 
     M, world, placement, addStatic,
     j: (v) => v + (jitter ? (rng() * 2 - 1) * jitter : 0),
     emit: (id) => { events.push({ id, step: n }); },
+    timeScale: 1.25,
+    gravity: engine.gravity,
   };
   return {
     M, rec, ctx, events, handles,
