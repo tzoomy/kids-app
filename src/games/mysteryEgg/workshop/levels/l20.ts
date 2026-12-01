@@ -3,8 +3,8 @@
 // PHYSICS (jitter draws, Composite order, observer order). Numbers come from levels/l20.constants.ts. Where design §5.1 and l20World.ts
 // disagreed, l20World.ts won (see the Task 6 report; the fc03542 golden is the proof): the domino row is NOT ascending x (insertAt 2), and the collision events
 // sandbag:hit-seesaw / lantern:floor are seesaw / heavyBall params.
-// Parsed at schema level only here; nothing calls parseLevelDef at runtime. The registry cross-checks (hooks, VO keys, art ids) run in
-// tests/unit/workshop-engine.schema.test.ts (the real-registry test).
+// Parsed at schema level here; `levels/index.ts` runs it through `validateLevelDef` (engine/loadDef.ts: registry cross-checks, factories, params)
+// at module load, and tests/unit/workshop-engine.schema.test.ts checks the same against the real registries.
 import { levelDef, type LevelDef, type Placement } from '../engine/levelDef';
 import {
   BALL_START,
@@ -186,6 +186,7 @@ export const l20Def: LevelDef = levelDef.parse({
     box(POST),
   ],
   start: { part: { kind: 'ball', id: 'std', params: { x: BALL_START.x, y: BALL_START.y } }, velocity: { x: 0, y: 0 } },
+  // ORDER MATTERS: sensors fire in this order and `goal.requires` sees only events already emitted, so coco is listed BEFORE morning.
   sensors: [
     { id: 'coco', at: pt(COCO_BELL), r: BELL_RADIUS, minSpeed: BELL_MIN_SPEED, minAngular: BELL_MIN_ANGULAR },
     { id: 'morning', at: pt(MORNING_BELL), r: BELL_RADIUS, minSpeed: BELL_MIN_SPEED, minAngular: BELL_MIN_ANGULAR },

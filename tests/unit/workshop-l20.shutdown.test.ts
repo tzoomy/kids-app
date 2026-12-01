@@ -1,17 +1,47 @@
-// Workshop L20 scene hygiene (docs/specs/workshop-l20.md AC-10): every input listener the scene registers is removed on SHUTDOWN.
+// Workshop scene hygiene (docs/specs/workshop-l20.md AC-10, docs/specs/workshop-engine.md AC-10 / AC-13): every input listener the
+// workshop code registers is removed again, and the SHUTDOWN handler tears down the world, the trajectory cache and the flip handle.
 // A static check (the scene needs Phaser and a canvas, which unit tests do not have): the #119 review found `gameout` registered
 // next to pointermove/pointerup but never removed.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// The input listeners live in the generic base since Task 13b; the L20 subclass is read too, so a listener added there is checked as well.
-const source = ['src/games/mysteryEgg/workshop/WorkshopScene.ts', 'src/games/mysteryEgg/workshop/WorkshopL20Scene.ts'].map((f) => readFileSync(f, 'utf8')).join('\n');
+const ROOT = 'src/games/mysteryEgg/workshop';
 
-describe('workshop L20 scene shutdown', () => {
-  it('[AC-10] every `this.input.on(<event>, ...)` has a matching `this.input.off(<event>, ...)`', () => {
-    const on = [...source.matchAll(/this\.input\.on\('(\w+)'/g)].map((m) => m[1]);
-    const off = new Set([...source.matchAll(/this\.input\.off\('(\w+)'/g)].map((m) => m[1]));
-    expect(on).toEqual(expect.arrayContaining(['pointermove', 'pointerup', 'gameout']));
-    for (const event of on) expect(off.has(event), `${event} is registered but never removed on shutdown`).toBe(true);
+/** Every .ts file under the workshop folder (the generic base, the level subclass, the views that register listeners themselves). */
+function workshopFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return workshopFiles(path);
+    return path.endsWith('.ts') ? [path] : [];
+  });
+}
+
+const files = workshopFiles(ROOT).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+
+/** `this.input`, `scene.input` and `this.scene.input` are the same object as far as one file is concerned (`this.scene` is the scene). */
+const normalise = (obj: string): string => obj.replace(/^this\.(?=scene\.)/, '');
+
+/** Per file: the `<object>.input.on|once|off('<event>'` registrations, keyed `<object>|<event>`. */
+export function inputCalls(text: string, verbs: string): string[] {
+  return [...text.matchAll(new RegExp(`\\b((?:this\\.)?(?:scene\\.)?)input\\.(?:${verbs})\\('(\\w+)'`, 'g'))].map((m) => `${normalise(`${m[1]}input`)}|${m[2]}`);
+}
+
+describe('workshop scene shutdown', () => {
+  it('[AC-10] every `<obj>.input.on(<event>, ...)` has a matching `<obj>.input.off(<event>, ...)` in the same file', () => {
+    const all = files.flatMap(({ text }) => inputCalls(text, 'on|once'));
+    expect(all).toEqual(expect.arrayContaining(['this.input|pointermove', 'this.input|pointerup', 'this.input|gameout', 'scene.input|pointermove']));
+    // Pairing is per file: a subclass `on` is never satisfied by a base-class `off`.
+    for (const { path, text } of files) {
+      const off = new Set(inputCalls(text, 'off'));
+      for (const call of inputCalls(text, 'on|once')) expect(off.has(call), `${path}: ${call} is registered but never removed`).toBe(true);
+    }
+  });
+
+  it('[AC-13] the scan really pairs per file and per object (a mismatch is detected)', () => {
+    const on = inputCalls("this.input.on('pointerup', a);", 'on|once');
+    expect(on).toEqual(['this.input|pointerup']);
+    expect(inputCalls("scene.input.off('pointerup', a); this.scene.input.off('gameout', b);", 'off')).toEqual(['scene.input|pointerup', 'scene.input|gameout']);
+    expect(new Set(inputCalls("scene.input.off('pointerup', a);", 'off')).has(on[0])).toBe(false);
   });
 });

@@ -18,7 +18,15 @@ export const TRAJECTORY_SAMPLE_STEPS = 5;
 /** A sample is kept only when the ball moved at least this far from the last kept one, so a resting ball adds no points. */
 const MIN_MOVE = 3;
 
+/** The cache never holds more than this many paths: the least recently used one goes first (a long session of dragging stays bounded). */
+export const MAX_TRAJECTORY_CACHE = 64;
+
 const cache = new Map<string, readonly TrajectoryPoint[]>();
+
+/** How many paths are cached (tests). */
+export function trajectoryCacheSize(): number {
+  return cache.size;
+}
 
 /** JSON with object keys sorted at every level (a placement's key order never changes its key). */
 function canonical(v: unknown): string {
@@ -39,12 +47,29 @@ function keyOf(def: LevelDef, placement: Placement): string {
 export function trajectoryFor(M: WorkshopMatter, def: LevelDef, placement: Placement): readonly TrajectoryPoint[] {
   const key = keyOf(def, placement);
   const hit = cache.get(key);
-  if (hit) return hit;
+  if (hit) {
+    // LRU: a hit becomes the newest entry (Map iterates in insertion order).
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit;
+  }
   const world = new WorkshopWorld(M, def, placement, { jitter: 0 });
+  const points: TrajectoryPoint[] = [];
+  try {
+    sample(world, def, points);
+  } finally {
+    world.destroy();
+  }
+  cache.set(key, points);
+  while (cache.size > MAX_TRAJECTORY_CACHE) cache.delete(cache.keys().next().value as string);
+  return points;
+}
+
+/** Releases the start object and appends its sampled path to `points`. */
+function sample(world: WorkshopWorld, def: LevelDef, points: TrajectoryPoint[]): void {
   world.release();
   // The start part's first (only) body: the ball part names it `ball`.
   const ball = Object.values(world.handle(def.start.part.id).bodies)[0];
-  const points: TrajectoryPoint[] = [];
   if (ball) {
     const at = (): TrajectoryPoint => ({ x: round(ball.position.x), y: round(ball.position.y) });
     const keep = (p: TrajectoryPoint, force = false): void => {
@@ -62,11 +87,9 @@ export function trajectoryFor(M: WorkshopMatter, def: LevelDef, placement: Place
     }
     keep(at(), true);
   }
-  cache.set(key, points);
-  return points;
 }
 
-/** Drops the cache (tests). */
+/** Drops the cache (tests and the scene's SHUTDOWN). */
 export function clearTrajectoryCache(): void {
   cache.clear();
 }

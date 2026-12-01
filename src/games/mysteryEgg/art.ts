@@ -1,7 +1,7 @@
 // Mystery Egg art: every visual is a Container holding either the manifest's WebP (when it loaded) or a simple
 // Phaser-drawn placeholder. Idle and reaction motion are tweens on the whole container (docs/specs/mystery-egg-assets.md).
 import Phaser from 'phaser';
-import { animatedSpriteSpec, displaySize, spriteFrameRects, spriteSpec, type SpriteSpec } from './assets';
+import { animatedSpriteSpec, displaySize, resolveAssetId, spriteFrameRects, spriteSpec, type SpriteSpec } from './assets';
 import { rampPlaceholderShape } from './layout';
 import { drawShellPlaceholder } from './shellArt';
 import { drawWorkshopPlaceholder } from './workshop/l20Art';
@@ -239,12 +239,14 @@ export function eggArt(scene: Phaser.Scene, id: string, x: number, y: number): P
   const { w, h } = displaySize(id);
   const container = scene.add.container(x, y);
   container.setSize(w, h);
-  if (eggAvailability.isReady(id) && scene.textures.exists(id)) {
-    container.add(scene.add.image(0, 0, id).setDisplaySize(w, h));
+  // An alias shares its canonical id's texture (the loader keys the file by the canonical id).
+  const key = resolveAssetId(id);
+  if (eggAvailability.isReady(key) && scene.textures.exists(key)) {
+    container.add(scene.add.image(0, 0, key).setDisplaySize(w, h));
     container.setData('placeholder', false);
   } else {
     const g = scene.add.graphics();
-    drawPlaceholder(g, id);
+    drawPlaceholder(g, key);
     container.add(g);
     container.setData('placeholder', true);
   }
@@ -255,7 +257,8 @@ export function eggArt(scene: Phaser.Scene, id: string, x: number, y: number): P
  * Splits a loaded horizontal strip into frames named "0".."n-1" (frame count, w and h from the manifest; the frame
  * width is the REAL texture width / frames, so a 1x or 2x file both work). Returns null when the strip did not load.
  */
-export function ensureSpriteFrames(scene: Phaser.Scene, id: string): SpriteSpec | null {
+export function ensureSpriteFrames(scene: Phaser.Scene, aliasOrId: string): SpriteSpec | null {
+  const id = resolveAssetId(aliasOrId);
   if (!eggAvailability.isReady(id) || !scene.textures.exists(id)) return null;
   const spec = spriteSpec(id);
   const texture = scene.textures.get(id);
@@ -268,7 +271,8 @@ export function ensureSpriteFrames(scene: Phaser.Scene, id: string): SpriteSpec 
 
 /** Frames plus a play-once animation (fps from the manifest). Null when the strip did not load or is not animated. */
 /** `repeat` -1 loops (the walk strips); the default plays once. A key is created once, so one id keeps one mode. */
-export function ensureSpriteAnim(scene: Phaser.Scene, id: string, repeat = 0): (SpriteSpec & { fps: number }) | null {
+export function ensureSpriteAnim(scene: Phaser.Scene, aliasOrId: string, repeat = 0): (SpriteSpec & { fps: number }) | null {
+  const id = resolveAssetId(aliasOrId);
   if (!ensureSpriteFrames(scene, id)) return null;
   const spec = animatedSpriteSpec(id);
   if (!scene.anims.exists(id)) {
@@ -294,7 +298,8 @@ export interface PlaySpriteOptions {
  * Plays the sprite strip `id` once at (x, y), sized to the manifest's single-frame display size, holds the last frame
  * for `holdMs`, then resolves with the sprite (the caller destroys it). Resolves null when the strip is unavailable.
  */
-export function playSpriteOnce(scene: Phaser.Scene, id: string, x: number, y: number, opts: PlaySpriteOptions = {}): Promise<Phaser.GameObjects.Sprite | null> {
+export function playSpriteOnce(scene: Phaser.Scene, aliasOrId: string, x: number, y: number, opts: PlaySpriteOptions = {}): Promise<Phaser.GameObjects.Sprite | null> {
+  const id = resolveAssetId(aliasOrId);
   const spec = ensureSpriteAnim(scene, id);
   if (!spec) return Promise.resolve(null);
   const k = opts.scale ?? 1;

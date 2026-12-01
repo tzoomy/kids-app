@@ -60,26 +60,6 @@ export function drawHomeIcon(g: Phaser.GameObjects.Graphics, w: number, h: numbe
   g.fillRect(-5 * k, 8 * k, 10 * k, 16 * k);
 }
 
-export function drawEarIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
-  g.fillStyle(0x4de3ff, 0.9);
-  g.fillCircle(0, 0, Math.min(w, h) / 2);
-  g.lineStyle(5, 0x23253a, 1);
-  g.strokeCircle(0, 0, Math.min(w, h) / 2);
-  g.lineStyle(7, 0x23253a, 1);
-  g.beginPath();
-  g.arc(0, -4, 20, Math.PI * 0.9, Math.PI * 2.1);
-  g.strokePath();
-  g.beginPath();
-  g.arc(-2, 6, 9, Math.PI * 1.1, Math.PI * 2.0);
-  g.strokePath();
-  g.lineStyle(5, 0x23253a, 1);
-  for (const r of [30, 38]) {
-    g.beginPath();
-    g.arc(0, -4, r, -0.6, 0.6);
-    g.strokePath();
-  }
-}
-
 /** Picture-only skip icon (code UI, no art id): a green round button with a double "next" arrow. */
 export function drawSkipIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
   const r = Math.min(w, h) / 2;

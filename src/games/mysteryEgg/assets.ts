@@ -9,6 +9,7 @@ import rawFreePlacementManifest from '../../content/freePlacementAssets.json';
 import rawFeatureIconsManifest from '../../content/workshopFeatureIcons.json';
 import rawLibraryManifest from '../../content/workshopLibraryAssets.json';
 import rawHomeGamesRoomManifest from '../../content/homeGamesRoomAssets.json';
+import rawVoiceManifest from '../../content/workshopVoiceAssets.json';
 
 export const assetKindSchema = z.enum(['svg', 'webp', 'sprite', 'vo', 'sfx']);
 export type AssetKind = z.infer<typeof assetKindSchema>;
@@ -29,7 +30,7 @@ export const assetEntrySchema = z
     fps: z.number().positive().optional(),
     transcript: z.string().min(1).optional(),
     lang: z.enum(['fr', 'he', 'en']).optional(),
-    /** Placeholder voice (moustache, bruno, grandpere clips): true until Gemini re-records the same id with the final voice (assets-contract 6.2). */
+    /** Optional marker for a placeholder voice clip; nothing requires it (character voices are final, Maor 2026-12-01). */
     temp: z.boolean().optional(),
     /** Pivot in 1x display px from the top-left of (w,h); default [w/2, h/2] (design 8.2). */
     anchor: z.tuple([z.number(), z.number()]).optional(),
@@ -198,6 +199,22 @@ export function parseLibraryManifest(input: unknown): AssetManifest {
   return z.record(assetEntrySchema).parse(raw);
 }
 
+/** Voice id vocabulary: `vo-<he|fr|en>-<slug>`. */
+const VOICE_ID_RE = /^vo-(he|fr|en)-[a-z0-9-]+$/;
+
+/** Validates `workshopVoiceAssets.json`: every id matches the voice vocabulary, every entry passes `assetEntrySchema` and has kind `vo`. `{}` is valid (empty today). */
+export function parseWorkshopVoiceManifest(input: unknown): AssetManifest {
+  const raw = z.record(z.unknown()).parse(input);
+  for (const id of Object.keys(raw)) {
+    if (!VOICE_ID_RE.test(id)) throw new Error(`Voice asset id outside the vocabulary: ${id}`);
+  }
+  const parsed = z.record(assetEntrySchema).parse(raw);
+  for (const [id, entry] of Object.entries(parsed)) {
+    if (entry.kind !== 'vo') throw new Error(`Voice manifest entry ${id} must have kind vo, not ${entry.kind}`);
+  }
+  return parsed;
+}
+
 /** Throws when an alias equals any id of the manifest or another alias (also its own entry's id or a repeat in one entry). */
 export function assertAliasesUnique(manifest: AssetManifest): void {
   const seen = new Map<string, string>();
@@ -282,10 +299,17 @@ export function homeGamesRoomManifest(): AssetManifest {
   return cachedHomeGamesRoom;
 }
 
+let cachedVoice: AssetManifest | null = null;
+/** The Workshop voice manifest alone (empty today; Gemini's VO deliveries add entries here). */
+export function workshopVoiceManifest(): AssetManifest {
+  cachedVoice ??= parseWorkshopVoiceManifest(rawVoiceManifest);
+  return cachedVoice;
+}
+
 let cachedAll: AssetManifest | null = null;
-/** Every manifest file merged (1.1 + game shell + Workshop + free placement + feature icons + library + home games room); a duplicated key or a colliding alias throws. Keys are ids only, never aliases. Lookups by id use this. */
+/** Every manifest file merged (1.1 + game shell + Workshop + free placement + feature icons + library + voice + home games room); a duplicated key or a colliding alias throws. Keys are ids only, never aliases. Lookups by id use this. */
 export function allAssetsManifest(): AssetManifest {
-  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest(), workshopFeatureIconsManifest(), workshopLibraryManifest(), homeGamesRoomManifest());
+  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest(), workshopFeatureIconsManifest(), workshopLibraryManifest(), workshopVoiceManifest(), homeGamesRoomManifest());
   return cachedAll;
 }
 
@@ -299,6 +323,27 @@ export function resolveAssetId(id: string): string {
   const canonical = resolveAlias(allAssetsManifest(), id);
   if (canonical === undefined) throw new Error(`Unknown Mystery Egg asset id: ${id}`);
   return canonical;
+}
+
+/**
+ * The art ids (canonical, in manifest order) a loader call queues; Phaser-free so it is unit-testable. Audio is never art.
+ * Default (no `ids`): every art id except `defaultSkip` (the shell, the Workshop L20 set and the whole library: those load
+ * only on request). With `ids`: exactly those, each resolved through `resolveAlias`, so an alias loads once under the
+ * canonical key; an id that is neither an id nor an alias throws (naming it) instead of being skipped silently.
+ */
+export function planAssetLoads(manifest: AssetManifest, defaultSkip: ReadonlySet<string>, ids?: readonly string[]): string[] {
+  let wanted: Set<string> | undefined;
+  if (ids) {
+    wanted = new Set<string>();
+    for (const id of ids) {
+      const canonical = resolveAlias(manifest, id);
+      if (canonical === undefined) throw new Error(`Unknown asset id or alias in loader ids: ${id}`);
+      wanted.add(canonical);
+    }
+  }
+  return Object.entries(manifest)
+    .filter(([id, e]) => e.kind !== 'vo' && e.kind !== 'sfx' && (wanted ? wanted.has(id) : !defaultSkip.has(id)))
+    .map(([id]) => id);
 }
 
 export function assetEntry(id: string): AssetEntry {

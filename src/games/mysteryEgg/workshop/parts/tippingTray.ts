@@ -8,13 +8,14 @@
 // (`lipL`) but never adds it to the world, so it is not built here.
 // Mechanism (phase a, the sim's hook): while cy > topY - rise, cy -= speed and the hinge anchor follows; the support anchor is at
 // cy (+ drop once released); with `peg`, the first step the tray top reaches the peg bottom + 1 (tray.y - th/2 <= topY - 14 + 1) it is
-// released and `tray:tipped` is emitted once (the sim records `arrive` there; it emits no event). With `speed` the carriage moves
-// from the first run step (the sim's part-3 world starts after the lift); with `pulley` it starts on the step after `pulley:lift`, at
+// released and `tipped:<instance id>` is emitted once (the sim records `arrive` there; it emits no event). With `speed` the carriage moves
+// from the first run step (the sim's part-3 world starts after the lift); with `pulley` it starts on the step after the pulley's lift event (read through its `liftedAt` handle, not the event id), at
 // that pulley's speedPx. Handle bodies: { tray }; `released`, `tippedAt`.
 // peg params: { x0, y0, x1, y1 } (trayPegBox gives the X.L19 one): a static staticWood box with PEG_FILTER (category 0x0004, mask
 // 0x0008): only the tray hits it, balls pass in front of it (design §6.3). Label: the instance id. Handle bodies: { peg }.
 import { z } from 'zod';
 import { MATERIALS, PEG_FILTER } from '../engine/materials';
+import { literalEventId } from '../engine/levelDef';
 import type { WorkshopConstraint } from '../engine/matter';
 import type { PartFactory, PartHandle } from '../engine/partTypes';
 import type { PulleyHandle } from './pulley';
@@ -36,6 +37,8 @@ const tippingTrayParams = z
     peg: z.boolean().default(true),
     speed: z.number().positive().optional(),
     pulley: z.string().optional(),
+    /** Overrides the whole event id (default `tipped:<instance id>`). */
+    event: literalEventId.optional(),
   })
   .refine((p) => (p.speed === undefined) !== (p.pulley === undefined), { message: 'tippingTray needs exactly one of speed or pulley' });
 export type TippingTrayParams = z.infer<typeof tippingTrayParams>;
@@ -61,6 +64,7 @@ export const tippingTrayFactory: PartFactory<TippingTrayParams> = {
     const hinge: WorkshopConstraint = M.Constraint.create({ pointA: { x: cx0, y: cy }, bodyB: tray, pointB: { x: -TL / 2, y: 0 }, length: 0, stiffness: 1 });
     const sup: WorkshopConstraint = M.Constraint.create({ pointA: { x: cx0 + TL, y: cy }, bodyB: tray, pointB: { x: TL / 2, y: 0 }, length: 0, stiffness: 1 });
     M.Composite.add(world, [hinge, sup]);
+    const eventId = p.event ?? `tipped:${inst.id}`;
     let released = false;
     let tippedAt: number | null = null;
     return {
@@ -81,7 +85,7 @@ export const tippingTrayFactory: PartFactory<TippingTrayParams> = {
         if (!released && p.peg && tray.position.y - p.thickness / 2 <= topY - 14 + 1) {
           released = true;
           tippedAt = sctx.n;
-          sctx.emit('tray:tipped');
+          sctx.emit(eventId);
         }
       },
     };

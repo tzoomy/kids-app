@@ -11,13 +11,20 @@ const box = z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.num
  * hold capitals: L20's event ids are 'snip:A' / 'snip:B' (engine/rules.ts matchEvent).
  */
 const eventPattern = z.string().regex(/^[a-z0-9-]+(:[A-Za-z0-9-]+)*(:[A-Za-z0-9-]*\*)?$/);
+/** A literal event id (no glob): what a part emits, and what `params.event` may override it with (P1.1, Grok review #6). */
+export const literalEventId = z.string().regex(/^[a-z0-9-]+(:[A-Za-z0-9-]+)*$/);
+/** The instance-id charset of the kinds whose event id embeds it (`bounce:<id>`, `lift:<id>`, `tipped:<id>`): one pattern segment. */
+export const EVENT_INSTANCE_ID = /^[A-Za-z0-9-]+$/;
+/** Kinds that put their instance id into their event id. */
+export const EVENT_ID_KINDS: ReadonlySet<string> = new Set(['spring', 'pulley', 'tippingTray']);
 const assetId = z.string().regex(/^[a-z0-9-]+$/);
 const hookId = z.string().regex(/^[a-z0-9-]+$/); // must resolve in engine/hooks/registry.ts at load
 
 export const materialId = z.enum(['staticWood', 'ball', 'domino', 'seesaw', 'lever', 'hanging', 'balloon', 'book', 'tray']);
 export const partKind = z.enum([
   // P1 batch A (L20)
-  'ramp', 'ball', 'dominoRow', 'domino', 'seesaw', 'heavyBall', 'rope', 'lever', 'bell',
+  // (no 'domino' / 'bell': the dominoes are `dominoRow`, the bells are `def.sensors`; a kind must have a factory in parts/index.ts, AC-12)
+  'ramp', 'ball', 'dominoRow', 'seesaw', 'heavyBall', 'rope', 'lever',
   // P1 batch B (notes-sim ports; no live level yet)
   'basket', 'zone', 'spring', 'balloon', 'catapult', 'plankAt', 'plankFoot', 'plankHinge', 'book', 'pulley', 'tippingTray', 'peg',
 ]);
@@ -86,10 +93,14 @@ export const levelDef = z.object({
   }),
   build: z.array(buildEntry).min(1), // ORDER IS PHYSICS (§4.1)
   start: z.object({ part: partInst, velocity: pt.default({ x: 0, y: 0 }) }),
+  // Goal-order contract: sensors are checked IN THIS ORDER each step, and `goal.requires` is evaluated against events already emitted,
+  // so list a required bell BEFORE the goal sensor (L20 lists coco before morning). Reordering changes the goal emission when both ring on the same step.
   sensors: z.array(z.object({ id: z.string(), at: pt, r: z.number().default(44), minSpeed: z.number().default(0.2), minAngular: z.number().default(0.01) })),
   goal: goalEmit,
   winWhen: winRule,
   failReasons: z.array(failRule).min(1), // first match wins; last rule should be unconditional
+  // 'sockets': a drop snaps to a socket (resolveSocketDrop). 'free': a drop rests where it is legal (resolveFreeDropForDef); declare one
+  // type 'free' socket per tray part copy, the Placement stays keyed by socket id (AC-18; the world build at a free point is the first free pack's job).
   placement: z.object({ mode: z.enum(['sockets', 'free']), sockets: z.array(socketDef) }),
   tray: z.array(trayItem),
   solutions: z.array(placementSchema).min(1), // official 50/50 rows; also drive next-needed
@@ -138,6 +149,22 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
   for (const entry of def.build) {
     if ('part' in entry && entry.part.socket !== undefined && !accepts.has(entry.part.socket)) {
       throw new Error(`${tag}: build part "${entry.part.id}" names socket "${entry.part.socket}" that is not declared in placement.sockets`);
+    }
+  }
+
+  if (def.placement.mode === 'free') {
+    // Free mode registers every drop under a `type: 'free'` socket: a tray part no free socket accepts could never be placed (AC-18).
+    for (const item of def.tray) {
+      if (!def.placement.sockets.some((s) => s.type === 'free' && s.accepts.includes(item.part))) {
+        throw new Error(`${tag}: placement.mode is "free" but no socket of type "free" accepts tray part "${item.part}"`);
+      }
+    }
+  }
+
+  const parts = [...def.build.flatMap((entry) => ('part' in entry ? [entry.part] : [])), def.start.part];
+  for (const part of parts) {
+    if (EVENT_ID_KINDS.has(part.kind) && !EVENT_INSTANCE_ID.test(part.id)) {
+      throw new Error(`${tag}: ${part.kind} part "${part.id}": its id becomes an event segment and must match ${String(EVENT_INSTANCE_ID)}`);
     }
   }
 

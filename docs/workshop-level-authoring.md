@@ -15,7 +15,8 @@ Reference level: L20 (`src/games/mysteryEgg/workshop/levels/l20.ts`). All paths 
   - every art id in `art.bg / art.extras` is in the art manifest;
   - `markerBand` equals `freePlacement/markers.ts` `markerBand(id)`;
   - every `solutions` / `wrongRows` placement names declared sockets with a part they accept.
-  Nothing calls `parseLevelDef` at runtime, so add the new def to the REAL-registry test (`tests/unit/workshop-engine.schema.test.ts`, "the real L20 def": hook registry, VO registry, art manifest). The golden test builds its deps from the def's own names and cannot catch a missing VO key, art id or hook.
+  `levels/index.ts` builds `LEVELS` through `validateLevelDef(def)` (`engine/loadDef.ts`) at module load, with the real registries. On top of the list above it checks that every `build` part and `start.part` has a registered factory (`parts/index.ts`) and that the factory's zod accepts its `params`; any failure throws at import, naming `LevelDef <id>` and the part id. Import the level's hooks module in `levels/index.ts` before the def so its hook ids are registered. Add the new def to `DEFS` in `levels/index.ts` and keep it in the REAL-registry test (`tests/unit/workshop-engine.schema.test.ts`, AC-12). `partKind` lists only kinds that have a factory (the dominoes are `dominoRow`, the bells are `def.sensors`).
+- **Sensor order is a contract.** `def.sensors` are evaluated in list order each step, and `goal.requires` is checked against the events already emitted at that moment. List a required bell BEFORE the goal sensor (L20 lists `coco` before `morning`): with the order swapped, a goal whose requirement rings on the same step is not emitted (pinned by the world test in `tests/unit/workshop-engine.world.test.ts`).
 
 ## 2. Build list: order is physics
 
@@ -37,8 +38,11 @@ Reuse a kind; a new behaviour goes into `parts/` with a parity test against the 
 | `heavyBall` | `parts/heavyBall.ts` | density from `mass`; optional `landEvent` |
 | `rope` | `parts/rope.ts` | anchor to a named body; `jitterAnchor` |
 | `lever` | `parts/lever.ts` | shared lever + cord; targets `snip` / `bell` / `release` |
-| `bell` sensors | `parts/bell.ts` | `def.sensors`, armed at release; `bell:<id>:<label>` |
+| bell sensors | `parts/bell.ts` | not a part kind: `def.sensors`, armed at release; `bell:<id>:<label>` (list order matters, see §1) |
 | batch B | `parts/{basket,zone,spring,balloon,catapult,plank,book,pulley,tippingTray}.ts` | notes-sim ports with no live level yet; event names in the engine spec (AC-05) |
+| per-instance events | `spring`, `pulley`, `tippingTray` | emit `bounce:<id>`, `lift:<id>`, `tipped:<id>` (`<id>` = the part's instance id, which must match `[A-Za-z0-9-]+` for these kinds); `params.event` replaces the whole id; the tray follows the pulley through its handle, not the event (AC-15) |
+
+Event-id gotchas for per-instance events: a glob in `winWhen` / `goal` matches every instance (`bounce:*` hits `bounce:a` and `bounce:b`), and `bounce:a*` is a PREFIX glob that also hits `bounce:a2`; give instances ids that are not prefixes of each other when a rule must tell them apart. Two parts that share a `params.event` emit the same id and collide silently (the bell-style "first occurrence" rules then see one event); `parseLevelDef` does not check this, so keep `params.event` unique per level.
 
 Materials come from `engine/materials.ts` (density, never a computed mass).
 
@@ -56,7 +60,7 @@ Materials come from `engine/materials.ts` (density, never a computed mass).
 ## 6. Voice
 
 - Add the level's lines to `voice/voRegistry.ts` under logical keys; reuse shared lines first. Each slot names a `vo` manifest asset of the same language; EN slots are `{ status: 'requested' }` until recorded.
-- Lines spoken by `moustache`, `bruno` or `grandpere` must carry `temp: true` (placeholder voices).
+- `temp` is optional on a registry line and on a manifest entry; nothing requires it (character voices are final). New `vo-*` clips go in `src/content/workshopVoiceAssets.json` (empty today; ids `vo-<he|fr|en>-*`, kind `vo`; `assets.ts` `parseWorkshopVoiceManifest`), merged after the library by `allAssetsManifest()`; a duplicate id throws.
 - The def names keys only (`vo.intro`, `vo.ear`, `vo.win`, `vo.failByReason`). The scene plays them with `createVoiceChainPlayer` (`voice/voiceChain.ts`): each clip starts when the previous one ends, at `gameSpeechRate(speed)` (`src/games/mysteryEgg/speech.ts`: 1.0 slow, 1.2 normal and fast). Never pass a literal rate.
 
 ## 7. Hints
@@ -73,7 +77,8 @@ Materials come from `engine/materials.ts` (density, never a computed mass).
 
 ## 9. Known limitations (P1)
 
-- **Pulley vs run end:** the run can end on rest while a pulley timer is still pending (the sim does the same). An L16/L19 pack must sim it and add a keep-alive hook if needed.
+- **Pulley vs run end (fixed, AC-16):** a part may expose `busy()`; the world treats it as motion for the rest check, and the pulley is busy from the catch until its `lift:<id>` event. `timeoutSteps` still ends a busy run. The sim's `simulate` runs the same world, so it agrees; a pack with a new timer-style part should add `busy()` the same way.
 - **Held balloon in mid-air:** `held` pins a balloon only on a support. In mid-air the sim's `setPosition(b, b.position)` is a no-op, so it sinks about 0.43 px per step.
 - **`staticWood` friction:** Matter's `Body.setStatic` forces friction 1 on every static body, so the table's 0.05 never applies. L20 is certified with this behaviour; do not "fix" it in one level.
-- **Art loader:** the egg asset loader does not yet skip library ids, and aliases are not wired to texture keys. Do both in the first pack that ships a library entry or an alias.
+- **Art loader (AC-19):** a pack adds its files and entries to `src/content/workshopLibraryAssets.json`, then lists the ids (aliases allowed) in `def.art` and in its scene's `artIds()`. `loadEggAssets` skips every library id by default and loads one only when it is in `ids`; an alias loads once under its canonical key and `eggArt` / the sprite helpers resolve the key, so alias and id share one texture. An unknown id in `ids` throws.
+- **`placement.mode: 'free'` (AC-18, partial):** the scene's `resolveDrop` seam honours the mode. `'sockets'` is `resolveSocketDrop` (L20, unchanged); `'free'` is `resolveFreeDropForDef` (`engine/placement/free.ts`), which checks bounds, fixtures, bell keep-outs, `freeKeepOuts()` zones and the other placed parts, and never calls the socket resolver. Declare one `type: 'free'` socket per tray part copy (`parseLevelDef` rejects a free def where a tray part kind has no accepting free socket); a legal drop takes the first free one and its landing point is kept in the scene's `freeAt` map (socket id -> x,y); an illegal spot returns the part (`too-far`). **Limit:** `Placement` is keyed by socket id, so the world does not build a part at `freeAt` yet, and there is no slot magnet in free mode. The first free-mode level pack owns that path (carry the landing into the world build) and the pack's `freeKeepOuts()` (start object, mechanism envelopes).

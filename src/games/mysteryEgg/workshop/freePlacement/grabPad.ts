@@ -60,3 +60,21 @@ export function pickPart(point: { x: number; y: number }, pads: readonly GrabPad
   }
   return best?.pad ?? null;
 }
+
+/**
+ * A press that lands on both Bip (the tappable robot) and a part's grab pad belongs to the part: the child sees the part drawn above
+ * or beside him and expects to pick it up (final review 2: a ramp dropped on Bip could never be lifted again). Bip's tap yields only
+ * when a part would really be picked (`canPick`: the build phase with no drag going); otherwise he answers as usual.
+ */
+export function robotTapYieldsToPart(pressedPartId: string | null, canPick: boolean): boolean {
+  return canPick && pressedPartId !== null;
+}
+
+/**
+ * L1: what a press on Bip does. A part lying under the press is dragged (the press is Bip's, since a press over any object skips the global
+ * pointerdown) and Bip says nothing; with a drag already going (a second finger), or outside the build phase, or with no part under him, he
+ * answers with the goal hint. Pure, so the order in which Phaser fires the object and scene handlers cannot change the outcome.
+ */
+export function robotPressAction(input: { phase: string; dragging: boolean; partUnderId: string | null }): 'drag' | 'hint' {
+  return robotTapYieldsToPart(input.partUnderId, input.phase === 'build' && !input.dragging) ? 'drag' : 'hint';
+}

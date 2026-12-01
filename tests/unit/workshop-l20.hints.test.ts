@@ -1,6 +1,6 @@
 // Workshop L20 failure feedback and hint ladder (v4 §1.8; docs/specs/workshop-l20.md AC-07, AC-09). Pure, no Phaser.
 import { describe, expect, it } from 'vitest';
-import { EAR_LINE, planFailure, type FailInput } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
+import { GOAL_LINE, planFailure, type FailInput } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
 
 const base: FailInput = {
   failedRuns: 1,
@@ -34,8 +34,8 @@ describe('workshop L20 failure feedback (no buzzer, ever)', () => {
 });
 
 describe('workshop L20 hint ladder', () => {
-  it('[AC-09] the ear button always plays the goal hint', () => {
-    expect(EAR_LINE).toBe('vo-he-ws-l20-goal');
+  it('[AC-09] a tap on Bip always plays the goal hint', () => {
+    expect(GOAL_LINE).toBe('vo-he-ws-l20-goal');
   });
 
   it('[AC-09] 1st failure: a targeted hint only (the lever tripped but no goal -> which string; domino row stopped -> no big hole; nothing happened -> none)', () => {

@@ -22,6 +22,16 @@ export function hitSide(art: number, floor: number, minWorld: number): number {
   return Math.max(art, floor, minWorld);
 }
 
+/**
+ * The tap target of a scaled picture (Bip, the robot): the size to give its container (local px, before the container's own scale) so the
+ * hit is at least `minWorld` world px per side (48 CSS px at the live board scale) and never smaller than the art. The art keeps its
+ * size; the hit is invisible. A non-positive or non-finite scale is treated as 1.
+ */
+export function robotHitSize(artW: number, artH: number, scale: number, minWorld: number): { w: number; h: number } {
+  const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  return { w: hitSide(artW, 0, minWorld / k), h: hitSide(artH, 0, minWorld / k) };
+}
+
 export interface HitCandidate {
   id: string;
   /** Centre, world px. */

@@ -4,12 +4,13 @@
 // Body: the static base Bodies.rectangle(x, top + 20, 60, 40) in staticWood (core `this.rect(x, top+20, 60, 40, 0, {})`).
 // Mechanism (phase a, = the sim's hook before Engine.update): with a cooldown of 8 steps after a bounce, for every ball
 // (engine/balls.ts, creation order) with |dx| <= 34, dy + lookAheadPx(vy, timeScale) > -r - 4 and dy < 10 (dx, dy from (x, top)),
-// if vn = v.n < -0.5 (n = (sin tilt, -cos tilt)), v := e * (v - 2 vn n), the cooldown restarts and `bounce` is emitted.
+// if vn = v.n < -0.5 (n = (sin tilt, -cos tilt)), v := e * (v - 2 vn n), the cooldown restarts and `bounce:<instance id>` is emitted (params.event overrides the whole id).
 // Like the sim, the loop does not stop after a bounce (a second ball in the same step is still tested). Handle bodies: { base }.
 import { z } from 'zod';
 import { lookAheadPx } from '../../physicsConfig';
 import { ballInfo, ballsIn } from '../engine/balls';
 import { MATERIALS, SPRING } from '../engine/materials';
+import { literalEventId } from '../engine/levelDef';
 import type { PartFactory } from '../engine/partTypes';
 
 const springParams = z.object({
@@ -17,6 +18,8 @@ const springParams = z.object({
   top: z.number(),
   tilt: z.number().default(0),
   e: z.number().default(SPRING.e),
+  /** Overrides the whole event id (default `bounce:<instance id>`). */
+  event: literalEventId.optional(),
 });
 export type SpringParams = z.infer<typeof springParams>;
 
@@ -43,6 +46,7 @@ export const springFactory: PartFactory<SpringParams> = {
     const th = (tilt * Math.PI) / 180;
     const n = { x: Math.sin(th), y: -Math.cos(th) };
     const e = p.e;
+    const eventId = p.event ?? `bounce:${inst.id}`;
     let cool = 0;
     return {
       bodies: { base },
@@ -62,7 +66,7 @@ export const springFactory: PartFactory<SpringParams> = {
             if (vn < -0.5) {
               sctx.M.Body.setVelocity(b, { x: e * (v.x - 2 * vn * n.x), y: e * (v.y - 2 * vn * n.y) });
               cool = SPRING.cooldown;
-              sctx.emit('bounce');
+              sctx.emit(eventId);
             }
           }
         }
