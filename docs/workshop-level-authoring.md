@@ -40,6 +40,7 @@ Reuse a kind; a new behaviour goes into `parts/` with a parity test against the 
 | `lever` | `parts/lever.ts` | shared lever + cord; targets `snip` / `bell` / `release` |
 | bell sensors | `parts/bell.ts` | not a part kind: `def.sensors`, armed at release; `bell:<id>:<label>` (list order matters, see §1) |
 | batch B | `parts/{basket,zone,spring,balloon,catapult,plank,book,pulley,tippingTray}.ts` | notes-sim ports with no live level yet; event names in the engine spec (AC-05) |
+| per-instance events | `spring`, `pulley`, `tippingTray` | emit `bounce:<id>`, `lift:<id>`, `tipped:<id>` (`<id>` = the part's instance id, which must match `[A-Za-z0-9-]+` for these kinds); `params.event` replaces the whole id; the tray follows the pulley through its handle, not the event (AC-15) |
 
 Materials come from `engine/materials.ts` (density, never a computed mass).
 

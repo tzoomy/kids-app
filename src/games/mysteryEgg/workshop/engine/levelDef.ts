@@ -11,6 +11,12 @@ const box = z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.num
  * hold capitals: L20's event ids are 'snip:A' / 'snip:B' (engine/rules.ts matchEvent).
  */
 const eventPattern = z.string().regex(/^[a-z0-9-]+(:[A-Za-z0-9-]+)*(:[A-Za-z0-9-]*\*)?$/);
+/** A literal event id (no glob): what a part emits, and what `params.event` may override it with (P1.1, Grok review #6). */
+export const literalEventId = z.string().regex(/^[a-z0-9-]+(:[A-Za-z0-9-]+)*$/);
+/** The instance-id charset of the kinds whose event id embeds it (`bounce:<id>`, `lift:<id>`, `tipped:<id>`): one pattern segment. */
+export const EVENT_INSTANCE_ID = /^[A-Za-z0-9-]+$/;
+/** Kinds that put their instance id into their event id. */
+export const EVENT_ID_KINDS: ReadonlySet<string> = new Set(['spring', 'pulley', 'tippingTray']);
 const assetId = z.string().regex(/^[a-z0-9-]+$/);
 const hookId = z.string().regex(/^[a-z0-9-]+$/); // must resolve in engine/hooks/registry.ts at load
 
@@ -141,6 +147,13 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
   for (const entry of def.build) {
     if ('part' in entry && entry.part.socket !== undefined && !accepts.has(entry.part.socket)) {
       throw new Error(`${tag}: build part "${entry.part.id}" names socket "${entry.part.socket}" that is not declared in placement.sockets`);
+    }
+  }
+
+  const parts = [...def.build.flatMap((entry) => ('part' in entry ? [entry.part] : [])), def.start.part];
+  for (const part of parts) {
+    if (EVENT_ID_KINDS.has(part.kind) && !EVENT_INSTANCE_ID.test(part.id)) {
+      throw new Error(`${tag}: ${part.kind} part "${part.id}": its id becomes an event segment and must match ${String(EVENT_INSTANCE_ID)}`);
     }
   }
 

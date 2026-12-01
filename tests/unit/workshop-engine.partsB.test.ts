@@ -4,6 +4,7 @@
 // as literals, so this test does not depend on the notes repo.
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
+import { validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
 import { parseLevelDef, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import { MATERIALS } from '../../src/games/mysteryEgg/workshop/engine/materials';
 import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
@@ -22,6 +23,7 @@ interface DefOpts {
   sensors?: unknown[];
   run?: Record<string, number>;
   sockets?: Array<{ id: string; accepts: string[] }>;
+  winWhen?: { all: string[] };
 }
 
 /** A minimal valid def around `build` (reduced from the world test's tinyDef). Default start: a std ball resting far left. */
@@ -40,7 +42,7 @@ function mkDef(o: DefOpts): LevelDef {
       start: { part: { kind: start.kind ?? 'ball', id: start.id ?? 'std', params: start.params }, velocity: start.velocity ?? { x: 0, y: 0 } },
       sensors: o.sensors ?? [],
       goal: { id: 'goal:x', when: 'never:x' },
-      winWhen: { all: ['never:x'] },
+      winWhen: o.winWhen ?? { all: ['never:x'] },
       failReasons: [{ reason: 'no-goal' }],
       placement: { mode: 'sockets', sockets: sockets.map((s) => ({ ...s, type: 'free', at: { x: 0, y: 0 }, snapRadius: 60 })) },
       tray: [{ part: 'zone', count: 1 }],
@@ -143,7 +145,7 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
     spy.world = w;
     play(w);
     // Sim: bounce at 48, 130, 202, ... 621; the bell is never rung (L7 'up' is a wrong row).
-    expect(ids(w, 'bounce').map((e) => e[0])).toEqual([48, 130, 202, 265, 320, 368, 410, 447, 480, 509, 534, 556, 575, 590, 602, 612, 621]);
+    expect(ids(w, 'bounce:').map((e) => e[0])).toEqual([48, 130, 202, 265, 320, 368, 410, 447, 480, 509, 534, 556, 575, 590, 602, 612, 621]);
     expect(ids(w, 'bell:')).toEqual([]);
     expect(spy.calls).toHaveLength(17); // one setVelocity per bounce, nothing else while running
     const [vin, vout] = spy.calls[0];
@@ -157,7 +159,7 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
 
   it('[AC-05] spring tilt 15 (X.L7 ne): bounce at 48, bell rung at 145, as the sim', () => {
     const w = play(new WorkshopWorld(Matter, l7(15), {}));
-    expect(w.events.map((e) => [e.step, e.id])).toEqual([[48, 'bounce'], [145, 'bell:bell:std']]);
+    expect(w.events.map((e) => [e.step, e.id])).toEqual([[48, 'bounce:spring'], [145, 'bell:bell:std']]);
   });
 
   it('[AC-05] spring contact looks ahead by lookAheadPx(vy, world timeScale): dy = -48, vy 9 bounces at 1.25 but not at 1.0', () => {
@@ -167,10 +169,66 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
       const w = new WorkshopWorld(Matter, def, {}, { timeScale: ts });
       w.release();
       w.step();
-      return ids(w, 'bounce');
+      return ids(w, 'bounce:');
     };
-    expect(first(1.25)).toEqual([[0, 'bounce']]);
+    expect(first(1.25)).toEqual([[0, 'bounce:spring']]);
     expect(first(1)).toEqual([]);
+  });
+
+  // ---- per-instance event ids (P1.1, Grok review #6) -------------------------------------------------------------------------
+
+  it('[AC-15] two springs in one world emit bounce:<id> separately; a winWhen naming bounce:a is not met by spring b', () => {
+    const springs = [floor, part('spring', 'a', { x: 200, top: 640 }), part('spring', 'b', { x: 600, top: 640 })];
+    const onA = play(new WorkshopWorld(Matter, mkDef({ build: springs, start: { params: { x: 200, y: 400, jitter: false } }, winWhen: { all: ['bounce:a'] } }), {}));
+    expect(ids(onA, 'bounce:').map((e) => e[1])).toContain('bounce:a');
+    expect(ids(onA, 'bounce:').map((e) => e[1])).not.toContain('bounce:b');
+    expect(onA.run.result).toBe('win');
+    const onB = play(new WorkshopWorld(Matter, mkDef({ build: springs, start: { params: { x: 600, y: 400, jitter: false } }, winWhen: { all: ['bounce:a'] } }), {}));
+    expect(ids(onB, 'bounce:').map((e) => e[1])).toContain('bounce:b');
+    expect(ids(onB, 'bounce:').map((e) => e[1])).not.toContain('bounce:a');
+    expect(onB.run.result).toBe('fail');
+  });
+
+  it('[AC-15] params.event overrides the full event id (spring, pulley, tippingTray)', () => {
+    const w = play(new WorkshopWorld(Matter, mkDef({ build: [floor, part('spring', 'spring', { x: 200, top: 640, event: 'boing:left' })], start: { params: { x: 200, y: 400, jitter: false } } }), {}));
+    expect(ids(w, 'boing:').length).toBeGreaterThan(0);
+    expect(ids(w, 'bounce')).toEqual([]);
+    const lift = l16('heavy', undefined, { event: 'up:bucket' });
+    expect(ids(lift, 'up:')).toEqual([[71 + 68, 'up:bucket']]);
+    expect(ids(lift, 'lift')).toEqual([]);
+    const tray = play(l19(true, { event: 'tab:peg' }));
+    expect(ids(tray, 'tab:')).toEqual([[10, 'tab:peg']]);
+    expect(ids(tray, 'tipped')).toEqual([]);
+  });
+
+  it('[AC-15] the tipping tray still follows the pulley through handle().liftedAt, not through the event id', () => {
+    // Pulley renamed through params.event: the tray (pulley: 'lift') must still start rising on the step after the lift.
+    const build: unknown[] = [floor, { fixture: { kind: 'chute', x: 300 } }, box(20, 40, 40, 700), part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('ramp', 'ramp', { x: 300, y: 260 }),
+      part('pulley', 'lift', { bucket: 'bucket', event: 'custom:renamed' }), part('tippingTray', 'tray', { x0: 716, topY: 236, pulley: 'lift' })];
+    const w = play(new WorkshopWorld(Matter, mkDef({ build, start: { id: 'heavy', params: { x: 300, y: 95, kind: 'heavy' } }, run: { timeoutSteps: 600 } }), {}));
+    const liftedAt = (w.handle('lift') as unknown as { liftedAt: number | null }).liftedAt;
+    expect(liftedAt).toBe(71 + 68);
+    expect(ids(w, 'custom:')).toEqual([[71 + 68, 'custom:renamed']]);
+    expect(w.handle('tray').bodies.tray.position.y).toBeLessThan(236 + 20 - 1); // it rose (the carriage started after liftedAt)
+  });
+
+  it('[AC-15] a spring, pulley or tippingTray instance id outside [A-Za-z0-9-] is rejected by parseLevelDef (and validateLevelDef), naming the part', () => {
+    const bad = (kind: string, id: string, params: Record<string, unknown>) => () => mkDef({ build: [floor, part(kind, id, params)] });
+    expect(bad('spring', 'a_b', { x: 200, top: 640 })).toThrow(/"a_b"/);
+    expect(bad('pulley', 'a.b', { bucket: 'x' })).toThrow(/"a\.b"/);
+    expect(bad('tippingTray', 'tr ay', { x0: 1, topY: 2, speed: 1 })).toThrow(/"tr ay"/);
+    expect(() => mkDef({ build: [floor, part('spring', 'ok-1', { x: 200, top: 640 })] })).not.toThrow();
+    const viaValidate = () => validateLevelDef(mkDef({ build: [floor, part('spring', 'ok', { x: 200, top: 640 })] }), deps);
+    expect(viaValidate).not.toThrow();
+    // The start part is checked too.
+    expect(() => mkDef({ build: [floor], start: { kind: 'spring', id: 'bad_id', params: { x: 200, top: 640 } } })).toThrow(/"bad_id"/);
+    // Other kinds keep their ids (L20 uses underscores or dots there).
+    expect(() => mkDef({ build: [floor, part('zone', 'z_1', { x0: 1, y0: 1, x1: 5, y1: 5 })] })).not.toThrow();
+    // params.event must itself be a valid literal event id: validateLevelDef reports the factory's params error.
+    const badEvent = mkDef({ build: [floor, part('spring', 'a', { x: 200, top: 640, event: 'Bad_Event' })] });
+    expect(() => validateLevelDef(badEvent, deps)).toThrow(/part "a" \(spring\) has invalid params/);
+    const globEvent = mkDef({ build: [floor, part('spring', 'a', { x: 200, top: 640, event: 'bounce:*' })] });
+    expect(() => validateLevelDef(globEvent, deps)).toThrow(/invalid params/);
   });
 
   // ---- balloon (lib4 l.50-52) ---------------------------------------------------------------------------------------------------
@@ -296,9 +354,9 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
   // ---- pulley (levels.cjs l.185-189 atwood + X.L16) -----------------------------------------------------------------------------
 
   /** levels.cjs X.L16: floor, chute 300, left wall, the bucket basket(440, 590, 380, 490, wall 10), ramp R (300, 260), ball (300, 95). */
-  const l16 = (kind: 'light' | 'std' | 'heavy', ts?: number) =>
+  const l16 = (kind: 'light' | 'std' | 'heavy', ts?: number, pulleyExtra: Record<string, unknown> = {}) =>
     play(new WorkshopWorld(Matter, mkDef({
-      build: [floor, { fixture: { kind: 'chute', x: 300 } }, box(20, 40, 40, 700), part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('ramp', 'ramp', { x: 300, y: 260 }), part('pulley', 'lift', { bucket: 'bucket' })],
+      build: [floor, { fixture: { kind: 'chute', x: 300 } }, box(20, 40, 40, 700), part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('ramp', 'ramp', { x: 300, y: 260 }), part('pulley', 'lift', { bucket: 'bucket', ...pulleyExtra })],
       start: { id: kind, params: { x: 300, y: 95, kind } },
       run: { timeoutSteps: 600 },
     }), {}, ts === undefined ? {} : { timeScale: ts }));
@@ -314,12 +372,12 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
     const heavy = l16('heavy');
     expect(ids(heavy, 'basket:')).toEqual([[71, 'basket:bucket:heavy']]);
     expect(Math.round(atwood(3)! / 1.25 * 60)).toBe(68);
-    expect(ids(heavy, 'pulley:')).toEqual([[71 + 68, 'pulley:lift']]); // the sim's L16 win time t = 139
+    expect(ids(heavy, 'lift:')).toEqual([[71 + 68, 'lift:lift']]); // the sim's L16 win time t = 139
     expect((heavy.handle('lift') as unknown as { liftSteps: number | null }).liftSteps).toBe(68);
     for (const [kind, step] of [['std', 71], ['light', 69]] as const) {
       const w = l16(kind);
       expect(ids(w, 'basket:')).toEqual([[step, `basket:bucket:${kind}`]]);
-      expect(ids(w, 'pulley:')).toEqual([]);
+      expect(ids(w, 'lift:')).toEqual([]);
       expect((w.handle('lift') as unknown as { liftSteps: number | null }).liftSteps).toBeNull();
     }
     // The timer reads the world's timeScale.
@@ -330,19 +388,19 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
   // ---- tipping tray + peg (levels.cjs X.L19 part 3) -----------------------------------------------------------------------------
 
   /** X.L19 part 3 (heavy, no plank): floor, the rail seg, the right block and wall, the tray on the carriage, the side peg, B, the bell. */
-  const l19 = (peg: boolean) => {
+  const l19 = (peg: boolean, trayExtra: Record<string, unknown> = {}) => {
     const speed = 200 / (atwood(3)! / 1.25 * 60);
     const build: unknown[] = [floor, { fixture: { kind: 'seg', a: { x: 796, y: 262 }, b: { x: 970, y: 300 }, thickness: 20 } }, box(1100, 310, 1240, 700), box(1240, 40, 1260, 700),
-      part('tippingTray', 'tray', { x0: 716, topY: 236, speed, peg })];
+      part('tippingTray', 'tray', { x0: 716, topY: 236, speed, peg, ...trayExtra })];
     if (peg) build.push(part('peg', 'peg', trayPegBox(716, 236, 84)));
     return new WorkshopWorld(Matter, mkDef({ build, start: { id: 'B', params: { x: 716 + 42, y: 236 + 20 - 5 - 34 } }, sensors: [{ id: 'bell', at: { x: 1180, y: 250 } }], run: { timeoutSteps: 600 } }), {});
   };
 
-  it('[AC-05] tippingTray: the carriage rises at the lift speed; the tab reaches the peg and tray:tipped fires at step 10, as the sim', () => {
+  it('[AC-05] tippingTray: the carriage rises at the lift speed; the tab reaches the peg and tipped:tray fires at step 10, as the sim', () => {
     expect(200 / (atwood(3)! / 1.25 * 60)).toBeCloseTo(2.946278254943948, 14);
     expect(trayPegBox(716, 236, 84)).toEqual({ x0: 786, y0: 214, x1: 804, y1: 222 });
     const w = play(l19(true));
-    expect(w.events.map((e) => [e.step, e.id])).toEqual([[10, 'tray:tipped']]);
+    expect(w.events.map((e) => [e.step, e.id])).toEqual([[10, 'tipped:tray']]);
     const tray = w.handle('tray').bodies.tray;
     expect(tray.label).toBe('tray');
     // Sim end state (X.L19 part 3, heavy, peg, no plank): tray (759.1590464211, 218.1144681694, 0.243550671), B (1066.08, 666.156).
@@ -354,7 +412,7 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
     expect(B.position.y).toBeCloseTo(666.1557126486, 5);
     // No peg: never tipped; the tray ends level at the top (sim: (758.0000067062, 205.8895353381)).
     const n = play(l19(false));
-    expect(ids(n, 'tray:')).toEqual([]);
+    expect(ids(n, 'tipped:')).toEqual([]);
     expect(n.handle('tray').bodies.tray.position.y).toBeCloseTo(205.8895353381, 6);
   });
 
