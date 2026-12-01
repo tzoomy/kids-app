@@ -76,8 +76,8 @@ describe('[AC-28] the L1 scene runs on the engine', () => {
     expect(SCENE).toMatch(/wakeCat\(this, this\.catView, \(\) => this\.alive, \(awake\) => \{\s*this\.catView = awake;/);
   });
 
-  it('[AC-28] drops go through the resolveDrop override (resolveL1Drop) and every commit writes the ramp placement entry', () => {
-    expect(methodBody(SCENE, 'resolveDrop')).toContain('resolveL1Drop(');
+  it('[AC-28] drops go finishDrag -> landing -> resolveL1Drop (no resolveDrop override) and every commit writes the ramp placement entry', () => {
+    expect(SCENE).not.toMatch(/\bresolveDrop\b/); // the base's only caller is its own onPointerUp, which L1 replaces
     expect(methodBody(SCENE, 'landing')).toContain('resolveL1Drop(');
     expect(methodBody(SCENE, 'finishDrag')).toContain('this.landing(');
     expect(SCENE).toMatch(/l1Placement\(/);

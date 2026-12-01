@@ -2,7 +2,7 @@
 // WorkshopScene driven by `LEVELS[1]`. The ball and the ramp live in a WorkshopWorld built fresh for every Play from the Placement
 // `{ 'ramp-slot': { part: 'ramp', at, angle } }`; outside a run the ball view is parked on the shelf. The base class's socket/free pipeline
 // is not used for drags: L1 keeps its own pointer handling (grab pads, one-finger guard, drop-time restore on rejection) and its own drop
-// rules (`resolveL1Drop`, through the `resolveDrop` override), and writes the ramp's placement entry on every commit.
+// rules (`finishDrag` -> `landing()` -> `resolveL1Drop`; the base's socket-drop seam is not used), and writes the ramp's placement entry on every commit.
 // This file holds what is L1 story and input: the intro overlay, the help ladder's scene half, the near-miss line, the success sequence
 // (`l1-win-finale` timings), the e2e read hook. Drawing lives in workshop/l1Views.ts and workshop/l1Success.ts.
 import Phaser from 'phaser';
@@ -24,7 +24,7 @@ import { showContinueAfterVoice } from './successTiming';
 import { armReadyFlag, resetReadyFlag } from './readyFlag';
 import { drawArrowIcon, goalCard, makeButton, speechCue, type EggButton } from './ui';
 import type { BaseFailInput, FailPlanHook, IntroHook } from './workshop/engine/hooks/sceneHooks';
-import type { Point, SocketDrop } from './workshop/engine/placement/sockets';
+import type { Point } from './workshop/engine/placement/sockets';
 import type { WorkshopWorld } from './workshop/engine/world';
 import { REJECT_HALO, REJECT_SHAKE, dropFeedback, type RejectCue } from './workshop/freePlacement/dropFeedback';
 import { padsFor, pickPart, robotPressAction } from './workshop/freePlacement/grabPad';
@@ -493,17 +493,6 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
    */
   private landing(kind: PartKind, at: Point): L1DropResult {
     return resolveL1Drop(kind, at, magnetRadiusBoard(this.cssPerBoard()), { magnet: this.snapMagnet, angle: this.rampAngle });
-  }
-
-  /**
-   * The base's drop seam, answered with the same verdict in the base's coarser `SocketDrop` terms (the base's own pointer-up is replaced
-   * by `onPointerUp` / `finishDrag`, which use the full `landing` verdict): the ramp is accepted at its landing point under its one
-   * socket; a decoy is `wrong-part`, any illegal spot `too-far` (what the free resolver of the base calls every illegal spot).
-   */
-  protected resolveDrop(part: PartView, at: Point): SocketDrop {
-    const drop = resolveL1Drop(part.def.kind as PartKind, at, magnetRadiusBoard(this.cssPerBoard()), { magnet: this.snapMagnet, angle: this.rampAngle });
-    if (drop.kind === 'return') return { accepted: false, reason: drop.reason === 'wrong-part' ? 'wrong-part' : 'too-far' };
-    return { accepted: true, socketId: L1_RAMP_SOCKET, x: drop.x, y: drop.y };
   }
 
   private finishDrag(): void {
