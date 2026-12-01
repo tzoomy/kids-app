@@ -60,7 +60,7 @@ Materials come from `engine/materials.ts` (density, never a computed mass).
 ## 6. Voice
 
 - Add the level's lines to `voice/voRegistry.ts` under logical keys; reuse shared lines first. Each slot names a `vo` manifest asset of the same language; EN slots are `{ status: 'requested' }` until recorded.
-- Lines spoken by `moustache`, `bruno` or `grandpere` must carry `temp: true` (placeholder voices).
+- `temp` is optional on a registry line and on a manifest entry; nothing requires it (character voices are final). New `vo-*` clips go in `src/content/workshopVoiceAssets.json` (empty today; ids `vo-<he|fr|en>-*`, kind `vo`; `assets.ts` `parseWorkshopVoiceManifest`), merged after the library by `allAssetsManifest()`; a duplicate id throws.
 - The def names keys only (`vo.intro`, `vo.ear`, `vo.win`, `vo.failByReason`). The scene plays them with `createVoiceChainPlayer` (`voice/voiceChain.ts`): each clip starts when the previous one ends, at `gameSpeechRate(speed)` (`src/games/mysteryEgg/speech.ts`: 1.0 slow, 1.2 normal and fast). Never pass a literal rate.
 
 ## 7. Hints

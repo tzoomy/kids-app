@@ -13,9 +13,6 @@ export const voSlot = z.union([
 ]);
 export type VoSlot = z.infer<typeof voSlot>;
 
-/** Characters whose clips are placeholder voices: their lines must carry `temp: true` (assets-contract §6.2). */
-export const TEMP_VOICE_CHARACTERS: readonly string[] = ['moustache', 'bruno', 'grandpere'];
-
 export const voLine = z
   .object({
     key: z.string().regex(/^[a-z0-9-]+$/), // 'l20-story', 'hint-breathe'
@@ -24,15 +21,8 @@ export const voLine = z
     lang: z.enum(['he', 'fr']), // the language this line plays in today (HE hints, FR gags)
     slots: z.object({ he: voSlot.optional(), fr: voSlot.optional(), en: voSlot.optional() }),
     durationSec: z.number().positive().optional(), // optional: the provider already probes duration
-    // `temp` here is authoritative for the engine rules (moustache / bruno / grandpere lines must be temp: true). The manifest entry's own optional `temp`
-    // (assets.ts assetEntrySchema) is for the entries Gemini delivers; the pinned manifest entries stay untouched.
-    /** True while the line is spoken by a placeholder voice; engine code never branches on it. */
+    /** Optional marker for a line spoken by a placeholder voice; nothing requires it and engine code never branches on it. */
     temp: z.boolean().optional(),
-  })
-  .superRefine((l, ctx) => {
-    if (TEMP_VOICE_CHARACTERS.includes(l.character) && l.temp !== true) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['temp'], message: `${l.key}: a ${l.character} line must be temp: true` });
-    }
   });
 export type VoLine = z.infer<typeof voLine>;
 
@@ -41,7 +31,7 @@ export interface VoRegistry {
 }
 
 /**
- * Validates the lines and indexes them by key. Throws on: a schema or temp violation, a duplicate key, a line whose own-language slot is not
+ * Validates the lines and indexes them by key. Throws on: a schema violation, a duplicate key, a line whose own-language slot is not
  * delivered, a delivered slot whose asset is missing from the manifest, is not `kind: 'vo'`, or has another lang than the slot's language.
  * An `en` slot may be `{ status: 'requested' }`; an `en` slot naming a missing asset fails like any other.
  */
@@ -77,7 +67,7 @@ const fr = (assetId: string, en = requested): Pick<VoLine, 'slots'> => ({ slots:
 /**
  * The shared catalogue (design §9.2). Ids and transcripts are the manifest's, unchanged. No part-name lines: the copy is not approved.
  * Characters: Bip is the robot (hints, ear, reactions); the narrator tells the story, the greeting and the success; the one-bell
- * grumble is Monsieur Moustache's, so it is `temp: true` (a placeholder voice, assets-contract §6.2).
+ * grumble is Monsieur Moustache's. Character voices are final (Maor, 2026-12-01), so `temp` is optional and nothing requires it.
  */
 export const VO_LINES: readonly VoLine[] = [
   { key: 'l1-goal', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-robot-help-1') },

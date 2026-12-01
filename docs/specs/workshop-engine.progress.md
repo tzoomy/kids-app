@@ -40,7 +40,7 @@ Each task also has a `docs: engine P1 progress after Tn` commit (d2fc86b ... 022
 - Matter `setStatic` forces friction to 1, so `staticWood` friction 0.05 has no effect on static bodies (the L20 numbers depend on it; do not "fix" it).
 - Pulley: the run-end limitation and a held balloon sinking are known and kept as in the notes sim.
 - The lever bell / release-cord targets exist in the factory but no level uses them yet.
-- Moustache, bruno and grandpere VO lines need `temp: true` on the registry line (placeholder voices; enforced by `voRegistry`). The registry `temp` is authoritative for the engine rules; the manifest entry's optional `temp` is for entries Gemini delivers.
+- `temp` is optional on registry lines and manifest entries (Maor 2026-12-01: character voices are final); `voRegistry` no longer requires it. New VO clips go in `src/content/workshopVoiceAssets.json` (`{}` today, AC-21).
 - Voice rate comes only through `gameSpeechRate`; do not set a rate elsewhere.
 - Nothing calls `parseLevelDef` at runtime. The registry cross-checks (hooks, VO keys, art ids) run only in `tests/unit/workshop-engine.schema.test.ts` (real-registry test); the golden test builds its deps from the def's own names.
 - Art loader: the LIBRARY skip and the alias wiring are left to the first pack that ships library entries (`workshopLibraryAssets.json` is in the affected-e2e Workshop rule).

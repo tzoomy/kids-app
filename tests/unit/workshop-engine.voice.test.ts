@@ -121,18 +121,16 @@ describe('[AC-07] VO registry', () => {
     expect(() => createVoRegistry([line({ key: 'x', slots: { he: { assetId: 'vo-he-ws-l20-goal' } } })], { ...allAssetsManifest(), 'vo-he-ws-l20-goal': { path: 'art/mystery-egg/x.webp', kind: 'webp', w: 1, h: 1 } })).toThrow(/vo/);
   });
 
-  it('[AC-07] a moustache, bruno or grandpere line must be temp: true', () => {
+  it('[AC-07] temp is optional: a moustache, bruno or grandpere line is accepted with or without it', () => {
     for (const character of ['moustache', 'bruno', 'grandpere'] as const) {
-      expect(voLine.safeParse(line({ key: 'x', character })).success, `${character} without temp`).toBe(false);
-      expect(voLine.safeParse(line({ key: 'x', character, temp: false })).success, `${character} temp false`).toBe(false);
+      expect(voLine.safeParse(line({ key: 'x', character })).success, `${character} without temp`).toBe(true);
+      expect(voLine.safeParse(line({ key: 'x', character, temp: false })).success, `${character} temp false`).toBe(true);
       expect(voLine.safeParse(line({ key: 'x', character, temp: true })).success, `${character} with temp`).toBe(true);
     }
     expect(voLine.safeParse(line({ key: 'x', character: 'bip' })).success).toBe(true);
-    // The shipped one-bell line is Monsieur Moustache's and is marked temp.
+    // The shipped one-bell line is Monsieur Moustache's; its existing temp flag is allowed to stay.
     const oneBell = VO_LINES.find((l) => l.key === 'l20-one-bell');
     expect(oneBell?.character).toBe('moustache');
-    expect(oneBell?.temp).toBe(true);
-    for (const l of VO_LINES) if (['moustache', 'bruno', 'grandpere'].includes(l.character)) expect(l.temp, l.key).toBe(true);
   });
 
   it('[AC-07] the L20 def\'s vo keys all exist in the shipped registry', () => {
