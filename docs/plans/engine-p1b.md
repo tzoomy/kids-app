@@ -29,7 +29,7 @@
 3. **Two instances of one part kind.** Two springs / pulleys / trays emit distinct events and win/fail rules can name each (T5).
 4. **Second Play and scene leave.** Old world's `collisionStart` listener is gone, the trajectory cache is bounded and cleared on SHUTDOWN, and `scene.input` listeners are off (T3).
 5. **A rules gap on the live path.** A def whose fail rules do not cover the end state never wedges the scene; the run end still surfaces (T4).
-6. **A pulley whose ball settles first.** `pulley:lift` still fires when the ball rests in the bucket before the scripted lift ends (T6).
+6. **A pulley whose ball settles first.** `lift:<id>` still fires when the ball rests in the bucket before the scripted lift ends (T6).
 7. **Flip with two flippable parts and with `boardScaleX`.** The handle follows the part under the pointer; the tween lands on the board scale; Bip's placement carries the hint's variant (T7).
 
 ## File structure (touched)
