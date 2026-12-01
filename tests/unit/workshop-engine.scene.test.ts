@@ -97,9 +97,11 @@ describe('workshop engine scene', () => {
     expect(methodBody(source, 'boardScaleX')).toMatch(/return facingOf\(part\.def, part\.flipped\)/);
     // flipPlaced toggles, then tweens scaleX to the board facing (a fixed-facing part stays at its facing both ways).
     const flip = methodBody(source, 'flipPlaced');
-    expect(flip).toMatch(/part\.flipped = !part\.flipped/);
-    expect(flip).toMatch(/scaleX: facingOf\(part\.def, part\.flipped\)/);
+    expect(flip).toMatch(/flipToggle\(part\.def, part\.flipped\)/);
+    expect(flip).toMatch(/part\.flipped = next\.flipped/);
+    expect(flip).toMatch(/scaleX: next\.scaleX/);
     expect(flip).not.toMatch(/part\.flipped \? -1 : 1/);
+    expect(flip).not.toMatch(/scaleX: part\.flipped/);
     // The handle's owner is the part last pointed at or placed (pickFlipPart), set on pointer-down and on place().
     expect(methodBody(source, 'flipTarget')).toMatch(/pickFlipPart\(/);
     expect(methodBody(source, 'onPartDown')).toMatch(/this\.flipOwnerId = /);
@@ -108,6 +110,10 @@ describe('workshop engine scene', () => {
     const bip = methodBody(source, 'bipPlace');
     expect(bip).toMatch(/part\.flipped = flippedFor\(this\.def, part\.def\.kind, next\.orientation\)/);
     expect(bip).not.toMatch(/part\.flipped = false/);
+    // create() resets the flip owner next to the flip handle.
+    const create = methodBody(source, 'create');
+    expect(create).toMatch(/this\.flipOwnerId = null/);
+    expect(create.indexOf('this.flipOwnerId = null')).toBeGreaterThan(create.indexOf('this.flipHandle = null'));
     expect(methodBody(source, 'setGhost')).toMatch(/facingOf\(def, flippedFor\(this\.def, def\.kind, next\.orientation\)\)/);
   });
 });

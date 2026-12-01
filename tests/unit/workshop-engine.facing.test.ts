@@ -1,6 +1,6 @@
 // Workshop engine P1.1: flip facing, flip-handle owner and the Bip variant (docs/specs/workshop-engine.md AC-17; Grok review #5).
 import { describe, expect, it } from 'vitest';
-import { facingOf, pickFlipPart } from '../../src/games/mysteryEgg/workshop/engine/placement/facing';
+import { facingOf, flipToggle, pickFlipPart } from '../../src/games/mysteryEgg/workshop/engine/placement/facing';
 import { flippedFor, variantOf } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
@@ -15,16 +15,26 @@ describe('workshop engine facing and flip owner', () => {
     expect(facingOf({}, false)).toBe(1);
   });
 
-  it('[AC-17] a flip-tap part with a fixed facing toggles `flipped` but its tween target is the fixed facing both ways', () => {
+  it('[AC-17] flipToggle (the step flipPlaced runs): a fixed-facing part toggles `flipped` but its tween target stays the fixed facing both ways', () => {
     const def = { boardScaleX: -1 };
-    let flipped = false;
-    const targets: number[] = [];
-    for (let i = 0; i < 3; i++) {
-      flipped = !flipped; // what flipPlaced does before it tweens
-      targets.push(facingOf(def, flipped));
+    expect(flipToggle(def, false)).toEqual({ flipped: true, scaleX: -1 });
+    expect(flipToggle(def, true)).toEqual({ flipped: false, scaleX: -1 });
+    expect(flipToggle({ boardScaleX: 1 }, false)).toEqual({ flipped: true, scaleX: 1 });
+  });
+
+  it('[AC-17] flipToggle: a free-facing part follows `flipped` (down-right 1 / down-left -1) over repeated toggles', () => {
+    let state = { flipped: false, scaleX: 1 };
+    const seen: Array<[boolean, number]> = [];
+    for (let i = 0; i < 4; i++) {
+      state = flipToggle({}, state.flipped);
+      seen.push([state.flipped, state.scaleX]);
     }
-    expect(targets).toEqual([-1, -1, -1]);
-    expect(flipped).toBe(true);
+    expect(seen).toEqual([
+      [true, -1],
+      [false, 1],
+      [true, -1],
+      [false, 1],
+    ]);
   });
 
   it('[AC-17] pickFlipPart: the flip handle follows the pointed part, else the first placed flippable part', () => {

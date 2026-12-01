@@ -10,6 +10,12 @@ export function facingOf(def: { boardScaleX?: number }, flipped: boolean): numbe
   return flipped ? -1 : 1;
 }
 
+/** One flip tap: the toggled `flipped` and the x scale to tween to. A fixed-facing part (`boardScaleX`) toggles but keeps its facing. */
+export function flipToggle(def: { boardScaleX?: number }, flipped: boolean): { flipped: boolean; scaleX: number } {
+  const next = !flipped;
+  return { flipped: next, scaleX: facingOf(def, next) };
+}
+
 /**
  * The part the (single) flip handle serves among the placed flippable parts: the one the child last pointed at or placed
  * (`ownerId`), else the first. With one flippable part this is always that part.

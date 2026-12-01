@@ -28,7 +28,7 @@ import type { BaseFailInput, FailPlanHook, SceneFailPlan, WinFinaleHook } from '
 import type { LevelDef, Placement } from './engine/levelDef';
 import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
-import { facingOf, pickFlipPart } from './engine/placement/facing';
+import { facingOf, flipToggle, pickFlipPart } from './engine/placement/facing';
 import { configFromPlacements, flippedFor, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type SocketDef } from './engine/placement/sockets';
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
@@ -286,6 +286,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.flipLayout = null;
     this.flipHinted = false;
     this.flipKey = '';
+    this.flipOwnerId = null;
     this.accumulator = 0;
     const settings = this.context.store.getState().settings;
     this.snapMagnet = isSnapMagnet(settings);
@@ -761,9 +762,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   private flipPlaced(part: PartView): void {
-    part.flipped = !part.flipped;
+    const next = flipToggle(part.def, part.flipped);
+    part.flipped = next.flipped;
     playEggSfx('sfx-pop');
-    this.tweens.add({ targets: part.container, scaleX: facingOf(part.def, part.flipped), duration: 160, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: part.container, scaleX: next.scaleX, duration: 160, ease: 'Back.easeOut' });
     this.syncPlacement();
   }
 
