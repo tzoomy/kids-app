@@ -10,6 +10,8 @@ import {
   recordCompletedRound,
   seedWardrobeState,
   tapTestId,
+  switchProfileByTap,
+  tapGamesDoor,
   tapWardrobeButton,
   tapWardrobeItem,
   waitForScene,
@@ -118,8 +120,9 @@ test.describe('wardrobe', () => {
     // The other profile did not get it.
     await tapTestId(page, 'hud-back');
     await waitForScene(page, 'MapScene');
-    await tapTestId(page, 'switch-profile-btn');
-    await page.locator('[data-testid="profile-b"]').click();
+    await switchProfileByTap(page, 'profile-b');
+    await tapGamesDoor(page);
+    await waitForScene(page, 'MapScene');
     await waitForWardrobe(page, (i) => i.ageTrack === 'age5', 'the map did not switch to profile b');
     const other = await tapWardrobeButton(page);
     expect(other.unlocked).toEqual(['flower-clip']);
@@ -230,6 +233,8 @@ test.describe('wardrobe', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible({ timeout: 15_000 });
     await page.locator('[data-testid="profile-a"]').click();
+    await waitForScene(page, 'MysteryEggScene');
+    await tapGamesDoor(page);
     await waitForScene(page, 'MapScene');
     await tapWardrobeButton(page);
     await tapWardrobeItem(page, 'flower-clip');

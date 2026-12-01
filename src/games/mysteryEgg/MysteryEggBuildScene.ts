@@ -13,7 +13,8 @@ import { boardRectToPage } from './boardView';
 import { playEggSfx, type EggSfx } from './eggSound';
 import { eggAvailability } from './voiceProvider';
 import { BALL, BALL_ART_SCALE, BELL, RAMP_SLOT, TRAY } from './layout';
-import { eggLevel, litHearts, recordMissionAndSave } from './progress';
+import { eggLevel, litHearts, recordMissionAndSave, saveProgress } from './progress';
+import { advanceAfterWin } from './workshopLevels';
 import { ROBOT_TAP_LINE_ID, isNearMiss } from './run';
 import type { PartKind } from './snap';
 import type { EggTarget, MysteryEggInfo } from './types';
@@ -688,12 +689,16 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   }
 
   /**
-   * The seam where a won level is saved (PR-H1 hooks the shell's progress here): mission 1.1 is recorded for the profile, then the scene
-   * announces it with `level-won`. Returns whether the mission was newly completed. Routing stays as before: Continue goes `goHub()` through the hub scene.
+   * The seam where a won level is saved: mission 1.1 is recorded for the profile, then `advanceAfterWin(..., 1)` moves the Workshop
+   * resume point to the next available level (L20 today; docs/specs/home-workshop.md AC-15), then the scene announces it with `level-won`.
+   * Returns whether the mission was newly completed. Routing stays as before: Continue goes `goHub()` through the hub scene.
    */
   protected onLevelWon(): boolean {
     const saved = recordMissionAndSave(window.localStorage, this.profileId, MISSION_ID);
-    this.progress = saved.progress;
+    // Workshop level 1 won: the Workshop world now resumes at the next available level (docs/specs/home-workshop.md AC-15). Built on the
+    // in-memory result, so a blocked storage still shows the earned heart on the success panel.
+    this.progress = advanceAfterWin(saved.progress, 1);
+    if (this.progress !== saved.progress) saveProgress(window.localStorage, this.profileId, this.progress);
     this.events.emit('level-won', { level: 1 });
     return saved.newlyCompleted;
   }

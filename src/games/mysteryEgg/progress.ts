@@ -62,6 +62,8 @@ export interface MysteryEggProgress {
    * present (true) only once earned, so older saves and older builds are untouched. Separate from the five world pieces.
    */
   eggPiece?: true;
+  /** The Workshop level the child resumes at (level number of the level registry/scene map); additive v2 field, absent = the first level. */
+  workshopLevel?: number;
 }
 
 export function createProgress(): MysteryEggProgress {
@@ -109,6 +111,7 @@ export function repairProgress(input: unknown, defs: readonly WorldDef[] = WORLD
   const introSeenVersion = typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0;
   return {
     ...(src.eggPiece === true ? { eggPiece: true as const } : {}),
+    ...(typeof src.workshopLevel === 'number' && Number.isInteger(src.workshopLevel) && src.workshopLevel >= 1 ? { workshopLevel: src.workshopLevel } : {}),
     v: MYSTERY_EGG_SAVE_VERSION,
     worlds,
     pieces: defs.filter((d) => pieces.has(d.piece)).map((d) => d.piece),
@@ -281,6 +284,8 @@ export type ProgressSeed =
       entrySeen?: WorldId[];
       /** true = the Workshop level 20 egg piece is earned. */
       eggPiece?: boolean;
+      /** The Workshop level the child resumes at. */
+      workshopLevel?: number;
     };
 
 export function seedToSave(seed: ProgressSeed): unknown {

@@ -1,0 +1,22 @@
+{
+  "prop-door-games": {
+    "path": "art/mystery-egg/prop-door-games.webp",
+    "kind": "webp",
+    "w": 220,
+    "h": 320,
+    "anchor": [110, 317]
+  },
+  "prop-door-games-open": {
+    "path": "art/mystery-egg/prop-door-games-open.webp",
+    "kind": "webp",
+    "w": 220,
+    "h": 320,
+    "anchor": [110, 317]
+  },
+  "bg-games-room": {
+    "path": "art/mystery-egg/bg-games-room.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  }
+}

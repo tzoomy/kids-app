@@ -1,4 +1,5 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { seedIntroSeen, waitForMainThreadQuiet } from './helpers/mainThread';
 
 // Parent long-press gate (docs/specs/parent-longpress-gate.md, AC-09..AC-13).
 // Real mouse input only: move to the button centre, press, wait, release. These tests deliberately run
@@ -67,7 +68,7 @@ async function settledGateButtonBox(page: Page): Promise<{ x: number; y: number;
 
 
 /**
- * Diagnostics for the map-HUD hold: records, in the page, everything that can end a hold (pointer leave / cancel / capture loss,
+ * Diagnostics for the home (workshop) parent-button hold: records, in the page, everything that can end a hold (pointer leave / cancel / capture loss,
  * window blur, resize, and the button being replaced or detached) so a CI failure says WHY the 3 s hold never completed.
  */
 async function recordHoldBreakers(page: Page): Promise<() => Promise<string[]>> {
@@ -141,7 +142,7 @@ async function readGateAnswer(page: Page): Promise<number> {
   return Number(m[1]) * Number(m[2]);
 }
 
-test.describe('parent long-press gate (profile select + map HUD)', () => {
+test.describe('parent long-press gate (profile select + home workshop parent button)', () => {
   test('[AC-09] real 3 s hold of the parent button opens the settings (not before) and never shows the multiplication question', async ({ page }) => {
     await openProfileSelect(page);
 
@@ -264,14 +265,18 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     await page.mouse.up();
   });
 
-  test('[AC-13] @single-orientation the same 3 s hold works on the map HUD button after picking a profile', async ({ page }, testInfo) => {
+  test('[AC-13] @single-orientation the same 3 s hold works on the home (workshop) parent button after picking a profile', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
+    test.setTimeout(75_000); // the workshop home must settle first (waitForMainThreadQuiet)
     await openProfileSelect(page);
 
-    // Real tap on the profile; the map chrome (switch-profile-btn) marks that the map is up. No hooks without ?e2e=1.
+    // Real tap on the profile; the workshop's DOM top bar (home-chrome) marks that home is up. No hooks without ?e2e=1.
+    await seedIntroSeen(page, 'a'); // persisted state only: skip the intro slides' decode freeze on CI
     await page.locator(PROFILE_A).click();
-    await expect(page.locator('[data-testid="switch-profile-btn"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
+    // The workshop loads its art and intro right after it appears: press only once the main thread is quiet (CI froze ~9 s).
+    await waitForMainThreadQuiet(page);
 
     const breakers = await recordHoldBreakers(page);
     const startedAt = await pressParentButton(page);
@@ -289,12 +294,16 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
   });
 
-  test('[AC-15] @single-orientation a window resize during the 3 s hold on the map HUD does not cancel it (the map chrome is not rebuilt under the finger)', async ({ page }, testInfo) => {
+  test('[AC-15] @single-orientation a window resize during the 3 s hold on the home (workshop) parent button does not cancel it (the home chrome is not rebuilt under the finger)', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
+    test.setTimeout(75_000); // the workshop home must settle first (waitForMainThreadQuiet)
     await openProfileSelect(page);
+    await seedIntroSeen(page, 'a'); // persisted state only: skip the intro slides' decode freeze on CI
     await page.locator(PROFILE_A).click();
-    await expect(page.locator('[data-testid="switch-profile-btn"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
+    // The workshop loads its art and intro right after it appears: press only once the main thread is quiet (CI froze ~9 s).
+    await waitForMainThreadQuiet(page);
 
     const breakers = await recordHoldBreakers(page);
     const startedAt = await pressParentButton(page);

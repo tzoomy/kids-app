@@ -16,7 +16,7 @@ The Mystery Egg hub becomes an interactive storybook **world map**. The nest (`m
 
 ## World and why
 
-- **World:** the Mystery Egg frame story. The five worlds are placeholders (ids in `docs/PENDING-DECISIONS.md`), not worlds of `src/content/worlds.json`; nothing in the existing map, picker or stations changes. Entry stays the big egg button on the map HUD (`mystery-egg-btn`), which now opens this map.
+- **World:** the Mystery Egg frame story. The five worlds are placeholders (ids in `docs/PENDING-DECISIONS.md`), not worlds of `src/content/worlds.json`; nothing in the existing map, picker or stations changes. Entry stays the big egg button on the map HUD (`mystery-egg-btn`), which now opens this map. **Decided by the owner (2026-12-01):** since PR-H1 this map is the app's home screen (Bip's workshop): the profile pick opens it directly, a door on the board leads to the games room (the old world map), the games room's egg button comes back here, and the home button goes to the profile select (`docs/specs/home-workshop.md`).
 - **Why:** the story bible makes the map the home of the frame story (`docs/WORLDS.md` direction pending).
 
 ## Mechanic
@@ -49,11 +49,11 @@ Not adaptive (no skill key, no leisure). The levels of a world are fixed, ordere
 
 ## Leisure
 
-None: the shell neither earns nor spends leisure time (as in the prototype).
+None: the shell neither earns nor spends leisure time (as in the prototype). **Decided by the owner (2026-12-01):** since PR-H1 the shell screen (`mystery-egg`) and the Workshop levels (`mystery-egg-build`) count as learning time when time earning is on (`docs/specs/home-workshop.md` AC-09); the shell still spends nothing.
 
 ## Player journey from the map
 
-Profile → old map → tap the big egg button → (first time) intro slides → map → tap the Workshop → friends walk → (first time) 2 entry slides → Workshop game (intro, build, play, success) → continue → map (heart, piece flying into the nest, brighter egg) → home button → old map.
+Profile → old map → tap the big egg button → (first time) intro slides → map → tap the Workshop → friends walk → (first time) 2 entry slides → Workshop game (intro, build, play, success) → continue → map (heart, piece flying into the nest, brighter egg) → home button → old map. Since PR-H1: profile → this map (home) → … → home button → profile select; the door → games room (old map) → egg button → this map (`docs/specs/home-workshop.md`).
 
 - Map building hit target: not used (entry is the DOM button `mystery-egg-btn`; worlds on the canvas are tapped through the rectangles of the read hook).
 - `data-testid`: `mystery-egg-btn` (existing).
@@ -162,3 +162,4 @@ All are rows in `docs/PENDING-DECISIONS.md` (2026-11-26, "Game shell"):
 - `2026-11-26` — review nits of #114: the back button is re-placed on resize and rotate (AC-28); the bakery door moves to the shop's left flank (490, 300) with the approach at x <= 492, so the bunny's footprint clears the painted egg (AC-29; the bunny overlapped the egg's shoulder by ~25 px); friend and nest taps share the world-tap map-phase guard (AC-30); read hook gets `friendTaps` and `nestTaps` (additive); the tests share one egg and nest measurement (`tests/unit/helpers/nestKeepOut.ts`, egg x 550..726, y 284..468) and the friend spacing test now says what it checks (footprints overlap by at most 20%) — minor
 - `2026-11-26` — slide speech bubbles follow their clip instead of a fixed 1.8 s (AC-31; team-lead default, `docs/PENDING-DECISIONS.md`); the spy source values gain `chime` (see `docs/specs/mystery-egg.md` AC-25) — minor
 - `2026-11-26` — e2e hardening and #117 nits (branch `fix/e2e-harden`): AC-19 now waits on the new read-hook field `map.wiggling` (running wiggle tweens; additive) instead of an angle of 0, which a mid-swing zero-crossing could fake (the CI flake of run 45871992190); AC-32 the bunny clears the outer nest outline at the bakery door (door (490, 300) -> (480, 272), new approach waypoints; tightens AC-29); AC-33 the game and canvas follow a window rotate (a portrait boot kept its 800x1280 canvas) — minor
+- `2026-12-01` — PR-H1 (`docs/specs/home-workshop.md`, decided by the owner 2026-12-01): this map is the home screen after the profile pick; the home button now goes to the profile select (AC-22/AC-28 still hold: it leaves the map); a door to the games room is added on the board (its tap zone stays clear of every world rectangle, AC-03 unchanged); the shell screen counts as learning time. H1's own criteria live in `home-workshop.md` — minor here

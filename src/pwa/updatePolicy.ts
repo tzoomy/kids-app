@@ -30,9 +30,12 @@ export interface PwaUpdateState {
   applyInFlight: boolean;
 }
 
-/** Profile select and the world map are safe; games, parent area, and loading are not. */
+/**
+ * Profile select, the workshop home (`mystery-egg`, the hub) and the games room (`map`, the world map) are safe; games, Workshop
+ * levels (`mystery-egg-build`), the parent area and loading are not (docs/specs/home-workshop.md AC-10).
+ */
 export function isSafeToApplyUpdate(screen: AppScreen): boolean {
-  return screen === 'profile' || screen === 'map';
+  return screen === 'profile' || screen === 'map' || screen === 'mystery-egg';
 }
 
 /**
