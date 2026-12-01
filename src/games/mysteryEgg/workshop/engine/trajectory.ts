@@ -1,9 +1,12 @@
-// Workshop L20 trajectory preview (hint ladder step 4; v4 §1.8 "rung 2 trajectory", v3 §1.5): where the ball would go NOW.
-// Pure, Phaser-free: one fresh headless L20World built from the CURRENT placements (the same world code the scene's Play and the
-// Vitest physics ACs use, with its 60 settle steps and the scissors snip), stepped at the fixed 1/60 s step until the run ends,
-// the ball's position sampled along the way. Deterministic (no jitter) and cached by config. Cosmetic: never touches a live engine.
-import { L20_WORLD, type L20Config } from './l20Level';
-import { L20World, type L20Matter } from './l20World';
+// Workshop engine trajectory preview (hint ladder step 4; v4 §1.8 "rung 2 trajectory", v3 §1.5): where the start object would go NOW.
+// Port of the former l20Trajectory.ts @ fc03542 (deleted in Task 14), generic over the def. Pure, Phaser-free: one fresh headless
+// WorkshopWorld built from the CURRENT placement
+// (no jitter, the same world code Play and the Vitest physics ACs use, with its settle steps and the lever's cord), stepped at the
+// fixed 1/60 s step until the run ends, the start object's body sampled along the way. Deterministic and cached by def id + placement.
+// Cosmetic: a separate engine, so it never touches a live one (the global resolver constants are pinned and restored per step).
+import type { LevelDef, Placement } from './levelDef';
+import type { WorkshopMatter } from './matter';
+import { WorkshopWorld } from './world';
 
 export interface TrajectoryPoint {
   x: number;
@@ -17,18 +20,30 @@ const MIN_MOVE = 3;
 
 const cache = new Map<string, readonly TrajectoryPoint[]>();
 
-function keyOf(config: L20Config): string {
-  return `${config.ramp}|${[...config.slots].sort((a, b) => a - b).join(',')}|${config.scissors}`;
+/** JSON with object keys sorted at every level (a placement's key order never changes its key). */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (v !== null && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).sort().map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v) ?? 'null';
 }
 
-/** The ball's path for `config`: the release point first, the final resting position last. */
-export function trajectoryFor(M: L20Matter, config: L20Config): readonly TrajectoryPoint[] {
-  const key = keyOf(config);
+// Assumes a def id identifies exactly one def (ids are unique per level); two different defs sharing an id would share cache entries.
+function keyOf(def: LevelDef, placement: Placement): string {
+  return `${String(def.id)}|${canonical(placement)}`;
+}
+
+/** The start object's path for `placement`: the release point first, the final resting position last. */
+export function trajectoryFor(M: WorkshopMatter, def: LevelDef, placement: Placement): readonly TrajectoryPoint[] {
+  const key = keyOf(def, placement);
   const hit = cache.get(key);
   if (hit) return hit;
-  const world = new L20World(M, { ...config, slots: [...config.slots] });
+  const world = new WorkshopWorld(M, def, placement, { jitter: 0 });
   world.release();
-  const ball = world.bodies.ball;
+  // The start part's first (only) body: the ball part names it `ball`.
+  const ball = Object.values(world.handle(def.start.part.id).bodies)[0];
   const points: TrajectoryPoint[] = [];
   if (ball) {
     const at = (): TrajectoryPoint => ({ x: round(ball.position.x), y: round(ball.position.y) });
@@ -38,11 +53,11 @@ export function trajectoryFor(M: L20Matter, config: L20Config): readonly Traject
     };
     keep(at());
     let n = 0;
-    // The run's own end (everything rested for 1 s, or the 16 s timeout) is the cap; leaving the board stops the sampling too.
+    // The run's own end (everything rested for 1 s, or the timeout) is the cap; leaving the board stops the sampling too.
     while (world.step()) {
       n++;
       const p = at();
-      if (p.x < 0 || p.x > L20_WORLD.width || p.y > L20_WORLD.height) break;
+      if (p.x < 0 || p.x > def.world.width || p.y > def.world.height) break;
       if (n % TRAJECTORY_SAMPLE_STEPS === 0) keep(p);
     }
     keep(at(), true);

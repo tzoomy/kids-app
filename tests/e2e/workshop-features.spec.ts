@@ -174,8 +174,8 @@ test.describe('workshop-features: snap magnet (L20)', () => {
 
 test.describe('workshop-features: game speed', () => {
   /** One full L1 win at a speed in its own browser context: the speed the scene reports and the real time of the Play. */
-  async function playL1(browser: Browser, gameSpeed: 'slow' | 'fast'): Promise<{ speed: MysteryEggInfo['speed']; ms: number; win: boolean }> {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: 'http://localhost:4173/kids-app/' });
+  async function playL1(browser: Browser, baseURL: string | undefined, gameSpeed: 'slow' | 'fast'): Promise<{ speed: MysteryEggInfo['speed']; ms: number; win: boolean }> {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL });
     try {
       const page = await context.newPage();
       await seedSettings(page, { gameSpeed });
@@ -192,11 +192,11 @@ test.describe('workshop-features: game speed', () => {
     }
   }
 
-  test('[AC-10] @single-orientation L1 at slow and at fast: the scene reports the rate over the unchanged timeScale, the same placement wins at both, and fast is clearly faster in real time', async ({ browser }, testInfo) => {
+  test('[AC-10] @single-orientation L1 at slow and at fast: the scene reports the rate over the unchanged timeScale, the same placement wins at both, and fast is clearly faster in real time', async ({ browser, baseURL }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(240_000);
-    const slow = await playL1(browser, 'slow');
-    const fast = await playL1(browser, 'fast');
+    const slow = await playL1(browser, baseURL, 'slow');
+    const fast = await playL1(browser, baseURL, 'fast');
     expect(slow.speed).toEqual({ gameSpeed: 'slow', stepRate: 0.75, timeScale: 1.25 });
     expect(fast.speed).toEqual({ gameSpeed: 'fast', stepRate: 1.5, timeScale: 1.25 });
     expect(slow.win && fast.win, `slow ${JSON.stringify(slow)} / fast ${JSON.stringify(fast)}`).toBe(true);
@@ -205,8 +205,8 @@ test.describe('workshop-features: game speed', () => {
   });
 
   /** One full L20 solution at a speed in its own browser context: the speed the scene reports and the real time of the Play. */
-  async function playL20(browser: Browser, gameSpeed: 'slow' | 'fast'): Promise<{ speed: WorkshopL20Info['speed']; ms: number; win: boolean; events: string[] }> {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: 'http://localhost:4173/kids-app/' });
+  async function playL20(browser: Browser, baseURL: string | undefined, gameSpeed: 'slow' | 'fast'): Promise<{ speed: WorkshopL20Info['speed']; ms: number; win: boolean; events: string[] }> {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL });
     try {
       const page = await context.newPage();
       await seedSettings(page, { gameSpeed });
@@ -228,11 +228,11 @@ test.describe('workshop-features: game speed', () => {
     }
   }
 
-  test('[AC-10] @single-orientation L20 at slow and at fast: the same solution wins with the same events; slow takes clearly longer in real time', async ({ browser }, testInfo) => {
+  test('[AC-10] @single-orientation L20 at slow and at fast: the same solution wins with the same events; slow takes clearly longer in real time', async ({ browser, baseURL }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(240_000);
-    const slow = await playL20(browser, 'slow');
-    const fast = await playL20(browser, 'fast');
+    const slow = await playL20(browser, baseURL, 'slow');
+    const fast = await playL20(browser, baseURL, 'fast');
     expect(slow.speed).toEqual({ gameSpeed: 'slow', stepRate: 0.75, timeScale: 1.25 });
     expect(fast.speed).toEqual({ gameSpeed: 'fast', stepRate: 1.5, timeScale: 1.25 });
     expect(slow.win && fast.win, `slow ${slow.events} / fast ${fast.events}`).toBe(true);
@@ -384,14 +384,14 @@ test.describe('workshop-features: handle art fallback', () => {
     await l1(page, (i) => i.rotate?.angle === 30, 'the fallback handle did not step to 30');
   });
 
-  test('[AC-15] @single-orientation the L20 flip handle uses the delivered texture, and the code-drawn one if it fails to load', async ({ page, browser }, testInfo) => {
+  test('[AC-15] @single-orientation the L20 flip handle uses the delivered texture, and the code-drawn one if it fails to load', async ({ page, browser, baseURL }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
     await openL20(page);
     await dragPartToSocket(page, 'ramp', 'R1');
     const withArt = await l20(page, (x) => x.flipHandle.visible, 'no flip handle');
     expect(withArt.flipHandle.artInUse).toBe(true);
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: 'http://localhost:4173/kids-app/' });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL });
     try {
       const p2 = await context.newPage();
       await p2.route('**/art/mystery-egg/ui-flip-handle.webp', (route) => route.abort());

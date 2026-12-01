@@ -2,9 +2,9 @@
 import type { PartKind } from './snap';
 import type { ProgressSeed } from './progress';
 import type { FriendId, WorldId } from './worlds';
-import type { L20Config, L20PartKind, SleeperId } from './workshop/l20Level';
-import type { L20Event, L20Run } from './workshop/l20World';
-import type { BreakKind } from './workshop/l20BreakPoint';
+import type { L20Config, L20PartKind, SleeperId } from './workshop/levels/l20.constants';
+import type { WorldEvent, WorldRun } from './workshop/engine/partTypes';
+import type { BreakKind } from './workshop/engine/breakPoint';
 
 export interface EggPageRect {
   x: number;
@@ -158,9 +158,10 @@ export interface WorkshopL20Info {
   parts: Array<{ id: string; kind: L20PartKind; x: number; y: number; socketId: string | null; inTray: boolean; flipped: boolean; /** The container's x scale (negative = facing left; the scissors are negative on the board and while dragged). */ scaleX: number; rect: EggPageRect }>;
   /** The last drop result: `{accepted, reason}` for a part that did not snap. */
   lastDrop: { part: string; accepted: boolean; reason: string | null; socketId: string | null } | null;
-  run: L20Run;
+  /** The engine's WorldRun (L20 reasons: goal, lever-not-hit, empty-hook, wrong-string, no-goal). */
+  run: WorldRun;
   /** Events of the current/last run (v4 §1.9): snip:A|B, domino:<x>:fallen, bell:coco:<body>, bell:morning:<body>, ... */
-  events: L20Event[];
+  events: WorldEvent[];
   /** Each friend's window state and the states it went through. */
   sleepers: Record<SleeperId, { state: 'asleep' | 'awake'; history: string[] }>;
   /** Which background shows: `morning` once the town woke. */

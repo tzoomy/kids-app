@@ -244,7 +244,6 @@ function pickProfile(profileId: string, startScene?: string): void {
     // sub-frame gap falls to the direct start below, the same as before the first scene exists.)
     const preload = game.scene.getScene('PreloadScene') as PreloadScene | null;
     if (preload && launchPlan(preload.getPreloadInfo().gate) === 'redirect-preload') {
-      game.registry.set('startScene', startScene ?? null);
       preload.redirect(startScene ?? 'MapScene');
       return;
     }

@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const source = readFileSync('src/games/mysteryEgg/workshop/WorkshopL20Scene.ts', 'utf8');
+// The input listeners live in the generic base since Task 13b; the L20 subclass is read too, so a listener added there is checked as well.
+const source = ['src/games/mysteryEgg/workshop/WorkshopScene.ts', 'src/games/mysteryEgg/workshop/WorkshopL20Scene.ts'].map((f) => readFileSync(f, 'utf8')).join('\n');
 
 describe('workshop L20 scene shutdown', () => {
   it('[AC-10] every `this.input.on(<event>, ...)` has a matching `this.input.off(<event>, ...)`', () => {

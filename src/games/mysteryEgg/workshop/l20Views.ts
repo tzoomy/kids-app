@@ -1,10 +1,10 @@
-// Workshop L20 view helpers: the rope (a tiled strip, never stretched), dashed socket markers, and the sleeping friends in
-// their windows. Phaser-bound; the logic they show lives in l20Hints.ts / l20World.ts. Spec: docs/specs/workshop-l20.md.
+// Workshop L20 view helpers: the rope (a tiled strip, never stretched) and the sleeping friends in
+// their windows. Phaser-bound; the logic they show lives in the engine (engine/hints.ts, engine/world.ts) and levels/l20.hooks.ts. Spec: docs/specs/workshop-l20.md.
 import Phaser from 'phaser';
 import { eggArt } from '../art';
 import { displaySize } from '../assets';
 import { eggAvailability } from '../voiceProvider';
-import { BUST_SIZE, WINDOW_SIZE, type SleeperId } from './l20Level';
+import { BUST_SIZE, WINDOW_SIZE, type SleeperId } from './levels/l20.constants';
 
 const ROPE_BROWN = 0x7a5532;
 const ROPE_WIDTH = 4;
@@ -56,18 +56,6 @@ export class RopeView {
   destroy(): void {
     this.tile?.destroy();
     this.line?.destroy();
-  }
-}
-
-/** A dashed circle (a socket marker) drawn in code, centred on (0,0) of `g`. */
-export function drawDashedCircle(g: Phaser.GameObjects.Graphics, r: number, color: number, alpha: number, width = 4): void {
-  const dashes = Math.max(10, Math.round((2 * Math.PI * r) / 18));
-  g.lineStyle(width, color, alpha);
-  for (let i = 0; i < dashes; i++) {
-    const a0 = (i / dashes) * Math.PI * 2;
-    g.beginPath();
-    g.arc(0, 0, r, a0, a0 + (Math.PI * 2) / dashes / 2);
-    g.strokePath();
   }
 }
 

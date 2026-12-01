@@ -1,0 +1,101 @@
+// Shared Workshop VO registry (design §9.1-§9.2). A logical key maps to a manifest id per language, plus the character and role.
+// The manifest stays the single source of each file (path, transcript, lang); the registry copies none of it. Pure TS, no Phaser.
+// Spec: docs/specs/workshop-engine.md (AC-07). Voice swaps never touch code: re-record the same id, or point a slot at another id.
+import { z } from 'zod';
+import { allAssetsManifest, type AssetManifest } from '../../assets';
+
+export const voLang = z.enum(['he', 'fr', 'en']);
+export type VoLang = z.infer<typeof voLang>;
+
+export const voSlot = z.union([
+  z.object({ assetId: z.string().regex(/^vo-(he|fr|en)-[a-z0-9-]+$/) }), // delivered: must exist in the merged manifest
+  z.object({ status: z.literal('requested') }), // EN placeholder until Gemini delivers
+]);
+export type VoSlot = z.infer<typeof voSlot>;
+
+/** Characters whose clips are placeholder voices: their lines must carry `temp: true` (assets-contract §6.2). */
+export const TEMP_VOICE_CHARACTERS: readonly string[] = ['moustache', 'bruno', 'grandpere'];
+
+export const voLine = z
+  .object({
+    key: z.string().regex(/^[a-z0-9-]+$/), // 'l20-story', 'hint-breathe'
+    character: z.enum(['bip', 'narrator', 'moustache', 'bruno', 'plume', 'coco', 'pom', 'pip', 'grandpere', 'capybara']),
+    role: z.enum(['intro', 'hint', 'ear', 'fail', 'win', 'reaction', 'part-name']),
+    lang: z.enum(['he', 'fr']), // the language this line plays in today (HE hints, FR gags)
+    slots: z.object({ he: voSlot.optional(), fr: voSlot.optional(), en: voSlot.optional() }),
+    durationSec: z.number().positive().optional(), // optional: the provider already probes duration
+    // `temp` here is authoritative for the engine rules (moustache / bruno / grandpere lines must be temp: true). The manifest entry's own optional `temp`
+    // (assets.ts assetEntrySchema) is for the entries Gemini delivers; the pinned manifest entries stay untouched.
+    /** True while the line is spoken by a placeholder voice; engine code never branches on it. */
+    temp: z.boolean().optional(),
+  })
+  .superRefine((l, ctx) => {
+    if (TEMP_VOICE_CHARACTERS.includes(l.character) && l.temp !== true) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['temp'], message: `${l.key}: a ${l.character} line must be temp: true` });
+    }
+  });
+export type VoLine = z.infer<typeof voLine>;
+
+export interface VoRegistry {
+  readonly lines: ReadonlyMap<string, VoLine>;
+}
+
+/**
+ * Validates the lines and indexes them by key. Throws on: a schema or temp violation, a duplicate key, a line whose own-language slot is not
+ * delivered, a delivered slot whose asset is missing from the manifest, is not `kind: 'vo'`, or has another lang than the slot's language.
+ * An `en` slot may be `{ status: 'requested' }`; an `en` slot naming a missing asset fails like any other.
+ */
+export function createVoRegistry(lines: readonly unknown[], manifest: AssetManifest = allAssetsManifest()): VoRegistry {
+  const out = new Map<string, VoLine>();
+  for (const raw of lines) {
+    const line = voLine.parse(raw);
+    if (out.has(line.key)) throw new Error(`VoRegistry: duplicate key "${line.key}"`);
+    const own = line.slots[line.lang];
+    if (!own || !('assetId' in own)) throw new Error(`VoRegistry: "${line.key}" has no delivered ${line.lang} slot`);
+    for (const lang of voLang.options) {
+      const slot = line.slots[lang];
+      if (!slot || !('assetId' in slot)) continue;
+      const entry = manifest[slot.assetId];
+      if (!entry) throw new Error(`VoRegistry: "${line.key}".${lang} names "${slot.assetId}", which is not in the manifest`);
+      if (entry.kind !== 'vo') throw new Error(`VoRegistry: "${line.key}".${lang} names "${slot.assetId}", which is kind ${entry.kind}, not vo`);
+      if (entry.lang !== lang) throw new Error(`VoRegistry: "${line.key}".${lang} names "${slot.assetId}", whose lang is ${String(entry.lang)}`);
+    }
+    out.set(line.key, line);
+  }
+  return { lines: out };
+}
+
+/** The logical keys of a registry: `parseLevelDef`'s `deps.voKeys`. */
+export function voKeys(registry: VoRegistry): ReadonlySet<string> {
+  return new Set(registry.lines.keys());
+}
+
+const requested = { status: 'requested' } as const;
+const he = (assetId: string, en = requested): Pick<VoLine, 'slots'> => ({ slots: { he: { assetId }, en } });
+const fr = (assetId: string, en = requested): Pick<VoLine, 'slots'> => ({ slots: { fr: { assetId }, en } });
+
+/**
+ * The shared catalogue (design §9.2). Ids and transcripts are the manifest's, unchanged. No part-name lines: the copy is not approved.
+ * Characters: Bip is the robot (hints, ear, reactions); the narrator tells the story, the greeting and the success; the one-bell
+ * grumble is Monsieur Moustache's, so it is `temp: true` (a placeholder voice, assets-contract §6.2).
+ */
+export const VO_LINES: readonly VoLine[] = [
+  { key: 'l1-goal', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-robot-help-1') },
+  { key: 'hint-goal', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-robot-help-1') },
+  { key: 'hint-glow-slot', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-robot-help-2') },
+  { key: 'hint-breathe', character: 'bip', role: 'fail', lang: 'he', ...he('vo-he-robot-breathe') },
+  { key: 'hint-look', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-robot-regarde') },
+  { key: 'hint-bip-helps', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-robot-aide') },
+  // The manifest names no speaker for 'Presque !'; the scene cues it at the bunny, so narrator (a guess).
+  { key: 'fail-almost', character: 'narrator', role: 'fail', lang: 'fr', ...fr('vo-fr-presque') },
+  { key: 'l20-story', character: 'narrator', role: 'intro', lang: 'fr', ...fr('vo-fr-ws-l20-story') },
+  { key: 'l20-goal', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-ws-l20-goal') },
+  { key: 'l20-one-bell', character: 'moustache', role: 'fail', lang: 'fr', temp: true, ...fr('vo-fr-ws-l20-one-bell') },
+  { key: 'l20-bonjour', character: 'narrator', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l20-bonjour') },
+  { key: 'l20-success', character: 'narrator', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l20-success') },
+  { key: 'egg-piece', character: 'bip', role: 'reaction', lang: 'he', ...he('vo-he-ws-egg-piece') },
+  { key: 'dominoes-gap', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-dominoes-gap') },
+  { key: 'scissors-which', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-scissors-which') },
+];
+
+export const VO_REGISTRY: VoRegistry = createVoRegistry(VO_LINES);

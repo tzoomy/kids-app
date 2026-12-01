@@ -3,10 +3,12 @@
 // Valid sets win 50/50, every listed wrong choice 0/50. The AC time = 1.5 x the sim p95 of the morning bell, rounded up to 0.5 s.
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import type { L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
-import { simulateL20, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
+import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
+import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
+import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
 
-const Matter = MatterModule as unknown as L20Matter;
+const Matter = MatterModule as unknown as WorkshopMatter;
 const N = 50;
 const sol = (slots: number[]): L20Config => ({ ramp: 'down-right', slots, scissors: 'A' });
 
@@ -18,7 +20,7 @@ interface Row {
 function table(config: L20Config): Row {
   const row: Row = { wins: 0, times: [], reasons: {} };
   for (let seed = 1; seed <= N; seed++) {
-    const out = simulateL20(Matter, config, { seed, jitter: 2 });
+    const out = simulate(Matter, l20Def, placementFrom(config), { seed, jitter: 2 });
     row.reasons[out.run.reason ?? '-'] = (row.reasons[out.run.reason ?? '-'] ?? 0) + 1;
     if (out.run.result === 'win') {
       row.wins++;

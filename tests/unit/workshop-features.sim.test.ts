@@ -8,11 +8,14 @@ import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { Machine, RUN_WATCHER_CONFIG, simulateRun, type MatterLib } from '../../src/games/mysteryEgg/machine';
 import { RunWatcher, STEP_MS, type RunResult } from '../../src/games/mysteryEgg/run';
 import { GAME_SPEEDS, frameAccumulate, maxStepsPerFrame, stepRateFor, type GameSpeed } from '../../src/games/mysteryEgg/gameSpeed';
-import type { L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
-import { L20World, simulateL20, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
+import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
+import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
+import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
+import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
 
 const M1 = MatterModule as unknown as MatterLib;
-const M20 = MatterModule as unknown as L20Matter;
+const M20 = MatterModule as unknown as WorkshopMatter;
 const FRAME_MS = 1000 / 60;
 const pct = (xs: number[], p: number): number => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))];
 const report: string[] = [];
@@ -82,7 +85,7 @@ describe('L20 at every speed', () => {
   const sol = (slots: number[]): L20Config => ({ ramp: 'down-right', slots, scissors: 'A' });
 
   function live(speed: GameSpeed, config: L20Config, seed: number): { win: boolean; goalStep: number } {
-    const world = new L20World(M20, config, { seed, jitter: 2 });
+    const world = new WorkshopWorld(M20, l20Def, placementFrom(config), { seed, jitter: 2 });
     world.release();
     frames(speed, () => world.step());
     const goal = world.events.find((e) => e.id === 'goal:morning');
@@ -96,7 +99,7 @@ describe('L20 at every speed', () => {
         const secs: number[] = [];
         for (let seed = 1; seed <= N; seed++) {
           const out = live(speed, sol(slots), seed);
-          const ref = simulateL20(M20, sol(slots), { seed, jitter: 2 });
+          const ref = simulate(M20, l20Def, placementFrom(sol(slots)), { seed, jitter: 2 });
           expect(out.win, `${slots} seed ${seed}`).toBe(ref.run.result === 'win');
           expect(out.goalStep).toBe(ref.events.find((e) => e.id === 'goal:morning')?.step);
           if (out.win) {
@@ -136,7 +139,7 @@ describe('why the speed is not the engine timeScale', () => {
   it('[AC-09] at timeScale 1.5 L20 {460,620}+A no longer wins 50/50 (49/50 measured), at 1.0 and 1.25 it does', () => {
     const wins = (ts: number): number => {
       let w = 0;
-      for (let seed = 1; seed <= 50; seed++) if (simulateL20(M20, { ramp: 'down-right', slots: [460, 620], scissors: 'A' }, { seed, jitter: 2, timeScale: ts }).run.result === 'win') w++;
+      for (let seed = 1; seed <= 50; seed++) if (simulate(M20, l20Def, placementFrom({ ramp: 'down-right', slots: [460, 620], scissors: 'A' }), { seed, jitter: 2, timeScale: ts }).run.result === 'win') w++;
       return w;
     };
     expect(wins(1.0)).toBe(50);

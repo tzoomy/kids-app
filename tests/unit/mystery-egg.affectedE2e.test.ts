@@ -28,7 +28,7 @@ describe('mystery-egg affected e2e mapping', () => {
   });
 
   it('[AC-16] the Workshop L20 files (folder, manifest, preview route, unit tests) select the L20 spec, and a changed L20 spec selects itself', () => {
-    for (const f of ['src/games/mysteryEgg/workshop/l20World.ts', 'src/content/workshopAssets.json', 'src/game/previewRoute.ts', 'tests/unit/workshop-l20.physics.test.ts']) {
+    for (const f of ['src/games/mysteryEgg/workshop/lever.ts', 'src/content/workshopAssets.json', 'src/content/workshopLibraryAssets.json', 'src/content/workshopFeatureIcons.json', 'src/game/previewRoute.ts', 'tests/unit/workshop-l20.physics.test.ts']) {
       expect(selectAffectedE2e([f]), f).toContain(L20_SPEC);
     }
     expect(selectAffectedE2e([L20_SPEC])).toContain(L20_SPEC);
