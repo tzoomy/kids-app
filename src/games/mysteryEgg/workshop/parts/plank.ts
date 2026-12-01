@@ -1,0 +1,77 @@
+// Parts `plankAt`, `plankFoot`, `plankHinge` (core.cjs l.94-98 and l.111-113): static staticWood planks at a snap angle. Pure TS,
+// no Phaser. `lean` 'R' = right end up, 'L' = left end up. A socket variant such as '75R', '15L' or '90' (socketDef.snapAngles) sets
+// deg/lean over the params (no letter = 'R'). Handle bodies: { plank }. Angle 0 builds no setAngle call (the sim's `if(ang)`).
+// - plankAt (core l.95, L17/L18/L19): centre (x, y); a = (R ? -1 : 1) * deg; len 180, th 20. Jitter: x only (`this.j(cx)`).
+// - plankFoot (core l.97-98, L4): foot fixed at (x, y = 700); a = deg, s = R ? 1 : -1; centre (j(x) + s*len/2*cos a, y - len/2*sin a),
+//   angle -s*a; len 240, th 20. Jitter: x only. (The sim's `+(deg===90?0:0)` adds 0 and is dropped.)
+// - plankHinge (core l.112-113, L8 drawbridge): hinged at its left end (x = xl, y = top surface); a = (R ? -1 : 1) * deg; centre
+//   (xl + len/2*cos a - th/2*sin a, ytop + th/2*cos a + len/2*sin a); len 180, th 20. Not jittered. (The sim's unused cx/cy locals
+//   on l.112 are dropped: only the rect() arguments on l.113 build the body.)
+import { z } from 'zod';
+import { MATERIALS } from '../engine/materials';
+import type { BuildCtx, PartFactory } from '../engine/partTypes';
+import type { WorkshopBody } from '../engine/matter';
+
+const lean = z.enum(['R', 'L']).default('R');
+const deg = z.number().min(0).max(90).default(0);
+const plankAtParams = z.object({ x: z.number(), y: z.number(), deg, lean, len: z.number().positive().default(180), thickness: z.number().positive().default(20) });
+const plankFootParams = z.object({ x: z.number(), y: z.number().default(700), deg, lean, len: z.number().positive().default(240), thickness: z.number().positive().default(20) });
+const plankHingeParams = z.object({ x: z.number(), y: z.number(), deg, lean, len: z.number().positive().default(180), thickness: z.number().positive().default(20) });
+export type PlankAtParams = z.infer<typeof plankAtParams>;
+export type PlankFootParams = z.infer<typeof plankFootParams>;
+export type PlankHingeParams = z.infer<typeof plankHingeParams>;
+
+/** deg/lean from a snap variant ('75R', '15L', '90'), else from the params. */
+export function plankAngle(id: string, p: { deg: number; lean: 'R' | 'L' }, variant: string | undefined): { deg: number; lean: 'R' | 'L' } {
+  if (variant === undefined) return { deg: p.deg, lean: p.lean };
+  const m = /^(\d+)([RL]?)$/.exec(variant);
+  if (!m) throw new Error(`plank "${id}": unknown snap variant "${variant}"`);
+  return { deg: Number(m[1]), lean: m[2] === 'L' ? 'L' : 'R' };
+}
+
+/** lib4 rect(): Bodies.rectangle, setAngle only when the angle is non-zero, staticWood. */
+function rect(ctx: BuildCtx, cx: number, cy: number, w: number, h: number, ang: number): WorkshopBody {
+  const b = ctx.M.Bodies.rectangle(cx, cy, w, h, { ...MATERIALS.staticWood });
+  if (ang) ctx.M.Body.setAngle(b, ang);
+  ctx.M.Composite.add(ctx.world, b);
+  return b;
+}
+
+export const plankAtFactory: PartFactory<PlankAtParams> = {
+  kind: 'plankAt',
+  params: plankAtParams,
+  build(ctx, inst) {
+    const p = inst.params;
+    const { deg: d, lean: l } = plankAngle(inst.id, p, inst.variant);
+    const a = ((l === 'R' ? -1 : 1) * d * Math.PI) / 180;
+    return { bodies: { plank: rect(ctx, ctx.j(p.x), p.y, p.len, p.thickness, a) } };
+  },
+};
+
+export const plankFootFactory: PartFactory<PlankFootParams> = {
+  kind: 'plankFoot',
+  params: plankFootParams,
+  build(ctx, inst) {
+    const p = inst.params;
+    const { deg: d, lean: l } = plankAngle(inst.id, p, inst.variant);
+    const a = (d * Math.PI) / 180;
+    const s = l === 'R' ? 1 : -1;
+    const xx = ctx.j(p.x);
+    const len = p.len;
+    return { bodies: { plank: rect(ctx, xx + ((s * len) / 2) * Math.cos(a), p.y - (len / 2) * Math.sin(a), len, p.thickness, -s * a) } };
+  },
+};
+
+export const plankHingeFactory: PartFactory<PlankHingeParams> = {
+  kind: 'plankHinge',
+  params: plankHingeParams,
+  build(ctx, inst) {
+    const p = inst.params;
+    const { deg: d, lean: l } = plankAngle(inst.id, p, inst.variant);
+    const a = ((l === 'R' ? -1 : 1) * d * Math.PI) / 180;
+    const { len, thickness: th } = p;
+    const cx = p.x + (len / 2) * Math.cos(a) - (th / 2) * Math.sin(a);
+    const cy = p.y + (th / 2) * Math.cos(a) + (len / 2) * Math.sin(a);
+    return { bodies: { plank: rect(ctx, cx, cy, len, th, a) } };
+  },
+};

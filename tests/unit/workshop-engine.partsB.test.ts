@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { parseLevelDef, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
-import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import { MATERIALS } from '../../src/games/mysteryEgg/workshop/engine/materials';
+import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 
 const Matter = MatterModule as unknown as WorkshopMatter;
@@ -49,6 +50,7 @@ function mkDef(o: DefOpts): LevelDef {
 }
 
 const floor = { fixture: { kind: 'floor' } };
+const box = (x0: number, y0: number, x1: number, y1: number) => ({ fixture: { kind: 'box', x0, y0, x1, y1 } });
 const part = (kind: string, id: string, params: Record<string, unknown>, socket?: string) => ({ part: { kind, id, params, ...(socket ? { socket } : {}) } });
 
 function play(world: WorkshopWorld): WorkshopWorld {
@@ -97,5 +99,183 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
     // The filtered zone does fire for the ball once it falls into the zone.
     const ball = play(new WorkshopWorld(Matter, mkDef({ build: build(['std']), start: { params: { x: 610, y: 300, jitter: false } } }), {}));
     expect(ids(ball, 'zone:').map((e) => e[1])).toEqual(['zone:z:std']);
+  });
+
+  // ---- spring (core.cjs l.104-110) ----------------------------------------------------------------------------------------------
+
+  /** levels.cjs X.L7: floor, chute 200, walls, the wall at 620, a spring at (200, 640), ball (200, 95), bell (1100, 630). */
+  const l7 = (tilt: number) =>
+    mkDef({
+      build: [floor, { fixture: { kind: 'chute', x: 200 } }, box(20, 100, 40, 700), box(1250, 100, 1270, 700), box(620, 420, 660, 700), part('spring', 'spring', { x: 200, top: 640, tilt })],
+      start: { params: { x: 200, y: 95 } },
+      sensors: [{ id: 'bell', at: { x: 1100, y: 630 } }],
+    });
+
+  /** Matter with Body.setVelocity spied: [velocity before, velocity set] for every call while the run is running. */
+  function velocitySpy(): { M: WorkshopMatter; calls: Array<[{ x: number; y: number }, { x: number; y: number }]>; world?: WorkshopWorld } {
+    const out: ReturnType<typeof velocitySpy> = { M: Matter, calls: [] };
+    out.M = {
+      ...Matter,
+      Body: {
+        ...Matter.Body,
+        setVelocity(b: WorkshopBody, v: { x: number; y: number }) {
+          const w = out.world;
+          if (w && w.run.state === 'running') out.calls.push([{ ...b.velocity }, { ...v }]);
+          Matter.Body.setVelocity(b, v);
+        },
+      },
+    } as WorkshopMatter;
+    return out;
+  }
+
+  it('[AC-05] spring tilt 0: v := 0.95 * reflect(v) (|vy_out| = 0.95 |vy_in| ± 2%); bounce steps equal the sim (X.L7 up)', () => {
+    const spy = velocitySpy();
+    const w = new WorkshopWorld(spy.M, l7(0), {});
+    spy.world = w;
+    play(w);
+    // Sim: bounce at 48, 130, 202, ... 621; the bell is never rung (L7 'up' is a wrong row).
+    expect(ids(w, 'bounce').map((e) => e[0])).toEqual([48, 130, 202, 265, 320, 368, 410, 447, 480, 509, 534, 556, 575, 590, 602, 612, 621]);
+    expect(ids(w, 'bell:')).toEqual([]);
+    expect(spy.calls).toHaveLength(17); // one setVelocity per bounce, nothing else while running
+    const [vin, vout] = spy.calls[0];
+    expect(Math.abs(vout.y) / Math.abs(vin.y)).toBeGreaterThan(0.95 * 0.98);
+    expect(Math.abs(vout.y) / Math.abs(vin.y)).toBeLessThan(0.95 * 1.02);
+    // Sim, step 48: v_in (0, 15.7240018728) → v_out (0, -14.9378017792).
+    expect(vin.y).toBeCloseTo(15.7240018728, 8);
+    expect(vout.y).toBeCloseTo(-14.9378017792, 8);
+    expect(vout.y).toBeCloseTo(-0.95 * vin.y, 10);
+  });
+
+  it('[AC-05] spring tilt 15 (X.L7 ne): bounce at 48, bell rung at 145, as the sim', () => {
+    const w = play(new WorkshopWorld(Matter, l7(15), {}));
+    expect(w.events.map((e) => [e.step, e.id])).toEqual([[48, 'bounce'], [145, 'bell:bell:std']]);
+  });
+
+  it('[AC-05] spring contact looks ahead by lookAheadPx(vy, world timeScale): dy = -48, vy 9 bounces at 1.25 but not at 1.0', () => {
+    // dy + max(0, vy) * TS > -r - 4 = -38: -48 + 9 * 1.25 = -36.75 passes, -48 + 9 * 1 = -39 does not.
+    const def = mkDef({ build: [floor, part('spring', 'spring', { x: 200, top: 640 })], start: { params: { x: 200, y: 592, jitter: false }, velocity: { x: 0, y: 9 } } });
+    const first = (ts: number) => {
+      const w = new WorkshopWorld(Matter, def, {}, { timeScale: ts });
+      w.release();
+      w.step();
+      return ids(w, 'bounce');
+    };
+    expect(first(1.25)).toEqual([[0, 'bounce']]);
+    expect(first(1)).toEqual([]);
+  });
+
+  // ---- balloon (lib4 l.50-52) ---------------------------------------------------------------------------------------------------
+
+  const balloonWorld = (params: Record<string, unknown>) => new WorkshopWorld(Matter, mkDef({ build: [floor, part('balloon', 'red', params)] }), {});
+  const ysOf = (w: WorkshopWorld, id: string, steps: number) => {
+    const ys: number[] = [];
+    for (let i = 0; i < steps; i++) {
+      w.step();
+      ys.push(w.handle(id).bodies[id].position.y);
+    }
+    return ys;
+  };
+
+  it('[AC-05] balloon free rise: net upward acceleration = lift * g over the first 10 steps; positions equal the sim', () => {
+    const w = balloonWorld({ x: 640, y: 400, air: 0 });
+    w.release();
+    const ys = ysOf(w, 'red', 11);
+    // Sim (balloon(640, 400, {air: 0}), no drag): exactly the lib4 force, net -lift * g.y * g.scale per unit mass.
+    const sim = [399.609375, 398.828125, 397.65625, 396.09375, 394.140625, 391.796875, 389.0625, 385.9375, 382.421875, 378.515625, 374.21875];
+    ys.forEach((y, i) => expect(y).toBeCloseTo(sim[i], 9));
+    const dt = (1000 / 60) * 1.25;
+    const liftG = 0.9 * 1 * 0.001 * dt * dt; // lift * g.y * g.scale, in px per step² at timeScale 1.25 (= 0.390625)
+    const v = (i: number) => ys[i] - (i === 0 ? 400 : ys[i - 1]);
+    expect((v(0) - v(10)) / 10).toBeCloseTo(liftG, 9);
+    // Default air 0.05 (drag): same first step, then the sim's positions.
+    const d = balloonWorld({ x: 640, y: 400 });
+    d.release();
+    const simDrag = [399.609375, 398.8525390625, 397.7523803711, 396.3303565979, 394.6065843105, 392.5999227911, 390.3280526167, 387.8075493281, 385.0539524951, 382.0818304642, 378.9048410602];
+    ysOf(d, 'red', 11).forEach((y, i) => expect(y).toBeCloseTo(simDrag[i], 8));
+    expect(d.handle('red').bodies.red.label).toBe('red');
+  });
+
+  it('[AC-05] balloon held: pinned on its support for 60 steps, then release() lets it rise; mid-air held sinks as in the sim', () => {
+    const w = balloonWorld({ x: 640, y: 670, held: true, air: 0.03 }); // resting on the floor (r 30), as L15's balloons after settle
+    w.release();
+    const ys = ysOf(w, 'red', 60);
+    for (const y of ys) expect(Math.abs(y - 670)).toBeLessThan(0.5);
+    const h = w.handle('red');
+    expect(h.release).toBeTypeOf('function');
+    h.release?.();
+    const up = ysOf(w, 'red', 60);
+    expect(up[59]).toBeLessThan(670 - 100);
+    // lib4 l.52 `setPosition(b, b.position)` is a no-op, so a held balloon in mid-air sinks g * dt² per step (sim: 400.434, 400.868 ...).
+    const air = balloonWorld({ x: 640, y: 400, held: true });
+    air.release();
+    const simHeldAir = [400.4340277778, 400.8680555556, 401.3020833333, 401.7361111111, 402.1701388889];
+    ysOf(air, 'red', 5).forEach((y, i) => expect(y).toBeCloseTo(simHeldAir[i], 8));
+  });
+
+  // ---- catapult / planks / book (core.cjs, levels.cjs X.L9) ---------------------------------------------------------------------
+
+  it('[AC-02] catapult: arms 130/230, cupW 56, cupX = px + b - 8 - cupW/2; body equals the sim (X.L12 catapult(400, 640))', () => {
+    const w = new WorkshopWorld(Matter, mkDef({ build: [floor, part('catapult', 'catapult', { pivot: { x: 400, y: 640 }, armLeft: 130, armRight: 230 })] }), {});
+    const h = w.handle('catapult') as unknown as { cupX: number; phi: number; bodies: { catapult: WorkshopBody & { parts: WorkshopBody[] } } };
+    expect(h.cupX).toBe(400 + 230 - 8 - 56 / 2);
+    expect(h.cupX).toBe(594);
+    expect(h.phi).toBeCloseTo(0.22805874101711096, 14);
+    const b = h.bodies.catapult;
+    expect(b.label).toBe('catapult');
+    expect(b.position.x).toBeCloseTo(460.7580685833, 9);
+    expect(b.position.y).toBeCloseTo(652.0904804537, 9);
+    expect(b.angle).toBeCloseTo(0.228058741, 9);
+    expect(b.mass).toBeCloseTo(6.272, 9);
+    const sim = [[448.705356176, 651.3043478261], [567.1278694607, 654.1518638181], [625.5742968718, 667.7170812095]];
+    b.parts.slice(1).forEach((p, i) => { expect(p.position.x).toBeCloseTo(sim[i][0], 8); expect(p.position.y).toBeCloseTo(sim[i][1], 8); });
+  });
+
+  it('[AC-02] plankAt / plankFoot / plankHinge: body centre and angle equal the core.cjs formulas (75 R, 30 L, 90 R, 0 R)', () => {
+    // Sim: plankAt(945, 650, deg, lean), plankFoot(802, deg, lean), plankHinge(950, 620, deg, lean).
+    const sim: Array<[number, 'R' | 'L', [number, number, number], [number, number, number], [number, number, number]]> = [
+      [75, 'R', [945, 650, -1.308996939], [833.0582854123, 584.0889008453, -1.308996939], [982.9529723221, 535.654866085, -1.308996939]],
+      [30, 'L', [945, 650, 0.5235987756], [698.0769515459, 640, 0.5235987756], [1022.9422863406, 673.6602540378, 0.5235987756]],
+      [90, 'R', [945, 650, -1.5707963268], [802, 580, -1.5707963268], [960, 530, -1.5707963268]],
+      [0, 'R', [945, 650, 0], [922, 700, 0], [1040, 630, 0]],
+    ];
+    for (const [deg, lean, at, foot, hinge] of sim) {
+      const w = new WorkshopWorld(Matter, mkDef({
+        build: [floor, part('plankAt', 'pa', { x: 945, y: 650, deg, lean }), part('plankFoot', 'pf', { x: 802, deg, lean }), part('plankHinge', 'ph', { x: 950, y: 620, deg, lean })],
+      }), {});
+      for (const [id, exp] of [['pa', at], ['pf', foot], ['ph', hinge]] as const) {
+        const b = w.handle(id).bodies.plank;
+        expect(b.position.x, `${id} ${deg}${lean}`).toBeCloseTo(exp[0], 8);
+        expect(b.position.y, `${id} ${deg}${lean}`).toBeCloseTo(exp[1], 8);
+        expect(b.angle, `${id} ${deg}${lean}`).toBeCloseTo(exp[2], 9);
+        expect(b.isStatic).toBe(true);
+      }
+    }
+  });
+
+  it('[AC-02] planks take a socket snap variant ("75R", "90") over their deg/lean params', () => {
+    const def = mkDef({ build: [floor, part('plankAt', 'pa', { x: 945, y: 650, deg: 0 }, 'S1')], sockets: [{ id: 'S1', accepts: ['plank'] }] });
+    const w = new WorkshopWorld(Matter, def, { S1: { part: 'plank', variant: '75L' } });
+    expect(w.handle('pa').bodies.plank.angle).toBeCloseTo(75 * Math.PI / 180, 12);
+  });
+
+  it('[AC-02] book: 56x76, options equal MATERIALS.book (§6.2); X.L9 std rings the bell with the book at 173, as the sim', () => {
+    const def = mkDef({
+      build: [
+        floor, { fixture: { kind: 'chute', x: 200 } }, box(20, 100, 40, 700), box(1250, 100, 1270, 700),
+        { fixture: { kind: 'seg', a: { x: 300, y: 400 }, b: { x: 640, y: 540 }, thickness: 20 } }, box(638, 540, 732, 564), box(692, 564, 732, 700),
+        part('book', 'book', { x: 700, y: 540 - 38.5 }), part('ramp', 'ramp', { x: 200, y: 330 }),
+      ],
+      start: { params: { x: 200, y: 95 } },
+      sensors: [{ id: 'bell', at: { x: 790, y: 650 } }],
+    });
+    const w = new WorkshopWorld(Matter, def, {});
+    const b = w.handle('book').bodies.book as WorkshopBody & Record<string, number>;
+    expect(b.label).toBe('book');
+    const m = MATERIALS.book;
+    expect([b.friction, b.frictionStatic, b.restitution, b.density]).toEqual([m.friction, m.frictionStatic, m.restitution, m.density]);
+    expect(b.mass).toBeCloseTo(56 * 76 * 0.004, 9);
+    expect([b.position.x, b.position.y]).toEqual([700, 501.5]);
+    play(w);
+    expect(ids(w, 'bell:')).toEqual([[173, 'bell:bell:book']]);
   });
 });

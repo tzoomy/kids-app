@@ -1,0 +1,72 @@
+// Part `spring` (core.cjs W.prototype.spring l.104-110, the TS-aware override of lib4 l.23-28): a scripted spring. Pure TS, no Phaser.
+// Params: { x, top, tilt? = 0 (deg, + faces up-right; the levels use -15, 0, 15), e? = SPRING.e 0.95 }. A socket variant 'ne' / 'up'
+// / 'nw' (levels.cjs X.L7 / X.L8 / X.L22 names) sets tilt 15 / 0 / -15 over the param. Jitter: x only (core `x = this.j(x)`).
+// Body: the static base Bodies.rectangle(x, top + 20, 60, 40) in staticWood (core `this.rect(x, top+20, 60, 40, 0, {})`).
+// Mechanism (phase a, = the sim's hook before Engine.update): with a cooldown of 8 steps after a bounce, for every ball
+// (engine/balls.ts, creation order) with |dx| <= 34, dy + lookAheadPx(vy, timeScale) > -r - 4 and dy < 10 (dx, dy from (x, top)),
+// if vn = v.n < -0.5 (n = (sin tilt, -cos tilt)), v := e * (v - 2 vn n), the cooldown restarts and `bounce` is emitted.
+// Like the sim, the loop does not stop after a bounce (a second ball in the same step is still tested). Handle bodies: { base }.
+import { z } from 'zod';
+import { lookAheadPx } from '../../physicsConfig';
+import { ballInfo, ballsIn } from '../engine/balls';
+import { MATERIALS, SPRING } from '../engine/materials';
+import type { PartFactory } from '../engine/partTypes';
+
+const springParams = z.object({
+  x: z.number(),
+  top: z.number(),
+  tilt: z.number().default(0),
+  e: z.number().default(SPRING.e),
+});
+export type SpringParams = z.infer<typeof springParams>;
+
+/** Socket variants (levels.cjs X.L7 `ne` / `up` / `nw`) → tilt in degrees. */
+export const SPRING_VARIANT_TILT: Readonly<Record<string, number>> = Object.freeze({ ne: 15, up: 0, nw: -15 });
+
+export const springFactory: PartFactory<SpringParams> = {
+  kind: 'spring',
+  params: springParams,
+  build(ctx, inst) {
+    const { M } = ctx;
+    const p = inst.params;
+    let tilt = p.tilt;
+    if (inst.variant !== undefined) {
+      const t = SPRING_VARIANT_TILT[inst.variant];
+      if (t === undefined) throw new Error(`spring "${inst.id}": unknown variant "${inst.variant}"`);
+      tilt = t;
+    }
+    const x = ctx.j(p.x);
+    const top = p.top;
+    // core l.106: rect(x, top+20, 60, 40, 0, {}) (the 60x40 base, SPRING.base).
+    const base = M.Bodies.rectangle(x, top + SPRING.base.h / 2, SPRING.base.w, SPRING.base.h, { ...MATERIALS.staticWood });
+    M.Composite.add(ctx.world, base);
+    const th = (tilt * Math.PI) / 180;
+    const n = { x: Math.sin(th), y: -Math.cos(th) };
+    const e = p.e;
+    let cool = 0;
+    return {
+      bodies: { base },
+      mechanism(sctx) {
+        if (cool > 0) {
+          cool--;
+          return;
+        }
+        for (const b of ballsIn(sctx.M.Composite.allBodies(sctx.world))) {
+          const r = ballInfo(b)?.r ?? 0;
+          const dx = b.position.x - x;
+          const dy = b.position.y - top;
+          // core l.109: |dx| <= 34 && dy + max(0, vy) * TS > -r - 4 && dy < 10.
+          if (Math.abs(dx) <= SPRING.halfWidth && dy + lookAheadPx(b.velocity.y, sctx.timeScale) > -r - 4 && dy < 10) {
+            const v = b.velocity;
+            const vn = v.x * n.x + v.y * n.y;
+            if (vn < -0.5) {
+              sctx.M.Body.setVelocity(b, { x: e * (v.x - 2 * vn * n.x), y: e * (v.y - 2 * vn * n.y) });
+              cool = SPRING.cooldown;
+              sctx.emit('bounce');
+            }
+          }
+        }
+      },
+    };
+  },
+};
