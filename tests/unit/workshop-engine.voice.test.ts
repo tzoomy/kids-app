@@ -73,6 +73,32 @@ describe('[AC-07] VO registry', () => {
     expect(keys.some((k) => k.startsWith('part-'))).toBe(false);
   });
 
+  it('[AC-07] the shipped registry maps every key to the expected manifest id', () => {
+    const table: Record<string, Record<string, string>> = {
+      'l1-goal': { he: 'vo-he-robot-help-1' },
+      'hint-goal': { he: 'vo-he-robot-help-1' },
+      'hint-glow-slot': { he: 'vo-he-robot-help-2' },
+      'hint-breathe': { he: 'vo-he-robot-breathe' },
+      'hint-look': { fr: 'vo-fr-robot-regarde' },
+      'hint-bip-helps': { fr: 'vo-fr-robot-aide' },
+      'fail-almost': { fr: 'vo-fr-presque' },
+      'l20-story': { fr: 'vo-fr-ws-l20-story' },
+      'l20-goal': { he: 'vo-he-ws-l20-goal' },
+      'l20-one-bell': { fr: 'vo-fr-ws-l20-one-bell' },
+      'l20-bonjour': { fr: 'vo-fr-ws-l20-bonjour' },
+      'l20-success': { fr: 'vo-fr-ws-l20-success' },
+      'egg-piece': { he: 'vo-he-ws-egg-piece' },
+      'dominoes-gap': { he: 'vo-he-ws-dominoes-gap' },
+      'scissors-which': { he: 'vo-he-ws-scissors-which' },
+    };
+    expect(VO_LINES.map((l) => l.key).sort()).toEqual(Object.keys(table).sort());
+    for (const l of VO_LINES) {
+      const delivered: Record<string, string> = {};
+      for (const [lang, slot] of Object.entries(l.slots)) if (slot && 'assetId' in slot) delivered[lang] = slot.assetId;
+      expect(delivered, l.key).toEqual(table[l.key]);
+    }
+  });
+
   it('[AC-07] every shipped line has an EN slot that is still requested', () => {
     for (const l of VO_LINES) expect(l.slots.en, l.key).toEqual({ status: 'requested' });
   });

@@ -24,6 +24,7 @@ export const voLine = z
     lang: z.enum(['he', 'fr']), // the language this line plays in today (HE hints, FR gags)
     slots: z.object({ he: voSlot.optional(), fr: voSlot.optional(), en: voSlot.optional() }),
     durationSec: z.number().positive().optional(), // optional: the provider already probes duration
+    // `temp` lives on the registry line only: the pinned manifest entries stay untouched (Gemini marks the manifest when it re-records).
     /** True while the line is spoken by a placeholder voice; engine code never branches on it. */
     temp: z.boolean().optional(),
   })
@@ -84,7 +85,8 @@ export const VO_LINES: readonly VoLine[] = [
   { key: 'hint-breathe', character: 'bip', role: 'fail', lang: 'he', ...he('vo-he-robot-breathe') },
   { key: 'hint-look', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-robot-regarde') },
   { key: 'hint-bip-helps', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-robot-aide') },
-  { key: 'fail-almost', character: 'bip', role: 'fail', lang: 'fr', ...fr('vo-fr-presque') },
+  // The manifest names no speaker for 'Presque !'; the scene cues it at the bunny, so narrator (a guess).
+  { key: 'fail-almost', character: 'narrator', role: 'fail', lang: 'fr', ...fr('vo-fr-presque') },
   { key: 'l20-story', character: 'narrator', role: 'intro', lang: 'fr', ...fr('vo-fr-ws-l20-story') },
   { key: 'l20-goal', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-ws-l20-goal') },
   { key: 'l20-one-bell', character: 'moustache', role: 'fail', lang: 'fr', temp: true, ...fr('vo-fr-ws-l20-one-bell') },
