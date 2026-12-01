@@ -1,6 +1,6 @@
 // Workshop L20 failure feedback and hint ladder (v4 §1.8; docs/specs/workshop-l20.md AC-07, AC-09). Pure, no Phaser.
 import { describe, expect, it } from 'vitest';
-import { EAR_LINE, planFailure, type FailInput } from '../../src/games/mysteryEgg/workshop/l20Hints';
+import { EAR_LINE, planFailure, type FailInput } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
 
 const base: FailInput = {
   failedRuns: 1,
