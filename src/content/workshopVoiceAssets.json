@@ -1,0 +1,65 @@
+{
+  "vo-fr-ws-l02-farine": {
+    "path": "audio/mystery-egg/vo-fr-ws-l02-farine.ogg",
+    "kind": "vo",
+    "transcript": "Qui a mis de la farine sur mon nez ?",
+    "lang": "fr",
+    "temp": true
+  },
+  "vo-fr-ws-l03-debout": {
+    "path": "audio/mystery-egg/vo-fr-ws-l03-debout.ogg",
+    "kind": "vo",
+    "transcript": "Debout ! Les croissants sont prêts !",
+    "lang": "fr",
+    "temp": true
+  },
+  "vo-he-ws-l02-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l02-hint.ogg",
+    "kind": "vo",
+    "transcript": "לאיזה צד הכדור צריך ללכת? נסי את הרמפה השנייה",
+    "lang": "he"
+  },
+  "vo-he-ws-l03-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l03-hint.ogg",
+    "kind": "vo",
+    "transcript": "הפכי את הרמפה – תלחצי עליה",
+    "lang": "he"
+  },
+  "vo-he-ws-l04-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l04-hint.ogg",
+    "kind": "vo",
+    "transcript": "העמידי את הקרש",
+    "lang": "he"
+  },
+  "vo-he-hint-look": {
+    "path": "audio/mystery-egg/vo-he-hint-look.ogg",
+    "kind": "vo",
+    "transcript": "תראי לכאן!",
+    "lang": "he"
+  },
+  "vo-he-hint-bip-helps": {
+    "path": "audio/mystery-egg/vo-he-hint-bip-helps.ogg",
+    "kind": "vo",
+    "transcript": "אני אעזור קצת!",
+    "lang": "he"
+  },
+  "vo-fr-ws-l04-colis": {
+    "path": "audio/mystery-egg/vo-fr-ws-l04-colis.ogg",
+    "kind": "vo",
+    "transcript": "Un colis ? Pour moi ?",
+    "lang": "fr",
+    "temp": true
+  },
+  "vo-fr-hint-breathe": {
+    "path": "audio/mystery-egg/vo-fr-hint-breathe.ogg",
+    "kind": "vo",
+    "transcript": "Reprends ta respiration, réfléchis, et réessaie !",
+    "lang": "fr"
+  },
+  "vo-he-fail-almost": {
+    "path": "audio/mystery-egg/vo-he-fail-almost.ogg",
+    "kind": "vo",
+    "transcript": "כמעט!",
+    "lang": "he"
+  }
+}
