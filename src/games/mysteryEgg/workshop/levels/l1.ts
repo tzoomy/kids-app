@@ -54,7 +54,7 @@ export const l1Def: LevelDef = levelDef.parse({
   tray: [{ part: 'ramp', count: 1 }],
   solutions: [{ 'ramp-slot': { part: 'ramp', at: { x: RAMP_SLOT.x, y: RAMP_SLOT.y } } }],
   hints: { ladder: 'short-2', glowOrder: ['ramp-slot'] },
-  vo: { intro: [], ear: 'l1-goal', win: [], failByReason: {} },
+  vo: { intro: ['l1-story', 'l1-request'], ear: 'l1-goal', win: ['l1-cat', 'l1-success'], failByReason: {} },
   art: { bg: [], extras: [] },
-  hooks: {},
+  hooks: { failPlan: 'l1-fail-plan', onWin: 'l1-win-finale', info: 'l1-info', intro: 'l1-intro' },
 });

@@ -131,7 +131,7 @@ export const levelDef = z.object({
   }),
   art: z.object({ bg: z.array(assetId).default([]), extras: z.array(assetId).default([]) }),
   decor: z.record(z.unknown()).default({}), // scene-only positions (sleepers, nest, capybara); never physics
-  hooks: z.object({ failPlan: hookId.optional(), onWin: hookId.optional(), info: hookId.optional(), nextNeeded: hookId.optional() }).default({}),
+  hooks: z.object({ failPlan: hookId.optional(), onWin: hookId.optional(), info: hookId.optional(), nextNeeded: hookId.optional(), intro: hookId.optional() }).default({}),
 });
 export type LevelDef = z.infer<typeof levelDef>;
 export type Placement = z.infer<typeof placementSchema>;

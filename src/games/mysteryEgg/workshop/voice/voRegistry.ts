@@ -78,6 +78,11 @@ export const VO_LINES: readonly VoLine[] = [
   { key: 'hint-bip-helps', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-robot-aide') },
   // The manifest names no speaker for 'Presque !'; the scene cues it at the bunny, so narrator (a guess).
   { key: 'fail-almost', character: 'narrator', role: 'fail', lang: 'fr', ...fr('vo-fr-presque') },
+  // L1 (mission 1.1): the French story and request (IntroVoice), the cat's cheer and the success line. Narrator is a guess, as for 'fail-almost'.
+  { key: 'l1-story', character: 'narrator', role: 'intro', lang: 'fr', ...fr('vo-fr-story') },
+  { key: 'l1-request', character: 'narrator', role: 'intro', lang: 'fr', ...fr('vo-fr-instruction') },
+  { key: 'l1-cat', character: 'narrator', role: 'win', lang: 'fr', ...fr('vo-fr-cat-croissants') },
+  { key: 'l1-success', character: 'narrator', role: 'win', lang: 'fr', ...fr('vo-fr-success') },
   { key: 'l20-story', character: 'narrator', role: 'intro', lang: 'fr', ...fr('vo-fr-ws-l20-story') },
   { key: 'l20-goal', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-ws-l20-goal') },
   { key: 'l20-one-bell', character: 'moustache', role: 'fail', lang: 'fr', temp: true, ...fr('vo-fr-ws-l20-one-bell') },
