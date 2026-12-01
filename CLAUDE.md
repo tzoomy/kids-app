@@ -33,9 +33,9 @@ Cross-review: post APPROVE or blocking issues as a PR comment; remove the review
 Resume from here after a usage or context limit (plan: `docs/plans/home-h1.md`; spec: `docs/specs/home-workshop.md`; SDD ledger: `.superpowers/sdd/home-h1/progress.md`, git-ignored). Update after every task, in the same commit. Delete this section after the merge.
 
 - **Branch:** `feat/home-workshop` (clone `/workspace/wt-home-h1`), base `main` @ `c5d0e4f` + media merge `a719611` (cad1295). **PR:** #129 (draft). Head: see `git log`.
-- **Tasks:** T0 plan/spec/progress: done (fa2338a) · T1 navigation core: done (63ae8bd) · T2 workshop chrome + door: done (341b7d1; tap zone clipped to y >= 352) · T3 games room re-skin: done (a532fa6) · T4 learning time: done (b9dd7cc) · T5 e2e helpers + migration: in progress (affected specs) · T6 new H1 e2e + Pass 1: in progress (specs written) · T7 docs: done (5c31242), screenshots: not started · T8 verify/review/CI/ready: not started
-- **Last verified command:** `npx vitest run` 219 files / 2148 tests; `tsc --noEmit` clean; `npm run check:ac` 459 covered.
-- **Next step:** finish the affected Playwright run (`playwright.h1t5.config.ts`, port 4573, local only), commit T5+T6, push; screenshots; whole-branch review.
+- **Tasks:** T0 done (fa2338a) · T1 done (63ae8bd) · T2 done (341b7d1) · T3 done (a532fa6) · T4 done (b9dd7cc) · T5 done (e1840a1) · T6 done (5abd7c0) · merge main #128 (48568d7) · review fixes (59fc3f5) · T7 docs + screenshots: done · T8 verify/CI/ready: in progress
+- **Last verified command:** `npx vitest run` 226 files / 2240 tests; tsc clean; build OK; check:ac 470; affected Playwright (h1t5 config, --workers=2) after the #128 merge 246 passed / 0 failed, after the fixes 238 passed + 1 load flake (home-workshop.parent short press) that passes alone (22/22 with --repeat-each=2).
+- **Next step:** push, watch CI on #129, `gh pr ready` only when green. Do not merge.
 - **Gotchas:** do not edit `eggAssetLoader.ts`, `assets.ts`, `MysteryEggBuildScene.ts`, `workshop/**` (P1.1 #128). `gamesDoor` is LAST in `EggTarget`. No `RECORD=1`. Merge `origin/main` when #128 lands (merge commit). Local e2e: `wt-engine-p1b` serves its own preview on port 4173, and the default `playwright.config.ts` would reuse it (wrong app). Use the git-excluded `playwright.h1t5.config.ts` (port 4573; it builds first) and never run `npm run build` while it serves `dist`. Do not run the full suite again unless asked; affected specs only.
 
 ## Claude Code hooks
