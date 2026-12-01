@@ -1,0 +1,85 @@
+# `home-workshop` — Bip's workshop as the home screen, a door into the games room (PR-H1)
+
+Status: **approved** (Maor approved the H1 plan on 2026-12-01 at 17:08, Asia/Jerusalem, relayed by the team lead; product answers Q1–Q5 below).
+Pass in progress: **none** (read by `npm run check:ac`).
+
+Plan: `docs/plans/home-h1.md`. Media: Gemini's `media/home-games-room` @ `cad1295` (`src/content/homeGamesRoomAssets.json`: `prop-door-games`, `prop-door-games-open`, `bg-games-room`). Related specs: `docs/specs/game-shell.md` (the hub, `MysteryEggScene`), `docs/specs/mystery-egg.md` (mission 1.1), `docs/specs/parent-longpress-gate.md`, `docs/specs/workshop-l20.md` (deep links AC-22/AC-23).
+
+## Summary
+
+After the profile pick the child lands in Bip's workshop: the Mystery Egg hub (`MysteryEggScene`, the nest with its five worlds). A door stands in the workshop; tapping it opens it and leads into the **games room**, which is the existing world map (`MapScene`) on a new wooden-room backdrop. Every existing mini-game is reached from the games room exactly as before. Back from a game returns to the games room; back from the games room returns to the workshop. The parent area keeps today's long press, now on the workshop screen, and Workshop play counts as learning time.
+
+## Owner decisions
+
+- **Decided by the owner (2026-12-01):** the Workshop (Bip's workshop, the Mystery Egg hub) is the home screen; the world map becomes the games room behind a door in the workshop.
+- **Decided by the owner (2026-12-01):** Q1 — "finished" for later game adaptations = reskin + Bip help + no known bugs (not in H1).
+- **Decided by the owner (2026-12-01):** Q2 — the games room IS the existing world map (`MapScene`) re-skinned, not a new room.
+- **Decided by the owner (2026-12-01):** Q3 — the parent area stays on today's long press, now on the workshop (home) screen; Workshop play counts as learning time that earns leisure time, the same as the learning games.
+- **Decided by the owner (2026-12-01):** Q4 — the games-room door is open from the start (no unlock gate).
+- **Decided by the owner (2026-12-01):** Q5 — sequencing: P1.1 (#128) → PR-H1 → PR-H2 → P2 → PR-R → packs; game adaptations are a second lane. H1 starts in parallel with the #128 review.
+
+## Learning goals
+
+- **Age 2 / age 5:** none new (navigation). Workshop play now earns leisure time like the other learning games when the parent turns time earning on.
+
+## World and why
+
+- **Home:** Bip's workshop (the Mystery Egg frame story) is where the child starts; the learning games live in the games room behind its door.
+
+## Mechanic
+
+1. **Boot:** profile select → the workshop (`MysteryEggScene`). A profile pick while the app already runs (a game, the games room) also lands in the workshop. The first-visit intro slides of `game-shell` play here as before. Launch routes (`?level=20`, `#/workshop/20`, a `launchQueue` URL) still go straight to Workshop L20 with no profile screen.
+2. **Door:** `prop-door-games` stands on the right edge of the workshop board with its doorstep (anchor [110, 317]) at board (1200, 545), drawn at 0.7 of its nominal 220x320 board px (154x224) so it clears the five world tiles, the nest, the heart panel and the home button (team-lead/implementer call, open for Gemini's visual review). The tap target is the displayed door (at least 96 CSS px). A tap counts only when the map is interactive (phase `map`: not during the intro, the entry slides, the walk or a piece flight) and only once: the door swaps to `prop-door-games-open`, a tap sound plays, and about 350 ms later the games room fades in. There is no unlock condition.
+3. **Games room:** `MapScene` with `bg-games-room` (1280x800 at 1x) cover-scaled behind the buildings (landscape 1:1; portrait 800x1280 scale 1.6, the visible source is x 390..890, full height). A missing file falls back to the old drawn backdrop. Buildings, labels, pickers, the bear and the HUD stay as they were, except: the big egg button (`mystery-egg-btn`) now leads back to the workshop (aria-label `חזרה לסדנה של ביפ`) and the switch-profile pill is no longer in the games room.
+4. **Back:** every game's back returns to the games room (unchanged: games return to `MapScene`); the games room's egg button returns to the workshop; the workshop's home button (canvas, top-left) returns to the profile select.
+5. **Parent:** the workshop shows a top bar (`home-chrome`) with the parent button (`parent-gate-btn`): a short press opens the multiplication gate, a 3-second hold opens the settings directly (the binder of `parent-longpress-gate`). The balance chip shows only while time earning is on. Closing the parent area returns to the screen it was opened from (the workshop or the games room). The games room keeps its own parent button.
+6. **Learning time:** the screens `mystery-egg` (the workshop hub) and `mystery-egg-build` (every Workshop level scene) are learning-time screens. While one is showing and a profile is selected, a learning session ticks once per second with the shared leisure engine (idle window, hidden tab, daily cap and ratio unchanged). Nothing accrues while time earning is off (the default), on the games room, or on the parent screen.
+7. **Update policy:** a waiting PWA update may apply on `profile`, `map` (the games room) and `mystery-egg` (the workshop home); every other screen defers, as before.
+
+- **Input mode:** tap only.
+
+## Difficulty curve
+
+Not applicable (navigation).
+
+## Leisure
+
+See Mechanic 6. Mistakes never reduce the balance; balances never mix across profiles (the engine is unchanged).
+
+## Player journey
+
+Profile → workshop (intro slides on the first visit) → tap the door → games room → a world building → a game → back → games room → egg button → workshop.
+
+- Map building hit target: `getBuildingHit(<world-id>)` (unchanged, in the games room).
+- `data-testid`s: `home-chrome` (new), `parent-gate-btn`, `leisure-balance`, `mystery-egg-btn` (now "back to the workshop"), `hud-back`.
+- Hooks under `?e2e=1` (seed and read only): `getMysteryEggInfo()` gains `rects.gamesDoor` (the door's page rectangle, once the map is ready) and `map.door` (`'closed' | 'open'`) on the workshop hub; existing `getActiveScenes`, `getBuildingHit`, `seedTimeEarningEnabled`, `seedMysteryEggProgress`.
+- Scene keys: `MysteryEggScene` (home), `MapScene` (games room).
+
+## Acceptance criteria
+
+| ID | Criterion | Pass | Verified by | Orientation | Hooks used |
+|---|---|---|---|---|---|
+| AC-01 | Boot path: picking a profile opens the workshop (`MysteryEggScene`), not the map; a profile pick while the app runs and the preload's default next scene also lead to the workshop; a launch scene (`WorkshopL20Scene`) is kept | 1 | unit, e2e | @single-orientation | `getActiveScenes` |
+| AC-02 | The door `prop-door-games` stands in the workshop with its doorstep at board (1200, 545), scale 0.7; its tap target is at least 96 CSS px, inside the board, and overlaps no world tap rectangle, the heart panel or the home button | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo` (`gamesDoor`) |
+| AC-03 | Tapping the door shows `prop-door-games-open` (`map.door === 'open'`), then the games room (`MapScene`) opens; a second tap starts no second transition; a tap during the intro slides (or any non-`map` phase) does nothing | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo`, `getActiveScenes` |
+| AC-04 | No unlock gate: on a fresh profile (no Mystery Egg progress), age 2 and age 5, the door opens the games room | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo`, `getActiveScenes` |
+| AC-05 | The games room is `MapScene` on `bg-games-room`, cover-scaled: 1280x800 shows the whole image at 1:1; 800x1280 scales by 1.6 and shows source x 390..890, full height; no letterbox at any size | 1 | unit | @single-orientation | |
+| AC-06 | Every existing mini-game stays reachable from the games room, Shadow Match included: the per-game journeys enter through the workshop door, and the H1 journey opens Shadow Match from the games room | 1 | e2e | both | `getBuildingHit` |
+| AC-07 | Back from a game returns to the games room; the games room's egg button returns to the workshop; the workshop's home button returns to the profile select; the games room has no switch-profile pill | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo`, `getActiveScenes` |
+| AC-08 | The parent button on the workshop screen (`home-chrome` / `parent-gate-btn`): a short press opens the multiplication gate, a 3-second hold opens the settings with no question; closing returns to the workshop (tests without `?e2e=1`) | 1 | unit, e2e | @single-orientation | |
+| AC-09 | Workshop play is learning time: `mystery-egg` and `mystery-egg-build` are learning-time screens and accrue through the shared engine at the unchanged ratio while time earning is on; nothing accrues while it is off, when idle past `idleSeconds`, when hidden, or on any other screen | 1 | unit | @single-orientation | |
+| AC-10 | Deep links and the PWA keep working: `?level=20` and `#/workshop/20` still boot Workshop L20 (no profile screen); a plain start URL boots the profile select (then the workshop); a waiting update applies on `profile`, `map` and `mystery-egg` and defers elsewhere | 1 | unit, e2e | @single-orientation | `getActiveScenes` |
+| AC-11 | Full real-tap journey: profile → workshop → door → games room → Shadow Match → back → games room → egg button → workshop | 1 | e2e | both | `getMysteryEggInfo`, `getBuildingHit`, `getActiveScenes` |
+| AC-12 | Device check on the tablet: the door and the games-room backdrop look right in both orientations (door clear of the tiles, calm centre under the buildings and labels), the door tap feels immediate, the long press works on the workshop screen | 1 | device | both | |
+
+## Art, animation, and audio
+
+All art is Gemini's (`cad1295`), no new media in H1. The door swap is a texture change (no animation); the tap sound is the existing `sfx.tap()`. No new voice lines.
+
+## Out of scope
+
+The shared chrome kit and "tap Bip for help" for all games (PR-H2), per-game reskins (H3+), the robot ear/Bip-tap hint changes (P1.1/P2), level packs, PR-R, P2, any change to the games themselves.
+
+## Changelog
+
+- `2026-12-01` — new spec for PR-H1 (home = Bip's workshop, door into the games room), from the plan Maor approved on 2026-12-01 17:08; door placement and scale (doorstep (1200, 545), 0.7) are the implementer's call pending Gemini's visual review.

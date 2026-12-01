@@ -28,6 +28,16 @@ If you were asked only to review, do not edit files. Write a concrete critique: 
 
 Cross-review: post APPROVE or blocking issues as a PR comment; remove the review worktree after.
 
+## Progress (home H1)
+
+Resume from here after a usage or context limit (plan: `docs/plans/home-h1.md`; spec: `docs/specs/home-workshop.md`). Update after every task, in the same commit. Delete this section after the merge.
+
+- **Branch:** `feat/home-workshop` (clone `/workspace/wt-home-h1`), base `main` @ `c5d0e4f` + media merge `a719611` (cad1295). **PR:** not opened yet. Head: see `git log`.
+- **Tasks:** T0 plan/spec/progress: in progress · T1 navigation core: not started · T2 workshop chrome + door: not started · T3 games room re-skin: not started · T4 learning time: not started · T5 e2e helpers + migration: not started · T6 new H1 e2e + Pass 1: not started · T7 docs + screenshots: not started · T8 verify/review/CI/ready: not started
+- **Last verified command:** none yet.
+- **Next step:** commit T0, push, open the draft PR.
+- **Gotchas:** do not edit `eggAssetLoader.ts`, `assets.ts`, `MysteryEggBuildScene.ts`, `workshop/**` (P1.1 #128). Append `gamesDoor` LAST in `EggTarget`. No `RECORD=1`. Merge `origin/main` when #128 lands (merge commit). Push only after the e2e of T5 passes (T1 alone breaks the map journeys).
+
 ## Claude Code hooks
 
 Project hooks live in committed `.claude/settings.json` and `.claude/hooks/`. See the [hooks reference](https://code.claude.com/docs/en/hooks) for exit codes: **exit 2** blocks the action (or, on `Stop`, keeps Claude working) and the reason is written to stderr.
