@@ -49,6 +49,39 @@ async function waitHub(page: Page, ok: (i: HubInfo) => boolean, message: string,
 const centre = (r: PageRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 const overlaps = (a: PageRect, b: PageRect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
+
+/** Enters the workshop by taps, skips the first-visit intro if shown, and returns the door's page rectangle once the map is ready. */
+async function doorRectAfterIntro(page: Page): Promise<PageRect> {
+  await enterHomeByTap(page, 'profile-a');
+  const first = await waitHub(page, (i) => i.ready && i.phase !== 'hub', 'the workshop never became ready');
+  if (first.phase === 'intro') {
+    const s = centre(first.rects.skipBtn!);
+    await page.mouse.click(s.x, s.y);
+  }
+  const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor && !!x.rects.backBtn, 'the door never appeared');
+  return i.rects.gamesDoor!;
+}
+
+// QA AC-02 (2026-12-02): the tablet portrait window 820x1180 gave 0.576 CSS px per board px and an 88.7 px door. Measure at the QA windows too.
+for (const vp of [
+  { width: 800, height: 1280 },
+  { width: 820, height: 1180 },
+  { width: 1180, height: 820 },
+  { width: 768, height: 1024 },
+]) {
+  test.describe(`home-workshop door size at ${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp });
+    test(`[AC-02] @single-orientation the door tap target is at least 96 CSS px in both dimensions at ${vp.width}x${vp.height} and inside the window`, async ({ page }, testInfo) => {
+      skipIfNotLandscape(testInfo);
+      const door = await doorRectAfterIntro(page);
+      expect(door.width, 'width').toBeGreaterThanOrEqual(MIN_TAP_PX);
+      expect(door.height, 'height').toBeGreaterThanOrEqual(MIN_TAP_PX);
+      expect(door.x + door.width).toBeLessThanOrEqual(vp.width + 0.5);
+      expect(door.y + door.height).toBeLessThanOrEqual(vp.height + 0.5);
+    });
+  });
+}
+
 test.describe('home-workshop', () => {
   test('[AC-11] [AC-01] [AC-03] [AC-06] [AC-07] full journey: profile -> workshop -> door -> games room -> Shadow Match -> back -> games room -> egg button -> workshop', async ({ page }) => {
     test.setTimeout(120_000);
