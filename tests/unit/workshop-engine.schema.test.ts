@@ -82,6 +82,22 @@ describe('LevelDef schema and load checks', () => {
     expect(() => parseLevelDef(badArt, deps)).toThrow(/ws-missing-art/);
   });
 
+  it("[AC-18] a placement.mode 'free' def needs a 'free' socket accepting every tray part kind; 'sockets' mode is unaffected", () => {
+    const freeSocket = { id: 'F1', type: 'free', at: { x: 0, y: 0 }, accepts: ['ramp'], snapRadius: 1 };
+    // free mode, only a ramp-type socket: every drop would be silently rejected -> load error naming the def id and the tray part.
+    const noFree = mutated((d) => { d.placement.mode = 'free'; });
+    expect(() => parseLevelDef(noFree, deps)).toThrow(/LevelDef 20.*"free".*"ramp"/);
+    // a free socket that accepts a different kind does not cover the tray part either
+    const wrongKind = mutated((d) => { d.placement.mode = 'free'; d.placement.sockets.push({ ...freeSocket, accepts: ['ball'] }); });
+    expect(() => parseLevelDef(wrongKind, deps)).toThrow(/"ramp"/);
+    // a free socket accepting the tray part loads
+    const ok = mutated((d) => { d.placement.mode = 'free'; d.placement.sockets.push(freeSocket); });
+    expect(parseLevelDef(ok, deps).placement.mode).toBe('free');
+    // sockets mode: a free-type socket (or none for a tray part) is not an error
+    const sockets = mutated((d) => { d.placement.sockets.push(freeSocket); d.tray = [{ part: 'ramp', count: 1 }, { part: 'ball', count: 1 }]; });
+    expect(parseLevelDef(sockets, deps).placement.mode).toBe('sockets');
+  });
+
   it('[AC-01] rejects markerBand that disagrees with markers.ts', () => {
     const bad = mutated((d) => { d.markerBand = 'early'; });
     expect(() => parseLevelDef(bad, deps)).toThrow(/markerBand/);

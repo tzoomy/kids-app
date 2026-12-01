@@ -152,6 +152,15 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
     }
   }
 
+  if (def.placement.mode === 'free') {
+    // Free mode registers every drop under a `type: 'free'` socket: a tray part no free socket accepts could never be placed (AC-18).
+    for (const item of def.tray) {
+      if (!def.placement.sockets.some((s) => s.type === 'free' && s.accepts.includes(item.part))) {
+        throw new Error(`${tag}: placement.mode is "free" but no socket of type "free" accepts tray part "${item.part}"`);
+      }
+    }
+  }
+
   const parts = [...def.build.flatMap((entry) => ('part' in entry ? [entry.part] : [])), def.start.part];
   for (const part of parts) {
     if (EVENT_ID_KINDS.has(part.kind) && !EVENT_INSTANCE_ID.test(part.id)) {

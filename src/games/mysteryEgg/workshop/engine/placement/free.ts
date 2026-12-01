@@ -7,7 +7,9 @@
 // `type: 'free'` socket per tray part copy; the drop takes the first unoccupied one that accepts the part and the scene keeps the
 // landing point per socket id (`freeAt`). Building the world part at that point is the first free-mode level pack's job.
 import { rectShape, rotatedRectShape, type Placed, type Point, type Shape } from '../../freePlacement/geometry';
-import { BOUNDS, checkPlacement, type LegalityContext } from '../../freePlacement/legality';
+import { BOUNDS, type LegalityContext } from '../../freePlacement/legality';
+import { resolveFreeDrop } from '../../freePlacement/magnet';
+import type { PartKind } from '../../../snap';
 import type { LevelDef } from '../levelDef';
 import type { SocketDef, SocketDrop } from './sockets';
 
@@ -83,6 +85,8 @@ export function resolveFreeDropForDef(
     others,
     bounds: BOUNDS,
   };
-  if (!checkPlacement(ctx, at).ok) return { accepted: false, reason: 'too-far' };
-  return { accepted: true, socketId: target.id, x: at.x, y: at.y };
+  // No slots: the free resolver reduces to "stays where dropped if legal, else returns" (the magnet and its radius are unused).
+  const result = resolveFreeDrop(part.kind as PartKind, at, [], occupied, 0, ctx);
+  if (result.kind !== 'free') return { accepted: false, reason: 'too-far' };
+  return { accepted: true, socketId: target.id, x: result.x, y: result.y };
 }
