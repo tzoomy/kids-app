@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { parseLevelDef, partKind, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import { lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registry';
 import { defaultLevelDefDeps, validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
-import { partFactory, setPartFactory } from '../../src/games/mysteryEgg/workshop/parts';
+import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
+import { usePartFactory } from './helpers/partFactoryGuard';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { l20WinFinale } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
 import { VO_REGISTRY } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
@@ -137,12 +138,8 @@ describe('[AC-12] validateLevelDef: factories, params and registries at load', (
   });
 
   it('[AC-12] a part kind with no factory throws, naming the def and the part', () => {
-    const restore = setPartFactory('ramp', undefined);
-    try {
-      expect(() => validateLevelDef(l20Def)).toThrow(/LevelDef 20: part "ramp" has kind "ramp" with no factory/);
-    } finally {
-      restore();
-    }
+    usePartFactory('ramp', undefined);
+    expect(() => validateLevelDef(l20Def)).toThrow(/LevelDef 20: part "ramp" has kind "ramp" with no factory/);
   });
 
   it('[AC-12] part params failing the factory zod throw, naming the def and the part', () => {

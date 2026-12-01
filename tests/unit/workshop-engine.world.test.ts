@@ -7,7 +7,7 @@ import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/
 import type { PartFactory } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
-import { setPartFactory } from '../../src/games/mysteryEgg/workshop/parts';
+import { usePartFactory } from './helpers/partFactoryGuard';
 import { z } from 'zod';
 
 const Matter = MatterModule as unknown as WorkshopMatter;
@@ -74,12 +74,8 @@ const probeFactory: PartFactory<Probe> = {
   },
 };
 function withProbe<T>(fn: () => T): T {
-  const restore = setPartFactory('zone', probeFactory);
-  try {
-    return fn();
-  } finally {
-    restore();
-  }
+  usePartFactory('zone', probeFactory);
+  return fn();
 }
 
 describe('WorkshopWorld step contract (design §4.1)', () => {
@@ -186,13 +182,9 @@ describe('WorkshopWorld step contract (design §4.1)', () => {
   });
 
   it('an unregistered part kind throws', () => {
-    const restore = setPartFactory('zone', undefined);
-    try {
-      const def = tinyDef({ extraBuild: [{ part: { kind: 'zone', id: 'z1', params: {} } }] });
-      expect(() => new WorkshopWorld(Matter, def, {})).toThrow(/zone/);
-    } finally {
-      restore();
-    }
+    usePartFactory('zone', undefined);
+    const def = tinyDef({ extraBuild: [{ part: { kind: 'zone', id: 'z1', params: {} } }] });
+    expect(() => new WorkshopWorld(Matter, def, {})).toThrow(/zone/);
   });
 });
 
@@ -318,14 +310,10 @@ describe('busy() keep-alive (Grok #7, AC-16)', () => {
   });
   const endStep = (busySteps: number | null, timeoutSteps = 960): number => {
     const def = tinyDef({ run: { timeoutSteps }, extraBuild: busySteps === null ? [] : [{ part: { kind: 'zone', id: 'probe', params: { x: 300, y: 640 } } }] });
-    const restore = setPartFactory('zone', busyFactory(busySteps ?? 0));
-    try {
-      const world = new WorkshopWorld(Matter, def, {});
-      playOut(world);
-      return world.run.endStep ?? -1;
-    } finally {
-      restore();
-    }
+    usePartFactory('zone', busyFactory(busySteps ?? 0));
+    const world = new WorkshopWorld(Matter, def, {});
+    playOut(world);
+    return world.run.endStep ?? -1;
   };
 
   it('[AC-16] a part whose busy() is true holds the run open: the rest counter stays at 0 until busy() returns false', () => {
