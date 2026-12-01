@@ -54,7 +54,7 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`
   - T7 rules, simulate, sim50 on the engine: done (1fb0812; AC-06; AC-04 on engine)
   - T7b magnet-off inclusive-boundary rounding (L20, QA 2026-12-01): done (aa4b397; EXACT_EPSILON_BOARD 0.5 in `resolveL20Drop`; T13/T14 must carry it into `engine/placement/sockets.ts`)
   - T8 part factories B (all notes-sim ports) + lever bell/release targets: done (4a1d7b0; AC-05; pulley run-end limitation documented, packs L16/L19 must sim it)
-  - T9 trajectory, break point, resolver isolation: not started
+  - T9 trajectory, break point, resolver isolation: done (bf3535f; AC-09, engine AC-11)
   - T10 hints: not started
   - T11 VO registry + voice-chain player: not started
   - T12 art registry extensions: not started
@@ -62,6 +62,6 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`
   - T14 delete L20-only modules, docs: not started
   - T15 Gemini nits (e2e baseURL, main.ts startScene comment): not started
   - T16 verify (full local Playwright e2e `--workers=2` first), code review, CI, ready; PR body needs "Deviations from design.md" (dominoRow insertAt, setStatic friction) and the T7b note: not started
-- **Last verified command:** after T8: `npm test`, `tsc --noEmit`, `npm run build`, `npm run check:ac` green (e2e last run after T7b).
+- **Last verified command:** after T9: `npm test`, `tsc --noEmit`, `npm run build`, `npm run check:ac` green (e2e last run after T7b).
 - **Next step:** T7b (magnet-off boundary fix in `l20Sockets.ts` + the two rules.ts doc nits), then T8. Per task: dispatch implementer (sonnet) from the task brief, review, then local checks, update this section, commit, push. SDD ledger (git-ignored): `.superpowers/sdd/engine-p1/progress.md`. Ruling: `matchEvent` lives in `engine/rules.ts` (T7), not T2.
 - **Gotchas:** the golden JSON (`tests/unit/__golden__/workshop-l20.world.json`, `recordedAt: fc03542`) must never be re-recorded after a refactor (`RECORD=1` only at fc03542 behaviour). Every golden run ends at the 960-step timeout (pinned). Goldens MUST come from `fc03542` code before any refactor. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` / `VOICE_RATE_BY_SPEED` only. New moustache/bruno/grandpere VO entries need `temp: true`. Merge `main`, never rebase or force-push; do not merge the PR. Run the full local check list before every push.
