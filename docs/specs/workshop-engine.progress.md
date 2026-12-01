@@ -63,7 +63,9 @@ Plan: `docs/plans/engine-p1b.md`. Commits (`git log --oneline c5d0e4f..HEAD`):
 | T8 | `placement.mode: 'free'` honoured through the `resolveDrop` seam (#2) | b046c86, c25e004 |
 | T9 | Loader skips library art by default and resolves aliases | 08bde75 |
 | T10 | Part-factory restore through a helper | 4b0a1dc |
-| Final review | Run-end/step-loop recovery through one `resetToBuild`, `freeAt` out of the resolver, docs | see `git log` |
+| Final review | Run-end/step-loop recovery through one `resetToBuild`, `freeAt` out of the resolver, docs | a1c22e9 |
+| T11 | VO `temp` optional for every character (Maor, all voices final); `workshopVoiceAssets.json` (`{}`) wired into `allAssetsManifest()` | dc4fbfa |
+| T12 | Tap Bip (wiggle + the level's Hebrew goal hint) replaces the ear button in the Workshop and the L1 build scene; hook field `rects.robot` (Maor, 2026-12-01) | b7eed17 |
 
 Gotchas:
 - Phaser scene wiring is pinned by static source scans (`workshop-engine.scene.test.ts`), because vitest cannot instantiate a scene. Convention: every scan is proven red by mutation (revert the wiring, run, see the failure, restore).
@@ -73,7 +75,8 @@ Gotchas:
 - After `destroy()` of a running world `run.state` stays `running` (`step()` returns false); nothing reads it afterwards.
 
 Known limitations:
-- T11 (ramp rotate handle, option A) is deliberately not implemented (gated on Maor).
+- The ramp rotate handle (option A) is dropped: Maor chose free rotation (option B), a separate PR after P2.
+- L1: a free-placed ramp lying under Bip cannot be grabbed through the overlap (Bip is above the board); `rects.robot` is still reported in the success phase where the tap is a no-op.
 - `evaluateRunSafe` duplicates the `evaluateFail` loop; a shared helper would remove the drift risk.
 - `GhostTarget.orientation` is treated as a variant name; the one-shot `flipHinted` pulse does not replay for a second flippable part.
 - A run-time error in the step loop or at run end is recovered (logged, back to `build`); a throw in other scene callbacks (input handlers, delayed calls) is still unguarded.
