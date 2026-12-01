@@ -24,7 +24,7 @@ import { eggSpeechRequest, voicePlayMode } from './speech';
 import { followOrientation } from './orientation';
 import { showContinueAfterVoice } from './successTiming';
 import { REJECT_HALO, REJECT_PUFF, REJECT_SHAKE, dropFeedback, type RejectCue } from './workshop/freePlacement/dropFeedback';
-import { padsFor, pickPart } from './workshop/freePlacement/grabPad';
+import { padsFor, pickPart, robotTapYieldsToPart } from './workshop/freePlacement/grabPad';
 import { RAMP_SHAPE, floatingRampShadow, l1RampContext, resolveL1Drop } from './workshop/freePlacement/l1Board';
 import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/levelMarkers';
 import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
@@ -297,7 +297,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.robotWiggle = null;
     this.robotReady = false;
     this.robotView.setInteractive({ useHandCursor: true });
-    this.robotView.on('pointerdown', () => this.onRobotTap());
+    this.robotView.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onRobotPress(pointer));
     this.events.once(Phaser.Scenes.Events.UPDATE, () => {
       this.robotReady = true;
     });
@@ -514,15 +514,26 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   }
 
   /** The part under the pointer: the invisible grab pads (>= 48 CSS px) that contain it; own box first, then the nearest box edge. */
-  private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
-    if (this.phase !== 'build' || this.dragging || over.length > 0) return;
-    const p = this.worldPoint(pointer);
+  private partUnder(pointer: Phaser.Input.Pointer): PartView | undefined {
     const pads = padsFor(
       [...this.parts.values()].map((v) => ({ id: v.kind, x: v.container.x, y: v.container.y, w: v.container.width * v.container.scaleX, h: v.container.height * v.container.scaleY })),
       this.cssPerBoard(),
     );
-    const hit = pickPart(p, pads);
-    const part = hit ? this.parts.get(hit.id as PartKind) : undefined;
+    const hit = pickPart(this.worldPoint(pointer), pads);
+    return hit ? this.parts.get(hit.id as PartKind) : undefined;
+  }
+
+  /** A press on Bip: a part under it wins (the global pointerdown lifts it), else the Hebrew goal hint. */
+  private onRobotPress(pointer: Phaser.Input.Pointer): void {
+    if (robotTapYieldsToPart(this.partUnder(pointer)?.kind ?? null, this.phase === 'build' && !this.dragging)) return;
+    this.onRobotTap();
+  }
+
+  private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
+    // Bip is interactive but never blocks a grab: a part under the press is picked even where it lies over him (his own handler yields).
+    if (this.phase !== 'build' || this.dragging || over.some((o) => o !== this.robotView)) return;
+    const p = this.worldPoint(pointer);
+    const part = this.partUnder(pointer);
     // The guard decides first: it refuses a second finger, and only the finger it accepted may lift a part (startDrag has side effects:
     // it removes a placed ramp's body). startDrag itself cannot refuse, so a started guard always has a drag behind it; the guard is
     // released by onPointerUp / onGameOut / endAny.

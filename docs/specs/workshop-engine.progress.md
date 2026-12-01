@@ -42,8 +42,6 @@ Each task also has a `docs: engine P1 progress after Tn` commit (d2fc86b ... 022
 - The lever bell / release-cord targets exist in the factory but no level uses them yet.
 - `temp` is optional on registry lines and manifest entries (Maor 2026-12-01: character voices are final); `voRegistry` no longer requires it. New VO clips go in `src/content/workshopVoiceAssets.json` (`{}` today, AC-21).
 - Voice rate comes only through `gameSpeechRate`; do not set a rate elsewhere.
-- Nothing calls `parseLevelDef` at runtime. The registry cross-checks (hooks, VO keys, art ids) run only in `tests/unit/workshop-engine.schema.test.ts` (real-registry test); the golden test builds its deps from the def's own names.
-- Art loader: the LIBRARY skip and the alias wiring are left to the first pack that ships library entries (`workshopLibraryAssets.json` is in the affected-e2e Workshop rule).
 - The partsA records fixture (`__golden__/workshop-l20.partsA.records.json`) stands in for the deleted `L20World`; `workshop-engine.partsA.test.ts` reads it.
 - Playwright suite load flakes: some tests (for example `workshop-l20` :566 and :643) fail under full-suite load and pass alone; rerun them singly before treating a failure as real.
 
@@ -76,7 +74,7 @@ Gotchas:
 
 Known limitations:
 - The ramp rotate handle (option A) is dropped: Maor chose free rotation (option B), a separate PR after P2.
-- L1: a free-placed ramp lying under Bip cannot be grabbed through the overlap (Bip is above the board); `rects.robot` is still reported in the success phase where the tap is a no-op.
+- L1: a free-placed ramp can lie over Bip (his rect is not a keep-out); a press there lifts the ramp (the part wins, no hint), a press on Bip beside it plays the goal hint. `rects.robot` is still reported in the success phase where the tap is a no-op.
 - `evaluateRunSafe` duplicates the `evaluateFail` loop; a shared helper would remove the drift risk.
 - `GhostTarget.orientation` is treated as a variant name; the one-shot `flipHinted` pulse does not replay for a second flippable part.
 - A run-time error in the step loop or at run end is recovered (logged, back to `build`); a throw in other scene callbacks (input handlers, delayed calls) is still unguarded.

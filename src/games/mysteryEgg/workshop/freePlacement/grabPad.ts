@@ -60,3 +60,12 @@ export function pickPart(point: { x: number; y: number }, pads: readonly GrabPad
   }
   return best?.pad ?? null;
 }
+
+/**
+ * A press that lands on both Bip (the tappable robot) and a part's grab pad belongs to the part: the child sees the part drawn above
+ * or beside him and expects to pick it up (final review 2: a ramp dropped on Bip could never be lifted again). Bip's tap yields only
+ * when a part would really be picked (`canPick`: the build phase with no drag going); otherwise he answers as usual.
+ */
+export function robotTapYieldsToPart(pressedPartId: string | null, canPick: boolean): boolean {
+  return canPick && pressedPartId !== null;
+}

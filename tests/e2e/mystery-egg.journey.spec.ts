@@ -333,6 +333,32 @@ test.describe('mystery-egg', () => {
     expect((await getSpokenLines(page, since)).map((s) => s.lineId)).not.toContain('vo-fr-instruction');
   });
 
+  test('[AC-11] @single-orientation a ramp dropped on Bip can still be picked up (the part wins the press, no hint is spoken); a tap on Bip beside it still gives vo-he-robot-help-1', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(60_000);
+    const build = await reachBuild(page);
+    const bipRect = build.rects.robot as Rect;
+    // Bip's centre is not a legal ramp spot (floor and right wall); the top-left part of his rect is (board px = page px at 1280x800).
+    const target = { x: 1120, y: 590 };
+    expect(target.x > bipRect.x && target.x < bipRect.x + bipRect.width && target.y > bipRect.y && target.y < bipRect.y + bipRect.height, 'the drop point is inside Bip\'s tap rect').toBe(true);
+    await dragBetween(page, centre(await rectOf(page, 'partRamp')), target);
+    const onBip = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'the ramp did not stay on the board where it was dropped');
+    const dropped = onBip.ramp as { x: number; y: number };
+    const since = (await getSpokenLines(page)).length;
+
+    // A press on the ramp where it covers Bip lifts the ramp: it moves with the pointer and Bip says nothing.
+    const slot = centre(await rectOf(page, 'slot'));
+    await dragBetween(page, centre(await rectOf(page, 'partRamp')), { x: slot.x + 200, y: slot.y - 180 });
+    const moved = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined && Math.hypot(i.ramp.x - dropped.x, i.ramp.y - dropped.y) > 100, 'the ramp could not be lifted from Bip');
+    expect(moved.partsInTray.sort()).toEqual(['ball', 'bell']);
+    await page.waitForTimeout(500);
+    expect((await getSpokenLines(page, since)).map((s) => s.lineId), 'a press on the ramp over Bip played his hint').not.toContain('vo-he-robot-help-1');
+
+    // Bip beside the ramp (nothing over him now) still answers a tap.
+    await tap(page, 'robot');
+    await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => s.lineId), { timeout: 5000 }).toContain('vo-he-robot-help-1');
+  });
+
   test('[AC-12] @single-orientation the ball or bell dropped anywhere (even on the slot) goes back to the tray; the ramp dropped far away STAYS where it is (free placement), an illegal drop slides back, and a lifted ramp dropped near the slot snaps again', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);

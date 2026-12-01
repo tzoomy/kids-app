@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hitSide, minHitWorld, robotHitSize } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
+import { padsFor, pickPart, robotTapYieldsToPart } from '../../src/games/mysteryEgg/workshop/freePlacement/grabPad';
 import { ROBOT_TAP_LINE_ID } from '../../src/games/mysteryEgg/run';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { VO_LINES } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
@@ -55,7 +56,8 @@ describe('[AC-22] no ear button is rendered', () => {
 
 describe('[AC-22] tapping Bip gives the goal hint', () => {
   it('[AC-22] the generic scene wires the robot view pointerdown to onRobotTap, and onRobotTap cuts the chain, bumps the epoch and plays def.vo.ear', () => {
-    expect(SCENES.workshop).toMatch(/robotView\.on\('pointerdown',\s*\(\)\s*=>\s*this\.onRobotTap\(\)\)/);
+    expect(SCENES.workshop).toMatch(/robotView\.on\('pointerdown',\s*\(pointer[^)]*\)\s*=>\s*this\.onRobotPress\(pointer\)\)/);
+    expect(methodBody(SCENES.workshop, 'onRobotPress')).toContain('this.onRobotTap()');
     const body = methodBody(SCENES.workshop, 'onRobotTap');
     expect(body).toContain('this.voiceEpoch.bump()');
     expect(body).toContain('this.voice.onEar(this.def.vo.ear)');
@@ -66,7 +68,8 @@ describe('[AC-22] tapping Bip gives the goal hint', () => {
   });
 
   it('[AC-22] the L1 build scene wires its robot view the same way and speaks ROBOT_TAP_LINE_ID (not a ladder step)', () => {
-    expect(SCENES.l1).toMatch(/robotView\.on\('pointerdown',\s*\(\)\s*=>\s*this\.onRobotTap\(\)\)/);
+    expect(SCENES.l1).toMatch(/robotView\.on\('pointerdown',\s*\(pointer[^)]*\)\s*=>\s*this\.onRobotPress\(pointer\)\)/);
+    expect(methodBody(SCENES.l1, 'onRobotPress')).toContain('this.onRobotTap()');
     const body = methodBody(SCENES.l1, 'onRobotTap');
     expect(body).toContain('this.speak(ROBOT_TAP_LINE_ID)');
     expect(body).toContain('this.wiggleRobot()');
@@ -74,7 +77,7 @@ describe('[AC-22] tapping Bip gives the goal hint', () => {
   });
 
   it('[AC-22] mutation proof: the scans fail when the wiring or a body line is removed', () => {
-    expect(SCENES.workshop.replace(/robotView\.on\('pointerdown'/, "robotView.on('pointerup'")).not.toMatch(/robotView\.on\('pointerdown',\s*\(\)\s*=>\s*this\.onRobotTap\(\)\)/);
+    expect(SCENES.workshop.replace(/robotView\.on\('pointerdown'/, "robotView.on('pointerup'")).not.toMatch(/robotView\.on\('pointerdown',\s*\(pointer[^)]*\)\s*=>\s*this\.onRobotPress\(pointer\)\)/);
     expect(methodBody(SCENES.workshop, 'onRobotTap').replace('this.voiceEpoch.bump()', '')).not.toContain('this.voiceEpoch.bump()');
     expect(methodBody(`${SCENES.workshop}`.replace('private onRobotTap', 'private onOther'), 'onRobotTap')).toBe('');
   });
@@ -123,5 +126,54 @@ describe('[AC-22] the robot tap target is at least 48 CSS px', () => {
     expect(methodBody(SCENES.workshop, 'refreshTouch')).toContain('this.fitRobotHit()');
     expect(methodBody(SCENES.workshop, 'drawRobot')).toContain('this.fitRobotHit()');
     expect(SCENES.workshop).toMatch(/robotRect\(\)/);
+  });
+});
+
+describe('[AC-22] a part under Bip wins the press (final review 2: a ramp dropped on Bip must stay grabbable)', () => {
+  it('[AC-22] robotTapYieldsToPart: the tap yields only when a part would really be picked', () => {
+    expect(robotTapYieldsToPart('ramp', true)).toBe(true);
+    expect(robotTapYieldsToPart(null, true)).toBe(false);
+    // Not pickable right now (intro, run, a drag already going): Bip answers as usual.
+    expect(robotTapYieldsToPart('ramp', false)).toBe(false);
+    expect(robotTapYieldsToPart(null, false)).toBe(false);
+  });
+
+  it('[AC-22] L1 geometry: a ramp lying inside Bip\'s rect is picked by a press on it, a press on Bip beside it picks nothing', () => {
+    const BIP = { x: 1170, y: 660, w: 140 * 1.2, h: 180 * 1.2 };
+    const ramp = { id: 'ramp', x: BIP.x - 30, y: BIP.y + 20, w: 240 * 0.95, h: 140 * 0.95 };
+    const pads = padsFor([ramp], 0.8);
+    expect(pickPart({ x: ramp.x, y: ramp.y }, pads)?.id).toBe('ramp');
+    expect(pickPart({ x: BIP.x, y: BIP.y - BIP.h / 2 + 8 }, pads)).toBeNull();
+  });
+
+  it('[AC-22] L1 scene: the global pointerdown ignores only Bip among the objects over the press, then the same pad pick runs; Bip yields through the same pick', () => {
+    const down = methodBody(SCENES.l1, 'onPointerDown');
+    expect(down).not.toContain('over.length > 0');
+    expect(down).toContain('over.some((o) => o !== this.robotView)');
+    expect(down).toContain('this.partUnder(pointer)');
+    const press = methodBody(SCENES.l1, 'onRobotPress');
+    expect(press).toContain('robotTapYieldsToPart(');
+    expect(press).toContain('this.partUnder(pointer)');
+    expect(press).toContain("this.phase === 'build'");
+    expect(press).toContain('!this.dragging');
+    expect(methodBody(SCENES.l1, 'partUnder')).toContain('pickPart(');
+  });
+
+  it('[AC-22] generic scene: placed parts sit at depth 14, under Bip (25), so Bip yields by picking the part itself (onPartDown) when one is under the press', () => {
+    const press = methodBody(SCENES.workshop, 'onRobotPress');
+    expect(press).toContain('robotTapYieldsToPart(');
+    expect(press).toContain('this.partIdAt(');
+    expect(press).toContain('this.onPartDown(');
+    expect(press).toContain("this.phase === 'build'");
+    expect(press).toContain('!this.dragging');
+    expect(methodBody(SCENES.workshop, 'partIdAt')).toContain('nearestHit(');
+  });
+
+  it('[AC-22] mutation proof: each yield scan fails when its piece is removed', () => {
+    expect(methodBody(SCENES.l1, 'onPointerDown').replace('over.some((o) => o !== this.robotView)', 'over.length > 0')).not.toContain('over.some((o) => o !== this.robotView)');
+    expect(methodBody(SCENES.l1, 'onPointerDown').replace('over.some((o) => o !== this.robotView)', 'over.length > 0')).toContain('over.length > 0');
+    expect(methodBody(SCENES.l1, 'onRobotPress').replace('robotTapYieldsToPart(', 'noYield(')).not.toContain('robotTapYieldsToPart(');
+    expect(methodBody(SCENES.workshop, 'onRobotPress').replace('this.onPartDown(', 'this.noop(')).not.toContain('this.onPartDown(');
+    expect(methodBody(SCENES.workshop.replace('private onRobotPress', 'private other'), 'onRobotPress')).toBe('');
   });
 });

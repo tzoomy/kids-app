@@ -36,6 +36,7 @@ import { STEP_MS, WorkshopWorld } from './engine/world';
 import { rectShape, type Placed } from './freePlacement/geometry';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
+import { robotTapYieldsToPart } from './freePlacement/grabPad';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -517,7 +518,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.robotReady = false;
     // The hit area is the container's (invisible, sized by fitRobotHit); a press on Bip never reaches a part (parts have their own pointerdown).
     this.robotView.setInteractive({ useHandCursor: true });
-    this.robotView.on('pointerdown', () => this.onRobotTap());
+    this.robotView.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onRobotPress(pointer));
     this.fitRobotHit();
     // Phaser lists a new interactive object for hit tests only at the next pre-update; the read hook reports the rect from then on.
     this.events.once(Phaser.Scenes.Events.UPDATE, () => {
@@ -618,8 +619,29 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.refreshLevelTouch();
   }
 
+  /**
+   * A press on Bip: a part under it wins (placed parts sit at depth 14, below Bip's 25, so Phaser hands the press to Bip; he picks the
+   * part up through `onPartDown` instead), else the goal hint.
+   */
+  private onRobotPress(pointer: Phaser.Input.Pointer): void {
+    const p = this.worldPoint(pointer);
+    const id = this.partIdAt(p.x, p.y);
+    if (robotTapYieldsToPart(id, this.phase === 'build' && !this.dragging)) {
+      const part = id === null ? undefined : this.parts.get(id);
+      if (part) this.onPartDown(part, pointer);
+      return;
+    }
+    this.onRobotTap();
+  }
+
   /** The part under a press: overlapping hit areas (placed dominoes are 40 px apart) resolve to the nearest CENTRE. */
   private partAt(x: number, y: number, fallback: PartView): PartView {
+    const id = this.partIdAt(x, y);
+    return (id ? this.parts.get(id) : undefined) ?? fallback;
+  }
+
+  /** The id of the part whose hit rect holds the point (nearest centre wins), or null. */
+  private partIdAt(x: number, y: number): string | null {
     const cands = [...this.parts.values()].map((p) => ({
       id: p.def.id,
       x: p.container.x,
@@ -627,8 +649,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       w: p.container.width * Math.abs(p.container.scaleX),
       h: p.container.height * Math.abs(p.container.scaleY),
     }));
-    const id = nearestHit(cands, { x, y });
-    return (id ? this.parts.get(id) : undefined) ?? fallback;
+    return nearestHit(cands, { x, y });
   }
 
   // ---------------------------------------------------------------- voice
