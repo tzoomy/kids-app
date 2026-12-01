@@ -1,10 +1,10 @@
-// Part `catapult` (core.cjs W.prototype.catapult l.99-103): the v4 seesaw with a wider cup (inner cupW) so the r22 bird sits IN the
+// Part `catapult` (core.cjs catapult(), l.32-35): the v4 seesaw with a wider cup (inner cupW) so the r22 bird sits IN the
 // cup. Pure TS, no Phaser. Not jittered.
 // Params: { pivot: Point; armLeft? = 130; armRight? = 230 (L12 / L18); floorTop? = 700; thickness? = 16; density? = 0.001; cupW? = 56 }.
-// Parts in order (core l.101): the plank (px + (b - a)/2, py, a + b, th), the inner cup wall (px + b - cupW - 8, py - th/2 - 16, 8, 32),
+// Parts in order (core.cjs catapult() l.33): the plank (px + (b - a)/2, py, a + b, th), the inner cup wall (px + b - cupW - 8, py - th/2 - 16, 8, 32),
 // the outer cup wall (px + b - 4, same y, 8, 32), all with `density`; compound friction 0.4 / restitution 0 (MATERIALS.seesaw).
 // Rest angle phi = asin(min(0.99, (floorTop - 8 - py) / b)), rotated about the pivot, then a length-0 stiffness-1 pin. Label 'catapult'.
-// Handle bodies: { catapult }; `phi`, `cupX` = px + b - 4 - 4 - cupW/2 (core l.103) and `cupY(r)`, the start y of a ball of radius r in
+// Handle bodies: { catapult }; `phi`, `cupX` = px + b - 4 - 4 - cupW/2 (core.cjs catapult() l.35) and `cupY(r)`, the start y of a ball of radius r in
 // the cup (levels.cjs X.L12 `ycup`: py + (cupX - px) tan(phi) - 8 - r - 2). Optional `hitEvent` as the seesaw's.
 import { z } from 'zod';
 import { MATERIALS } from '../engine/materials';

@@ -40,14 +40,16 @@ Rows are added by the task that writes the test (`docs/plans/engine-p1.md`); eve
 | AC-02 | The material table and the part factories construct bodies with the exact lib4/core parameters (density, never a computed mass), as listed in the design's material table | 1 | unit | @single-orientation | (none) |
 | AC-03 | The L20 world equals the golden recorded at fc03542: events and run exact, positions within 0.01 px, for every official placement without jitter and for seeded runs 1–5 and `WorkshopWorld(l20Def, placementFrom(config))` passes the same comparison on every golden row | 1 | unit | @single-orientation | none |
 | AC-04 | The L20 sim50 table (seeds 1–50, jitter 2, ten rows) equals the fc03542 golden row by row, from both `simulateL20` and the engine's `simulate(Matter, l20Def, placementFrom(config))` (wins, reasons and per-seed win steps) | 1 | unit | @single-orientation | none |
-| AC-05 | Batch-B factories behave as in the notes sim: spring reflects with e 0.95 and look-ahead v·TS; balloon net upward acceleration = lift·g and `held` pins; pulley time = atwood/TS·60, none for mB ≤ mL; peg collides only with the tray; basket counts balls only | 1 | unit | @single-orientation | none |
+| AC-05 | Batch-B factories behave as in the notes sim: spring reflects with e 0.95 and look-ahead v·TS; balloon net upward acceleration = lift·g, and `held` pins it on a support (in mid-air the sim's `setPosition(b, b.position)` is a no-op, so it sinks ~g·dt² = 0.43 px/step); pulley time = atwood/TS·60, none for mB ≤ mL; peg collides only with the tray; basket counts balls only | 1 | unit | @single-orientation | none |
 | AC-06 | Win and fail rules: glob patterns match only the last segment; order constraints use first-occurrence steps with `<` and `<=`; the first matching fail reason wins; the goal event is emitted only when its `requires` already happened; `simulate` rejects a placement naming an undeclared socket | 1 | unit | @single-orientation | none |
 | AC-10 | A WorkshopWorld is built fresh per Play (two worlds from the same def and placement give identical events; Task 13 adds: leaving the scene cancels the voice chain and removes input listeners) | 1 | unit | @single-orientation | none |
 | AC-11 | The L20 ball trajectory equals the fc03542 golden within 0.1 px | 1 | unit | @single-orientation | none |
+
+Batch-B event names packs can match (AC-05): `bounce` (spring), `pulley:lift`, `tray:tipped`, `release:<suffix>` (lever release target), `bell:<id>` (lever bell target: 2 segments, so `bell:ship` does not match `bell:ship:*`), `basket:<id>:<label>`, `zone:<id>:<label>`.
 
 ## Changelog
 
 - 2026-12-01: created for P1 (engine + L20 migration). ACs are added with their tests; goldens recorded at `fc03542`.
 - 2026-12-01: AC-03 text: WorkshopWorld built from the L20 LevelDef now passes the golden comparison too (Task 6). Event patterns allow capitals after the first segment (`snip:B`).
 - 2026-12-01: AC-06 added (rules + `simulate`); AC-04 text extended to the engine's sim50 (Task 7).
-- 2026-12-01: AC-05 added (batch-B part factories, Task 8).
+- 2026-12-01: AC-05 added (batch-B part factories, Task 8); AC-05 `held` wording made sim-faithful and the batch-B event list added (Task 8 review).

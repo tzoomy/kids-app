@@ -265,6 +265,11 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
     const def = mkDef({ build: [floor, part('plankAt', 'pa', { x: 945, y: 650, deg: 0 }, 'S1')], sockets: [{ id: 'S1', accepts: ['plank'] }] });
     const w = new WorkshopWorld(Matter, def, { S1: { part: 'plank', variant: '75L' } });
     expect(w.handle('pa').bodies.plank.angle).toBeCloseTo(75 * Math.PI / 180, 12);
+    expect(new WorkshopWorld(Matter, def, { S1: { part: 'plank', variant: '90' } }).handle('pa').bodies.plank.angle).toBeCloseTo(-Math.PI / 2, 12);
+    // A variant may not bypass the 0..90 bound or carry a bad suffix.
+    for (const bad of ['120R', '91', '75X', '-15R', '15RL', '']) {
+      expect(() => new WorkshopWorld(Matter, def, { S1: { part: 'plank', variant: bad } }), bad).toThrow(/plank "pa"/);
+    }
   });
 
   it('[AC-02] book: 56x76, options equal MATERIALS.book (§6.2); X.L9 std rings the bell with the book at 173, as the sim', () => {

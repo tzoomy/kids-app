@@ -56,7 +56,7 @@ export const tippingTrayFactory: PartFactory<TippingTrayParams> = {
     const topY = p.topY;
     let cy = topY + p.startBelow;
     const tray = M.Bodies.rectangle(cx0 + TL / 2, cy, TL, p.thickness, { ...MATERIALS.tray });
-    tray.label = 'tray';
+    tray.label = 'tray'; // fixed label: one tray per level (the X.L19 sim's label)
     M.Composite.add(world, tray);
     const hinge: WorkshopConstraint = M.Constraint.create({ pointA: { x: cx0, y: cy }, bodyB: tray, pointB: { x: -TL / 2, y: 0 }, length: 0, stiffness: 1 });
     const sup: WorkshopConstraint = M.Constraint.create({ pointA: { x: cx0 + TL, y: cy }, bodyB: tray, pointB: { x: TL / 2, y: 0 }, length: 0, stiffness: 1 });

@@ -1,4 +1,4 @@
-// Part `spring` (core.cjs W.prototype.spring l.104-110, the TS-aware override of lib4 l.23-28): a scripted spring. Pure TS, no Phaser.
+// Part `spring` (core.cjs spring(), l.38-42, the TS-aware override of lib4 l.23-28): a scripted spring. Pure TS, no Phaser.
 // Params: { x, top, tilt? = 0 (deg, + faces up-right; the levels use -15, 0, 15), e? = SPRING.e 0.95 }. A socket variant 'ne' / 'up'
 // / 'nw' (levels.cjs X.L7 / X.L8 / X.L22 names) sets tilt 15 / 0 / -15 over the param. Jitter: x only (core `x = this.j(x)`).
 // Body: the static base Bodies.rectangle(x, top + 20, 60, 40) in staticWood (core `this.rect(x, top+20, 60, 40, 0, {})`).
@@ -37,7 +37,7 @@ export const springFactory: PartFactory<SpringParams> = {
     }
     const x = ctx.j(p.x);
     const top = p.top;
-    // core l.106: rect(x, top+20, 60, 40, 0, {}) (the 60x40 base, SPRING.base).
+    // core.cjs spring() l.39: rect(x, top+20, 60, 40, 0, {}) (the 60x40 base, SPRING.base).
     const base = M.Bodies.rectangle(x, top + SPRING.base.h / 2, SPRING.base.w, SPRING.base.h, { ...MATERIALS.staticWood });
     M.Composite.add(ctx.world, base);
     const th = (tilt * Math.PI) / 180;
@@ -55,7 +55,7 @@ export const springFactory: PartFactory<SpringParams> = {
           const r = ballInfo(b)?.r ?? 0;
           const dx = b.position.x - x;
           const dy = b.position.y - top;
-          // core l.109: |dx| <= 34 && dy + max(0, vy) * TS > -r - 4 && dy < 10.
+          // core.cjs spring() l.41: |dx| <= 34 && dy + max(0, vy) * TS > -r - 4 && dy < 10.
           if (Math.abs(dx) <= SPRING.halfWidth && dy + lookAheadPx(b.velocity.y, sctx.timeScale) > -r - 4 && dy < 10) {
             const v = b.velocity;
             const vn = v.x * n.x + v.y * n.y;

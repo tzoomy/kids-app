@@ -1,12 +1,12 @@
-// Parts `plankAt`, `plankFoot`, `plankHinge` (core.cjs l.94-98 and l.111-113): static staticWood planks at a snap angle. Pure TS,
+// Parts `plankAt`, `plankFoot`, `plankHinge` (core.cjs plankAt() l.27, plankFoot() l.29-30, plankHinge() l.44-45): static staticWood planks at a snap angle. Pure TS,
 // no Phaser. `lean` 'R' = right end up, 'L' = left end up. A socket variant such as '75R', '15L' or '90' (socketDef.snapAngles) sets
 // deg/lean over the params (no letter = 'R'). Handle bodies: { plank }. Angle 0 builds no setAngle call (the sim's `if(ang)`).
-// - plankAt (core l.95, L17/L18/L19): centre (x, y); a = (R ? -1 : 1) * deg; len 180, th 20. Jitter: x only (`this.j(cx)`).
-// - plankFoot (core l.97-98, L4): foot fixed at (x, y = 700); a = deg, s = R ? 1 : -1; centre (j(x) + s*len/2*cos a, y - len/2*sin a),
+// - plankAt (core.cjs plankAt() l.27, L17/L18/L19): centre (x, y); a = (R ? -1 : 1) * deg; len 180, th 20. Jitter: x only (`this.j(cx)`).
+// - plankFoot (core.cjs plankFoot() l.29-30, L4): foot fixed at (x, y = 700); a = deg, s = R ? 1 : -1; centre (j(x) + s*len/2*cos a, y - len/2*sin a),
 //   angle -s*a; len 240, th 20. Jitter: x only. (The sim's `+(deg===90?0:0)` adds 0 and is dropped.)
-// - plankHinge (core l.112-113, L8 drawbridge): hinged at its left end (x = xl, y = top surface); a = (R ? -1 : 1) * deg; centre
+// - plankHinge (core.cjs plankHinge() l.44-45, L8 drawbridge): hinged at its left end (x = xl, y = top surface); a = (R ? -1 : 1) * deg; centre
 //   (xl + len/2*cos a - th/2*sin a, ytop + th/2*cos a + len/2*sin a); len 180, th 20. Not jittered. (The sim's unused cx/cy locals
-//   on l.112 are dropped: only the rect() arguments on l.113 build the body.)
+//   on l.44 are dropped: only the rect() arguments on l.45 build the body.)
 import { z } from 'zod';
 import { MATERIALS } from '../engine/materials';
 import type { BuildCtx, PartFactory } from '../engine/partTypes';
@@ -26,7 +26,10 @@ export function plankAngle(id: string, p: { deg: number; lean: 'R' | 'L' }, vari
   if (variant === undefined) return { deg: p.deg, lean: p.lean };
   const m = /^(\d+)([RL]?)$/.exec(variant);
   if (!m) throw new Error(`plank "${id}": unknown snap variant "${variant}"`);
-  return { deg: Number(m[1]), lean: m[2] === 'L' ? 'L' : 'R' };
+  const d = Number(m[1]);
+  // Same bound as the deg param schema (0..90): a variant must not bypass it.
+  if (d > 90) throw new Error(`plank "${id}": snap variant "${variant}" is outside 0..90 degrees`);
+  return { deg: d, lean: m[2] === 'L' ? 'L' : 'R' };
 }
 
 /** lib4 rect(): Bodies.rectangle, setAngle only when the angle is non-zero, staticWood. */
