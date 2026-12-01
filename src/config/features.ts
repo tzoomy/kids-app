@@ -17,3 +17,9 @@ export function timeEconomyEnabled(): boolean {
 export function setTimeEconomyOverride(v: boolean | null): void {
   override = v;
 }
+
+/** E2E-only: `?e2e=1&timeEconomy=1` turns the economy on for a test run; anything else is a no-op. */
+export function applyE2eTimeEconomyOverride(search: string): void {
+  const params = new URLSearchParams(search);
+  if (params.get('e2e') === '1' && params.get('timeEconomy') === '1') setTimeEconomyOverride(true);
+}

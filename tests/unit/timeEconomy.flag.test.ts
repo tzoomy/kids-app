@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TIME_ECONOMY_ENABLED, setTimeEconomyOverride, timeEconomyEnabled } from '@/config/features';
+import { TIME_ECONOMY_ENABLED, applyE2eTimeEconomyOverride, setTimeEconomyOverride, timeEconomyEnabled } from '@/config/features';
 import { isTimeEarningEnabled, isTimeEarningSettingOn, normalizeSettings, type LeisureSettings } from '@/core/storage/schema';
 
 function settingsWith(enabled: boolean): LeisureSettings {
@@ -43,5 +43,30 @@ describe('time-economy build flag', () => {
   it('normalizeSettings keeps the stored parent setting while the flag is off', () => {
     setTimeEconomyOverride(false);
     expect(normalizeSettings(settingsWith(true)).timeEarning.enabled).toBe(true);
+  });
+});
+
+describe('e2e-only URL override', () => {
+  beforeEach(() => setTimeEconomyOverride(null));
+  afterEach(() => setTimeEconomyOverride(null));
+
+  it('?e2e=1&timeEconomy=1 turns the economy on', () => {
+    applyE2eTimeEconomyOverride('?e2e=1&timeEconomy=1');
+    expect(timeEconomyEnabled()).toBe(true);
+  });
+
+  it('?timeEconomy=1 without e2e does nothing', () => {
+    applyE2eTimeEconomyOverride('?timeEconomy=1');
+    expect(timeEconomyEnabled()).toBe(false);
+  });
+
+  it('?e2e=1 alone does nothing', () => {
+    applyE2eTimeEconomyOverride('?e2e=1');
+    expect(timeEconomyEnabled()).toBe(false);
+  });
+
+  it('?e2e=1&timeEconomy=0 does nothing', () => {
+    applyE2eTimeEconomyOverride('?e2e=1&timeEconomy=0');
+    expect(timeEconomyEnabled()).toBe(false);
   });
 });
