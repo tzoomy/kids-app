@@ -450,6 +450,11 @@ describe('affected e2e selection', () => {
     }
   });
 
+  it('the time-economy flag config selects its flag-off spec plus smoke; its unit tests select only the spec', () => {
+    expect(selectAffectedE2e(['src/config/features.ts'])).toEqual([...SMOKE, 'tests/e2e/time-economy-flag.spec.ts'].sort());
+    expect(selectAffectedE2e(['tests/unit/timeEconomy.flagOff.test.ts'])).toEqual(['tests/e2e/time-economy-flag.spec.ts']);
+  });
+
   it('a changed spec file selects that spec only', () => {
     expect(selectAffectedE2e(['tests/e2e/sorting-beds.platform.spec.ts'])).toEqual(['tests/e2e/sorting-beds.platform.spec.ts']);
     expect(selectAffectedE2e(['tests/e2e/brand-new.spec.ts'])).toEqual(['tests/e2e/brand-new.spec.ts']);
