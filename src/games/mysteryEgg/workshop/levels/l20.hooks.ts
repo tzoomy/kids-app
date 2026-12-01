@@ -2,6 +2,7 @@
 // No buzzer, no "wrong" sound, ever: a failed run is told through the yawn, the capybara mime and Bip's hint voice.
 // The ladder maths (rungFor, next-needed) is the shared engine/hints.ts; this module is the L20 voice and feedback plan on top of it.
 import { lookup, register } from '../engine/hooks/registry';
+import type { FailPlanHook, WinFinaleHook } from '../engine/hooks/sceneHooks';
 import { nextNeeded as engineNextNeeded, partsFromPlacement, rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type NextNeeded as EngineNextNeeded, type PartState } from '../engine/hints';
 import type { L20Config, L20PartKind, SleeperId } from '../l20Level';
 import { l20Def, placementFrom } from './l20';
@@ -155,7 +156,38 @@ export const RUNG_GHOST_LINE = 'vo-fr-robot-regarde';
 export const RUNG_BIP_LINE = 'vo-fr-robot-aide';
 
 /** The hook module the L20 def names (`hooks.failPlan`). */
-export const l20FailPlan = { planFailure };
+export const l20FailPlan: FailPlanHook<FailInput, FailPlan> = { planFailure };
+
+/**
+ * The L20 finale's script (`hooks.onWin`; WorkshopL20Scene.playFinale draws it): the chorus, Lumi's bravo as the piece flies, then Bip's
+ * line when it lands (the manifest ids of def.vo.win, 300 ms apart); the town wakes 150 ms apart, the nest glows at 600 ms, the egg
+ * piece flies at 1.5 s, the capybara cheers for 1.8 s.
+ */
+export interface L20WinFinale extends WinFinaleHook {
+  wakeStaggerMs: number;
+  glowNestAtMs: number;
+  eggPieceAtMs: number;
+  cheerMs: number;
+}
+export const l20WinFinale: L20WinFinale = {
+  voices: ['vo-fr-ws-l20-bonjour', 'vo-fr-ws-l20-success', 'vo-he-ws-egg-piece'],
+  voiceGapMs: 300,
+  wakeStaggerMs: 150,
+  glowNestAtMs: 600,
+  eggPieceAtMs: 1500,
+  cheerMs: 1800,
+};
+
+/** The `l20-info` read-hook adapter's fixed parts (`hooks.info`; WorkshopL20Scene.getWorkshopL20Info assembles the snapshot). */
+export const l20Info = {
+  scene: 'WorkshopL20Scene',
+  level: 20,
+  /** The `rects` key of each tray part. */
+  partTargets: { ramp: 'partRamp', domino1: 'partDomino1', domino2: 'partDomino2', scissors: 'partScissors' },
+} as const;
+export type L20InfoHook = typeof l20Info;
 
 // Registered on import; a second evaluation of this module (a duplicate import path) must not throw on the registry's re-register guard.
 if (lookup('l20-fail-plan') === undefined) register('l20-fail-plan', l20FailPlan);
+if (lookup('l20-win-finale') === undefined) register('l20-win-finale', l20WinFinale);
+if (lookup('l20-info') === undefined) register('l20-info', l20Info);

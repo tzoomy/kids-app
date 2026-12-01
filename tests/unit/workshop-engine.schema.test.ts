@@ -1,6 +1,11 @@
 // Workshop engine P1: LevelDef zod schema and load-time cross-checks (design §4.2). A bad def fails at load, never silently at runtime.
 import { describe, expect, it } from 'vitest';
 import { parseLevelDef, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
+import { hookIds, lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registry';
+import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20WinFinale } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
+import { VO_REGISTRY, voKeys } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
+import { allAssetsManifest } from '../../src/games/mysteryEgg/assets';
 
 const deps = {
   hooks: new Set(['l20-fail-plan', 'l20-win-finale']),
@@ -87,5 +92,24 @@ describe('LevelDef schema and load checks', () => {
     expect(() => parseLevelDef(badSocket, deps)).toThrow(/R9/);
     const badWrongRow = mutated((d) => { d.wrongRows[0].placement = { R1: { part: 'scissors' } }; });
     expect(() => parseLevelDef(badWrongRow, deps)).toThrow(/scissors/);
+  });
+});
+
+describe('the real L20 def', () => {
+  it('passes the load-time cross-checks against the hook registry, the VO registry and the art manifest', () => {
+    // levels/l20.hooks.ts (imported above) registers the three hook ids the def names; importing it twice must not throw.
+    expect(lookup('l20-fail-plan')).toBeDefined();
+    // The scene also draws one code-made texture (the confetti fallback square); it is not a manifest id.
+    const pureCodeArt = ['egg-confetti-px'];
+    const artIds = new Set([...Object.keys(allAssetsManifest()), ...pureCodeArt]);
+    const def = parseLevelDef(l20Def, { hooks: hookIds(), voKeys: voKeys(VO_REGISTRY), artIds });
+    expect(Object.values(def.hooks).sort()).toEqual(['l20-fail-plan', 'l20-info', 'l20-win-finale']);
+    // The finale hook speaks exactly the def's win keys, resolved to their own-language manifest ids.
+    const winIds = def.vo.win.map((key) => {
+      const line = VO_REGISTRY.lines.get(key);
+      const slot = line ? line.slots[line.lang] : undefined;
+      return slot && 'assetId' in slot ? slot.assetId : `missing:${key}`;
+    });
+    expect([...l20WinFinale.voices]).toEqual(winIds);
   });
 });
