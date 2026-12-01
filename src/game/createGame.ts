@@ -57,6 +57,8 @@ import { WorkshopL20Scene } from '../games/mysteryEgg/workshop/WorkshopL20Scene'
 import type { MysteryEggInfo, MysteryEggSeed, WorkshopL20Info } from '../games/mysteryEgg/types';
 import { seedToSave, mysteryEggKey } from '../games/mysteryEgg/progress';
 import type { AppContext } from './appContext';
+import { getAppScreen } from '../pwa';
+import { installWorkshopLearningClock } from './learningTime';
 import type { Store } from '../core/storage/store';
 import { seedProfileLanguage } from '../core/storage/schema';
 import { PreloadScene } from '../anim/PreloadScene';
@@ -256,6 +258,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
   game.scene.add('WorkshopL20Scene', WorkshopL20Scene, false);
 
   game.registry.set('appContext', context);
+  installWorkshopLearningClock(game, context, getAppScreen);
 
   // Test/recording hooks exist only with ?e2e=1 (they expose the correct answer).
   const speechRecorder = new SpeechRecorder();

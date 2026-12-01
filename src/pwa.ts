@@ -23,8 +23,16 @@ export function initPwa(): void {
   controller.init();
 }
 
+let currentScreen: AppScreen = 'profile';
+
+/** The screen last reported through setAppScreen (initially 'profile'). */
+export function getAppScreen(): AppScreen {
+  return currentScreen;
+}
+
 /** Tell the update controller which screen is visible so it can apply or defer. */
 export function setAppScreen(screen: AppScreen): void {
+  currentScreen = screen;
   controller.setScreen(screen);
 }
 
