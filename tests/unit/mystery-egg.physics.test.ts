@@ -75,10 +75,13 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
     // On the engine the scene builds a fresh world from the same Placement for every Play (the ramp stays in the Placement), so the reset is that rebuild.
     const placement = l1PlacementFor({ rampPlaced: true });
     const first = new L1Board(placement);
-    // Parked: stepping before Play does not move the ball.
-    for (let i = 0; i < 30; i++) first.step();
+    // Parked: before Play the run is not running (`step()` is a no-op that returns null) and the ball body sits on the shelf, exactly at BALL.
+    expect(first.world.run.state).toBe('idle');
+    for (let i = 0; i < 30; i++) expect(first.step()).toBeNull();
     expect(first.ball.position).toMatchObject({ x: BALL.x, y: BALL.y });
     first.launch();
+    expect(first.world.run.state).toBe('running');
+    expect(first.step()).not.toBeNull(); // after Play the very same call advances the world
     for (let i = 0; i < 200; i++) first.step();
     expect(first.ball.position.x).toBeGreaterThan(BALL.x + 50);
     first.dispose();
@@ -86,8 +89,9 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
     expect(machine.rampVertices()).toHaveLength(RAMP_POLY.length);
     expect(machine.ball.position).toMatchObject({ x: BALL.x, y: BALL.y });
     expect(machine.ball.speed).toBe(0);
-    // Parked: stepping before Play does not move the ball.
-    for (let i = 0; i < 30; i++) machine.step();
+    // Parked again: the fresh board is idle, `step()` does nothing and the ball is still exactly on the shelf.
+    expect(machine.world.run.state).toBe('idle');
+    for (let i = 0; i < 30; i++) expect(machine.step()).toBeNull();
     expect(machine.ball.position).toMatchObject({ x: BALL.x, y: BALL.y });
     // And a second Play from the reset state still succeeds.
     machine.launch();
