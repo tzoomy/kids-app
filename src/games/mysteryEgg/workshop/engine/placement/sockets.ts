@@ -86,6 +86,12 @@ export function variantOf(def: LevelDef, part: string, flipped: boolean): string
   return variants[flipped && variants.length > 1 ? 1 : 0];
 }
 
+/** The inverse of `variantOf`: a tray part is flipped exactly when `variant` is its `variants[1]` (no variants, no variant or a stranger: not flipped). */
+export function flippedFor(def: LevelDef, part: string, variant: string | undefined): boolean {
+  const variants = def.tray.find((t) => t.part === part)?.variants;
+  return variants !== undefined && variants.length > 1 && variant === variants[1];
+}
+
 /** The Placement (socketId → part and variant) the child's placed parts make; the order of `placed` is kept. */
 export function configFromPlacements(placed: readonly PlacedPart[]): Placement {
   const out: Placement = {};

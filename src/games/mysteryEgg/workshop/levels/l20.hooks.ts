@@ -38,14 +38,14 @@ export interface NextNeeded {
   partId: string;
   kind: L20PartKind;
   socketId: string;
-  orientation: 'down-right' | 'upright';
+  orientation: 'down-right' | 'down-left' | 'upright';
   fromSocketId: string | null;
 }
 
 /** The engine's next-needed answer in the scene's L20 shape: the ramp's variant is its orientation, every other part sits upright. */
-function toL20(n: EngineNextNeeded | null): NextNeeded | null {
+export function toL20(n: EngineNextNeeded | null): NextNeeded | null {
   if (!n) return null;
-  return { partId: n.partId, kind: n.kind as L20PartKind, socketId: n.socketId, orientation: n.variant === 'down-right' ? 'down-right' : 'upright', fromSocketId: n.fromSocketId };
+  return { partId: n.partId, kind: n.kind as L20PartKind, socketId: n.socketId, orientation: n.variant === 'down-right' || n.variant === 'down-left' ? n.variant : 'upright', fromSocketId: n.fromSocketId };
 }
 
 export interface FailFeedback {

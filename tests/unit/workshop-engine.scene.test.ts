@@ -20,7 +20,7 @@ function blockAt(text: string, from: number): string {
 
 /** The body of a class method declared as `<modifiers> name(...)<: type> {`. */
 function methodBody(text: string, name: string): string {
-  const m = new RegExp(`\\n\\s*(?:(?:private|protected|public)\\s+)?${name}\\([^)]*\\)(?::\\s*[\\w<>| ]+)?\\s*\\{`).exec(text);
+  const m = new RegExp(`\\n\\s*(?:(?:private|protected|public)\\s+)?${name}\\([^)]*\\)(?::\\s*[\\w<>|. ]+)?\\s*\\{`).exec(text);
   return m ? blockAt(text, m.index) : '';
 }
 
@@ -91,5 +91,23 @@ describe('workshop engine scene', () => {
     expect(recover).toMatch(/this\.world\?\.destroy\(\);\s*this\.world = null;/);
     expect(recover).toMatch(/this\.phase = 'build'/);
     expect(recover).toMatch(/this\.playBtn\.setEnabled\(true\)/);
+  });
+  it('[AC-17] the scene wires the flip handle to the pointed part, tweens the flip to the board facing and lets Bip and the ghost choose the variant (the plan\'s orientation)', () => {
+    // boardScaleX delegates to facingOf (one source of truth for the facing).
+    expect(methodBody(source, 'boardScaleX')).toMatch(/return facingOf\(part\.def, part\.flipped\)/);
+    // flipPlaced toggles, then tweens scaleX to the board facing (a fixed-facing part stays at its facing both ways).
+    const flip = methodBody(source, 'flipPlaced');
+    expect(flip).toMatch(/part\.flipped = !part\.flipped/);
+    expect(flip).toMatch(/scaleX: facingOf\(part\.def, part\.flipped\)/);
+    expect(flip).not.toMatch(/part\.flipped \? -1 : 1/);
+    // The handle's owner is the part last pointed at or placed (pickFlipPart), set on pointer-down and on place().
+    expect(methodBody(source, 'flipTarget')).toMatch(/pickFlipPart\(/);
+    expect(methodBody(source, 'onPartDown')).toMatch(/this\.flipOwnerId = /);
+    expect(methodBody(source, 'place')).toMatch(/this\.flipOwnerId = /);
+    // Bip puts the part on the variant the plan asks for (down-left leaves the ramp flipped), not always unflipped.
+    const bip = methodBody(source, 'bipPlace');
+    expect(bip).toMatch(/part\.flipped = flippedFor\(this\.def, part\.def\.kind, next\.orientation\)/);
+    expect(bip).not.toMatch(/part\.flipped = false/);
+    expect(methodBody(source, 'setGhost')).toMatch(/facingOf\(def, flippedFor\(this\.def, def\.kind, next\.orientation\)\)/);
   });
 });

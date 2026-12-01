@@ -28,7 +28,8 @@ import type { BaseFailInput, FailPlanHook, SceneFailPlan, WinFinaleHook } from '
 import type { LevelDef, Placement } from './engine/levelDef';
 import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
-import { configFromPlacements, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type SocketDef } from './engine/placement/sockets';
+import { facingOf, pickFlipPart } from './engine/placement/facing';
+import { configFromPlacements, flippedFor, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type SocketDef } from './engine/placement/sockets';
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
@@ -195,6 +196,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private flipLayout: HandleLayout | null = null;
   private flipHinted = false;
   private flipKey = '';
+  /** The placed flippable part the flip handle serves: the one last pointed at or placed (falls back to the first placed one). */
+  private flipOwnerId: string | null = null;
   private touchTick = 0;
 
   constructor(config: { key: string; def: LevelDef }) {
@@ -390,9 +393,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return this.def.tray.find((t) => t.part === part.def.kind)?.flip === 'tap';
   }
 
-  /** The tray part the flip handle serves (the first flippable one). */
+  /** The placed flippable part the flip handle serves: the one last pointed at or placed, else the first placed one. */
   private flipTarget(): PartView | undefined {
-    return [...this.parts.values()].find((p) => this.isFlippable(p));
+    return pickFlipPart([...this.parts.values()].filter((p) => p.socketId && this.isFlippable(p)), (p) => p.def.id, this.flipOwnerId);
   }
 
   /** Shows the flip handle while the flippable part sits in its socket and the child builds; re-applied when the pose, phase or live scale changes. */
@@ -402,7 +405,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // The handle sits on the corner of the part SPRITE's art size (`artW` x `artH`; the container's own size is the enlarged hit area, which would
     // move the handle off a short sprite). Not the live bounds: those collapse while the flip tween passes through scale 0.
     const art = part ? `${Math.round(part.artW)}x${Math.round(part.artH)}` : '';
-    const key = `${part?.socketId},${part?.flipped},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
+    const key = `${part?.def.id},${part?.socketId},${part?.flipped},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
     if (key === this.flipKey) return;
     this.flipKey = key;
     const socket = part?.socketId ? this.def.placement.sockets.find((s) => s.id === part.socketId) : undefined;
@@ -653,6 +656,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.hideBreakPoint();
     const p = this.worldPoint(pointer);
     part = this.partAt(p.x, p.y, part);
+    if (part.socketId && this.isFlippable(part)) this.flipOwnerId = part.def.id;
     this.dragging = { part, dx: part.container.x - p.x, dy: part.container.y - p.y, startX: p.x, startY: p.y, moved: false };
     part.container.setDepth(400);
   }
@@ -722,6 +726,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private place(part: PartView, socketId: string, x: number, y: number, duration = 160, ease = 'Back.easeOut'): Phaser.Tweens.Tween {
     part.socketId = socketId;
+    if (this.isFlippable(part)) this.flipOwnerId = part.def.id;
     part.container.setDepth(14);
     playEggSfx('sfx-pop');
     // Turn to the board facing at once (a flip tween would pass through scale 0 and shrink the hit rect for a moment).
@@ -734,8 +739,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   /** The sign of a part's x scale on the board: its fixed facing (the L20 scissors face left), else the flip (a flipped ramp points down-left). */
   protected boardScaleX(part: PartView): number {
-    if (part.def.boardScaleX !== undefined) return part.def.boardScaleX;
-    return part.flipped ? -1 : 1;
+    return facingOf(part.def, part.flipped);
   }
 
   private returnToTray(part: PartView, shake: boolean): void {
@@ -759,7 +763,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private flipPlaced(part: PartView): void {
     part.flipped = !part.flipped;
     playEggSfx('sfx-pop');
-    this.tweens.add({ targets: part.container, scaleX: part.flipped ? -1 : 1, duration: 160, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: part.container, scaleX: facingOf(part.def, part.flipped), duration: 160, ease: 'Back.easeOut' });
     this.syncPlacement();
   }
 
@@ -807,7 +811,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       return;
     }
     const view = eggArt(this, def.art, socket.at.x, socket.at.y).setDepth(13).setAlpha(0.5);
-    if (def.boardScaleX !== undefined) view.setScale(def.boardScaleX, 1);
+    view.setScale(facingOf(def, flippedFor(this.def, def.kind, next.orientation)), 1);
     this.tweens.add({ targets: view, alpha: 0.22, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.ghostView = view;
   }
@@ -819,7 +823,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (!part || !socket) return;
     this.hideBreakPoint();
     if (part.socketId) this.release(part);
-    part.flipped = false;
+    part.flipped = flippedFor(this.def, part.def.kind, next.orientation);
     this.tweens.killTweensOf(part.container);
     part.container.setAngle(0);
     this.applyHit(part, 1);
