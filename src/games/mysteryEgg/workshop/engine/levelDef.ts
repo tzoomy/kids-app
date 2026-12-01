@@ -102,6 +102,8 @@ export const levelDef = z.object({
   build: z.array(buildEntry).min(1), // ORDER IS PHYSICS (§4.1)
   // `buildBefore` (default off: the start object is built at release): the id of a `build` part; the start object is then built at construction,
   // in the Composite order right before that entry (L1: Machine created the ball before the ramp, and that order is physics). Release only pushes it.
+  // Not combinable with `run.settleSteps > 0` (rejected at load: settling would move the early ball before release). A start object with jitter
+  // draws its jitter at construction, so it shifts the draws of every part built after it (the order of the build list, not of release).
   start: z.object({ part: partInst, velocity: pt.default({ x: 0, y: 0 }), buildBefore: z.string().optional() }),
   // Goal-order contract: sensors are checked IN THIS ORDER each step, and `goal.requires` is evaluated against events already emitted,
   // so list a required bell BEFORE the goal sensor (L20 lists coco before morning). Reordering changes the goal emission when both ring on the same step.
@@ -176,6 +178,7 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
   if (def.start.buildBefore !== undefined) {
     const named = def.build.some((entry) => 'part' in entry && entry.part.id === def.start.buildBefore);
     if (!named) throw new Error(`${tag}: start.buildBefore "${def.start.buildBefore}" is not the id of a build part`);
+    if (def.run.settleSteps > 0) throw new Error(`${tag}: start.buildBefore needs run.settleSteps 0 (the early start object would move during settling)`);
   }
 
   for (const sensor of def.sensors) {

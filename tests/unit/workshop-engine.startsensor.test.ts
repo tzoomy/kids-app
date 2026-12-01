@@ -9,7 +9,7 @@ import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world'
 const Matter = MatterModule as unknown as WorkshopMatter;
 const deps = { hooks: new Set<string>(), voKeys: new Set(['t-goal']), artIds: new Set<string>() };
 
-function def(o: { buildBefore?: string; sensor?: Record<string, unknown> } = {}): LevelDef {
+function def(o: { buildBefore?: string; sensor?: Record<string, unknown>; velocity?: { x: number; y: number }; settleSteps?: number } = {}): LevelDef {
   return parseLevelDef(
     {
       id: 20,
@@ -17,12 +17,12 @@ function def(o: { buildBefore?: string; sensor?: Record<string, unknown> } = {})
       markerBand: 'advanced',
       theme: 'dawn',
       world: { width: 1280, height: 800 },
-      run: { settleSteps: 0, timeoutSteps: 300 },
+      run: { settleSteps: o.settleSteps ?? 0, timeoutSteps: 300 },
       build: [
         { fixture: { kind: 'floor' } },
         { part: { kind: 'ramp', id: 'ramp', params: { x: 300, y: 300 } } },
       ],
-      start: { part: { kind: 'ball', id: 'ball', params: { x: 640, y: 115, jitter: false } }, ...(o.buildBefore ? { buildBefore: o.buildBefore } : {}) },
+      start: { part: { kind: 'ball', id: 'ball', params: { x: 640, y: 115, jitter: false } }, ...(o.buildBefore ? { buildBefore: o.buildBefore } : {}), ...(o.velocity ? { velocity: o.velocity } : {}) },
       sensors: [{ id: 'bell', at: { x: 640, y: 160 }, minSpeed: 0, minAngular: 0, ...o.sensor }],
       goal: { id: 'goal:bell', when: 'bell:bell:*' },
       winWhen: { all: ['goal:bell'] },
@@ -68,6 +68,28 @@ describe('[AC-26] start.buildBefore', () => {
     expect(ball.velocity.y).toBe(0); // no start velocity in this def: untouched
   });
 
+  it('[AC-26] with buildBefore the start velocity is applied at release, not at construction', () => {
+    const velocity = { x: 3, y: -2 };
+    const w = new WorkshopWorld(Matter, def({ buildBefore: 'ramp', velocity }), {});
+    const ball = w.handle('ball').bodies.ball;
+    expect(ball.velocity).toMatchObject({ x: 0, y: 0 });
+    w.release();
+    expect(ball.velocity).toMatchObject(velocity);
+  });
+
+  it('[AC-26] without buildBefore the start velocity is applied to the ball built at release', () => {
+    const velocity = { x: 3, y: -2 };
+    const w = new WorkshopWorld(Matter, def({ velocity }), {});
+    w.release();
+    expect(w.handle('ball').bodies.ball.velocity).toMatchObject(velocity);
+  });
+
+  it('[AC-26] buildBefore with settleSteps > 0 is rejected at load (a settled world would move the early ball before release)', () => {
+    expect(() => def({ buildBefore: 'ramp', settleSteps: 60 })).toThrow(/LevelDef 20.*buildBefore.*settleSteps/);
+    expect(def({ buildBefore: 'ramp', settleSteps: 0 }).start.buildBefore).toBe('ramp'); // zero settle is fine
+    expect(def({ settleSteps: 60 }).run.settleSteps).toBe(60); // no buildBefore: unchanged
+  });
+
   it('[AC-26] buildBefore must name a build part', () => {
     expect(() => def({ buildBefore: 'nope' })).toThrow(/buildBefore "nope"/);
   });
@@ -85,6 +107,19 @@ describe('[AC-26] distance bell sensor', () => {
     const hit = w.sensors[0].hit as number;
     // Ball falls from y 115 towards the bell at y 160: it rings only once the centre is within 60 px (not at the first step).
     expect(hit).toBeGreaterThanOrEqual(0);
+  });
+
+  it('[AC-26] the reach is strict: a centre distance of 45 rings at reach 45.001, not at 45 or 44.999 (RunWatcher bellDistance < reach)', () => {
+    // The ball is built at (640, 115) and the bell sits at (640, 160): distance exactly 45; phase b of the first step sees it unmoved.
+    const rings = (reach: number): boolean => {
+      const w = new WorkshopWorld(Matter, def({ sensor: { mode: 'distance', reach } }), {});
+      w.release();
+      w.step();
+      return w.sensors[0].hit === 0;
+    };
+    expect(rings(45.001)).toBe(true);
+    expect(rings(45)).toBe(false);
+    expect(rings(44.999)).toBe(false);
   });
 
   it('[AC-26] a ball farther than reach never rings', () => {
