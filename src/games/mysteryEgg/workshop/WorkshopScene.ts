@@ -29,9 +29,11 @@ import type { LevelDef, Placement } from './engine/levelDef';
 import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
 import { facingOf, flipToggle, pickFlipPart } from './engine/placement/facing';
-import { configFromPlacements, flippedFor, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type SocketDef } from './engine/placement/sockets';
+import { resolveFreeDropForDef } from './engine/placement/free';
+import { configFromPlacements, flippedFor, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type Point, type SocketDef, type SocketDrop } from './engine/placement/sockets';
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
+import { rectShape, type Placed } from './freePlacement/geometry';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, nearestHit } from './engine/placement/touch';
 import { RotateHandleView } from './rotateHandleView';
@@ -155,6 +157,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private eventsSeen = 0;
   /** What the placed parts make right now: the Placement the next Play and the trajectory preview build. */
   protected placement: Placement = {};
+  /** `placement.mode: 'free'` only: where each placed part landed, by the `free` socket it took (the Placement stays keyed by socket id). */
+  protected readonly freeAt = new Map<string, { x: number; y: number }>();
 
   private partDefs: readonly TrayPartDef[] = [];
   protected readonly parts = new Map<string, PartView>();
@@ -287,6 +291,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.flipHinted = false;
     this.flipKey = '';
     this.flipOwnerId = null;
+    this.freeAt.clear();
     this.accumulator = 0;
     const settings = this.context.store.getState().settings;
     this.snapMagnet = isSnapMagnet(settings);
@@ -703,10 +708,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       return;
     }
     const occupied = new Set(this.occupiedSockets());
-    const drop = resolveSocketDrop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, this.def.placement.sockets, this.touchMin, {
-      magnet: this.snapMagnet,
-      cssPerWorld: this.touchScale,
-    });
+    const drop = this.resolveDrop(part, { x: part.container.x, y: part.container.y }, occupied);
     if (drop.accepted) {
       this.lastDrop = { part: part.def.id, accepted: true, reason: null, socketId: drop.socketId };
       this.place(part, drop.socketId, drop.x, drop.y);
@@ -716,11 +718,39 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     }
   }
 
+  /**
+   * Where a released part lands: the one seam between the pointer-up handler and the placement rules (Grok review #2 of PR #127).
+   * `placement.mode === 'sockets'` is `resolveSocketDrop` (L20, unchanged); `'free'` is `resolveFreeDropForDef` and never touches the
+   * socket resolver. SCOPE LIMIT (P1.1): `Placement` is keyed by socket id, so a free position cannot enter the world yet. A free-mode
+   * def declares one `type: 'free'` socket per tray part copy, the drop is registered under the first free one and its landing point is
+   * kept in `freeAt`; building the world part at that point belongs to the first free-mode level pack (docs/workshop-level-authoring.md).
+   */
+  protected resolveDrop(part: PartView, at: Point, occupied: ReadonlySet<string>): SocketDrop {
+    if (this.def.placement.mode === 'free') {
+      const others: Placed[] = [...this.parts.values()]
+        .filter((o) => o !== part && o.socketId !== null)
+        .map((o) => ({ shape: rectShape(o.artW, o.artH), at: { x: o.container.x, y: o.container.y } }));
+      const drop = resolveFreeDropForDef(this.def, { kind: part.def.kind, shape: rectShape(part.artW, part.artH) }, at, occupied, others, this.freeKeepOuts());
+      if (drop.accepted) this.freeAt.set(drop.socketId, { x: drop.x, y: drop.y });
+      return drop;
+    }
+    return resolveSocketDrop(part.def.kind, { x: at.x, y: at.y }, occupied, this.def.placement.sockets, this.touchMin, {
+      magnet: this.snapMagnet,
+      cssPerWorld: this.touchScale,
+    });
+  }
+
+  /** `free` mode: zones where nothing may rest beyond the fixtures and bells (the start object, mechanism envelopes). A level pack overrides it. */
+  protected freeKeepOuts(): readonly Placed[] {
+    return [];
+  }
+
   private occupiedSockets(): string[] {
     return [...this.parts.values()].map((p) => p.socketId).filter((s): s is string => s !== null);
   }
 
   private release(part: PartView): void {
+    if (part.socketId) this.freeAt.delete(part.socketId);
     part.socketId = null;
     this.syncPlacement();
   }

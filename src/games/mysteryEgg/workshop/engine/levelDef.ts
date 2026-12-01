@@ -99,6 +99,8 @@ export const levelDef = z.object({
   goal: goalEmit,
   winWhen: winRule,
   failReasons: z.array(failRule).min(1), // first match wins; last rule should be unconditional
+  // 'sockets': a drop snaps to a socket (resolveSocketDrop). 'free': a drop rests where it is legal (resolveFreeDropForDef); declare one
+  // type 'free' socket per tray part copy, the Placement stays keyed by socket id (AC-18; the world build at a free point is the first free pack's job).
   placement: z.object({ mode: z.enum(['sockets', 'free']), sockets: z.array(socketDef) }),
   tray: z.array(trayItem),
   solutions: z.array(placementSchema).min(1), // official 50/50 rows; also drive next-needed

@@ -1,0 +1,88 @@
+// Workshop engine `placement.mode: 'free'` (Grok review #2 of PR #127): the drop resolver for a def whose parts may rest anywhere legal,
+// not only on a socket. Adapts freePlacement/legality.ts (bounds, fixtures, bells, keep-outs, other parts) and returns the same
+// `SocketDrop` union the sockets resolver does, so the scene's drop path is one seam. Pure TS, no Phaser.
+// Spec: docs/specs/workshop-engine.md (AC-18), docs/specs/workshop-free-placement.md (AC-04).
+//
+// SCOPE LIMIT (P1.1): `Placement` is keyed by socket id, so a free position cannot enter the world yet. A free-mode def declares one
+// `type: 'free'` socket per tray part copy; the drop takes the first unoccupied one that accepts the part and the scene keeps the
+// landing point per socket id (`freeAt`). Building the world part at that point is the first free-mode level pack's job.
+import { rectShape, rotatedRectShape, type Placed, type Point, type Shape } from '../../freePlacement/geometry';
+import { BOUNDS, checkPlacement, type LegalityContext } from '../../freePlacement/legality';
+import type { LevelDef } from '../levelDef';
+import type { SocketDef, SocketDrop } from './sockets';
+
+/** The part of a LevelDef the free resolver reads. */
+export type FreeBoardDef = Pick<LevelDef, 'build' | 'sensors' | 'placement'>;
+type Fixture = Extract<LevelDef['build'][number], { fixture: unknown }>['fixture'];
+
+/** The part being dropped: its tray kind (what a socket `accepts`) and its shape relative to its position (board px). */
+export interface FreePart {
+  kind: string;
+  shape: Shape;
+}
+
+const box = (x0: number, y0: number, x1: number, y1: number): Placed => ({ shape: rectShape(x1 - x0, y1 - y0), at: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 } });
+
+/** The solid(s) a fixture builds, as legality shapes. Mirrors `WorkshopWorld.addFixture` (the physics and the rules cannot drift apart). */
+export function fixturePlaced(f: Fixture): Placed[] {
+  switch (f.kind) {
+    case 'box':
+      return [box(f.x0, f.y0, f.x1, f.y1)];
+    case 'floor':
+      return [box(-200, f.y, 1500, f.y + 40)];
+    case 'chute':
+      return [box(f.x - 48, f.top, f.x - 42, f.bottom), box(f.x + 42, f.top, f.x + 48, f.bottom)];
+    case 'seg': {
+      // lib4 seg(): a rect whose top surface runs along a -> b.
+      const dx = f.b.x - f.a.x;
+      const dy = f.b.y - f.a.y;
+      const len = Math.hypot(dx, dy);
+      const nx = -dy / len;
+      const ny = dx / len;
+      const s = ny > 0 ? 1 : -1;
+      return [{ shape: rotatedRectShape(len, f.thickness, Math.atan2(dy, dx)), at: { x: (f.a.x + f.b.x) / 2 + (s * nx * f.thickness) / 2, y: (f.a.y + f.b.y) / 2 + (s * ny * f.thickness) / 2 } }];
+    }
+    case 'rect':
+      return [{ shape: rotatedRectShape(f.w, f.h, f.angle), at: f.at }];
+  }
+}
+
+/** The def's `free` sockets, in declaration order: the ids a free drop can be registered under. */
+export function freeSocketsOf(def: FreeBoardDef): SocketDef[] {
+  return def.placement.sockets.filter((s) => s.type === 'free');
+}
+
+/**
+ * Where a part dropped at `at` ends up in a `free` def. Order of the verdict (the kid hears the part problem first):
+ * - no `free` socket accepts the part kind: `wrong-part`;
+ * - every accepting `free` socket is taken: `occupied`;
+ * - the spot is illegal (outside `BOUNDS`, on a fixture, on a bell's keep-out ring, in a keep-out zone, on another placed part): `too-far`
+ *   (the sockets resolver's "nowhere to land" reason; the part goes back to the tray harmlessly, so every `IllegalReason` maps to it);
+ * - else accepted: the first unoccupied accepting `free` socket, landing exactly at `at` (nothing is nudged).
+ * There is no slot magnet in free mode: a `free` socket's `at` is only a placeholder until the part lands, and the parent's snap switch
+ * therefore changes nothing here. `others` are the kid parts already on the board (callers leave the dragged part out); `keepOuts` are
+ * extra zones where nothing may rest (the start object, mechanism envelopes), supplied by the level.
+ */
+export function resolveFreeDropForDef(
+  def: FreeBoardDef,
+  part: FreePart,
+  at: Point,
+  occupied: ReadonlySet<string>,
+  others: readonly Placed[],
+  keepOuts: readonly Placed[] = [],
+): SocketDrop {
+  const accepting = freeSocketsOf(def).filter((s) => s.accepts.includes(part.kind));
+  if (accepting.length === 0) return { accepted: false, reason: 'wrong-part' };
+  const target = accepting.find((s) => !occupied.has(s.id));
+  if (!target) return { accepted: false, reason: 'occupied' };
+  const ctx: LegalityContext = {
+    part: part.shape,
+    fixtures: def.build.flatMap((b) => ('fixture' in b ? fixturePlaced(b.fixture) : [])),
+    sensors: def.sensors.map((s) => ({ x: s.at.x, y: s.at.y, r: s.r })),
+    keepOuts,
+    others,
+    bounds: BOUNDS,
+  };
+  if (!checkPlacement(ctx, at).ok) return { accepted: false, reason: 'too-far' };
+  return { accepted: true, socketId: target.id, x: at.x, y: at.y };
+}

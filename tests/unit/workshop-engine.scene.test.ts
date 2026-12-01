@@ -116,4 +116,29 @@ describe('workshop engine scene', () => {
     expect(create.indexOf('this.flipOwnerId = null')).toBeGreaterThan(create.indexOf('this.flipHandle = null'));
     expect(methodBody(source, 'setGhost')).toMatch(/facingOf\(def, flippedFor\(this\.def, def\.kind, next\.orientation\)\)/);
   });
+  it('[AC-18] the drop path goes through the resolveDrop seam: sockets mode keeps the resolveSocketDrop call, free mode never touches it', () => {
+    // One call site of the socket resolver in the whole scene, and it lives in resolveDrop; the pointer-up handler only calls the seam.
+    expect(count(source, 'resolveSocketDrop(')).toBe(1);
+    const up = methodBody(source, 'onPointerUp');
+    expect(up).toMatch(/this\.resolveDrop\(part, \{ x: part\.container\.x, y: part\.container\.y \}, occupied\)/);
+    expect(up).not.toMatch(/resolveSocketDrop|resolveFreeDropForDef/);
+
+    const seam = methodBody(source, 'resolveDrop');
+    expect(seam).not.toBe('');
+    const freeIf = seam.indexOf("this.def.placement.mode === 'free'");
+    expect(freeIf).toBeGreaterThanOrEqual(0);
+    const freeBranch = blockAt(seam, freeIf);
+    expect(freeBranch).toMatch(/resolveFreeDropForDef\(/);
+    expect(freeBranch).not.toMatch(/resolveSocketDrop/);
+    // The free landing is kept per socket for the placement consumer; a lifted part gives it up.
+    expect(freeBranch).toMatch(/this\.freeAt\.set\(/);
+    // Everything after the free branch is the sockets mode: exactly today's call, same arguments.
+    const rest = seam.slice(freeIf + freeBranch.length);
+    expect(rest).toMatch(
+      /resolveSocketDrop\(part\.def\.kind, \{ x: at\.x, y: at\.y \}, occupied, this\.def\.placement\.sockets, this\.touchMin, \{\s*magnet: this\.snapMagnet,\s*cssPerWorld: this\.touchScale,\s*\}\)/,
+    );
+    expect(rest).not.toMatch(/resolveFreeDropForDef/);
+    expect(methodBody(source, 'release')).toMatch(/this\.freeAt\.delete\(/);
+    expect(methodBody(source, 'create')).toMatch(/this\.freeAt\.clear\(\)/);
+  });
 });
