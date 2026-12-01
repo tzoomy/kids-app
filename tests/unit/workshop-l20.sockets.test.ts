@@ -1,7 +1,29 @@
 // Workshop L20 typed sockets and the config the child's placements make (docs/specs/workshop-l20.md AC-04).
 import { describe, expect, it } from 'vitest';
-import { L20_SOCKETS } from '../../src/games/mysteryEgg/workshop/l20Level';
-import { configFromPlacements, resolveL20Drop, type Placement } from '../../src/games/mysteryEgg/workshop/l20Sockets';
+import { L20_SOCKETS, type L20Config, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { configFromPlacement, l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { configFromPlacements as placementOf, resolveSocketDrop, variantOf, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
+
+// Adapter (Task 13a): the old resolveL20Drop signature over the engine's resolveSocketDrop; the L20 socket table maps by id to the
+// def's sockets (same order, positions, accepted part and snap radii).
+const defSockets = (list: readonly L20Socket[]): SocketDef[] => list.map((s) => l20Def.placement.sockets.find((d) => d.id === s.id)!);
+const resolveL20Drop = (
+  part: L20PartKind,
+  at: { x: number; y: number },
+  occupied: ReadonlySet<string>,
+  sockets: readonly L20Socket[] = L20_SOCKETS,
+  minHit = 0,
+  opts: { magnet?: boolean; exactBoard?: number } = {},
+) => resolveSocketDrop(part, at, occupied, defSockets(sockets), minHit, opts);
+
+// Adapter (Task 13a): the old placement shape (ramp `flipped`) through the engine's generic Placement back to the L20Config.
+interface Placement {
+  part: L20PartKind;
+  socketId: string;
+  flipped?: boolean;
+}
+const configFromPlacements = (placed: readonly Placement[]): L20Config =>
+  configFromPlacement(placementOf(placed.map((p) => ({ part: p.part, socketId: p.socketId, variant: variantOf(l20Def, p.part, p.flipped === true) }))));
 
 const none = new Set<string>();
 
@@ -58,5 +80,20 @@ describe('workshop L20 typed sockets', () => {
     expect(configFromPlacements(placed)).toEqual({ ramp: 'down-right', slots: [460, 620], scissors: 'A' });
     expect(configFromPlacements([{ part: 'ramp', socketId: 'R1', flipped: true }, { part: 'scissors', socketId: 'string-B' }])).toEqual({ ramp: 'down-left', slots: [], scissors: 'B' });
     expect(configFromPlacements([])).toEqual({ ramp: 'none', slots: [], scissors: 'none' });
+  });
+
+  it('the L20 def sockets match the socket table (order, type, position, accepted part) and carry the old per-type snap radii', () => {
+    const snap = { ramp: 150, strip: 60, string: 110 } as Record<string, number>;
+    expect(l20Def.placement.sockets.map((s) => [s.id, s.type, s.accepts, s.at.x, s.at.y, s.snapRadius])).toEqual(
+      L20_SOCKETS.map((s) => [s.id, s.type, [s.accepts], s.x, s.y, snap[s.type]]),
+    );
+  });
+
+  it('configFromPlacement inverts placementFrom on the official and wrong rows', () => {
+    for (const p of [...l20Def.solutions, ...l20Def.wrongRows.map((r) => r.placement)]) {
+      const config = configFromPlacement(p);
+      expect(placementOf(Object.entries(p).map(([socketId, put]) => ({ socketId, ...put })))).toEqual(p);
+      expect(configFromPlacement(placementFrom(config))).toEqual(config);
+    }
   });
 });

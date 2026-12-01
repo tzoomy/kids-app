@@ -64,6 +64,26 @@ export function placementFrom(config: L20Config): Placement {
   return out;
 }
 
+/**
+ * The inverse of `placementFrom`: the scene's L20Config for a Placement (the read hook's `config`, the fail plan's input). The ramp counts
+ * only in R1 (its variant is the direction, down-right when none is named), the slots come sorted, the scissors name their string.
+ */
+export function configFromPlacement(placement: Placement): L20Config {
+  const ramp = placement.R1?.part === 'ramp' ? placement.R1 : undefined;
+  const slots = Object.entries(placement)
+    .filter(([, put]) => put.part === 'domino')
+    .map(([id]) => /^slot-(\d+)$/.exec(id))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => Number(m[1]))
+    .sort((a, b) => a - b);
+  const scissors = Object.entries(placement).find(([, put]) => put.part === 'scissors')?.[0];
+  return {
+    ramp: !ramp ? 'none' : ramp.variant === 'down-left' ? 'down-left' : 'down-right',
+    slots,
+    scissors: scissors === 'string-A' ? 'A' : scissors === 'string-B' ? 'B' : 'none',
+  };
+}
+
 const SOLUTION_A: Placement = placementFrom({ ramp: 'down-right', slots: [460, 620], scissors: 'A' });
 const SOLUTION_B: Placement = placementFrom({ ramp: 'down-right', slots: [500, 620], scissors: 'A' });
 const sol = (slots: number[]): Placement => placementFrom({ ramp: 'down-right', slots, scissors: 'A' });

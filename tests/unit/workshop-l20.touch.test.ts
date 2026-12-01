@@ -1,9 +1,23 @@
 // Workshop L20 touch targets (docs/specs/workshop-l20.md AC-18): every interactive hit area is at least 48 CSS px on its shortest
 // side at every supported viewport; the hit size is computed from the board scale; overlapping zones resolve to the nearest centre.
 import { describe, expect, it } from 'vitest';
-import { L20_SOCKETS } from '../../src/games/mysteryEgg/workshop/l20Level';
-import { resolveL20Drop, socketZoneSize } from '../../src/games/mysteryEgg/workshop/l20Sockets';
+import { L20_SOCKETS, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { socketZoneSize } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
+import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { resolveSocketDrop, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 import { MIN_TOUCH_CSS, hitSide, minHitWorld, nearestHit } from '../../src/games/mysteryEgg/workshop/l20Touch';
+
+// Adapter (Task 13a): the old resolveL20Drop signature over the engine's resolveSocketDrop; the L20 socket table maps by id to the
+// def's sockets (same order, positions, accepted part and snap radii).
+const defSockets = (list: readonly L20Socket[]): SocketDef[] => list.map((s) => l20Def.placement.sockets.find((d) => d.id === s.id)!);
+const resolveL20Drop = (
+  part: L20PartKind,
+  at: { x: number; y: number },
+  occupied: ReadonlySet<string>,
+  sockets: readonly L20Socket[] = L20_SOCKETS,
+  minHit = 0,
+  opts: { magnet?: boolean; exactBoard?: number } = {},
+) => resolveSocketDrop(part, at, occupied, defSockets(sockets), minHit, opts);
 
 describe('workshop L20 touch targets', () => {
   it('[AC-18] the hit size in world px is 48 CSS px divided by the board scale (CSS px per world px), rounded up with a margin', () => {
