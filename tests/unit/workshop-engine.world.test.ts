@@ -302,3 +302,42 @@ describe('a fail-rule gap on the live path (Grok #9)', () => {
     }
   });
 });
+
+describe('busy() keep-alive (Grok #7, AC-16)', () => {
+  /** A static marker whose busy() is true for the first `busySteps` mechanism calls (one per step), then false. */
+  const busyFactory = (busySteps: number): PartFactory<Probe> => ({
+    kind: 'zone',
+    params: z.object({ x: z.number(), y: z.number() }),
+    build(ctx, inst) {
+      const b = ctx.M.Bodies.circle(ctx.j(inst.params.x), ctx.j(inst.params.y), 10, { isStatic: true });
+      b.label = inst.id;
+      ctx.M.Composite.add(ctx.world, b);
+      let seen = 0;
+      return { bodies: { main: b }, mechanism: () => { seen++; }, busy: () => seen <= busySteps };
+    },
+  });
+  const endStep = (busySteps: number | null, timeoutSteps = 960): number => {
+    const def = tinyDef({ run: { timeoutSteps }, extraBuild: busySteps === null ? [] : [{ part: { kind: 'zone', id: 'probe', params: { x: 300, y: 640 } } }] });
+    const restore = setPartFactory('zone', busyFactory(busySteps ?? 0));
+    try {
+      const world = new WorkshopWorld(Matter, def, {});
+      playOut(world);
+      return world.run.endStep ?? -1;
+    } finally {
+      restore();
+    }
+  };
+
+  it('[AC-16] a part whose busy() is true holds the run open: the rest counter stays at 0 until busy() returns false', () => {
+    const plain = endStep(null);
+    expect(plain).toBeLessThan(300); // the ball rests, then 60 rest steps past the 60-step grace
+    // busy for 400 steps: the run cannot end by rest before busy() goes false, and ends 60 rest steps after that.
+    const held = endStep(400);
+    expect(held).toBeGreaterThanOrEqual(400 + 60);
+    expect(held).toBeLessThanOrEqual(400 + 62);
+  });
+
+  it('[AC-16] the timeout still ends a busy run', () => {
+    expect(endStep(100000, 500)).toBe(500);
+  });
+});

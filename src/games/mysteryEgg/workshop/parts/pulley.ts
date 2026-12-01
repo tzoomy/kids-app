@@ -6,11 +6,10 @@
 // timeScale). On step bucket.hit + liftSteps it emits `lift:<instance id>` once (the sim's L16 win time `bk.hit + round(T/TS*60)`).
 // mB <= mL: no lift, no event (sim note 'no lift'). Handle: `liftSteps` (null until the catch, and for no lift), `startStep` (the catch)
 // and `speedPx` = H / (T / timeScale * 60), the unrounded carriage speed in px per step (X.L19 `v`; the tipping tray reads it).
-// LIMITATION (same as the sim; not fixed here): `lift:<instance id>` fires ONLY IF THE RUN HAS NOT ENDED AT REST FIRST. The world ends a
-// run after restSteps (60) still steps past the grace, and the scripted lift does not count as motion: a ball that settles in the
-// bucket early enough that the rest end comes before bucket.hit + liftSteps (heavy: 68 steps at TS 1.25, 85 at TS 1.0) ends the run
-// and the event never fires. X.L16 heavy passes only because the ball keeps moving until step 171 (> 71 + 68 = 139). The L16/L19 pack
-// must sim this and add a busy() keep-alive hook to the world if needed.
+// Keep-alive (Grok review #7): the scripted lift is not body motion, so a ball that settles in the bucket early would let the world end
+// the run at rest before bucket.hit + liftSteps and the event would never fire. `busy()` is true from the catch (startStep !== null)
+// until the lift event fired (liftedAt !== null) or no lift is possible after the catch (liftSteps === null); the world's rest check
+// counts a busy part as moving. `timeoutSteps` still ends a busy run.
 import { z } from 'zod';
 import { ballInfo } from '../engine/balls';
 import { literalEventId } from '../engine/levelDef';
@@ -61,6 +60,7 @@ export const pulleyFactory: PartFactory<PulleyParams> = {
       get liftSteps() { return liftSteps; },
       get speedPx() { return speedPx; },
       get liftedAt() { return liftedAt; },
+      busy: () => startStep !== null && liftedAt === null && liftSteps !== null,
       mechanism(sctx) {
         if (liftedAt !== null) return;
         if (startStep === null) {

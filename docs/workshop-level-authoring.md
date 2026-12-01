@@ -75,7 +75,7 @@ Materials come from `engine/materials.ts` (density, never a computed mass).
 
 ## 9. Known limitations (P1)
 
-- **Pulley vs run end:** the run can end on rest while a pulley timer is still pending (the sim does the same). An L16/L19 pack must sim it and add a keep-alive hook if needed.
+- **Pulley vs run end (fixed, AC-16):** a part may expose `busy()`; the world treats it as motion for the rest check, and the pulley is busy from the catch until its `lift:<id>` event. `timeoutSteps` still ends a busy run. The sim's `simulate` runs the same world, so it agrees; a pack with a new timer-style part should add `busy()` the same way.
 - **Held balloon in mid-air:** `held` pins a balloon only on a support. In mid-air the sim's `setPosition(b, b.position)` is a no-op, so it sinks about 0.43 px per step.
 - **`staticWood` friction:** Matter's `Body.setStatic` forces friction 1 on every static body, so the table's 0.05 never applies. L20 is certified with this behaviour; do not "fix" it in one level.
 - **Art loader:** the egg asset loader does not yet skip library ids, and aliases are not wired to texture keys. Do both in the first pack that ships a library entry or an alias.

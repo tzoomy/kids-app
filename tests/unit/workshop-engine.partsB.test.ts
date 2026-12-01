@@ -385,6 +385,52 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
     expect((slow.handle('lift') as unknown as { liftSteps: number | null }).liftSteps).toBe(Math.round(atwood(3)! / 1 * 60));
   });
 
+  // ---- pulley keep-alive (Grok #7, AC-16) ---------------------------------------------------------------------------------------
+
+  /** A heavy ball dropped straight into the bucket settles long before the lift: mL 2.9 stretches the Atwood lift to 233 steps (TS 1.25). */
+  const settled = (kind: 'light' | 'std' | 'heavy', pulleyExtra: Record<string, unknown> = {}) =>
+    play(new WorkshopWorld(Matter, mkDef({
+      build: [floor, part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('pulley', 'lift', { bucket: 'bucket', mL: 2.9, ...pulleyExtra })],
+      start: { id: kind, params: { x: 515, y: 300, kind, jitter: false } },
+      run: { timeoutSteps: 900 },
+    }), {}));
+
+  it('[AC-16] pulley: a ball that settles in the bucket before the lift does not end the run; lift:<id> fires at hit + round(T/TS*60)', () => {
+    const w = settled('heavy');
+    const hit = (w.handle('bucket') as unknown as { hit: number }).hit;
+    const T = atwood(3, 2.9)!;
+    const liftSteps = Math.round((T / 1.25) * 60);
+    expect(liftSteps).toBeGreaterThan(150); // longer than the 60 + 60 rest window after the catch
+    expect(ids(w, 'lift:')).toEqual([[hit + liftSteps, 'lift:lift']]);
+    expect((w.handle('lift') as unknown as { liftedAt: number }).liftedAt).toBe(hit + liftSteps);
+    expect(w.run.endStep!).toBeGreaterThan(hit + liftSteps);
+  });
+
+  it('[AC-16] pulley: busy() is false before the catch, true from the catch until the lift fired', () => {
+    const w = new WorkshopWorld(Matter, mkDef({
+      build: [floor, part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('pulley', 'lift', { bucket: 'bucket', mL: 2.9 })],
+      start: { id: 'heavy', params: { x: 515, y: 300, kind: 'heavy', jitter: false } },
+      run: { timeoutSteps: 900 },
+    }), {});
+    const pulley = w.handle('lift');
+    w.release();
+    expect(pulley.busy?.()).toBe(false);
+    const seen: boolean[] = [];
+    let guard = 0;
+    while (w.step()) { seen.push(pulley.busy!()); if (++guard > 5000) throw new Error('run did not end'); }
+    expect(seen.some((b) => b)).toBe(true);
+    expect(pulley.busy!()).toBe(false); // after the lift fired
+  });
+
+  it('[AC-16] pulley: a ball too light to lift does not hold the run open (liftSteps null, busy() false)', () => {
+    const w = settled('light');
+    const hit = (w.handle('bucket') as unknown as { hit: number }).hit;
+    expect((w.handle('lift') as unknown as { liftSteps: number | null }).liftSteps).toBeNull();
+    expect(w.handle('lift').busy!()).toBe(false);
+    expect(ids(w, 'lift:')).toEqual([]);
+    expect(w.run.endStep!).toBeLessThan(hit + 150); // ended at rest, not held for a lift that never comes
+  });
+
   // ---- tipping tray + peg (levels.cjs X.L19 part 3) -----------------------------------------------------------------------------
 
   /** X.L19 part 3 (heavy, no plank): floor, the rail seg, the right block and wall, the tray on the carriage, the side peg, B, the bell. */

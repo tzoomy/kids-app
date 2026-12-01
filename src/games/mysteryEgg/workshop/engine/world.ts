@@ -172,7 +172,9 @@ export class WorkshopWorld {
     this.advance();
     // (e) rest counting once n > restGraceSteps
     if (this.n > run.restGraceSteps) {
-      const moving = this.dynamics().some((b) => b.speed > run.restSpeed || b.angularSpeed > run.restAngular);
+      // A part with unfinished scripted work (busy(), e.g. the pulley lift timer) keeps the world "moving", so the run stays open.
+      const moving = this.dynamics().some((b) => b.speed > run.restSpeed || b.angularSpeed > run.restAngular)
+        || this.handles.some(({ handle }) => handle.busy?.() === true);
       this.restCount = moving ? 0 : this.restCount + 1;
     }
     // (f)
