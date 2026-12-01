@@ -18,6 +18,7 @@ A one-mission, tablet-first prototype of the Machine Workshop. The child sees th
 
 - **World:** none yet. This is a separate prototype entry on the map (a big egg button), not one of the worlds in `src/content/worlds.json`, so no existing world, picker, or station changes. **Open decision for the owner:** where the Workshop world lives on the map once the prototype is accepted (see `docs/PENDING-DECISIONS.md`).
 - **Why:** it is the frame story's first playable slice (`docs/WORLDS.md` direction pending).
+- **Decided by the owner (2026-12-01):** since PR-H1 the hub (`MysteryEggScene`) is the app's home screen after the profile pick and the world map is the games room behind a door in it; Workshop play counts as learning time when time earning is on. The criteria are in `docs/specs/home-workshop.md`; this mission's journey and criteria are unchanged apart from the entry (profile → hub directly).
 
 ## Mechanic
 
@@ -141,3 +142,4 @@ Missions 1.2 to 1.7, rotation, the hint ladder beyond the two Hebrew hints (traj
 - `2026-11-26` — review nits of #116 and success timing (#117): the ramp placeholder is drawn from the full 8-vertex `RAMP_POLY` (AC-24); the speech spy logs `clip` / `chime` / `tts` truthfully (AC-25, additive `chime` value); the success Continue button waits for the Bravo line with an 8 s cap (AC-26; team-lead default, `docs/PENDING-DECISIONS.md`) — minor
 - `2026-11-26` — e2e hardening and #117 nits (branch `fix/e2e-harden`): AC-27 the losing Continue timer is cleared and both are cancelled on shutdown; AC-28 the hook reports a button only once it is tappable (the lost Continue tap seen about 1 time in 4: a tap in the frame of the button's creation) — minor
 - `2026-11-29` — free placement for mission 1.1 (`docs/specs/workshop-free-placement.md`, PR-A): AC-02 now names the socket rule (L20), AC-03 and AC-12 change meaning (a legal far drop of the ramp stays; illegal drops slide back; the ball and bell still return), the hint slot moved from (450, 440) to the measured region centre (440, 430), the read hook gains `markersVisible`, `failedAttempts`, `ramp` — substantive by the process rules; decided by Maor (GO 2026-11-29, relayed by the team lead), so Status stays approved
+- `2026-12-01` — PR-H1 (`docs/specs/home-workshop.md`): the hub is the home screen (profile → hub; the egg button in the games room comes back to it) and Workshop play is learning time; no AC of this spec changes — minor
