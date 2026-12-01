@@ -1,6 +1,6 @@
 // PR-H1 (docs/specs/home-workshop.md AC-08): the parent button on the workshop (home) screen. No `?e2e=1`: the real gate is active.
 import { test, expect, type Page } from '@playwright/test';
-import { waitForMainThreadQuiet } from './helpers/mainThread';
+import { seedIntroSeen, waitForMainThreadQuiet } from './helpers/mainThread';
 
 const LANDSCAPE = 'landscape-1280x800';
 const HOME = '[data-testid="home-chrome"]';
@@ -15,6 +15,7 @@ function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
 /** Profile select (no hooks) -> real tap on profile-a -> the workshop's top bar is up. */
 async function openWorkshop(page: Page): Promise<void> {
   await page.goto('./');
+  await seedIntroSeen(page, 'a');
   await page.locator('[data-testid="profile-a"]').click();
   await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
   // The workshop loads its art and the intro right after it appears: press only once the main thread is quiet (CI froze ~9 s).

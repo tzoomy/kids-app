@@ -1,5 +1,5 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
-import { waitForMainThreadQuiet } from './helpers/mainThread';
+import { seedIntroSeen, waitForMainThreadQuiet } from './helpers/mainThread';
 
 // Parent long-press gate (docs/specs/parent-longpress-gate.md, AC-09..AC-13).
 // Real mouse input only: move to the button centre, press, wait, release. These tests deliberately run
@@ -271,6 +271,7 @@ test.describe('parent long-press gate (profile select + home workshop parent but
     await openProfileSelect(page);
 
     // Real tap on the profile; the workshop's DOM top bar (home-chrome) marks that home is up. No hooks without ?e2e=1.
+    await seedIntroSeen(page, 'a'); // persisted state only: skip the intro slides' decode freeze on CI
     await page.locator(PROFILE_A).click();
     await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
@@ -297,6 +298,7 @@ test.describe('parent long-press gate (profile select + home workshop parent but
     skipIfNotLandscape(testInfo);
     test.setTimeout(75_000); // the workshop home must settle first (waitForMainThreadQuiet)
     await openProfileSelect(page);
+    await seedIntroSeen(page, 'a'); // persisted state only: skip the intro slides' decode freeze on CI
     await page.locator(PROFILE_A).click();
     await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);

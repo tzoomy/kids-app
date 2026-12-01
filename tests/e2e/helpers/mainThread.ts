@@ -7,9 +7,10 @@ import type { Page } from '@playwright/test';
  * a short press read as a cancelled hold and a 3 s hold never progressed. Press a DOM button on the workshop only after this.
  */
 export async function waitForMainThreadQuiet(page: Page, opts: { quietMs?: number; maxGapMs?: number; timeout?: number } = {}): Promise<void> {
-  const quietMs = opts.quietMs ?? 2_000;
-  const maxGapMs = opts.maxGapMs ?? 250;
-  const timeout = opts.timeout ?? 25_000;
+  // CI renders WebGL in software: frames of a few hundred ms are normal there, a multi-second freeze is what breaks a press.
+  const quietMs = opts.quietMs ?? 1_500;
+  const maxGapMs = opts.maxGapMs ?? 1_000;
+  const timeout = opts.timeout ?? 40_000;
   await page.waitForFunction(() => (window as unknown as { __GAME_READY__?: boolean }).__GAME_READY__ === true, null, { timeout });
   await page.waitForFunction(
     ([quiet, maxGap]) => {
@@ -36,4 +37,15 @@ export async function waitForMainThreadQuiet(page: Page, opts: { quietMs?: numbe
     [quietMs, maxGapMs] as const,
     { timeout, polling: 100 },
   );
+}
+
+/**
+ * Marks the current Mystery Egg intro as seen for one profile by writing its persisted save directly (`kids-app-mystery-egg:<id>`,
+ * repaired on load). Seeding persisted state only: no hooks, so the real parent gate stays active. Call on the profile select,
+ * before the profile tap. Without it the workshop decodes four full-screen intro slides right away, the biggest CI main-thread freeze.
+ */
+export async function seedIntroSeen(page: Page, profileId: string): Promise<void> {
+  await page.evaluate((id) => {
+    window.localStorage.setItem(`kids-app-mystery-egg:${id}`, JSON.stringify({ v: 2, introSeenVersion: 1000 }));
+  }, profileId);
 }
