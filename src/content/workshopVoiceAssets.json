@@ -45,8 +45,7 @@
     "path": "audio/mystery-egg/vo-fr-ws-l04-colis.ogg",
     "kind": "vo",
     "transcript": "Un colis ? Pour moi ?",
-    "lang": "fr",
-    "temp": true
+    "lang": "fr"
   },
   "vo-fr-hint-breathe": {
     "path": "audio/mystery-egg/vo-fr-hint-breathe.ogg",
