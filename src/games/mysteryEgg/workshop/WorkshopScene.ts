@@ -28,7 +28,7 @@ import type { BaseFailInput, FailPlanHook, SceneFailPlan, WinFinaleHook } from '
 import type { LevelDef, Placement } from './engine/levelDef';
 import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
-import { configFromPlacements, exactRadiusBoard, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type SocketDef } from './engine/placement/sockets';
+import { configFromPlacements, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type SocketDef } from './engine/placement/sockets';
 import { dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
@@ -693,7 +693,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const occupied = new Set(this.occupiedSockets());
     const drop = resolveSocketDrop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, this.def.placement.sockets, this.touchMin, {
       magnet: this.snapMagnet,
-      exactBoard: exactRadiusBoard(this.touchScale),
+      cssPerWorld: this.touchScale,
     });
     if (drop.accepted) {
       this.lastDrop = { part: part.def.id, accepted: true, reason: null, socketId: drop.socketId };
