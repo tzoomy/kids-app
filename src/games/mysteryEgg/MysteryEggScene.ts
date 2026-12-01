@@ -137,14 +137,9 @@ export class MysteryEggScene extends Phaser.Scene {
     this.doorArt = null;
     this.doorOpening = false;
     this.wiggles.clear();
-    // Home chrome: the parent button (and the balance chip); the previous scene's DOM chrome must not stay on top.
-    const context = this.context;
-    context.shell.setHomeChrome({
-      balanceSec: context.store.getProfileState(this.profileId, new Date(context.nowMs())).balanceSec,
-      showTime: context.isTimeEarningEnabled(),
-      onParent: () => context.onRequestParent?.(),
-      onParentLongPress: () => context.onRequestParentSettings?.(),
-    });
+    // The previous scene's DOM chrome must not stay on top while the art loads; the home chrome (parent button, balance chip)
+    // mounts only once the art is decoded and the map is built (`mountHomeChrome`), so a decode stall cannot swallow a press.
+    this.context.shell.clearChrome();
     followOrientation(this);
     fitBoard(this, '#fdeee0');
     this.scale.on('resize', this.onResize, this);
@@ -164,9 +159,21 @@ export class MysteryEggScene extends Phaser.Scene {
         this.build();
         this.ready = true;
         window.__GAME_READY__ = true;
+        this.mountHomeChrome();
       },
       [...mapArtIds(), ...HOME_DOOR_ART_IDS],
     );
+  }
+
+  /** The workshop's top bar: the parent button (short press = gate, 3 s hold = settings) and the balance chip while time earning is on. */
+  private mountHomeChrome(): void {
+    const context = this.context;
+    context.shell.setHomeChrome({
+      balanceSec: context.store.getProfileState(this.profileId, new Date(context.nowMs())).balanceSec,
+      showTime: context.isTimeEarningEnabled(),
+      onParent: () => context.onRequestParent?.(),
+      onParentLongPress: () => context.onRequestParentSettings?.(),
+    });
   }
 
   // ---------------------------------------------------------------- building the map

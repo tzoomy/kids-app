@@ -53,6 +53,32 @@ test.describe('home-workshop parent button', () => {
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
   });
 
+  test('[AC-08] @single-orientation the parent button mounts only once the workshop art is decoded (a stall while it decodes cannot swallow a tap)', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    // Record whether the game was ready at the moment the top bar first entered the DOM.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __chromeMountedReady?: boolean };
+      new MutationObserver((_records, observer) => {
+        if (!document.querySelector('[data-testid="home-chrome"]')) return;
+        w.__chromeMountedReady = (window as unknown as { __GAME_READY__?: boolean }).__GAME_READY__ === true;
+        observer.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await openWorkshop(page);
+    expect(await page.evaluate(() => (window as unknown as { __chromeMountedReady?: boolean }).__chromeMountedReady)).toBe(true);
+  });
+
+  test('[AC-08] @single-orientation a short press on the parent button during the first-visit intro (no seeded intro) opens the gate', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await page.goto('./');
+    await page.locator('[data-testid="profile-a"]').click();
+    await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
+    await waitForMainThreadQuiet(page);
+    const c = await settledCentre(page);
+    await page.mouse.click(c.x, c.y);
+    await expect(page.getByText(GATE_QUESTION)).toBeVisible();
+  });
+
   test('[AC-08] @single-orientation a 3-second hold on the workshop parent button opens the settings with no question; exit returns to the workshop', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await openWorkshop(page);

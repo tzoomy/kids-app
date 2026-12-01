@@ -40,9 +40,13 @@ export interface HoldTimerOptions {
 }
 
 export interface HoldTimer {
-  /** Returns false when it cancels instead (a second pointer while holding). */
-  start(pointerId: number): boolean;
-  cancel(reason?: HoldCancelReason): void;
+  /**
+   * Returns false when it cancels instead (a second pointer while holding). `eventStamp` is the press event's own
+   * `timeStamp`; with a matching stamp on `cancel`, `heldMs` is measured between the two events and not between
+   * the moments their handlers ran (a main-thread stall in between would otherwise inflate it).
+   */
+  start(pointerId: number, eventStamp?: number): boolean;
+  cancel(reason?: HoldCancelReason, eventStamp?: number): void;
   readonly isHolding: boolean;
   /** True after a completion, reset by the next `start()`. */
   readonly completed: boolean;
@@ -66,6 +70,7 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
   let completed = false;
   let pointerId: number | null = null;
   let startedAt = 0;
+  let startStamp: number | undefined;
   let timeoutHandle: unknown = null;
   let intervalHandle: unknown = null;
 
@@ -78,9 +83,10 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
 
   const fraction = (): number => Math.min(1, Math.max(0, (now() - startedAt) / durationMs));
 
-  const cancel = (reason: HoldCancelReason = 'cancel'): void => {
+  const cancel = (reason: HoldCancelReason = 'cancel', eventStamp?: number): void => {
     if (!holding) return;
-    const heldMs = now() - startedAt;
+    const byEvents = eventStamp !== undefined && startStamp !== undefined ? eventStamp - startStamp : NaN;
+    const heldMs = Number.isFinite(byEvents) && byEvents >= 0 ? byEvents : now() - startedAt;
     clearHandles();
     holding = false;
     pointerId = null;
@@ -89,7 +95,7 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
   };
 
   return {
-    start(id: number): boolean {
+    start(id: number, eventStamp?: number): boolean {
       if (holding) {
         if (id === pointerId) return true;
         cancel('multi-touch');
@@ -99,6 +105,7 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
       completed = false;
       pointerId = id;
       startedAt = now();
+      startStamp = eventStamp;
       options.onProgress?.(0);
       intervalHandle = schedule.setInterval(() => {
         if (holding) options.onProgress?.(fraction());
@@ -238,7 +245,7 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
     holdPointerId = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;
-    timer.start(e.pointerId);
+    timer.start(e.pointerId, e.timeStamp);
   };
 
   const onPointerMove = (e: PointerEvent): void => {
@@ -260,7 +267,7 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
   const onPointerUp = (e: PointerEvent): void => {
     if (!down.delete(e.pointerId)) return;
     if (e.pointerId === holdPointerId) {
-      timer.cancel('release');
+      timer.cancel('release', e.timeStamp); // the tap is classified from the events' own stamps, not the handlers' wall-clock times
       holdPointerId = null;
     }
     // Another finger is still down: the click (if any) comes only after the last one lifts.
