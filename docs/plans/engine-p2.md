@@ -36,7 +36,7 @@
 
 ```
 tests/unit/__golden__/workshop-l1.machine.json       NEW (T1) frozen from Machine/simulateRun; never touched again
-tests/unit/workshop-l1.golden.test.ts                NEW (T1 Machine leg, T4 engine leg; Machine leg removed in T7)
+tests/unit/workshop-engine.l1-golden.test.ts                NEW (T1 Machine leg, T4 engine leg; Machine leg removed in T7)
 
 engine/levelDef.ts        placementSchema entry gets optional at/angle; run gets optional endOnGoal/bounds/endEvents; hooks gets optional intro (T2, T3, T5)
 engine/partTypes.ts       factory inst gets optional at/angle (T2)
@@ -63,13 +63,13 @@ docs/specs/workshop-engine.md, workshop-free-placement.md, mystery-egg.md   ACs 
 
 ### Task 1: Record the L1 goldens from `Machine` (before any migration code)
 
-**Files:** Create `tests/unit/workshop-l1.golden.test.ts`, `tests/unit/__golden__/workshop-l1.machine.json`. Reads `machine.ts`, `layout.ts` (unchanged).
+**Files:** Create `tests/unit/workshop-engine.l1-golden.test.ts`, `tests/unit/__golden__/workshop-l1.machine.json`. Reads `machine.ts`, `layout.ts` (unchanged).
 
 **Interfaces:**
 - Produces: the golden: `{ rows: Array<{ name: string; opts: SimOptions; result: RunResult; steps: number; final: {x,y}; path: Array<{step, x, y}> }> }` where `path` samples the ball every 10 steps (rounded to 1e-3). Rows (names fixed, used by T4): `no-ramp`; `slot` (ramp at `RAMP_SLOT`) with ball offsets (0,0),(±2,±2); a pose grid x 380..520 and y 380..500 step 20 at angle 0 (the region around the intent band, 8 x 7 poses, both wins and fails); the slot at angles 15, 30, 45, 90 (`placeRampAt(pose, angle)`; check `workshop-features.rotation.test.ts` for the snap set in use); `timeScale` 1.0 and 1.4 at the slot; one at-rest and one out-of-bounds and one timeout row (find poses that produce each; assert in the test that all three reasons occur).
 
 - [ ] **Red:** write `workshop-l1.golden.test.ts` (title `[AC-23] Machine reproduces the frozen L1 golden`; AC number: take the next free one in `workshop-engine.md`, add the AC + changelog line): loads the JSON, replays every row through `simulateRun`-style stepping on `Machine` with the real Matter lib (see `mystery-egg.physics.test.ts` for the headless import), compares result, steps, final (exact), path (exact). Run it: red (no file).
-- [ ] **Record once:** with `RECORD=1 npx vitest run tests/unit/workshop-l1.golden.test.ts` write the JSON (the record branch only exists in this task's commit; delete it in the same commit so no later `RECORD=1` path remains). Re-run without `RECORD`: green. Run it twice more to confirm determinism.
+- [ ] **Record once:** with `RECORD=1 npx vitest run tests/unit/workshop-engine.l1-golden.test.ts` write the JSON (the record branch only exists in this task's commit; delete it in the same commit so no later `RECORD=1` path remains). Re-run without `RECORD`: green. Run it twice more to confirm determinism.
 - [ ] Verify `git status` shows only the test + JSON + spec lines. Commit `test(workshop): freeze L1 goldens from Machine (P2 T1)`.
 
 ### Task 2: Engine seam A — free pose and angle reach the world
@@ -97,7 +97,7 @@ docs/specs/workshop-engine.md, workshop-free-placement.md, mystery-egg.md   ACs 
 
 ### Task 4: The L1 def and golden equality (the core proof)
 
-**Files:** Create `levels/l1.ts`; modify `levels/index.ts` (add `l1Def`, import `./l1.hooks` once T5 exists: until then pass no hooks), `voice/voRegistry.ts` only if a key the def names is missing; test `tests/unit/workshop-l1.golden.test.ts` (add the engine leg), `tests/unit/workshop-engine.schema.test.ts` (real-def case).
+**Files:** Create `levels/l1.ts`; modify `levels/index.ts` (add `l1Def`, import `./l1.hooks` once T5 exists: until then pass no hooks), `voice/voRegistry.ts` only if a key the def names is missing; test `tests/unit/workshop-engine.l1-golden.test.ts` (add the engine leg), `tests/unit/workshop-engine.schema.test.ts` (real-def case).
 
 **Interfaces:**
 - Produces: `l1Def: LevelDef` (`id: 1`, `markerBand: 'early'`, `placement: { mode: 'free', sockets: [{ id: 'ramp-slot', type: 'free', at: RAMP_SLOT, accepts: ['ramp'], snapRadius: 150 }] }` unless T6 shows a free socket cannot keep the magnet target (then keep `type: 'ramp'` and let the subclass drive free drops through `resolveL1Drop`), `tray: [{ part: 'ramp', count: 1 }]`, `solutions: [{ 'ramp-slot': { part: 'ramp', at: RAMP_SLOT } }]`). `simulateL1(placement, opts)` in `tests/unit/helpers/l1Sim.ts`: runs the def through `WorkshopWorld` and returns `{ result, reason, steps, final, path }` in the golden's shape.
@@ -133,7 +133,7 @@ Do this as four commits, each green on the L1 e2e subset before the next:
 
 ### Task 7: Retire `Machine` for the workshop
 
-**Files:** Delete `machine.ts`; modify `tests/unit/mystery-egg.physics.test.ts`, `workshop-free-placement.sim.test.ts`, `workshop-features.sim.test.ts`, `workshop-features.rotation.test.ts`, `workshop-features.speed.test.ts`, `mystery-egg.physicsConfig.test.ts`, `workshop/l20Hud.ts` (type-only imports of `machine` → their real home); `tests/unit/workshop-l1.golden.test.ts` (remove the Machine leg only; the JSON is untouched).
+**Files:** Delete `machine.ts`; modify `tests/unit/mystery-egg.physics.test.ts`, `workshop-free-placement.sim.test.ts`, `workshop-features.sim.test.ts`, `workshop-features.rotation.test.ts`, `workshop-features.speed.test.ts`, `mystery-egg.physicsConfig.test.ts`, `workshop/l20Hud.ts` (type-only imports of `machine` → their real home); `tests/unit/workshop-engine.l1-golden.test.ts` (remove the Machine leg only; the JSON is untouched).
 
 - [ ] **Red:** `[AC-23]` source scan: no file under `src/` imports `./machine`. Run: red.
 - [ ] **Green:** point every test at `simulateL1`/the engine (same assertions, same numbers; if an assertion moves, that is a regression, stop and diagnose); delete `machine.ts`; keep `RUN_WATCHER_CONFIG` only if still imported, otherwise fold the constants into `l1.ts`; `run.ts` stays (ladder, near-miss).
@@ -158,3 +158,4 @@ Do this as four commits, each green on the L1 e2e subset before the next:
 ## Progress log
 
 - 2026-12-01 20:55 Asia/Jerusalem: plan written from design §3.3/§12/§17, the live L1 scene, `Machine`, `layout.ts`, `run.ts`, and the P1 L20 migration. Branch `feat/workshop-engine-p2` @ `4f50c43`. T0 next.
+- 2026-12-01 21:05: T1 done (`4b22495`): L1 golden frozen from Machine, 76 rows (29+3 success, out-of-bounds/at-rest/timeout all present, rotated rows incl. 3 winning at 15°). Test file is `tests/unit/workshop-engine.l1-golden.test.ts` (check:ac maps by basename prefix); AC-23. Never re-record. T2 next.
