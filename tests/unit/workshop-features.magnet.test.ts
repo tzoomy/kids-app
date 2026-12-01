@@ -71,6 +71,25 @@ describe('L20 sockets with the magnet off', () => {
     expect(ram({ x: R1.x + 100, y: R1.y }, { magnet: false, exactBoard: exact })).toEqual({ accepted: false, reason: 'too-far' });
   });
 
+  it('[AC-04] magnet off: a release at exactly 24 CSS px is accepted at scales 0.5762, 1 and 0.6406, and 28 CSS px is rejected', () => {
+    // QA 820x1180 (scale 0.5762): the exact radius is 24 / 0.5762 = 41.65 board px and the boundary is inclusive.
+    for (const s of [0.5762, 1, 0.6406]) {
+      const exactBoard = exactRadiusBoard(s);
+      const opts = { magnet: false, exactBoard };
+      const onEdge = 24 / s;
+      const diag = onEdge / Math.SQRT2;
+      const tooFar = 28 / s;
+      expect(ram({ x: R1.x + onEdge, y: R1.y }, opts), `x edge at scale ${s}`).toEqual({ accepted: true, socketId: 'R1', x: R1.x, y: R1.y });
+      expect(ram({ x: R1.x - onEdge, y: R1.y }, opts), `-x edge at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
+      expect(ram({ x: R1.x + diag, y: R1.y + diag }, opts), `diagonal edge at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
+      // the scene converts the pointer board -> CSS -> board before the drop is resolved
+      const viaCss = (v: number, o: number) => (o + v) * s / s;
+      expect(ram({ x: viaCss(onEdge, R1.x), y: R1.y }, opts), `via CSS at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
+      expect(ram({ x: R1.x + tooFar, y: R1.y }, opts), `28 CSS px at scale ${s}`).toEqual({ accepted: false, reason: 'too-far' });
+      expect(ram({ x: R1.x + tooFar / Math.SQRT2, y: R1.y + tooFar / Math.SQRT2 }, opts), `28 CSS px diagonal at scale ${s}`).toEqual({ accepted: false, reason: 'too-far' });
+    }
+  });
+
   it('[AC-04] magnet off keeps the typed rules: wrong part and occupied still spring back', () => {
     const exact = exactRadiusBoard(0.8);
     expect(resolveL20Drop('domino', { x: R1.x, y: R1.y }, new Set(), L20_SOCKETS, 0, { magnet: false, exactBoard: exact })).toEqual({ accepted: false, reason: 'wrong-part' });

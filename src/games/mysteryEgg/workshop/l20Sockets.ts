@@ -19,6 +19,12 @@ export const SNAP_RADIUS: Record<L20Socket['type'], number> = { ramp: 150, strip
 /** With the parent's snap magnet OFF a socket takes a part only when it is released this close to its centre (CSS px). */
 export const L20_EXACT_CSS = 24;
 const L20_EXACT_MIN_BOARD = 12;
+/**
+ * The magnet-off exact radius is inclusive: a release at exactly 24 CSS px must be accepted. The board -> CSS -> board float
+ * round trip can leave the distance a hair over `exactRadiusBoard` (QA 820x1180, scale 0.5762: 41.65220409580007 > 41.652204095800066),
+ * so the comparison tolerates half a board pixel. Magnet-on radii are not affected.
+ */
+export const EXACT_EPSILON_BOARD = 0.5;
 
 /** The exact-placement radius in world px for a live board scale (CSS px per world px); fallback scale 0.8, never below 12 world px. */
 export function exactRadiusBoard(cssPerWorld: number | undefined): number {
@@ -57,7 +63,7 @@ export function resolveL20Drop(
     const d = Math.hypot(at.x - socket.x, at.y - socket.y);
     // A zone is never narrower than the 48 CSS px hit (`minHit`, world px, from l20Touch): overlapping zones, the strip slots
     // are 40 px apart, resolve to the socket whose CENTRE is nearest.
-    if (d > (exact ?? Math.max(SNAP_RADIUS[socket.type], minHit / 2))) continue;
+    if (d > (exact !== null ? exact + EXACT_EPSILON_BOARD : Math.max(SNAP_RADIUS[socket.type], minHit / 2))) continue;
     if (!nearest || d < nearest.d) nearest = { socket, d };
   }
   if (!nearest) return { accepted: false, reason: 'too-far' };

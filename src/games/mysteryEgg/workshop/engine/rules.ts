@@ -1,5 +1,5 @@
 // Workshop engine rules: the data predicates of a LevelDef (design §4.2 winRule / goalEmit / failRule), evaluated over the world's
-// event list. Pure TS, no Phaser, no Matter. Task 7 adds the full AC-06 suite and simulate().
+// event list. Pure TS, no Phaser, no Matter.
 //
 // Event patterns (levelDef.ts `eventPattern`): a literal id, or a trailing '*' glob on the LAST segment only. 'bell:coco:dom*' matches
 // 'bell:coco:dom940' but not 'bell:coco:lever'; 'snip:*' matches 'snip:A' and 'snip:B' but not 'snip' or 'snip:A:x'.
@@ -22,7 +22,7 @@ export function matchEvent(pattern: string, id: string): boolean {
   return s[s.length - 1].startsWith(last.slice(0, -1));
 }
 
-/** Step of the first event matching the pattern, or null when none did. */
+/** Step of the first event matching the pattern, or null when none did. Events are appended in step order, so the first match is the earliest. */
 export function firstStep(events: readonly WorldEvent[], pattern: string): number | null {
   for (const e of events) if (matchEvent(pattern, e.id)) return e.step;
   return null;
