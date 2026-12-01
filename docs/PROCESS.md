@@ -19,13 +19,14 @@ One label marks an item Maor has resolved:
 
 ## 1. Team, roles, and branches
 
-Approved by Maor on 2026-11-11.
+Approved by Maor on 2026-11-11. Bot names, the QA role, and Grok Build as a third reviewer were added on 2026-12-01.
 
 | Who | Role |
 |---|---|
-| Grok Bot | Team lead: writes specs with Claude or Gemini, derives plans and tasks, opens issues, assigns work, summarizes reviews, updates Maor, and merges per [`AGENTS.md`](../AGENTS.md#cross-review-and-merge). |
-| Claude (`claude`) | Logic, wiring, test handles and hooks, and tests-first work (Vitest and Playwright) on a dedicated branch; may launch sub-agents within the task. Cross-reviews the Gemini expert's PRs with Claude Code (full review). |
-| Gemini expert (`agy`) | Art, SVG, animation, voice line design, and visual code. Cross-reviews Claude's PRs and the screenshots with `agy` (full review) against the spec and the visual bar in `GEMINI.md`. |
+| Grok Bot (שצי) | Team lead: writes specs with Claude or Gemini, derives plans and tasks, opens issues, assigns work, summarizes reviews, updates Maor, and merges per [`AGENTS.md`](../AGENTS.md#cross-review-and-merge). Also runs Grok Build as an advisory third PR reviewer (Grok Build does not gate merge). |
+| Claude (קלאודיה; Claude Code) | Logic, wiring, test handles and hooks, and tests-first work (Vitest and Playwright) on a dedicated branch; may launch sub-agents within the task. Cross-reviews ג'מה's PRs with Claude Code (full review). |
+| Gemini expert (ג'מה; `agy`) | Art, SVG, animation, voice line design, and visual code. Cross-reviews קלאודיה's PRs and the screenshots with `agy` (full review) against the spec and the visual bar in `GEMINI.md`. |
+| QA (טסטרית) | QA engineer: runs live acceptance-criteria checks and the harness on the deployed app. Never fixes product code or pushes to `main`. Findings go to the team lead. |
 | GitHub Actions | CI on PRs: affected tests only, plus a smoke set (journey+hud) for shared code; full suite via `workflow_dispatch`; docs-only changes skip CI. Unit tests, AC coverage check, build, Playwright journeys, screenshots as an artifact. |
 | Maor | Approves specs, decides product questions, new games, force-push, and disagreements, runs the functional tablet check, reports feedback from use at home, and sets the conversion ratio, caps, and world order. |
 
@@ -49,6 +50,8 @@ Every new game or feature starts with `docs/specs/<game-id>.md` (copied from the
 - A **minor** change (wording, clarification, a typo, a test name, a new hook listed for an existing criterion) does not need re-approval.
 
 **Frozen at approval** so Claude and Gemini can work in parallel: asset paths and manifest keys, test ids and hooks (including `getBuildingHit(<id>)`), the art contract, and voice line ids. Changing any of these later is a spec change.
+
+**Decided by the owner (2026-11-27):** Workshop levels follow a path that sits beside, not instead of, the `docs/specs/` spec-first rule in this section: first a simple sketch for Maor's approval, then a picture, and only then the game.
 
 ## 3. Two passes
 
@@ -110,7 +113,7 @@ A merge to `main` publishes to GitHub Pages, so this gate comes before merge. Fo
 - CI is green, including the Playwright journeys named in the spec and the AC coverage check.
 - In-game screenshots (not only art-preview boards) at native `1280×800` and `800×1280`, each taken in a fresh page at that size (resizing a Phaser FIT canvas letterboxes): age-2 start, age-5 start if it looks different, one correct-feedback frame, and one hint or retry frame. Produce them with `tools/art-preview` — `node tools/art-preview/shoot-in-game.mjs` writes the current journey frames (profiles, map, restaurant, bubbles, parent) to `docs/screenshots/`; other preview scripts write boards to `tools/art-preview/shots/` (gitignored local output; never commit it). Never take screenshots in committed Playwright specs. CI uploads the committed files in `docs/screenshots/` as the `screenshots` artifact; it does not regenerate them.
 - A named reviewer has actually inspected the screenshots for contrast, Hebrew RTL chrome with LTR learning tokens, clipping and overlap, missing rig layers, and tap-target size. A file existing is not a review.
-- The change has been cross-reviewed against the spec (a full review) by the agent who is not its author, and the reviewer posted APPROVE as a PR comment. A copy in `docs/reviews/` is optional.
+- The change has been cross-reviewed against the spec (a full review) by the agent who is not its author, and the reviewer posted APPROVE as a PR comment. A copy in `docs/reviews/` is optional. Grok Build is an advisory third reviewer; merge still requires APPROVE from the cross-reviewer (קלאודיה or ג'מה) and green CI.
 
 ### CI: affected tests
 
@@ -137,4 +140,4 @@ See [`AGENTS.md`](../AGENTS.md#cross-review-and-merge).
 
 ## 7. Functional tablet check and feedback
 
-After merge, Maor runs a short functional check on the tablet: touch, rotation, audible voice, and visuals. There are no enjoyment metrics and no observational playtests. A failed check or feedback from use at home becomes a spec update first (§2), then a fix PR.
+After a merge to `main` publishes to GitHub Pages, טסטרית runs a SHA-gated acceptance-criteria fail-gate on the live site. It is silent on PASS; FAIL or BLOCKED is reported to the team lead. Maor then still runs a short functional check on the tablet: touch, rotation, audible voice, and visuals. There are no enjoyment metrics and no observational playtests. A failed check or feedback from use at home becomes a spec update first (§2), then a fix PR.
