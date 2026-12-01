@@ -42,6 +42,8 @@ Reuse a kind; a new behaviour goes into `parts/` with a parity test against the 
 | batch B | `parts/{basket,zone,spring,balloon,catapult,plank,book,pulley,tippingTray}.ts` | notes-sim ports with no live level yet; event names in the engine spec (AC-05) |
 | per-instance events | `spring`, `pulley`, `tippingTray` | emit `bounce:<id>`, `lift:<id>`, `tipped:<id>` (`<id>` = the part's instance id, which must match `[A-Za-z0-9-]+` for these kinds); `params.event` replaces the whole id; the tray follows the pulley through its handle, not the event (AC-15) |
 
+Event-id gotchas for per-instance events: a glob in `winWhen` / `goal` matches every instance (`bounce:*` hits `bounce:a` and `bounce:b`), and `bounce:a*` is a PREFIX glob that also hits `bounce:a2`; give instances ids that are not prefixes of each other when a rule must tell them apart. Two parts that share a `params.event` emit the same id and collide silently (the bell-style "first occurrence" rules then see one event); `parseLevelDef` does not check this, so keep `params.event` unique per level.
+
 Materials come from `engine/materials.ts` (density, never a computed mass).
 
 ## 4. Rules, solutions and the sim50

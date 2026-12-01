@@ -377,17 +377,23 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (this.phase !== 'playing' || !this.world) return;
     // A world that is already 'ended' (e.g. a frame that did not reach onRunEnd) goes straight to onRunEnd: its phase guard makes that once.
     if (this.world.run.state === 'running') {
-      // The parent's game speed is a playback rate over the certified physics (gameSpeed.ts): same steps, same outcome, other pace.
-      this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
-      const maxSteps = maxStepsPerFrame(this.speed.stepRate);
-      let steps = 0;
-      while (this.accumulator >= STEP_MS && steps < maxSteps && this.world.run.state === 'running') {
-        this.accumulator -= STEP_MS;
-        steps++;
-        this.world.step();
-        this.consumeEvents();
+      // A level hook or reaction that throws must not freeze Phaser's frame loop: log once, back to a playable build phase.
+      try {
+        // The parent's game speed is a playback rate over the certified physics (gameSpeed.ts): same steps, same outcome, other pace.
+        this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
+        const maxSteps = maxStepsPerFrame(this.speed.stepRate);
+        let steps = 0;
+        while (this.accumulator >= STEP_MS && steps < maxSteps && this.world.run.state === 'running') {
+          this.accumulator -= STEP_MS;
+          steps++;
+          this.world.step();
+          this.consumeEvents();
+        }
+        this.syncViews(this.world);
+      } catch (error) {
+        this.recoverToBuild('the step loop', error);
+        return;
       }
-      this.syncViews(this.world);
     }
     if ((this.world.run.state as string) === 'ended') this.onRunEnd();
   }
@@ -711,6 +717,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const drop = this.resolveDrop(part, { x: part.container.x, y: part.container.y }, occupied);
     if (drop.accepted) {
       this.lastDrop = { part: part.def.id, accepted: true, reason: null, socketId: drop.socketId };
+      if (this.def.placement.mode === 'free') this.freeAt.set(drop.socketId, { x: drop.x, y: drop.y });
       this.place(part, drop.socketId, drop.x, drop.y);
     } else {
       this.lastDrop = { part: part.def.id, accepted: false, reason: drop.reason, socketId: null };
@@ -731,7 +738,6 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         .filter((o) => o !== part && o.socketId !== null)
         .map((o) => ({ shape: rectShape(o.artW, o.artH), at: { x: o.container.x, y: o.container.y } }));
       const drop = resolveFreeDropForDef(this.def, { kind: part.def.kind, shape: rectShape(part.artW, part.artH) }, at, occupied, others, this.freeKeepOuts());
-      if (drop.accepted) this.freeAt.set(drop.socketId, { x: drop.x, y: drop.y });
       return drop;
     }
     return resolveSocketDrop(part.def.kind, { x: at.x, y: at.y }, occupied, this.def.placement.sockets, this.touchMin, {
@@ -997,16 +1003,39 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       if (w.run.result === 'win') this.onWin();
       else this.onFail(w);
     } catch (error) {
-      // A level hook or view threw while the run ended: the child must never be stuck. Back to a playable build phase (review #9).
-      console.error('WorkshopScene.onRunEnd failed; back to the build phase', error);
-      this.runToken++;
-      this.phase = 'build';
-      this.world?.destroy();
-      this.world = null;
-      this.playBtn.container.setVisible(true);
-      this.playBtn.setEnabled(true);
-      this.ghostView?.setVisible(true);
+      // A level hook or view threw while the run ended: the child must never be stuck (review #9).
+      this.recoverToBuild('onRunEnd', error);
     }
+  }
+
+  /** A run-time error (step loop, run end): log it once, end the run's callbacks and put the scene back in a playable build phase. */
+  private recoverToBuild(where: string, error: unknown): void {
+    console.error(`WorkshopScene: ${where} failed; back to the build phase`, error);
+    this.runToken++;
+    this.resetToBuild(true);
+  }
+
+  /**
+   * Back to the build phase with Play usable: the part shared by the failure reset and the error recovery. Phase and Play come first, so a
+   * throw further down cannot leave the child without a Play button; the world is destroyed last, in its own try/catch. `clearOverlays`
+   * (the error path only) also hides the break point and the dotted path; after a normal failure they stay until the next Play.
+   */
+  private resetToBuild(clearOverlays = false): void {
+    this.phase = 'build';
+    this.playBtn.container.setVisible(true);
+    this.playBtn.setEnabled(true);
+    this.restViews();
+    if (clearOverlays) {
+      this.hideBreakPoint();
+      this.hideTrajectory();
+    }
+    this.ghostView?.setVisible(true);
+    try {
+      this.world?.destroy();
+    } catch (error) {
+      console.error('WorkshopScene: destroying the world failed', error);
+    }
+    this.world = null;
   }
 
   // ---------------------------------------------------------------- failure
@@ -1036,12 +1065,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const token = this.runToken;
     this.time.delayedCall(FEEDBACK_MS, () => {
       if (!this.alive || token !== this.runToken || this.phase !== 'feedback') return;
-      this.restViews();
-      this.world?.destroy();
-      this.world = null;
-      this.phase = 'build';
-      this.playBtn.setEnabled(true);
-      this.ghostView?.setVisible(true);
+      this.resetToBuild();
       // Step 4+: the dotted path of the current setup comes back after the run (the 4th failure beeps once for the new dots).
       if (plan.trajectory) {
         this.enableTrajectory();

@@ -65,15 +65,22 @@ describe('workshop engine scene', () => {
     expect(play.indexOf('this.world?.destroy()')).toBeGreaterThanOrEqual(0);
     expect(play.indexOf('this.world?.destroy()')).toBeLessThan(play.indexOf('this.world = new WorkshopWorld('));
 
-    // create() and the failure reset (the delayed `this.world = null` in onFail) destroy the old world too.
+    // create() destroys the old world too; the failure reset does it through resetToBuild (its destroy sits in its own try/catch, then the null).
     expect(methodBody(source, 'create')).toMatch(/this\.world\?\.destroy\(\);\s*this\.world = null;/);
-    const fail = methodBody(source, 'onFail');
-    expect(fail).toMatch(/this\.world\?\.destroy\(\);\s*this\.world = null;/);
+    expect(methodBody(source, 'onFail')).toMatch(/this\.resetToBuild\(/);
+    const reset = methodBody(source, 'resetToBuild');
+    expect(reset).toMatch(/try \{\s*this\.world\?\.destroy\(\);\s*\} catch/);
+    expect(reset).toMatch(/\}\s*this\.world = null;/);
 
-    // No bare `this.world = null`: each one directly follows a destroy.
+    // No bare `this.world = null`: each one directly follows a destroy (resetToBuild's follows the destroy's try/catch).
     const nulls = [...source.matchAll(/this\.world = null;/g)];
     expect(nulls.length).toBeGreaterThanOrEqual(3);
-    for (const m of nulls) expect(source.slice(0, m.index).trimEnd(), 'a destroy before `this.world = null`').toMatch(/this\.world\?\.destroy\(\);$/);
+    for (const m of nulls) {
+      const before = source.slice(0, m.index).trimEnd();
+      const inReset = m.index >= source.indexOf(reset) && m.index < source.indexOf(reset) + reset.length;
+      if (inReset) expect(before, 'the try/catch around the destroy').toMatch(/\} catch \(\w+\) \{[^}]*\}$/);
+      else expect(before, 'a destroy before `this.world = null`').toMatch(/this\.world\?\.destroy\(\);$/);
+    }
   });
 
   it('[AC-14] update() hands an ended world to onRunEnd even when the step loop ended it, and onRunEnd never throws and always returns to a playable build phase', () => {
@@ -81,16 +88,46 @@ describe('workshop engine scene', () => {
     expect(update).not.toBe('');
     // The early-return guard no longer drops a world that is already 'ended' (state 'running' is checked only around the step loop).
     expect(update).not.toMatch(/this\.world\.run\.state !== 'running'\) return;/);
-    const afterLoop = update.slice(update.indexOf('this.syncViews('));
+    const afterLoop = update.slice(update.lastIndexOf('if ((this.world.run.state'));
     expect(afterLoop).toMatch(/run\.state(?: as string)?\) === 'ended'\) this\.onRunEnd\(\)/);
 
     const end = methodBody(source, 'onRunEnd');
     expect(end).toMatch(/try \{/);
     const recover = end.slice(end.indexOf('catch'));
-    expect(recover).toMatch(/console\.error\(/);
-    expect(recover).toMatch(/this\.world\?\.destroy\(\);\s*this\.world = null;/);
-    expect(recover).toMatch(/this\.phase = 'build'/);
-    expect(recover).toMatch(/this\.playBtn\.setEnabled\(true\)/);
+    expect(recover).toMatch(/this\.recoverToBuild\(/);
+  });
+
+  it('[AC-14] a throw in the step loop or in onRunEnd is logged once and recovered through one shared reset: Play is enabled before the world is destroyed', () => {
+    // The step loop (world.step, consumeEvents, syncViews) is inside a try whose catch recovers and leaves update().
+    const update = methodBody(source, 'update');
+    const tryAt = update.indexOf('try {');
+    expect(tryAt, 'update has a try').toBeGreaterThanOrEqual(0);
+    expect(tryAt).toBeLessThan(update.indexOf('this.world.step()'));
+    const tryBlock = blockAt(update, tryAt);
+    expect(tryBlock).toMatch(/this\.world\.step\(\)/);
+    expect(tryBlock).toMatch(/this\.consumeEvents\(\)/);
+    const catchBlock = update.slice(update.indexOf('catch', tryAt));
+    expect(catchBlock).toMatch(/this\.recoverToBuild\('the step loop', error\);\s*return;/);
+
+    // recoverToBuild: one console.error, the run token moves on (pending release / finale callbacks die), then the shared reset with the overlays cleared.
+    const recover = methodBody(source, 'recoverToBuild');
+    expect(count(recover, 'console.error(')).toBe(1);
+    expect(recover).toMatch(/this\.runToken\+\+/);
+    expect(recover).toMatch(/this\.resetToBuild\(true\)/);
+
+    // resetToBuild: phase and Play first, then views and overlays, the world destroy last (a throwing destroy cannot leave Play disabled).
+    const reset = methodBody(source, 'resetToBuild');
+    const at = (needle: string): number => reset.indexOf(needle);
+    expect(at("this.phase = 'build'")).toBeGreaterThanOrEqual(0);
+    expect(at('this.playBtn.setEnabled(true)')).toBeGreaterThan(at("this.phase = 'build'"));
+    expect(at('this.restViews()')).toBeGreaterThan(at('this.playBtn.setEnabled(true)'));
+    expect(at('this.hideBreakPoint()')).toBeGreaterThan(at('this.playBtn.setEnabled(true)'));
+    expect(at('this.hideTrajectory()')).toBeGreaterThan(at('this.playBtn.setEnabled(true)'));
+    expect(at('this.world?.destroy()')).toBeGreaterThan(at('this.restViews()'));
+    expect(at('this.world?.destroy()')).toBeGreaterThan(at('this.hideTrajectory()'));
+    expect(reset).toMatch(/this\.ghostView\?\.setVisible\(true\)/);
+    // The normal failure reset shares it without clearing the overlays (the break point stays until Play).
+    expect(methodBody(source, 'onFail')).toMatch(/this\.resetToBuild\(\);/);
   });
   it('[AC-17] the scene wires the flip handle to the pointed part, tweens the flip to the board facing and lets Bip and the ghost choose the variant (the plan\'s orientation)', () => {
     // boardScaleX delegates to facingOf (one source of truth for the facing).
@@ -130,8 +167,9 @@ describe('workshop engine scene', () => {
     const freeBranch = blockAt(seam, freeIf);
     expect(freeBranch).toMatch(/resolveFreeDropForDef\(/);
     expect(freeBranch).not.toMatch(/resolveSocketDrop/);
-    // The free landing is kept per socket for the placement consumer; a lifted part gives it up.
-    expect(freeBranch).toMatch(/this\.freeAt\.set\(/);
+    // The resolver is side-effect free: the free landing is kept per socket by the drop handler, next to place(); a lifted part gives it up.
+    expect(seam).not.toMatch(/freeAt/);
+    expect(up).toMatch(/this\.freeAt\.set\(drop\.socketId, \{ x: drop\.x, y: drop\.y \}\);\s*this\.place\(part, drop\.socketId, drop\.x, drop\.y\)/);
     // Everything after the free branch is the sockets mode: exactly today's call, same arguments.
     const rest = seam.slice(freeIf + freeBranch.length);
     expect(rest).toMatch(
