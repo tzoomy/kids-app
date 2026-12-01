@@ -50,13 +50,13 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1b.md
   - T3 `WorkshopWorld.destroy()`, bounded trajectory cache, shutdown tests (#4, #8, nit): done (0b688be; AC-13)
   - T4 fail-rule gap safe on the live path (#9): done (b151341; AC-14; `evaluateRunSafe`, `WorldOptions.strictRules` for simulate)
   - T5 per-instance event ids for spring/pulley/tray (#6): done (18c567f; AC-15; `bounce:<id>`, `lift:<id>`, `tipped:<id>`, `params.event` override)
-  - T6 pulley `busy()` keep-alive (#7): not started
+  - T6 pulley `busy()` keep-alive (#7): done (eb55490; AC-16)
   - T7 flip handle per part, flip tween, Bip variant, ramp orientation (#5, nit): not started
   - T8 `placement.mode: 'free'` resolver seam (#2): not started
   - T9 loader library skip + alias wiring (Gemini): not started
   - T10 `setPartFactory` restore guard helper (nit): not started
   - T11 ramp rotate handle, option A: OPTIONAL, do NOT start until Maor says he picked A
   - T12 verify, code review, PR body, CI green, `gh pr ready`: not started
-- **Last verified command:** at 18c567f: `npm test` (214 files / 2145 tests), tsc, build, check:ac (452), sim50+golden (16), Playwright l20+features+free-placement `--workers=2` = 66 passed.
-- **Next step:** T6 (red test first).
+- **Last verified command:** at eb55490: `npm test` (214 files / 2150 tests), tsc, build, check:ac (453), sim50+golden (16), Playwright l20+features+free-placement `--workers=2` = 66 passed.
+- **Next step:** T7 (red test first).
 - **Gotchas:** never re-record goldens (`RECORD=1` forbidden; `workshop-l20.world.json` is `fc03542`); L20 sim50 rows and goldens must stay identical. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` only. New moustache/bruno/grandpere VO entries need `temp: true`. Merge `main`, never rebase or force-push; do not merge the PR. Implementers run on sonnet. Run the full local check list (see the plan) before every push.
