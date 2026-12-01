@@ -8,7 +8,7 @@ import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { Machine, RUN_WATCHER_CONFIG, simulateRun, type MatterLib } from '../../src/games/mysteryEgg/machine';
 import { RunWatcher, STEP_MS, type RunResult } from '../../src/games/mysteryEgg/run';
 import { GAME_SPEEDS, frameAccumulate, maxStepsPerFrame, stepRateFor, type GameSpeed } from '../../src/games/mysteryEgg/gameSpeed';
-import type { L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
+import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';

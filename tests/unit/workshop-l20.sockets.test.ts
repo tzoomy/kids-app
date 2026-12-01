@@ -1,6 +1,6 @@
 // Workshop L20 typed sockets and the config the child's placements make (docs/specs/workshop-l20.md AC-04).
 import { describe, expect, it } from 'vitest';
-import { L20_SOCKETS, type L20Config, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { L20_SOCKETS, type L20Config, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import { configFromPlacement, l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { configFromPlacements as placementOf, resolveSocketDrop, variantOf, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 

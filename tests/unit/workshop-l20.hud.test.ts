@@ -2,7 +2,7 @@
 // the ear button's 96 x 96 box in world px against every part of the board, the lever's whole swing, the cord and the other buttons.
 import { describe, expect, it } from 'vitest';
 import { EAR_BUTTON, HOME_BUTTON, PLAY_BUTTON, ROBOT_BOX, ROBOT_CUE_BOX, TRAY_PANEL, buttonBox, type Box } from '../../src/games/mysteryEgg/workshop/l20Hud';
-import { CORD, CUP, DOMINO, DOMINO_SLOTS, DOMINO_Y, FIXED_DOMINOES, L20_SOCKETS, LEDGE, LEVER_PIVOT, MORNING_BELL, POST, COCO_BELL, BELL_RADIUS, TABLE, WALLS } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { CORD, CUP, DOMINO, DOMINO_SLOTS, DOMINO_Y, FIXED_DOMINOES, L20_SOCKETS, LEDGE, LEVER_PIVOT, MORNING_BELL, POST, COCO_BELL, BELL_RADIUS, TABLE, WALLS } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import { LEVER, leverGeometry } from '../../src/games/mysteryEgg/workshop/lever';
 import { socketZoneSize } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 

@@ -2,7 +2,7 @@
 // Pure, Phaser-free: one fresh headless L20World built from the CURRENT placements (the same world code the scene's Play and the
 // Vitest physics ACs use, with its 60 settle steps and the scissors snip), stepped at the fixed 1/60 s step until the run ends,
 // the ball's position sampled along the way. Deterministic (no jitter) and cached by config. Cosmetic: never touches a live engine.
-import { L20_WORLD, type L20Config } from './l20Level';
+import { L20_WORLD, type L20Config } from './levels/l20.constants';
 import { L20World, type L20Matter } from './l20World';
 
 export interface TrajectoryPoint {

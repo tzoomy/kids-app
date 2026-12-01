@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import type { L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
+import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import type { TrajectoryPoint } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
 import { trajectoryFor as engineTrajectoryFor } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
 import { parseLevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';

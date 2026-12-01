@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { eggArt } from '../art';
 import { displaySize } from '../assets';
 import { eggAvailability } from '../voiceProvider';
-import { BUST_SIZE, WINDOW_SIZE, type SleeperId } from './l20Level';
+import { BUST_SIZE, WINDOW_SIZE, type SleeperId } from './levels/l20.constants';
 
 const ROPE_BROWN = 0x7a5532;
 const ROPE_WIDTH = 4;

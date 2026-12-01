@@ -43,7 +43,7 @@ import {
   TABLE,
   WALLS,
   type L20Config,
-} from './l20Level';
+} from './levels/l20.constants';
 
 /** The few Matter calls this module uses (typed loosely: Phaser ships its Matter build untyped). */
 export interface L20Body {

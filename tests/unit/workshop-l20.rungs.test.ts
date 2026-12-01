@@ -10,7 +10,7 @@ import {
 import { planFailure, type FailInput } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
 import { chooseBreakPoint as engineChooseBreakPoint } from '../../src/games/mysteryEgg/workshop/engine/breakPoint';
 import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
-import type { L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
+import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import type { WorldEvent } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 
 // The break point now comes from the engine (Task 9); the titles and expectations are the original L20 ones.

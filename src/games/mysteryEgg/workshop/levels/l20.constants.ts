@@ -1,6 +1,7 @@
-// Workshop level 20 "Bonjour, Ville des Surprises !" (v5.1 one chain): level data in world px (1280x800, y down). Pure data, no Phaser.
-// Source of every number: workshop-v5-notes sim/levels.cjs `X.L20` (50/50 on both valid sets at timeScale 1.25 with the resolver pin).
-// The physics (l20World.ts) and the scene draw from these numbers, so they cannot drift apart. Spec: docs/specs/workshop-l20.md.
+// Workshop level 20 "Bonjour, Ville des Surprises !" (v5.1 one chain): L20's geometry and decor numbers in world px (1280x800, y down).
+// Pure data, no Phaser (formerly workshop/l20Level.ts). Source of every number: workshop-v5-notes sim/levels.cjs `X.L20` (50/50 on both
+// valid sets at timeScale 1.25 with the resolver pin). The L20 def (levels/l20.ts) and the L20 scene drawing read these numbers, so the
+// physics and the art cannot drift apart. Spec: docs/specs/workshop-l20.md.
 
 export type RampSetup = 'none' | 'down-right' | 'down-left';
 export type ScissorsSetup = 'A' | 'B' | 'none';

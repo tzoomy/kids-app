@@ -7,7 +7,7 @@ import { RAMP_SLOT } from '../../src/games/mysteryEgg/layout';
 import { l1RampContext, resolveL1Drop } from '../../src/games/mysteryEgg/workshop/freePlacement/l1Board';
 import { magnetRadiusBoard } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
 import { exactRadiusBoard, resolveSocketDrop, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
-import { L20_SOCKETS, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { L20_SOCKETS, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import type { SlotDef } from '../../src/games/mysteryEgg/snap';
 

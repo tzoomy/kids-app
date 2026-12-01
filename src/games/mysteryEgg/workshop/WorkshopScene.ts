@@ -32,7 +32,7 @@ import { configFromPlacements, exactRadiusBoard, resolveSocketDrop, socketZoneSi
 import { dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
-import { hitSide, minHitWorld, nearestHit } from './l20Touch';
+import { hitSide, minHitWorld, nearestHit } from './engine/placement/touch';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';

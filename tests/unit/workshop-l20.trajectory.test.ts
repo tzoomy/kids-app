@@ -2,7 +2,7 @@
 // (docs/specs/workshop-l20.md AC-17). Phaser's bundled Matter, fixed 1/60 s step.
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { L20_WORLD, type L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { L20_WORLD, type L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import { dotsAlong, trajectoryFor as engineTrajectoryFor, trajectoryInfoOf } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';

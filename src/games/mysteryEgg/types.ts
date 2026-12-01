@@ -2,7 +2,7 @@
 import type { PartKind } from './snap';
 import type { ProgressSeed } from './progress';
 import type { FriendId, WorldId } from './worlds';
-import type { L20Config, L20PartKind, SleeperId } from './workshop/l20Level';
+import type { L20Config, L20PartKind, SleeperId } from './workshop/levels/l20.constants';
 import type { L20Event, L20Run } from './workshop/l20World';
 import type { BreakKind } from './workshop/l20BreakPoint';
 

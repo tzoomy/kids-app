@@ -1,11 +1,11 @@
 // Workshop L20 touch targets (docs/specs/workshop-l20.md AC-18): every interactive hit area is at least 48 CSS px on its shortest
 // side at every supported viewport; the hit size is computed from the board scale; overlapping zones resolve to the nearest centre.
 import { describe, expect, it } from 'vitest';
-import { L20_SOCKETS, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { L20_SOCKETS, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import { socketZoneSize } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { resolveSocketDrop, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
-import { MIN_TOUCH_CSS, hitSide, minHitWorld, nearestHit } from '../../src/games/mysteryEgg/workshop/l20Touch';
+import { MIN_TOUCH_CSS, hitSide, minHitWorld, nearestHit } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 
 // Adapter (Task 13a): the old resolveL20Drop signature over the engine's resolveSocketDrop; the L20 socket table maps by id to the
 // def's sockets (same order, positions, accepted part and snap radii).

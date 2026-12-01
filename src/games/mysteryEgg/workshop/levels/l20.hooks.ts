@@ -4,7 +4,7 @@
 import { lookup, register } from '../engine/hooks/registry';
 import type { FailPlanHook, WinFinaleHook } from '../engine/hooks/sceneHooks';
 import { nextNeeded as engineNextNeeded, partsFromPlacement, rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type NextNeeded as EngineNextNeeded, type PartState } from '../engine/hints';
-import type { L20Config, L20PartKind, SleeperId } from '../l20Level';
+import type { L20Config, L20PartKind, SleeperId } from './l20.constants';
 import { l20Def, placementFrom } from './l20';
 
 export type { PartState };

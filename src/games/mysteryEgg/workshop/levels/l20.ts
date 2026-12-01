@@ -48,7 +48,7 @@ import {
   WALLS,
   WINDOW_SIZE,
   type L20Config,
-} from '../l20Level';
+} from './l20.constants';
 
 const box = (b: { x0: number; y0: number; x1: number; y1: number }): { fixture: { kind: 'box'; x0: number; y0: number; x1: number; y1: number } } => ({
   fixture: { kind: 'box', x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 },

@@ -1,6 +1,6 @@
 // Workshop L20 typed sockets (v4 §1.4): which part a socket accepts, where a drop lands, and the physics config the
 // placements make. Pure TS, no Phaser. Spec: docs/specs/workshop-l20.md (AC-04).
-import { L20_SOCKETS, type L20Config, type L20PartKind, type L20Socket } from './l20Level';
+import { L20_SOCKETS, type L20Config, type L20PartKind, type L20Socket } from './levels/l20.constants';
 
 export interface Point {
   x: number;

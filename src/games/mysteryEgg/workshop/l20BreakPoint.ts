@@ -1,6 +1,6 @@
 // Workshop L20 break-point marker (v4 §1.5/§1.8): where the chain first stopped after a failed run. Pure TS, no Phaser, cosmetic.
 // Spec: docs/specs/workshop-l20.md (AC-15).
-import { DOMINO_Y, FIXED_DOMINOES, L20_SOCKETS, LEVER_PIVOT, MORNING_BELL, R1, type L20Config } from './l20Level';
+import { DOMINO_Y, FIXED_DOMINOES, L20_SOCKETS, LEVER_PIVOT, MORNING_BELL, R1, type L20Config } from './levels/l20.constants';
 import { leverGeometry } from './lever';
 import type { L20Event, L20Reason } from './l20World';
 

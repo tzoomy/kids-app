@@ -3,7 +3,7 @@
 // Valid sets win 50/50, every listed wrong choice 0/50. The AC time = 1.5 x the sim p95 of the morning bell, rounded up to 0.5 s.
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import type { L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
+import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';

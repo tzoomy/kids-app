@@ -49,8 +49,8 @@ import {
   type L20Config,
   type L20PartKind,
   type SleeperId,
-} from './l20Level';
-import { hitSide } from './l20Touch';
+} from './levels/l20.constants';
+import { hitSide } from './engine/placement/touch';
 import { RopeView, SleeperView } from './l20Views';
 import { WorkshopScene, type TrayPartDef, type WorkshopLayout } from './WorkshopScene';
 

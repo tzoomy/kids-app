@@ -3,7 +3,7 @@
 // ONE chain: drop -> ramp -> cup -> dominoes -> (Coco's small bell, cosmetic) -> lever -> cord -> scissors -> sandbag -> seesaw -> morning bell.
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { CUP, DOMINO_SLOTS, FIXED_DOMINOES, L20_TIMEOUT_STEPS, LEVER_PIVOT, LEDGE, TABLE, POST, CORD, type L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { CUP, DOMINO_SLOTS, FIXED_DOMINOES, L20_TIMEOUT_STEPS, LEVER_PIVOT, LEDGE, TABLE, POST, CORD, type L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import type { WorldOptions } from '../../src/games/mysteryEgg/workshop/engine/world';

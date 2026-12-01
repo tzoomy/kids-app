@@ -63,7 +63,7 @@ export const BALLOON_DEFAULTS = Object.freeze({ r: 30, density: 0.0005, friction
 /** core.cjs spring() l.36-42 (overrides lib4): reflection factor, contact half width, cooldown steps, static base 60x40. */
 export const SPRING = Object.freeze({ e: 0.95, halfWidth: 34, cooldown: 8, base: Object.freeze({ w: 60, h: 40 }) });
 
-/** Rope constraint stiffness (levels.cjs L14/L20, l20Level.ts). */
+/** Rope constraint stiffness (levels.cjs L14/L20, levels/l20.constants.ts). */
 export const ROPE_STIFFNESS = 0.9;
 
 /** lib4 bell() l.29-30: sensor radius and the moving-body gate (speed >= minSpeed or angularSpeed >= minAngular). */

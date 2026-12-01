@@ -14,7 +14,7 @@ import {
   type MaterialId,
 } from '../../src/games/mysteryEgg/workshop/engine/materials';
 import { materialId } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
-import { ROPE_STIFFNESS as L20_ROPE_STIFFNESS, BELL_RADIUS, DOMINO, SANDBAG, LANTERN, SEESAW } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { ROPE_STIFFNESS as L20_ROPE_STIFFNESS, BELL_RADIUS, DOMINO, SANDBAG, LANTERN, SEESAW } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import { LEVER } from '../../src/games/mysteryEgg/workshop/lever';
 
 // Only the Matter calls this test needs.

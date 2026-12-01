@@ -1,6 +1,6 @@
 // Workshop L20 failure feedback and hint ladder (v4 §1.8). Pure TS, no Phaser. Spec: docs/specs/workshop-l20.md (AC-07, AC-09).
 // No buzzer, no "wrong" sound, ever: a failed run is told through the yawn, the capybara mime and Bip's hint voice.
-import { DOMINO_SLOTS, type L20Config, type L20PartKind, type SleeperId } from './l20Level';
+import { DOMINO_SLOTS, type L20Config, type L20PartKind, type SleeperId } from './levels/l20.constants';
 import type { L20Reason } from './l20World';
 
 /** The robot's ear button: the goal hint (never the solution), any time. */
