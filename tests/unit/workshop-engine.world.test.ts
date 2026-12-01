@@ -194,3 +194,33 @@ describe('WorkshopWorld step contract (design §4.1)', () => {
     }
   });
 });
+
+describe('sensors order contract (levelDef.ts `sensors`, authoring guide)', () => {
+  /** Two sensors at the same point: the ball rings both on the same step, so only the list order decides which event comes first. */
+  function twoSensorDef(order: ['a', 'b'] | ['b', 'a']): LevelDef {
+    const base = tinyDef();
+    return parseLevelDef(
+      {
+        ...base,
+        sensors: order.map((id) => ({ id, at: { x: 640, y: 600 } })),
+        goal: { id: 'goal:b', when: 'bell:b:std', requires: ['bell:a:std'] },
+        winWhen: { all: ['goal:b'] },
+      },
+      deps,
+    );
+  }
+
+  it('[AC-12] a goal whose requires are rung on the same step is emitted only when the required sensor is listed BEFORE the goal sensor', () => {
+    const listedFirst = new WorkshopWorld(Matter, twoSensorDef(['a', 'b']), {});
+    playOut(listedFirst);
+    expect(listedFirst.events.map((e) => e.id)).toEqual(expect.arrayContaining(['bell:a:std', 'bell:b:std', 'goal:b']));
+    expect(listedFirst.run.result).toBe('win');
+
+    const listedAfter = new WorkshopWorld(Matter, twoSensorDef(['b', 'a']), {});
+    playOut(listedAfter);
+    const ids = listedAfter.events.map((e) => e.id);
+    expect(ids).toEqual(expect.arrayContaining(['bell:a:std', 'bell:b:std']));
+    expect(ids).not.toContain('goal:b'); // `requires` is checked against events already emitted, in sensor order
+    expect(listedAfter.run.result).toBe('fail');
+  });
+});

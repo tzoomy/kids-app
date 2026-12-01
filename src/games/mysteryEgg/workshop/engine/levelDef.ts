@@ -17,7 +17,8 @@ const hookId = z.string().regex(/^[a-z0-9-]+$/); // must resolve in engine/hooks
 export const materialId = z.enum(['staticWood', 'ball', 'domino', 'seesaw', 'lever', 'hanging', 'balloon', 'book', 'tray']);
 export const partKind = z.enum([
   // P1 batch A (L20)
-  'ramp', 'ball', 'dominoRow', 'domino', 'seesaw', 'heavyBall', 'rope', 'lever', 'bell',
+  // (no 'domino' / 'bell': the dominoes are `dominoRow`, the bells are `def.sensors`; a kind must have a factory in parts/index.ts, AC-12)
+  'ramp', 'ball', 'dominoRow', 'seesaw', 'heavyBall', 'rope', 'lever',
   // P1 batch B (notes-sim ports; no live level yet)
   'basket', 'zone', 'spring', 'balloon', 'catapult', 'plankAt', 'plankFoot', 'plankHinge', 'book', 'pulley', 'tippingTray', 'peg',
 ]);
@@ -86,6 +87,8 @@ export const levelDef = z.object({
   }),
   build: z.array(buildEntry).min(1), // ORDER IS PHYSICS (§4.1)
   start: z.object({ part: partInst, velocity: pt.default({ x: 0, y: 0 }) }),
+  // Goal-order contract: sensors are checked IN THIS ORDER each step, and `goal.requires` is evaluated against events already emitted,
+  // so list a required bell BEFORE the goal sensor (L20 lists coco before morning). Reordering changes the goal emission when both ring on the same step.
   sensors: z.array(z.object({ id: z.string(), at: pt, r: z.number().default(44), minSpeed: z.number().default(0.2), minAngular: z.number().default(0.01) })),
   goal: goalEmit,
   winWhen: winRule,

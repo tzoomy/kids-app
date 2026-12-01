@@ -1,7 +1,9 @@
 // Workshop engine P1: LevelDef zod schema and load-time cross-checks (design §4.2). A bad def fails at load, never silently at runtime.
-import { describe, expect, it } from 'vitest';
-import { parseLevelDef, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
+import { describe, expect, it, vi } from 'vitest';
+import { parseLevelDef, partKind, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import { hookIds, lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registry';
+import { validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
+import { partFactory, setPartFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { l20WinFinale } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
 import { VO_REGISTRY, voKeys } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
@@ -111,5 +113,72 @@ describe('the real L20 def', () => {
       return slot && 'assetId' in slot ? slot.assetId : `missing:${key}`;
     });
     expect([...l20WinFinale.voices]).toEqual(winIds);
+  });
+});
+
+// ---- AC-12: load-time validation of every LEVELS entry (P1.1, Grok review #3) ---------------------------------------------------
+
+describe('[AC-12] validateLevelDef: factories, params and registries at load', () => {
+  it('[AC-12] the real L20 def passes validateLevelDef with the default (real) registries and keeps its identity', () => {
+    expect(validateLevelDef(l20Def)).toBe(l20Def);
+  });
+
+  it('[AC-12] a part kind with no factory throws, naming the def and the part', () => {
+    const restore = setPartFactory('ramp', undefined);
+    try {
+      expect(() => validateLevelDef(l20Def)).toThrow(/LevelDef 20: part "ramp" has kind "ramp" with no factory/);
+    } finally {
+      restore();
+    }
+  });
+
+  it('[AC-12] part params failing the factory zod throw, naming the def and the part', () => {
+    const bad = structuredClone(l20Def);
+    const row = bad.build.find((e) => 'part' in e && e.part.kind === 'dominoRow') as { part: { id: string; params: Record<string, unknown> } };
+    delete row.part.params.insertAt;
+    expect(() => validateLevelDef(bad)).toThrow(new RegExp(`LevelDef 20.*"${row.part.id}".*insertAt`, 's'));
+  });
+
+  it('[AC-12] the start part is validated too', () => {
+    const bad = structuredClone(l20Def);
+    bad.start.part.params = { x: 'left' };
+    expect(() => validateLevelDef(bad)).toThrow(new RegExp(`LevelDef 20.*"${bad.start.part.id}"`, 's'));
+  });
+
+  it('[AC-12] registry errors still throw (unknown hook, VO key, art id)', () => {
+    const noHook = structuredClone(l20Def);
+    noHook.hooks.failPlan = 'l99-nope';
+    expect(() => validateLevelDef(noHook)).toThrow(/l99-nope/);
+    const noVo = structuredClone(l20Def);
+    noVo.vo.ear = 'l99-no-vo';
+    expect(() => validateLevelDef(noVo)).toThrow(/l99-no-vo/);
+    const noArt = structuredClone(l20Def);
+    noArt.art.bg = ['ws-l99-missing'];
+    expect(() => validateLevelDef(noArt)).toThrow(/ws-l99-missing/);
+  });
+
+  it('[AC-12] partKind has no domino or bell, and every partKind option has a factory', () => {
+    expect(partKind.options).not.toContain('domino');
+    expect(partKind.options).not.toContain('bell');
+    const missing = partKind.options.filter((kind) => partFactory(kind) === undefined);
+    expect(missing).toEqual([]);
+  });
+
+  it('[AC-12] importing levels/index validates every entry once', async () => {
+    vi.resetModules();
+    const spy = vi.fn();
+    vi.doMock('../../src/games/mysteryEgg/workshop/engine/loadDef', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('../../src/games/mysteryEgg/workshop/engine/loadDef')>();
+      spy.mockImplementation(actual.validateLevelDef);
+      return { ...actual, validateLevelDef: spy };
+    });
+    try {
+      const { LEVELS } = await import('../../src/games/mysteryEgg/workshop/levels/index');
+      expect(Object.keys(LEVELS).length).toBeGreaterThan(0);
+      expect(spy).toHaveBeenCalledTimes(Object.keys(LEVELS).length);
+    } finally {
+      vi.doUnmock('../../src/games/mysteryEgg/workshop/engine/loadDef');
+      vi.resetModules();
+    }
   });
 });

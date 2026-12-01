@@ -15,7 +15,8 @@ Reference level: L20 (`src/games/mysteryEgg/workshop/levels/l20.ts`). All paths 
   - every art id in `art.bg / art.extras` is in the art manifest;
   - `markerBand` equals `freePlacement/markers.ts` `markerBand(id)`;
   - every `solutions` / `wrongRows` placement names declared sockets with a part they accept.
-  Nothing calls `parseLevelDef` at runtime, so add the new def to the REAL-registry test (`tests/unit/workshop-engine.schema.test.ts`, "the real L20 def": hook registry, VO registry, art manifest). The golden test builds its deps from the def's own names and cannot catch a missing VO key, art id or hook.
+  `levels/index.ts` builds `LEVELS` through `validateLevelDef(def)` (`engine/loadDef.ts`) at module load, with the real registries. On top of the list above it checks that every `build` part and `start.part` has a registered factory (`parts/index.ts`) and that the factory's zod accepts its `params`; any failure throws at import, naming `LevelDef <id>` and the part id. Import the level's hooks module in `levels/index.ts` before the def so its hook ids are registered. Add the new def to `DEFS` in `levels/index.ts` and keep it in the REAL-registry test (`tests/unit/workshop-engine.schema.test.ts`, AC-12). `partKind` lists only kinds that have a factory (the dominoes are `dominoRow`, the bells are `def.sensors`).
+- **Sensor order is a contract.** `def.sensors` are evaluated in list order each step, and `goal.requires` is checked against the events already emitted at that moment. List a required bell BEFORE the goal sensor (L20 lists `coco` before `morning`): with the order swapped, a goal whose requirement rings on the same step is not emitted (pinned by the world test in `tests/unit/workshop-engine.world.test.ts`).
 
 ## 2. Build list: order is physics
 
@@ -37,7 +38,7 @@ Reuse a kind; a new behaviour goes into `parts/` with a parity test against the 
 | `heavyBall` | `parts/heavyBall.ts` | density from `mass`; optional `landEvent` |
 | `rope` | `parts/rope.ts` | anchor to a named body; `jitterAnchor` |
 | `lever` | `parts/lever.ts` | shared lever + cord; targets `snip` / `bell` / `release` |
-| `bell` sensors | `parts/bell.ts` | `def.sensors`, armed at release; `bell:<id>:<label>` |
+| bell sensors | `parts/bell.ts` | not a part kind: `def.sensors`, armed at release; `bell:<id>:<label>` (list order matters, see §1) |
 | batch B | `parts/{basket,zone,spring,balloon,catapult,plank,book,pulley,tippingTray}.ts` | notes-sim ports with no live level yet; event names in the engine spec (AC-05) |
 
 Materials come from `engine/materials.ts` (density, never a computed mass).
