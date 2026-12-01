@@ -53,10 +53,10 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1b.md
   - T6 pulley `busy()` keep-alive (#7): done (eb55490; AC-16)
   - T7 flip handle per part, flip tween, Bip variant, ramp orientation (#5, nit): done (0318074, 4f4eeae; AC-17; `engine/placement/facing.ts` facingOf/flipToggle; Bip+ghost use `orientation`)
   - T8 `placement.mode: 'free'` resolver seam (#2): done (b046c86, c25e004; AC-18; `engine/placement/free.ts`, `resolveDrop` seam; Placement→world path for free positions left to the first free pack)
-  - T9 loader library skip + alias wiring (Gemini): not started
+  - T9 loader library skip + alias wiring (Gemini): done (08bde75; AC-19; `planAssetLoads`; unknown id in `ids` now throws)
   - T10 `setPartFactory` restore guard helper (nit): not started
   - T11 ramp rotate handle, option A: OPTIONAL, do NOT start until Maor says he picked A
   - T12 verify, code review, PR body, CI green, `gh pr ready`: not started
-- **Last verified command:** at c25e004: `npm test` (216 files / 2165 tests), tsc, build, check:ac (455), sim50+golden (16), Playwright l20+features+free-placement `--workers=2` = 66 passed.
-- **Next step:** T9 (red test first).
+- **Last verified command:** at 08bde75: `npm test` (2176 tests), tsc, build, check:ac (456), sim50+golden (16), Playwright l20+features+free-placement `--workers=2` = 66 passed.
+- **Next step:** T10 (red test first).
 - **Gotchas:** never re-record goldens (`RECORD=1` forbidden; `workshop-l20.world.json` is `fc03542`); L20 sim50 rows and goldens must stay identical. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` only. New moustache/bruno/grandpere VO entries need `temp: true`. Merge `main`, never rebase or force-push; do not merge the PR. Implementers run on sonnet. Run the full local check list (see the plan) before every push.
