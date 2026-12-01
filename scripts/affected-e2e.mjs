@@ -74,6 +74,23 @@ export const PICKER_SPECS = [
 /** Explicit map. Every tests/e2e/*.spec.ts must appear in some `specs` list or in SMOKE_SPECS. */
 export const GAME_RULES = [
   {
+    // The workshop home and its door to the games room (docs/specs/home-workshop.md): its navigation, door, backdrop and learning-time
+    // modules and its own tests select its two specs. MysteryEggScene, MapScene, main.ts and the HUD are covered by their own rules / smoke.
+    id: 'home-workshop',
+    match: [
+      /^src\/game\/homeRoutes\.ts$/,
+      /^src\/game\/learningTime\.ts$/,
+      /^src\/games\/mysteryEgg\/homeDoor\.ts$/,
+      /^src\/worlds\/gamesRoomBackdrop\.ts$/,
+      // Already mapped elsewhere (so their smoke selection is unchanged); the boot path and the hub also select the H1 specs.
+      /^src\/games\/mysteryEgg\/MysteryEggScene\.ts$/,
+      /^src\/main\.ts$/,
+      /^src\/anim\/PreloadScene\.ts$/,
+      /^tests\/(unit|e2e)\/home-workshop/,
+    ],
+    specs: ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts'],
+  },
+  {
     // The shared picker and station trail are the way into every world with 2+ games (and the coming-soon picker for a world with none).
     id: 'picker',
     match: [/^src\/ui\/picker\//],

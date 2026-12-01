@@ -1,0 +1,144 @@
+// PR-H1 (docs/specs/home-workshop.md): Bip's workshop is the home screen, a door leads into the games room (the world map).
+// Real taps only; hooks read state (getMysteryEggInfo rects, getActiveScenes) and never navigate.
+import { test, expect, type Page } from '@playwright/test';
+import {
+  enterHomeByTap,
+  getActiveScenes,
+  getBuildingHit,
+  tapBuildingOnMap,
+  tapGamesDoor,
+  tapTestId,
+  waitForScene,
+  type PageRect,
+} from './helpers/journey';
+
+const LANDSCAPE = 'landscape-1280x800';
+const MIN_TAP_PX = 96;
+
+/** @single-orientation tests run in the landscape project only (docs/PROCESS.md section 4). */
+function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
+  if (testInfo.project.name !== LANDSCAPE) test.skip();
+}
+
+interface HubInfo {
+  scene: string;
+  ready: boolean;
+  phase: string;
+  rects: Record<string, PageRect | undefined>;
+  map?: { door: 'closed' | 'open'; introSeen: boolean };
+}
+
+async function hub(page: Page): Promise<HubInfo | null> {
+  return page.evaluate(() => {
+    const hooks = (window as unknown as { __testHooks__?: { getMysteryEggInfo?: () => unknown } }).__testHooks__;
+    return (hooks?.getMysteryEggInfo?.() ?? null) as never;
+  });
+}
+
+async function waitHub(page: Page, ok: (i: HubInfo) => boolean, message: string, timeout = 40_000): Promise<HubInfo> {
+  const deadline = Date.now() + timeout;
+  let last: HubInfo | null = null;
+  for (;;) {
+    last = await hub(page);
+    if (last && last.scene === 'MysteryEggScene' && ok(last)) return last;
+    if (Date.now() > deadline) throw new Error(`${message}; last info: ${JSON.stringify(last)}`);
+    await page.waitForTimeout(50);
+  }
+}
+
+const centre = (r: PageRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+const overlaps = (a: PageRect, b: PageRect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+test.describe('home-workshop', () => {
+  test('[AC-11] [AC-01] [AC-03] [AC-06] [AC-07] full journey: profile -> workshop -> door -> games room -> Shadow Match -> back -> games room -> egg button -> workshop', async ({ page }) => {
+    test.setTimeout(120_000);
+    await enterHomeByTap(page, 'profile-a');
+    // Boot path: the profile pick opens the workshop, not the map.
+    const scenes = await getActiveScenes(page);
+    expect(scenes).toContain('MysteryEggScene');
+    expect(scenes).not.toContain('MapScene');
+
+    // The door opens (open sprite), then the games room.
+    await tapGamesDoor(page);
+    await expect.poll(async () => (await hub(page))?.map?.door ?? 'gone', { timeout: 3_000, intervals: [20] }).toBe('open');
+    await waitForScene(page, 'MapScene');
+    expect(await getActiveScenes(page)).not.toContain('MysteryEggScene');
+    await expect(page.locator('[data-testid="switch-profile-btn"]')).toHaveCount(0);
+
+    // Shadow Match is reached from the games room (Nature Lab trail), and its back returns to the games room.
+    await tapBuildingOnMap(page, 'nature-lab');
+    await tapTestId(page, 'game-picker-shadow-match');
+    await waitForScene(page, 'ShadowScene');
+    await page.locator('[data-testid="hud-back"]').click();
+    await waitForScene(page, 'MapScene');
+    await expect.poll(async () => (await getBuildingHit(page, 'nature-lab'))?.width ?? 0).toBeGreaterThan(0);
+
+    // The games room's egg button returns to the workshop.
+    await tapTestId(page, 'mystery-egg-btn');
+    await waitForScene(page, 'MysteryEggScene');
+    const back = await waitHub(page, (i) => i.ready && i.phase === 'map', 'the workshop never became interactive again');
+    expect(back.map?.door).toBe('closed');
+    expect(await getActiveScenes(page)).not.toContain('MapScene');
+  });
+
+  test('[AC-02] @single-orientation the door tap target is at least 96 CSS px and overlaps no world, the home button or the heart panel', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await enterHomeByTap(page, 'profile-a');
+    const first = await waitHub(page, (i) => i.ready && i.phase !== 'hub', 'the workshop never became ready');
+    if (first.phase === 'intro') {
+      const s = centre(first.rects.skipBtn!);
+      await page.mouse.click(s.x, s.y);
+    }
+    const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor && !!x.rects.backBtn, 'the door never appeared');
+    const door = i.rects.gamesDoor!;
+    expect(door.width).toBeGreaterThanOrEqual(MIN_TAP_PX);
+    expect(door.height).toBeGreaterThanOrEqual(MIN_TAP_PX);
+    expect(door.x + door.width).toBeLessThanOrEqual(1280);
+    for (const [k, r] of Object.entries(i.rects)) {
+      if (!r || k === 'gamesDoor' || !(k.startsWith('world-') || k === 'backBtn')) continue;
+      expect(overlaps(door, r), `door overlaps ${k}`).toBe(false);
+    }
+  });
+
+  test('[AC-03] @single-orientation a tap on the door during the intro slides does nothing: still the workshop, door closed', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await enterHomeByTap(page, 'profile-a');
+    const intro = await waitHub(page, (i) => i.ready && i.phase === 'intro' && !!i.rects.gamesDoor, 'the intro never started');
+    const c = centre(intro.rects.gamesDoor!);
+    await page.mouse.click(c.x, c.y);
+    await page.waitForTimeout(800);
+    expect(await getActiveScenes(page)).not.toContain('MapScene');
+    expect((await hub(page))?.map?.door).toBe('closed');
+  });
+
+  test('[AC-04] @single-orientation no unlock gate: a fresh age-2 profile opens the games room through the door', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await enterHomeByTap(page, 'profile-b');
+    await tapGamesDoor(page);
+    await waitForScene(page, 'MapScene');
+  });
+
+  test('[AC-07] @single-orientation the workshop home button returns to the profile select', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await enterHomeByTap(page, 'profile-a');
+    const first = await waitHub(page, (i) => i.ready && i.phase !== 'hub', 'the workshop never became ready');
+    if (first.phase === 'intro') {
+      const s = centre(first.rects.skipBtn!);
+      await page.mouse.click(s.x, s.y);
+    }
+    const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.backBtn, 'the home button never appeared');
+    const b = centre(i.rects.backBtn!);
+    await page.mouse.click(b.x, b.y);
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+  });
+
+  test('[AC-10] @single-orientation ?level=20 still boots Workshop L20 with no profile screen and no workshop hub', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await page.goto('./?level=20&e2e=1');
+    await waitForScene(page, 'WorkshopL20Scene', 30_000);
+    const scenes = await getActiveScenes(page);
+    expect(scenes).not.toContain('MysteryEggScene');
+    expect(scenes).not.toContain('MapScene');
+    await expect(page.locator('[data-testid="profile-a"]')).toHaveCount(0);
+  });
+});

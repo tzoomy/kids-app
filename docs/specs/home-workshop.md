@@ -1,7 +1,7 @@
 # `home-workshop` — Bip's workshop as the home screen, a door into the games room (PR-H1)
 
 Status: **approved** (Maor approved the H1 plan on 2026-12-01 at 17:08, Asia/Jerusalem, relayed by the team lead; product answers Q1–Q5 below).
-Pass in progress: **none** (read by `npm run check:ac`).
+Pass in progress: **1** (read by `npm run check:ac`).
 
 Plan: `docs/plans/home-h1.md`. Media: Gemini's `media/home-games-room` @ `cad1295` (`src/content/homeGamesRoomAssets.json`: `prop-door-games`, `prop-door-games-open`, `bg-games-room`). Related specs: `docs/specs/game-shell.md` (the hub, `MysteryEggScene`), `docs/specs/mystery-egg.md` (mission 1.1), `docs/specs/parent-longpress-gate.md`, `docs/specs/workshop-l20.md` (deep links AC-22/AC-23).
 
