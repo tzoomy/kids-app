@@ -1,0 +1,63 @@
+# `workshop-engine` — shared Workshop engine (P1: world, scene, VO and art registries; L20 migrated)
+
+Status: **approved** (Maor approved the design `workshop-v5-notes/engine/design.md` and the plan `docs/plans/engine-p1.md`, 2026-12-01).
+Pass in progress: **1** (read by `npm run check:ac`).
+
+## Summary
+
+An engineering spec with no new child-facing behaviour. Adding a Workshop level becomes one level-def file plus art and VO keys: a Phaser-free `WorkshopWorld` (shared Matter config, material table, part library ported from the notes sim), a zod `LevelDef`, a generic `WorkshopScene`, a shared VO registry with a voice-chain player, and additive art-registry fields. L20 is the only playable level and is migrated onto it with **no behaviour change**, proved by goldens recorded at `fc03542` before any refactor. `WorkshopL20Scene` stays a thin subclass (same scene key, routes, read hook).
+
+## Learning goals
+
+- **Age 2:** none (the Workshop is the age-5 track's world).
+- **Age 5:** unchanged from `workshop-l20`.
+
+## World and why
+
+- **World:** the Workshop. **Why:** so L2–L19 and the bonus levels are data, not 20 copies of world, scene and voice code (design §1).
+
+## Mechanic
+
+Unchanged from `docs/specs/workshop-l20.md`; its ACs must stay green. The engine contract is the design's §4.1 step contract and §6 physics layer: construction in def order, jitter drawn only for entries that exist, settle, release, per-step phases, rest and timeout, win and fail rules from the def.
+
+Out of scope: any new playable level, L1 migration (P2), new parent UI, new child-facing copy, recorded EN voice.
+
+## Difficulty curve and leisure
+
+Unchanged (`workshop-l20.md`).
+
+## Player journey from the map
+
+Unchanged. Handles used: `getBuildingHit('workshop')` hooks and the L20 `data-testid`s of `workshop-l20.md`; the read hook `getMysteryEggInfo()` keeps its shape. **No new hook or handle** is added by this spec.
+
+## Acceptance criteria
+
+Rows are added by the task that writes the test (`docs/plans/engine-p1.md`); every row below has a non-skipped `[AC-xx]` test in `tests/unit/workshop-engine.*.test.ts`.
+
+| ID | Criterion | Pass | Verified by | Orientation | Hooks used |
+|---|---|---|---|---|---|
+| AC-01 | `levelDef` accepts a valid def and rejects an unknown socket in `build`, an unknown hook id, an unknown VO key, an unknown art id, a `markerBand` that differs from `markers.ts`, and a solution that uses a socket with a part it does not accept | 1 | unit | @single-orientation | (none) |
+| AC-02 | The material table and the part factories construct bodies with the exact lib4/core parameters (density, never a computed mass), as listed in the design's material table | 1 | unit | @single-orientation | (none) |
+| AC-03 | `WorkshopWorld(l20Def, placementFrom(config))` equals the L20 golden recorded at fc03542 (by the former `L20World`): events and run exact, positions within 0.01 px, for every official placement without jitter and for seeded runs 1–5 | 1 | unit | @single-orientation | none |
+| AC-04 | The L20 sim50 table (seeds 1–50, jitter 2, ten rows) equals the fc03542 golden row by row from the engine's `simulate(Matter, l20Def, placementFrom(config))` (wins, reasons and per-seed win steps) | 1 | unit | @single-orientation | none |
+| AC-05 | Batch-B factories behave as in the notes sim: spring reflects with e 0.95 and look-ahead v·TS; balloon net upward acceleration = lift·g, and `held` pins it on a support (in mid-air the sim's `setPosition(b, b.position)` is a no-op, so it sinks ~g·dt² = 0.43 px/step); pulley time = atwood/TS·60, none for mB ≤ mL; peg collides only with the tray; basket counts balls only | 1 | unit | @single-orientation | none |
+| AC-06 | Win and fail rules: glob patterns match only the last segment; order constraints use first-occurrence steps with `<` and `<=`; the first matching fail reason wins; the goal event is emitted only when its `requires` already happened; `simulate` rejects a placement naming an undeclared socket | 1 | unit | @single-orientation | none |
+| AC-07 | VO registry: every delivered slot resolves to a `vo` manifest entry of the same lang; EN `requested` is allowed; moustache/bruno/grandpere lines must be `temp: true`; a slot swap changes the clip without code changes; `play()` resolves keys, uses the speed's voice rate, and stops on an epoch bump | 1 | unit | @single-orientation | none |
+| AC-08 | Art registry: library ids match the vocabulary regex; aliases resolve and never collide; the pinned manifests keep their exact id sets; every `bg-*` id is 1x | 1 | unit | @single-orientation | none |
+| AC-09 | A trajectory preview world built and stepped during a live run does not change the live run's events (the global resolver pin is restored) | 1 | unit | @single-orientation | none |
+| AC-10 | A WorkshopWorld is built fresh per Play (two worlds from the same def and placement give identical events); the generic `WorkshopScene` builds it in the Play handler (never in `create`), cancels the voice player on SHUTDOWN and removes every input listener it registers | 1 | unit | @single-orientation | none |
+| AC-11 | The L20 ball trajectory from the engine's `trajectoryFor(Matter, l20Def, placementFrom(config))` equals the fc03542 golden within 0.1 px | 1 | unit | @single-orientation | none |
+
+Batch-B event names packs can match (AC-05): `bounce` (spring), `pulley:lift`, `tray:tipped`, `release:<suffix>` (lever release target), `bell:<id>` (lever bell target: 2 segments, so `bell:ship` does not match `bell:ship:*`), `basket:<id>:<label>`, `zone:<id>:<label>`.
+
+## Changelog
+
+- 2026-12-01: created for P1 (engine + L20 migration). ACs are added with their tests; goldens recorded at `fc03542`.
+- 2026-12-01: AC-03 text: WorkshopWorld built from the L20 LevelDef now passes the golden comparison too (Task 6). Event patterns allow capitals after the first segment (`snip:B`).
+- 2026-12-01: AC-06 added (rules + `simulate`); AC-04 text extended to the engine's sim50 (Task 7).
+- 2026-12-01: AC-05 added (batch-B part factories, Task 8); AC-05 `held` wording made sim-faithful and the batch-B event list added (Task 8 review).
+- 2026-12-01: AC-07 added (shared VO registry, `temp` voices, voice-chain player, Task 11). Rate comes from `VOICE_RATE_BY_SPEED` / `gameSpeechRate` in `speech.ts` (design §9.4's table is superseded). The L20 def's `vo.failByReason` is `{}`: the `l20-fail-plan` hook decides failure lines.
+- 2026-12-01: AC-08 added (art registry: optional `anchor`/`scale`/`aliases`, `workshopLibraryAssets.json` with the design 8.3 id regex, alias collision check at merge, `isOneXArt` makes every `bg-*` id 1x, Task 12).
+- 2026-12-01: Task 13a: `WorkshopL20Scene` runs on the engine (WorkshopWorld per Play, engine trajectory / break point, the `l20-fail-plan` hook with ramp variants, the voice-chain player for the intro and ear lines). New generic `engine/placement/sockets.ts` (`resolveSocketDrop` with per-socket `snapRadius`, Task 7b `EXACT_EPSILON_BOARD`); `levels/l20.ts` gains `configFromPlacement`. No AC change; behaviour unchanged (existing e2e unedited).
+- 2026-12-01: Task 13b: generic `WorkshopScene.ts` (sockets, tray from `def.tray`, Play / step loop, fail flow through `hooks.failPlan`, hint ladder, voice, flip handle, HUD, read-hook plumbing); `WorkshopL20Scene` is a thin subclass (same key, same `getWorkshopL20Info()` shape). `levels/l20.hooks.ts` registers `l20-win-finale` and `l20-info`; the real L20 def passes `parseLevelDef` against the hook registry, the VO registry and the art manifest. AC-10 text: the scene half (static test in `workshop-engine.scene.test.ts`). The shutdown and speed tests read `WorkshopScene.ts` (path only).
+- 2026-12-01: Task 14: the L20-only modules are deleted (`l20World`, `l20Trajectory`, `l20BreakPoint`, `l20Sockets`, `l20Voice`, `l20Hints`); `l20Level.ts` moved to `levels/l20.constants.ts`, `l20Touch.ts` to `engine/placement/touch.ts`. AC-03/04/11 text: the old-code halves are gone, the engine tests compare with the unchanged fc03542 golden (the JSON is never re-recorded). `WorkshopL20Info.run`/`events` use the engine's `WorldRun`/`WorldEvent` (same JSON). Authoring guide: `docs/workshop-level-authoring.md`. Every AC-01..AC-11 has a test.

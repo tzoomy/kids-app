@@ -6,9 +6,22 @@ import { resolveFreeDrop } from '../../src/games/mysteryEgg/workshop/freePlaceme
 import { RAMP_SLOT } from '../../src/games/mysteryEgg/layout';
 import { l1RampContext, resolveL1Drop } from '../../src/games/mysteryEgg/workshop/freePlacement/l1Board';
 import { magnetRadiusBoard } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
-import { exactRadiusBoard, resolveL20Drop } from '../../src/games/mysteryEgg/workshop/l20Sockets';
-import { L20_SOCKETS } from '../../src/games/mysteryEgg/workshop/l20Level';
+import { exactRadiusBoard, resolveSocketDrop, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
+import { L20_SOCKETS, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
+import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import type { SlotDef } from '../../src/games/mysteryEgg/snap';
+
+// Adapter (Task 13a): the old resolveL20Drop signature over the engine's resolveSocketDrop; the L20 socket table maps by id to the
+// def's sockets (same order, positions, accepted part and snap radii).
+const defSockets = (list: readonly L20Socket[]): SocketDef[] => list.map((s) => l20Def.placement.sockets.find((d) => d.id === s.id)!);
+const resolveL20Drop = (
+  part: L20PartKind,
+  at: { x: number; y: number },
+  occupied: ReadonlySet<string>,
+  sockets: readonly L20Socket[] = L20_SOCKETS,
+  minHit = 0,
+  opts: { magnet?: boolean; exactBoard?: number } = {},
+) => resolveSocketDrop(part, at, occupied, defSockets(sockets), minHit, opts);
 
 const slots: SlotDef[] = [{ id: 's1', x: 400, y: 300, accepts: ['ramp'] }];
 const ctx: LegalityContext = { part: rectShape(100, 40), fixtures: [], sensors: [], keepOuts: [], others: [], bounds: BOUNDS };
@@ -69,6 +82,25 @@ describe('L20 sockets with the magnet off', () => {
     expect(ram({ x: R1.x + exact - 1, y: R1.y }, { magnet: false, exactBoard: exact })).toMatchObject({ accepted: true, socketId: 'R1' });
     expect(ram({ x: R1.x + exact + 1, y: R1.y }, { magnet: false, exactBoard: exact })).toEqual({ accepted: false, reason: 'too-far' });
     expect(ram({ x: R1.x + 100, y: R1.y }, { magnet: false, exactBoard: exact })).toEqual({ accepted: false, reason: 'too-far' });
+  });
+
+  it('[AC-04] magnet off: a release at exactly 24 CSS px is accepted at scales 0.5762, 1 and 0.6406, and 28 CSS px is rejected', () => {
+    // QA 820x1180 (scale 0.5762): the exact radius is 24 / 0.5762 = 41.65 board px and the boundary is inclusive.
+    for (const s of [0.5762, 1, 0.6406]) {
+      const exactBoard = exactRadiusBoard(s);
+      const opts = { magnet: false, exactBoard };
+      const onEdge = 24 / s;
+      const diag = onEdge / Math.SQRT2;
+      const tooFar = 28 / s;
+      expect(ram({ x: R1.x + onEdge, y: R1.y }, opts), `x edge at scale ${s}`).toEqual({ accepted: true, socketId: 'R1', x: R1.x, y: R1.y });
+      expect(ram({ x: R1.x - onEdge, y: R1.y }, opts), `-x edge at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
+      expect(ram({ x: R1.x + diag, y: R1.y + diag }, opts), `diagonal edge at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
+      // the scene converts the pointer board -> CSS -> board before the drop is resolved
+      const viaCss = (v: number, o: number) => (o + v) * s / s;
+      expect(ram({ x: viaCss(onEdge, R1.x), y: R1.y }, opts), `via CSS at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
+      expect(ram({ x: R1.x + tooFar, y: R1.y }, opts), `28 CSS px at scale ${s}`).toEqual({ accepted: false, reason: 'too-far' });
+      expect(ram({ x: R1.x + tooFar / Math.SQRT2, y: R1.y + tooFar / Math.SQRT2 }, opts), `28 CSS px diagonal at scale ${s}`).toEqual({ accepted: false, reason: 'too-far' });
+    }
   });
 
   it('[AC-04] magnet off keeps the typed rules: wrong part and occupied still spring back', () => {

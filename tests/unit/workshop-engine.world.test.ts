@@ -1,0 +1,196 @@
+// Workshop engine P1: WorkshopWorld step contract (design §4.1), on a tiny def (floor, chute x 640, ball at (640, 115), one bell).
+// Headless with Phaser's bundled Matter build, like the L20 sim50 test. The L20 golden equivalence is Task 14's job.
+import { describe, expect, it } from 'vitest';
+import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
+import { parseLevelDef, type LevelDef, type Placement } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
+import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import type { PartFactory } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
+import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
+import { setPartFactory } from '../../src/games/mysteryEgg/workshop/parts';
+import { z } from 'zod';
+
+const Matter = MatterModule as unknown as WorkshopMatter;
+const STEP = 1000 / 60;
+
+const deps = { hooks: new Set<string>(), voKeys: new Set(['t-goal']), artIds: new Set<string>() };
+
+/** Copied (not imported) from the schema test's validDef(), reduced to the tiny world. `extraBuild` goes between floor and chute. */
+function tinyDef(opts: { extraBuild?: unknown[]; run?: Record<string, number>; ballY?: number } = {}): LevelDef {
+  return parseLevelDef(
+    {
+      id: 20,
+      title: { fr: 'Test' },
+      markerBand: 'advanced',
+      theme: 'dawn',
+      world: { width: 1280, height: 800 },
+      run: { settleSteps: 60, timeoutSteps: 960, ...opts.run },
+      build: [{ fixture: { kind: 'floor' } }, ...(opts.extraBuild ?? []), { fixture: { kind: 'chute', x: 640 } }],
+      start: { part: { kind: 'ball', id: 'std', params: { x: 640, y: opts.ballY ?? 115 } } },
+      sensors: [{ id: 'bell', at: { x: 640, y: 600 } }],
+      goal: { id: 'goal:bell', when: 'bell:bell:std' },
+      winWhen: { all: ['bell:bell:std'] },
+      failReasons: [{ reason: 'no-goal' }],
+      placement: {
+        mode: 'sockets',
+        sockets: [{ id: 'S1', type: 'free', at: { x: 300, y: 300 }, accepts: ['zone'], snapRadius: 60 }],
+      },
+      tray: [{ part: 'zone', count: 1 }],
+      solutions: [{ S1: { part: 'zone' } }],
+      hints: { ladder: 'short-2', glowOrder: ['S1'] },
+      vo: { ear: 't-goal' },
+      art: {},
+    },
+    deps,
+  );
+}
+
+function playOut(world: WorkshopWorld): void {
+  world.release();
+  let guard = 0;
+  while (world.step()) if (++guard > 5000) throw new Error('run did not end');
+}
+
+/** A test-only factory on kind 'zone' (batch B, unregistered in Task 4): a static marker at a jittered (x, y), with counting behaviours. */
+interface Probe {
+  x: number;
+  y: number;
+  dynamic?: boolean;
+}
+const calls = { mechanism: 0, observe: 0, collision: 0 };
+const probeFactory: PartFactory<Probe> = {
+  kind: 'zone',
+  params: z.object({ x: z.number(), y: z.number(), dynamic: z.boolean().optional() }),
+  build(ctx, inst) {
+    const b = ctx.M.Bodies.circle(ctx.j(inst.params.x), ctx.j(inst.params.y), 10, { isStatic: !inst.params.dynamic });
+    b.label = inst.id;
+    ctx.M.Composite.add(ctx.world, b);
+    return {
+      bodies: { main: b },
+      mechanism: () => { calls.mechanism++; },
+      observe: () => { calls.observe++; },
+      onCollision: () => { calls.collision++; },
+    };
+  },
+};
+function withProbe<T>(fn: () => T): T {
+  const restore = setPartFactory('zone', probeFactory);
+  try {
+    return fn();
+  } finally {
+    restore();
+  }
+}
+
+describe('WorkshopWorld step contract (design §4.1)', () => {
+  it('[AC-10] a second world is built fresh and gives identical events', () => {
+    const def = tinyDef();
+    const a = new WorkshopWorld(Matter, def, {}, { seed: 3, jitter: 2 });
+    const b = new WorkshopWorld(Matter, def, {}, { seed: 3, jitter: 2 });
+    expect(a.engine).not.toBe(b.engine);
+    playOut(a);
+    playOut(b);
+    expect(a.events.length).toBeGreaterThan(0);
+    expect(b.events).toEqual(a.events);
+    expect(b.run).toEqual(a.run);
+    expect(b.handle('std').bodies.ball.position).toEqual(a.handle('std').bodies.ball.position);
+  });
+
+  it('ball drops and rings the bell', () => {
+    const world = new WorkshopWorld(Matter, tinyDef(), {});
+    playOut(world);
+    // l20World convention: bell:<sensorId>:<body label>; the start ball's label is its instance id 'std'; a bell rings once.
+    const bells = world.events.filter((e) => e.id.startsWith('bell:'));
+    expect(bells).toHaveLength(1);
+    expect(bells[0].id).toBe('bell:bell:std');
+    expect(bells[0].step).toBeGreaterThan(0);
+    expect(world.run.state).toBe('ended');
+    // result/reason come from def.winWhen / def.failReasons at the end (engine/rules.ts); the goal event follows the bell hit.
+    expect(world.run.result).toBe('win');
+    expect(world.run.reason).toBe('goal');
+    expect(world.events.find((e) => e.id === 'goal:bell')?.step).toBe(bells[0].step);
+  });
+
+  it('settle steps run before release and emit nothing', () => {
+    withProbe(() => {
+      calls.mechanism = calls.observe = calls.collision = 0;
+      // A dynamic probe falls onto the floor during settle: no behaviour (mechanism/observe/collision) may run, no event fires.
+      const def = tinyDef({ extraBuild: [{ part: { kind: 'zone', id: 'probe', params: { x: 300, y: 640, dynamic: true } } }] });
+      const world = new WorkshopWorld(Matter, def, {});
+      const timing = (world.engine as unknown as { timing: { timestamp: number } }).timing;
+      expect(timing.timestamp).toBeCloseTo(def.run.settleSteps * STEP * 1.25, 6);
+      expect(world.handle('probe').bodies.main.position.y).toBeGreaterThan(640); // it moved: settle really stepped
+      expect(world.events).toEqual([]);
+      expect(world.run.state).toBe('idle');
+      expect(calls).toEqual({ mechanism: 0, observe: 0, collision: 0 });
+      expect(() => world.handle('std')).toThrow(/std/); // no start object before release
+      expect(world.step()).toBe(false); // stepping before release does nothing
+      world.release();
+      world.step();
+      expect(calls.mechanism).toBe(1);
+      expect(calls.observe).toBe(1);
+    });
+  });
+
+  it('run ends after 60 rest steps past the 60-step grace, or at timeoutSteps', () => {
+    // l20World semantics: rest is counted after the engine step while n > restGraceSteps (n = 61 first), then n++, then the end check.
+    // A ball already resting on the floor (y 666 = 700 - r 34) is still from n = 61 on: restSteps reaches 60 on the step with n = 120,
+    // n++ makes it 121 = endStep (restGraceSteps + 1 + restSteps).
+    const resting = new WorkshopWorld(Matter, tinyDef({ ballY: 666 }), {});
+    playOut(resting);
+    expect(resting.run.state).toBe('ended');
+    expect(resting.run.endStep).toBe(121);
+
+    // The dropped ball bounces past the grace: the run ends restSteps (60) steps after the last step with a moving body, i.e.
+    // endStep = lastMoving + 1 + 60 (measured here independently, after each step(), with the def's rest thresholds).
+    const def = tinyDef();
+    const drop = new WorkshopWorld(Matter, def, {});
+    drop.release();
+    let k = 0;
+    let lastMoving = -1;
+    let going = true;
+    while (going) {
+      going = drop.step();
+      const moving = Matter.Composite.allBodies(drop.engine.world).some(
+        (b) => !b.isStatic && (b.speed > def.run.restSpeed || b.angularSpeed > def.run.restAngular),
+      );
+      if (moving) lastMoving = k;
+      k++;
+    }
+    expect(lastMoving).toBeGreaterThan(def.run.restGraceSteps);
+    expect(drop.run.endStep).toBe(lastMoving + 1 + def.run.restSteps);
+
+    // timeoutSteps 100 < 121: the end check (n >= timeoutSteps, after n++) stops the run with endStep = 100.
+    const timeout = new WorkshopWorld(Matter, tinyDef({ run: { timeoutSteps: 100 } }), {});
+    playOut(timeout);
+    expect(timeout.run.endStep).toBe(100);
+  });
+
+  it('an empty socket draws no jitter', () => {
+    withProbe(() => {
+      const socketed = { part: { kind: 'zone', id: 'kid', socket: 'S1', params: { x: 300, y: 300 } } };
+      const probe = { part: { kind: 'zone', id: 'probe', params: { x: 900, y: 300 } } };
+      const opts = { seed: 7, jitter: 2 };
+      const pos = (extra: unknown[], placement: Placement) => {
+        const w = new WorkshopWorld(Matter, tinyDef({ extraBuild: extra }), placement, opts);
+        return { ...w.handle('probe').bodies.main.position };
+      };
+      const never = pos([probe], {});
+      const empty = pos([socketed, probe], {});
+      const filled = pos([socketed, probe], { S1: { part: 'zone' } });
+      expect(empty).toEqual(never);
+      expect(filled).not.toEqual(never); // the filled socket did draw (x, y) first
+      const w = new WorkshopWorld(Matter, tinyDef({ extraBuild: [socketed, probe] }), {}, opts);
+      expect(() => w.handle('kid')).toThrow(/kid/); // no body for the empty socket
+    });
+  });
+
+  it('an unregistered part kind throws', () => {
+    const restore = setPartFactory('zone', undefined);
+    try {
+      const def = tinyDef({ extraBuild: [{ part: { kind: 'zone', id: 'z1', params: {} } }] });
+      expect(() => new WorkshopWorld(Matter, def, {})).toThrow(/zone/);
+    } finally {
+      restore();
+    }
+  });
+});

@@ -1,8 +1,37 @@
 // Workshop L20 hint rungs 4-6 (trajectory, ghost part, Bip places one part) and the break-point marker (v4 §1.8; docs/specs/workshop-l20.md
 // AC-13, AC-14, AC-15, AC-17). Pure, no Phaser.
 import { describe, expect, it } from 'vitest';
-import { nextNeeded, partsFromConfig, planFailure, rungFor, type FailInput, type PartState } from '../../src/games/mysteryEgg/workshop/l20Hints';
-import { chooseBreakPoint } from '../../src/games/mysteryEgg/workshop/l20BreakPoint';
+import {
+  nextNeeded as engineNextNeeded,
+  partsFromPlacement,
+  rungFor,
+  type PartState as EnginePartState,
+} from '../../src/games/mysteryEgg/workshop/engine/hints';
+import { planFailure, type FailInput } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
+import { chooseBreakPoint as engineChooseBreakPoint } from '../../src/games/mysteryEgg/workshop/engine/breakPoint';
+import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
+import type { WorldEvent } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
+
+// The break point now comes from the engine (Task 9); the titles and expectations are the original L20 ones.
+const chooseBreakPoint = (i: { reason: string; events: readonly WorldEvent[]; config: L20Config }) =>
+  engineChooseBreakPoint(l20Def, { reason: i.reason, events: i.events, placement: placementFrom(i.config) });
+
+// Thin adapters: the scene-shaped part states / next-needed answers of the original tests, over the generic engine functions.
+interface PartState {
+  id: string;
+  kind: 'ramp' | 'domino' | 'scissors';
+  socketId: string | null;
+  flipped: boolean;
+}
+const toEngine = (p: PartState): EnginePartState => ({ id: p.id, kind: p.kind, socketId: p.socketId, ...(p.kind === 'ramp' ? { variant: p.flipped ? 'down-left' : 'down-right' } : {}) });
+const nextNeeded = (parts: readonly PartState[]) => {
+  const n = engineNextNeeded(l20Def, parts.map(toEngine));
+  if (!n) return null;
+  return { partId: n.partId, kind: n.kind, socketId: n.socketId, orientation: n.variant === 'down-right' ? 'down-right' : 'upright', fromSocketId: n.fromSocketId };
+};
+const partsFromConfig = (config: L20Config): PartState[] =>
+  partsFromPlacement(l20Def, placementFrom(config)).map((p) => ({ id: p.id, kind: p.kind as PartState['kind'], socketId: p.socketId, flipped: p.variant === 'down-left' }));
 
 const part = (id: string, kind: PartState['kind'], socketId: string | null, flipped = false): PartState => ({ id, kind, socketId, flipped });
 const tray = (): PartState[] => [part('ramp', 'ramp', null), part('domino1', 'domino', null), part('domino2', 'domino', null), part('scissors', 'scissors', null)];

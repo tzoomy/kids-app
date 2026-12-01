@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ALL_ONE_X_ART_IDS, allAssetsManifest, mysteryEggManifest } from '../../src/games/mysteryEgg/assets';
+import { isOneXArt, allAssetsManifest, mysteryEggManifest } from '../../src/games/mysteryEgg/assets';
 
 const publicDir = path.resolve(__dirname, '..', '..', 'public');
 
@@ -48,7 +48,7 @@ describe('mystery-egg media files (Gemini PR #108)', () => {
     for (const [id, e] of entries) {
       if (e.kind !== 'webp' && e.kind !== 'sprite') continue;
       if (!fs.existsSync(path.join(publicDir, e.path))) continue; // media not delivered yet
-      const k = ALL_ONE_X_ART_IDS.includes(id) ? 1 : 2;
+      const k = isOneXArt(id) ? 1 : 2;
       const { width, height } = webpSize(path.join(publicDir, e.path));
       expect([width, height], id).toEqual([(e.w as number) * k * (e.frames ?? 1), (e.h as number) * k]);
     }

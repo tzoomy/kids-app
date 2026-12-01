@@ -1,6 +1,7 @@
-// Workshop level 20 "Bonjour, Ville des Surprises !" (v5.1 one chain): level data in world px (1280x800, y down). Pure data, no Phaser.
-// Source of every number: workshop-v5-notes sim/levels.cjs `X.L20` (50/50 on both valid sets at timeScale 1.25 with the resolver pin).
-// The physics (l20World.ts) and the scene draw from these numbers, so they cannot drift apart. Spec: docs/specs/workshop-l20.md.
+// Workshop level 20 "Bonjour, Ville des Surprises !" (v5.1 one chain): L20's geometry and decor numbers in world px (1280x800, y down).
+// Pure data, no Phaser (formerly workshop/l20Level.ts). Source of every number: workshop-v5-notes sim/levels.cjs `X.L20` (50/50 on both
+// valid sets at timeScale 1.25 with the resolver pin). The L20 def (levels/l20.ts) and the L20 scene drawing read these numbers, so the
+// physics and the art cannot drift apart. Spec: docs/specs/workshop-l20.md.
 
 export type RampSetup = 'none' | 'down-right' | 'down-left';
 export type ScissorsSetup = 'A' | 'B' | 'none';
@@ -15,8 +16,7 @@ export interface L20Config {
 export const L20_WORLD = { width: 1280, height: 800 } as const;
 export const FLOOR_Y = 700;
 
-/** Fixed step (1/60 s; the engine's timeScale 1.25 makes it 1.25x faster, physicsConfig.ts) and the run timeout: 16 s of real time. */
-export const L20_STEP_MS = 1000 / 60;
+/** The run timeout: 16 s of real time at the engine's fixed 1/60 s step (engine/world.ts STEP_MS; timeScale 1.25, physicsConfig.ts). */
 export const L20_TIMEOUT_STEPS = 16 * 60;
 /** Settle steps before the ball is released (the hanging objects and the lever come to rest). Nothing is cut at Play. */
 export const L20_SETTLE_STEPS = 60;

@@ -273,7 +273,8 @@ export const GAME_RULES = [
     id: 'mystery-egg',
     match: [
       /^src\/games\/mysteryEgg\//,
-      /^src\/content\/(mysteryEgg|workshop)Assets\.json$/,
+      /^src\/content\/(mysteryEgg|workshop|workshopLibrary)Assets\.json$/,
+      /^src\/content\/workshopFeatureIcons\.json$/,
       /^src\/game\/previewRoute\.ts$/,
       /^public\/manifest\.json$/,
       /^tests\/e2e\/preview-route\.spec\.ts$/,

@@ -15,7 +15,7 @@ import {
   SLEEPERS,
   TABLE,
   type SleeperId,
-} from './l20Level';
+} from './levels/l20.constants';
 
 type G = Phaser.GameObjects.Graphics;
 

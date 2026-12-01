@@ -1,0 +1,79 @@
+# Workshop level authoring
+
+How to add a Workshop (Mystery Egg) level on the shared engine. Spec: [`docs/specs/workshop-engine.md`](specs/workshop-engine.md).
+Reference level: L20 (`src/games/mysteryEgg/workshop/levels/l20.ts`). All paths below are under `src/games/mysteryEgg/workshop/` unless they start with `src/`, `tests/` or `docs/`.
+
+## 1. The def file
+
+- Add `levels/lXX.ts` exporting `lXXDef: LevelDef`, built with `levelDef.parse({...})` (zod, `engine/levelDef.ts`). Put long geometry and decor tables in `levels/lXX.constants.ts` (L20: `levels/l20.constants.ts`), so the def and the scene drawing read the same numbers.
+- Register it in `levels/index.ts` (`LEVELS`), the preview route (`src/game/previewRoute.ts`, `?level=XX`), and progress / worlds when the pack ships.
+- Level-specific code (fail plan, win cinematic, read-hook adapter) goes in `levels/lXX.hooks.ts`, which registers its hook ids (`engine/hooks/registry.ts` `register(id, module)`). A scene subclass must import its hooks module: the `WorkshopScene` constructor throws when a hook named by the def is not registered.
+- `parseLevelDef(def, { hooks, voKeys, artIds })` runs the load cross-checks on top of the schema:
+  - every `build` part `socket` is declared in `placement.sockets`;
+  - every `hooks.*` id (`failPlan`, `onWin`, `info`, `nextNeeded`) is registered;
+  - every VO key in `vo.intro / ear / win / failByReason` is in the VO registry;
+  - every art id in `art.bg / art.extras` is in the art manifest;
+  - `markerBand` equals `freePlacement/markers.ts` `markerBand(id)`;
+  - every `solutions` / `wrongRows` placement names declared sockets with a part they accept.
+  Nothing calls `parseLevelDef` at runtime, so add the new def to the REAL-registry test (`tests/unit/workshop-engine.schema.test.ts`, "the real L20 def": hook registry, VO registry, art manifest). The golden test builds its deps from the def's own names and cannot catch a missing VO key, art id or hook.
+
+## 2. Build list: order is physics
+
+- Copy geometry from the notes sim `sim/levels.cjs` `X.LXX` **in sim creation order**. Jitter draws, `Composite` order and the per-step observer order all follow `build`, so a reordered list is a different world. Live overrides (e.g. L1's slot at (440, 430), L20's fixed domino 710 instead of 700) win over the notes and must be cited in a comment.
+- The L20 lesson: design §5.1 said the domino row is built in ascending x. The live world builds `400, 540, <placed slots ascending>, 710, 780, 860, 940`. `dominoRow` therefore takes a required `insertAt` (L20: `2`); with the wrong value every jittered golden row drifts.
+- Jitter (`opts.jitter`, default `run.jitterDefault`) draws one value per jittered field, in build order, only for parts that exist: an empty socket draws nothing. Fixtures are never jittered. Inside a part the draw order is fixed by its factory (ramp: x then y; rope: anchor x only when `jitterAnchor`).
+- Fixtures: `box`, `floor`, `chute`, `seg`, `rect` (static, `staticWood`).
+
+## 3. Part kinds
+
+Reuse a kind; a new behaviour goes into `parts/` with a parity test against the notes sim, never into the def. Params are the zod schema at the top of each factory:
+
+| Kind | File | Notes |
+| --- | --- | --- |
+| `ramp` | `parts/ramp.ts` | socketed; variant `down-right` / `down-left` (mirrored) |
+| `ball` | `parts/ball.ts` | the start object (`def.start`), built at release |
+| `dominoRow` | `parts/dominoRow.ts` | `fixed`, `slots`, `tableTop`, required `insertAt`; emits `domino:<x>:fallen` |
+| `seesaw` | `parts/seesaw.ts` | compound body pinned at the pivot; optional `hitEvent` |
+| `heavyBall` | `parts/heavyBall.ts` | density from `mass`; optional `landEvent` |
+| `rope` | `parts/rope.ts` | anchor to a named body; `jitterAnchor` |
+| `lever` | `parts/lever.ts` | shared lever + cord; targets `snip` / `bell` / `release` |
+| `bell` sensors | `parts/bell.ts` | `def.sensors`, armed at release; `bell:<id>:<label>` |
+| batch B | `parts/{basket,zone,spring,balloon,catapult,plank,book,pulley,tippingTray}.ts` | notes-sim ports with no live level yet; event names in the engine spec (AC-05) |
+
+Materials come from `engine/materials.ts` (density, never a computed mass).
+
+## 4. Rules, solutions and the sim50
+
+- `goal`, `winWhen` (`all` + `order` with `<` / `<=` on first occurrences) and `failReasons` (first match wins) are data, evaluated by `engine/rules.ts`. Event patterns allow a trailing `*` on the last segment only (`bell:coco:dom*`).
+- `solutions` and `wrongRows` come from the notes results (`results-v5.1.1-ts125.txt`). Run them headless with `simulate(Matter, def, placement, { seed, jitter: 2 })` (`engine/simulate.ts`): every solution 50/50 and every wrong row 0/50 at seeds 1–50, as in `tests/unit/workshop-l20.sim50.test.ts`. `tests/unit/workshop-features.sim.test.ts` shows the same check at each game speed. Set `timeBudget` from the p95.
+- Goldens: once a level is live, record a golden of its world (events, run, sampled positions) and its trajectory, and compare the engine with it on every change. L20's golden (`tests/unit/__golden__/workshop-l20.world.json`, recorded at `fc03542`) is frozen: never re-record it and never loosen its tolerances (0.01 px positions, 0.1 px trajectory).
+
+## 5. Art
+
+- List every art id in `art.bg` / `art.extras`. Use existing ids from the pinned manifests, or library ids from `src/content/workshopLibraryAssets.json` (empty at P1). Library ids must match the vocabulary (`bg-<world>-<sky|back|mid|fg|light-dawn|light-day>`, `char-<who>-<pose>`, `prop-*`, `sfx-ws-*`, `vo-<he|fr|en>-*`; `assets.ts` `parseLibraryManifest`).
+- Optional entry fields: `anchor`, `scale`, `aliases` (an alias never equals an existing id). Every `bg-*` id is 1x (`isOneXArt`). Placeholders are allowed.
+
+## 6. Voice
+
+- Add the level's lines to `voice/voRegistry.ts` under logical keys; reuse shared lines first. Each slot names a `vo` manifest asset of the same language; EN slots are `{ status: 'requested' }` until recorded.
+- Lines spoken by `moustache`, `bruno` or `grandpere` must carry `temp: true` (placeholder voices).
+- The def names keys only (`vo.intro`, `vo.ear`, `vo.win`, `vo.failByReason`). The scene plays them with `createVoiceChainPlayer` (`voice/voiceChain.ts`): each clip starts when the previous one ends, at `gameSpeechRate(speed)` (`src/games/mysteryEgg/speech.ts`: 1.0 slow, 1.2 normal and fast). Never pass a literal rate.
+
+## 7. Hints
+
+- `hints.ladder`: `short-2` (L1) or `full-6` (L20). Rungs follow the failed-run count (`engine/hints.ts` `rungFor`): 3 glowing socket, 4 trajectory (`RUNG_TRAJECTORY`), 5 ghost part (`RUNG_GHOST`), 6 Bip places one part (`RUNG_BIP`).
+- `hints.glowOrder`: socket ids or socket types (L20: `R1`, `string-A`, `strip`), walked by `nextNeeded`. A level whose next part cannot be derived this way registers a `nextNeeded` hook.
+- `hints.breakPoint`: a resolver from `engine/breakPoint.ts` `BREAK_RESOLVERS` with params (L20: `ramp-then-domino-row`).
+- Failure lines and the mime come from the `failPlan` hook when the level needs more than `vo.failByReason` (L20: `l20-fail-plan`).
+
+## 8. Tests and e2e
+
+- Spec ACs go in `docs/specs/workshop-<pack>.md` with `[AC-xx]` test titles; keep `npm run check:ac` green.
+- E2e (`docs/PROCESS.md` §4): enter from the map with `getBuildingHit(<id>)` and real taps, never `goToScreen`. Hooks only seed or read state. One parametrized solution path per level (boot, place, Play, win); add extra e2e only for a new cinematic. Use a speech spy for voice.
+
+## 9. Known limitations (P1)
+
+- **Pulley vs run end:** the run can end on rest while a pulley timer is still pending (the sim does the same). An L16/L19 pack must sim it and add a keep-alive hook if needed.
+- **Held balloon in mid-air:** `held` pins a balloon only on a support. In mid-air the sim's `setPosition(b, b.position)` is a no-op, so it sinks about 0.43 px per step.
+- **`staticWood` friction:** Matter's `Body.setStatic` forces friction 1 on every static body, so the table's 0.05 never applies. L20 is certified with this behaviour; do not "fix" it in one level.
+- **Art loader:** the egg asset loader does not yet skip library ids, and aliases are not wired to texture keys. Do both in the first pack that ships a library entry or an alias.

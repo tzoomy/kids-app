@@ -1,7 +1,13 @@
-// Workshop L20 failure feedback and hint ladder (v4 §1.8). Pure TS, no Phaser. Spec: docs/specs/workshop-l20.md (AC-07, AC-09).
+// Workshop L20 failure feedback and hint ladder as the `l20-fail-plan` hook (v4 §1.8). Pure TS, no Phaser. Spec: docs/specs/workshop-l20.md (AC-07, AC-09).
 // No buzzer, no "wrong" sound, ever: a failed run is told through the yawn, the capybara mime and Bip's hint voice.
-import { DOMINO_SLOTS, type L20Config, type L20PartKind, type SleeperId } from './l20Level';
-import type { L20Reason } from './l20World';
+// The ladder maths (rungFor, next-needed) is the shared engine/hints.ts; this module is the L20 voice and feedback plan on top of it.
+import { lookup, register } from '../engine/hooks/registry';
+import type { FailPlanHook, WinFinaleHook } from '../engine/hooks/sceneHooks';
+import { nextNeeded as engineNextNeeded, partsFromPlacement, rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type NextNeeded as EngineNextNeeded, type PartState } from '../engine/hints';
+import type { L20Config, L20PartKind, SleeperId } from './l20.constants';
+import { l20Def, placementFrom } from './l20';
+
+export type { PartState };
 
 /** The robot's ear button: the goal hint (never the solution), any time. */
 export const EAR_LINE = 'vo-he-ws-l20-goal';
@@ -19,20 +25,12 @@ export interface FailInput {
   oneBellFails: number;
   /** Coco's small bell rang (by a domino) before the failure: the friends stirred and must fall back asleep. */
   cocoRang: boolean;
-  reason: L20Reason;
+  reason: string;
   /** The domino row stopped: dominoes tipped but the chain never reached Coco's bell. */
   dominoRowStopped: boolean;
   config: L20Config;
   /** Where every tray part is right now (the ghost and Bip need it); defaults to the parts the config implies. */
   parts?: readonly PartState[];
-}
-
-/** One tray part as the ladder sees it: its id, kind, the socket that holds it (null = in the tray), the ramp's direction. */
-export interface PartState {
-  id: string;
-  kind: L20PartKind;
-  socketId: string | null;
-  flipped: boolean;
 }
 
 /** The next part that is wrong or missing: where it should go, how it should sit, and where it is now (null = the tray). */
@@ -42,6 +40,12 @@ export interface NextNeeded {
   socketId: string;
   orientation: 'down-right' | 'upright';
   fromSocketId: string | null;
+}
+
+/** The engine's next-needed answer in the scene's L20 shape: the ramp's variant is its orientation, every other part sits upright. */
+function toL20(n: EngineNextNeeded | null): NextNeeded | null {
+  if (!n) return null;
+  return { partId: n.partId, kind: n.kind as L20PartKind, socketId: n.socketId, orientation: n.variant === 'down-right' ? 'down-right' : 'upright', fromSocketId: n.fromSocketId };
 }
 
 export interface FailFeedback {
@@ -115,7 +119,7 @@ export function planFailure(input: FailInput): FailPlan {
   const hint = pickHint(input.failedRuns, input);
   const breathe = input.failedRuns === 3;
   const rung = rungFor(input.failedRuns);
-  const needed = rung >= RUNG_GHOST ? nextNeeded(input.parts ?? partsFromConfig(input.config)) : null;
+  const needed = rung >= RUNG_GHOST ? toL20(engineNextNeeded(l20Def, input.parts ?? partsFromPlacement(l20Def, placementFrom(input.config)))) : null;
   const ghost = rung === RUNG_GHOST ? needed : null;
   const bip = rung >= RUNG_BIP ? needed : null;
   const trajectory = rung >= RUNG_TRAJECTORY;
@@ -150,63 +154,39 @@ export function planFailure(input: FailInput): FailPlan {
 export const RUNG_GHOST_LINE = 'vo-fr-robot-regarde';
 export const RUNG_BIP_LINE = 'vo-fr-robot-aide';
 
-/** Ladder steps (the failed-run count that reaches them). v4 §1.8 numbers the trajectory "rung 2"; the team lead moved it after the glow. */
-export const RUNG_TRAJECTORY = 4;
-export const RUNG_GHOST = 5;
-export const RUNG_BIP = 6;
-
-/** The ladder step a failure count reaches: 3 glowing socket, 4 trajectory, 5 ghost part, 6 Bip places one part (the hook's `hintRung`). */
-export function rungFor(failedRuns: number): number {
-  return Math.max(0, Math.min(RUNG_BIP, Math.floor(failedRuns)));
-}
-
-const TRAY_IDS: Record<L20PartKind, readonly string[]> = { ramp: ['ramp'], domino: ['domino1', 'domino2'], scissors: ['scissors'] };
-
-/** The parts a config implies (ids as in the scene; spare dominoes stay in the tray). For callers that only know the config. */
-export function partsFromConfig(config: L20Config): PartState[] {
-  const slots = [...config.slots];
-  return [
-    { id: 'ramp', kind: 'ramp', socketId: config.ramp === 'none' ? null : 'R1', flipped: config.ramp === 'down-left' },
-    ...TRAY_IDS.domino.map((id, i): PartState => ({ id, kind: 'domino', socketId: slots[i] !== undefined ? `slot-${slots[i]}` : null, flipped: false })),
-    { id: 'scissors', kind: 'scissors', socketId: config.scissors === 'A' ? 'string-A' : config.scissors === 'B' ? 'string-B' : null, flipped: false },
-  ];
-}
-
-const VALID_DOMINO_SETS: readonly (readonly number[])[] = [
-  [460, 620],
-  [500, 620],
-];
+/** The hook module the L20 def names (`hooks.failPlan`). */
+export const l20FailPlan: FailPlanHook<FailInput, FailPlan> = { planFailure };
 
 /**
- * The next socket that is still wrong or empty, in the order of rung 3: the ramp down-right in R1, then the scissors on string
- * A, then a domino slot that completes {460,620} or {500,620} given what is already placed. A part from the tray is used before
- * one that has to be lifted from a wrong socket. null when the setup is already a valid one (the ghost and Bip then do nothing).
+ * The L20 finale's script (`hooks.onWin`; WorkshopL20Scene.playFinale draws it): the chorus, Lumi's bravo as the piece flies, then Bip's
+ * line when it lands (the manifest ids of def.vo.win, 300 ms apart); the town wakes 150 ms apart, the nest glows at 600 ms, the egg
+ * piece flies at 1.5 s, the capybara cheers for 1.8 s.
  */
-export function nextNeeded(parts: readonly PartState[]): NextNeeded | null {
-  const ramp = parts.find((p) => p.kind === 'ramp');
-  if (ramp && !(ramp.socketId === 'R1' && !ramp.flipped)) {
-    return { partId: ramp.id, kind: 'ramp', socketId: 'R1', orientation: 'down-right', fromSocketId: ramp.socketId };
-  }
-  const scissors = parts.find((p) => p.kind === 'scissors');
-  if (scissors && scissors.socketId !== 'string-A') {
-    return { partId: scissors.id, kind: 'scissors', socketId: 'string-A', orientation: 'upright', fromSocketId: scissors.socketId };
-  }
-  const dominoes = parts.filter((p) => p.kind === 'domino');
-  const slotOf = (p: PartState): number | null => {
-    const m = p.socketId ? /^slot-(\d+)$/.exec(p.socketId) : null;
-    return m ? Number(m[1]) : null;
-  };
-  const placed = new Set(dominoes.map(slotOf).filter((x): x is number => x !== null && (DOMINO_SLOTS as readonly number[]).includes(x)));
-  // The valid set the placements are closest to (ties go to {460,620}).
-  const target = VALID_DOMINO_SETS.reduce((best, s) => (s.filter((x) => placed.has(x)).length > best.filter((x) => placed.has(x)).length ? s : best));
-  const missing = target.filter((x) => !placed.has(x)).sort((a, b) => (a === 620 ? 1 : 0) - (b === 620 ? 1 : 0) || a - b);
-  if (missing.length === 0) return null;
-  const free = dominoes.find((p) => p.socketId === null);
-  const wrong = dominoes.find((p) => {
-    const x = slotOf(p);
-    return x !== null && !target.includes(x);
-  });
-  const mover = free ?? wrong;
-  if (!mover) return null;
-  return { partId: mover.id, kind: 'domino', socketId: `slot-${missing[0]}`, orientation: 'upright', fromSocketId: mover.socketId };
+export interface L20WinFinale extends WinFinaleHook {
+  wakeStaggerMs: number;
+  glowNestAtMs: number;
+  eggPieceAtMs: number;
+  cheerMs: number;
 }
+export const l20WinFinale: L20WinFinale = {
+  voices: ['vo-fr-ws-l20-bonjour', 'vo-fr-ws-l20-success', 'vo-he-ws-egg-piece'],
+  voiceGapMs: 300,
+  wakeStaggerMs: 150,
+  glowNestAtMs: 600,
+  eggPieceAtMs: 1500,
+  cheerMs: 1800,
+};
+
+/** The `l20-info` read-hook adapter's fixed parts (`hooks.info`; WorkshopL20Scene.getWorkshopL20Info assembles the snapshot). */
+export const l20Info = {
+  scene: 'WorkshopL20Scene',
+  level: 20,
+  /** The `rects` key of each tray part. */
+  partTargets: { ramp: 'partRamp', domino1: 'partDomino1', domino2: 'partDomino2', scissors: 'partScissors' },
+} as const;
+export type L20InfoHook = typeof l20Info;
+
+// Registered on import; a second evaluation of this module (a duplicate import path) must not throw on the registry's re-register guard.
+if (lookup('l20-fail-plan') === undefined) register('l20-fail-plan', l20FailPlan);
+if (lookup('l20-win-finale') === undefined) register('l20-win-finale', l20WinFinale);
+if (lookup('l20-info') === undefined) register('l20-info', l20Info);

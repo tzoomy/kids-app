@@ -1,0 +1,1081 @@
+// The generic Workshop scene (design §4): everything driven by a LevelDef and the shared engine. Typed sockets (engine/placement/sockets.ts)
+// take the drags, the tray comes from `def.tray` and the subclass's part-view table, Play builds a FRESH WorkshopWorld (never in create)
+// stepped at a fixed 1/60 s through the parent's speed accumulator, the world's events are dispatched to the subclass, and the run's end
+// goes to the win (subclass finale) or the fail flow (the def's `hooks.failPlan` through engine/hooks/registry.ts, then the hint ladder:
+// glow, trajectory, break point, ghost, Bip). Voice: the keyed intro / ear through the shared VO registry's chain player, the fail
+// lines and the finale through the id-based chain. Also the flip handle, the snap magnet and game speed, the HUD buttons, the ready
+// flag, shutdown cleanup and the read-hook plumbing. A level subclass (WorkshopL20Scene) only draws its art and tells its story.
+// Media (art, sfx, voice) may be missing: every key has a code-drawn / synth / chime placeholder (art.ts, eggSound.ts, voiceProvider.ts).
+import Phaser from 'phaser';
+import type { AppContext } from '../../../game/appContext';
+import { setAppScreen } from '../../../pwa';
+import { transitionTo } from '../../../anim/transitions';
+import { displaySize } from '../assets';
+import { createRobot, eggArt, panel, type RobotView } from '../art';
+import { boardRectToPage, fitBoard } from '../boardView';
+import { loadEggAssets } from '../eggAssetLoader';
+import { playEggSfx, type EggSfx } from '../eggSound';
+import { RAMP_POLY } from '../layout';
+import { followOrientation } from '../orientation';
+import { loadProgress, type MysteryEggProgress } from '../progress';
+import { eggSpeechRequest, gameSpeechRate } from '../speech';
+import type { EggPageRect, EggPhase, EggTarget } from '../types';
+import { drawEarIcon, drawHomeIcon, drawPlayIcon, makeButton, type EggButton } from '../ui';
+import { chooseBreakPoint, type BreakPoint } from './engine/breakPoint';
+import type { PartState } from './engine/hints';
+import { lookup } from './engine/hooks/registry';
+import type { BaseFailInput, FailPlanHook, SceneFailPlan, WinFinaleHook } from './engine/hooks/sceneHooks';
+import type { LevelDef, Placement } from './engine/levelDef';
+import type { WorkshopMatter } from './engine/matter';
+import type { WorldEvent, WorldRun } from './engine/partTypes';
+import { configFromPlacements, exactRadiusBoard, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type SocketDef } from './engine/placement/sockets';
+import { dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
+import { STEP_MS, WorkshopWorld } from './engine/world';
+import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
+import { hitSide, minHitWorld, nearestHit } from './engine/placement/touch';
+import { RotateHandleView } from './rotateHandleView';
+import { createVoiceChainPlayer, playChain, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
+import { VO_REGISTRY } from './voice/voRegistry';
+import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
+import { isSnapMagnet } from '../../../core/storage/schema';
+
+/** One tray part as the level draws it (the def's `tray` says how many of each kind; the subclass gives each one its art and home). */
+export interface TrayPartDef {
+  id: string;
+  /** The tray kind (`def.tray[].part`, what a socket `accepts`). */
+  kind: string;
+  art: string;
+  home: { x: number; y: number };
+  /** Display scale in the tray; on the board every part is drawn at scale 1 (world px = art px). */
+  trayScale: number;
+  /** Smallest tap target (board px) in the tray. */
+  minHit: number;
+  /** A fixed x facing on the board (the L20 scissors face left, -1); without it the facing follows the flip (flipped = -1). */
+  boardScaleX?: number;
+  /** A slow sway while the part waits in the tray (the L20 ramp). */
+  traySway?: boolean;
+}
+
+export interface PartView {
+  def: TrayPartDef;
+  container: Phaser.GameObjects.Container;
+  socketId: string | null;
+  flipped: boolean;
+  artW: number;
+  artH: number;
+}
+
+interface MarkerView {
+  socket: SocketDef;
+  marker: Phaser.GameObjects.Graphics;
+  glow: Phaser.GameObjects.Graphics;
+}
+
+export interface ButtonSpot {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Where the level puts the shared HUD: the tray panel, Play, the ear, home and Bip. */
+export interface WorkshopLayout {
+  tray: { x: number; y: number; w: number; h: number };
+  play: ButtonSpot;
+  ear: ButtonSpot;
+  home: ButtonSpot;
+  robot: { x: number; y: number };
+}
+
+export interface LastDrop {
+  part: string;
+  accepted: boolean;
+  reason: string | null;
+  socketId: string | null;
+}
+
+/** A finished run, kept for the read hook after the board resets. */
+export interface RunSnapshot {
+  run: WorldRun;
+  events: WorldEvent[];
+}
+
+/** A drag counts once the finger moved this far (board px); less is a tap (a tap on a placed flippable part flips it). */
+const DRAG_THRESHOLD = 8;
+/** The start object is released this long after Play (the world's settle steps already ran inside the new engine). Nothing is cut at Play. */
+const RELEASE_MS = 120;
+/** A failed run is shown this long before the board resets. */
+const FEEDBACK_MS = 2800;
+/** Bip's step-6 placement tween, and the break-point circle radius (board px). */
+const BIP_PLACE_MS = 700;
+const BREAK_RADIUS = 46;
+/** Trajectory dots (board px): spacing along the path, radius, the debounce after the last board change, the depth (behind the parts). */
+const TRAJ_SPACING = 30;
+const TRAJ_DOT = 6.5;
+const TRAJ_DEBOUNCE_MS = 200;
+const TRAJ_DEPTH = 12.5;
+const TRAJ_COLOR = 0x5b6fd6;
+
+/** Phaser's bundled Matter build (untyped), seen through the engine's narrow Matter interface. */
+const matterLib = (): WorkshopMatter => (Phaser.Physics.Matter as unknown as { Matter: WorkshopMatter }).Matter;
+
+const delay = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/** A dashed circle centred on the graphics' origin (socket markers). */
+function drawDashedCircle(g: Phaser.GameObjects.Graphics, r: number, color: number, alpha: number, width = 4): void {
+  const dashes = Math.max(10, Math.round((2 * Math.PI * r) / 18));
+  g.lineStyle(width, color, alpha);
+  for (let i = 0; i < dashes; i++) {
+    const a0 = (i / dashes) * Math.PI * 2;
+    g.beginPath();
+    g.arc(0, 0, r, a0, a0 + (Math.PI * 2) / dashes / 2);
+    g.strokePath();
+  }
+}
+
+export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> extends Phaser.Scene {
+  protected readonly def: LevelDef;
+  protected context!: AppContext;
+  protected profileId = '';
+  protected progress!: MysteryEggProgress;
+  protected phase: EggPhase = 'build';
+  protected ready = false;
+  protected alive = false;
+  /** The level art is drawn (refreshTouch waits for it; like the hit areas it sizes, it stays set across a restart until redrawn). */
+  private drawn = false;
+
+  protected world: WorkshopWorld | null = null;
+  /** The last finished run (kept for the read hook after the board resets). */
+  protected lastRun: RunSnapshot | null = null;
+  private accumulator = 0;
+  /** Parent settings, read once when the level starts (docs/specs/workshop-features.md): the snap magnet and the game speed. */
+  protected snapMagnet = true;
+  protected speed: SpeedInfo = speedInfo('normal');
+  private eventsSeen = 0;
+  /** What the placed parts make right now: the Placement the next Play and the trajectory preview build. */
+  protected placement: Placement = {};
+
+  private partDefs: readonly TrayPartDef[] = [];
+  protected readonly parts = new Map<string, PartView>();
+  private readonly markers = new Map<string, MarkerView>();
+  protected readonly buttons = new Map<EggTarget, EggButton>();
+  protected dragging: { part: PartView; dx: number; dy: number; startX: number; startY: number; moved: boolean } | null = null;
+  protected lastDrop: LastDrop | null = null;
+  protected playBtn!: EggButton;
+  protected robot!: RobotView;
+  protected robotView!: Phaser.GameObjects.Container;
+
+  // State for the hook.
+  protected failedRuns = 0;
+  protected hintsGiven = 0;
+  protected hintGlow: string | null = null;
+  protected hintRung = 0;
+  protected ghost: P['ghost'] = null;
+  private ghostView: Phaser.GameObjects.Container | null = null;
+  protected bipPlaced: Array<{ part: string; socketId: string; run: number }> = [];
+  /** Bip's step-6 slide while it runs (stopped and finished at once by Play). */
+  private bipSlide: { part: PartView; tween: Phaser.Tweens.Tween; x: number; y: number } | null = null;
+  protected breakPoint: BreakPoint | null = null;
+  private breakView: Phaser.GameObjects.Graphics | null = null;
+  private trajectoryOn = false;
+  private trajectoryPoints: readonly TrajectoryPoint[] = [];
+  private trajectoryView: Phaser.GameObjects.Graphics | null = null;
+  private trajectoryTimer: Phaser.Time.TimerEvent | null = null;
+  protected introDone = false;
+  protected runToken = 0;
+  /** The ear cancels the running id-based voice chain (fail lines) without touching runToken. */
+  private readonly voiceEpoch = new VoiceEpoch();
+  /** The def's keyed lines (intro, ear) through the shared VO registry; made per create(), cancelled by Play, the ear and SHUTDOWN. */
+  private voice!: VoiceChainPlayer;
+  /** Touch targets (AC-18): CSS px per world px of the letterboxed board, and the 48 CSS px minimum hit side in world px. */
+  protected touchScale = 1;
+  protected touchMin = minHitWorld(1);
+  /** The flip handle (docs/specs/workshop-features.md AC-15): a visible, 48 CSS px target for the existing tap-to-flip. */
+  private flipHandle: RotateHandleView | null = null;
+  private flipLayout: HandleLayout | null = null;
+  private flipHinted = false;
+  private flipKey = '';
+  private touchTick = 0;
+
+  constructor(config: { key: string; def: LevelDef }) {
+    // No Matter plugin here: the world builds its own engine from Phaser's bundled library, fresh for every Play.
+    super({ key: config.key });
+    this.def = config.def;
+    // Every hook the def names must be registered by the level module (fail fast, as parseLevelDef does at load).
+    for (const slot of Object.keys(config.def.hooks) as Array<keyof LevelDef['hooks']>) this.hook(slot);
+  }
+
+  // ---------------------------------------------------------------- the level's part (template methods)
+
+  /** Every art id the level loads (the egg asset loader's list). */
+  protected abstract artIds(): string[];
+  /** The board's wall colour (the letterbox around the 1280x800 board). */
+  protected abstract boardColor(): string;
+  /** Where the shared HUD goes. */
+  protected abstract layout(): WorkshopLayout;
+  /** The tray parts: one view per tray item instance (`def.tray` counts per kind). */
+  protected abstract partViews(): readonly TrayPartDef[];
+  /** Resets the level's own state at create() (the scene object is reused on restart). */
+  protected abstract resetLevelState(): void;
+  /** Drawn first, under the socket markers: the background and static fixtures. */
+  protected abstract drawBackdrop(): void;
+  /** Drawn over the socket markers, under Bip and the tray: the machine, the decor and the characters. */
+  protected abstract drawLevel(): void;
+  /** Every moving thing at its rest pose: a fresh board, as at the start, before a run and after a failed run. */
+  protected abstract restViews(): void;
+  /** Draws what the world's bodies say (every stepped frame, at Play and at release). */
+  protected abstract syncViews(world: WorkshopWorld): void;
+  /** A new world event: sound and tweens only, nothing here touches a body. */
+  protected abstract onWorldEvent(e: WorldEvent): void;
+  /** The level's fail-plan hook input: the generic fields plus whatever the level's plan reads from the run. */
+  protected abstract failInput(world: WorkshopWorld, base: BaseFailInput): unknown;
+  /** The level's reactions to a failed run (mimes, friends falling asleep) and its feedback record for the read hook. */
+  protected abstract onFailFeedback(plan: P): void;
+  /** The win finale (the Play button is already hidden, the markers cleared); `token` is current until the scene restarts or leaves. */
+  protected abstract playFinale(token: number): void;
+  /** The speech cue by whoever speaks `lineId`. */
+  protected abstract speechCueFor(lineId: string): void;
+
+  /** Every frame, before anything else (the level's own per-frame drawing). */
+  protected onFrame(): void {}
+  /** Ambient life once the board is built (snoring, ...). */
+  protected startAmbient(): void {}
+  /** Grows the level's own touch targets (beyond the parts and buttons) to `touchMin`. */
+  protected refreshLevelTouch(): void {}
+  /** SHUTDOWN: the level's own cleanup (pending callbacks). */
+  protected onShutdown(): void {}
+  /** Play: the world is built and drawn, the start object not yet released. */
+  protected onRunStart(): void {}
+  /** The start object was just released. */
+  protected onRelease(): void {}
+  /** The Placement the placed parts make, in the level's canonical form (default: as made). */
+  protected normalizePlacement(placement: Placement): Placement {
+    return placement;
+  }
+  /** Where a strip socket's dot marker sits (the glow is on the socket centre). */
+  protected stripMarkerY(socket: SocketDef): number {
+    return socket.at.y;
+  }
+
+  /** The hook module the def names for `slot`, from the registry; a missing one is a bug. */
+  protected hook<T>(slot: keyof LevelDef['hooks']): T {
+    const id = this.def.hooks[slot];
+    const module = id === undefined ? undefined : lookup(id);
+    if (module === undefined) throw new Error(`Workshop level ${String(this.def.id)}: hooks.${slot} ${id === undefined ? 'is not set' : `"${id}" is not registered`}`);
+    return module as T;
+  }
+
+  // ---------------------------------------------------------------- lifecycle
+
+  create(): void {
+    setAppScreen('mystery-egg-build');
+    this.context = this.game.registry.get('appContext') as AppContext;
+    this.profileId = this.context.requireProfileId();
+    this.progress = loadProgress(window.localStorage, this.profileId);
+    this.phase = 'build';
+    this.ready = false;
+    this.alive = true;
+    this.world = null;
+    this.lastRun = null;
+    this.flipHandle?.destroy();
+    this.flipHandle = null;
+    this.flipLayout = null;
+    this.flipHinted = false;
+    this.flipKey = '';
+    this.accumulator = 0;
+    const settings = this.context.store.getState().settings;
+    this.snapMagnet = isSnapMagnet(settings);
+    this.speed = speedInfo(settings.gameSpeed);
+    this.eventsSeen = 0;
+    this.placement = {};
+    this.parts.clear();
+    this.markers.clear();
+    this.buttons.clear();
+    this.dragging = null;
+    this.lastDrop = null;
+    this.failedRuns = 0;
+    this.hintsGiven = 0;
+    this.hintGlow = null;
+    this.hintRung = 0;
+    this.ghost = null;
+    this.ghostView = null;
+    this.bipPlaced = [];
+    this.bipSlide = null;
+    this.breakPoint = null;
+    this.breakView = null;
+    this.trajectoryOn = false;
+    this.trajectoryPoints = [];
+    this.trajectoryView = null;
+    this.trajectoryTimer = null;
+    this.introDone = false;
+    this.resetLevelState();
+    this.runToken++;
+    const voice = createVoiceChainPlayer({
+      registry: VO_REGISTRY,
+      speak: (assetId, rate) => this.speak(assetId, rate),
+      stopAll: () => this.context.audio.stopAll(),
+      rate: () => gameSpeechRate(this.speed.gameSpeed),
+    });
+    this.voice = voice;
+    this.context.shell.clearChrome();
+    followOrientation(this);
+    fitBoard(this, this.boardColor());
+    const refit = (): void => {
+      if (!this.alive) return;
+      fitBoard(this, this.boardColor());
+      this.refreshTouch();
+      // The page may lay the canvas out a moment after the resize event (rotation): measure again.
+      this.time.delayedCall(120, () => this.refreshTouch());
+      this.time.delayedCall(500, () => this.refreshTouch());
+    };
+    this.scale.on('resize', refit);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off('resize', refit);
+      this.alive = false;
+      this.flipHandle?.destroy();
+      this.flipHandle = null;
+      this.onShutdown();
+      this.input.off('pointermove', this.onPointerMove, this);
+      this.input.off('pointerup', this.onPointerUp, this);
+      this.input.off('gameout', this.onPointerUp, this);
+      this.trajectoryTimer?.remove(false);
+      this.trajectoryTimer = null;
+      // Ends the keyed chain (epoch bump) and silences the voice (stopAll).
+      voice.cancel();
+    });
+    loadEggAssets(
+      this,
+      import.meta.env.BASE_URL,
+      () => {
+        if (!this.alive) return;
+        this.build();
+        this.refreshTouch(true);
+        this.ready = true;
+        window.__GAME_READY__ = true;
+      },
+      this.artIds(),
+    );
+  }
+
+  update(_time: number, delta: number): void {
+    this.onFrame();
+    if (++this.touchTick % 30 === 0) this.refreshTouch();
+    this.syncFlipHandle();
+    if (this.phase !== 'playing' || !this.world || this.world.run.state !== 'running') return;
+    // The parent's game speed is a playback rate over the certified physics (gameSpeed.ts): same steps, same outcome, other pace.
+    this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
+    const maxSteps = maxStepsPerFrame(this.speed.stepRate);
+    let steps = 0;
+    while (this.accumulator >= STEP_MS && steps < maxSteps && this.world.run.state === 'running') {
+      this.accumulator -= STEP_MS;
+      steps++;
+      this.world.step();
+      this.consumeEvents();
+    }
+    this.syncViews(this.world);
+    if ((this.world.run.state as string) === 'ended') this.onRunEnd();
+  }
+
+  // ---------------------------------------------------------------- flip handle
+
+  /** A part the child flips with a tap (its tray item says `flip: 'tap'`). */
+  private isFlippable(part: PartView): boolean {
+    return this.def.tray.find((t) => t.part === part.def.kind)?.flip === 'tap';
+  }
+
+  /** The tray part the flip handle serves (the first flippable one). */
+  private flipTarget(): PartView | undefined {
+    return [...this.parts.values()].find((p) => this.isFlippable(p));
+  }
+
+  /** Shows the flip handle while the flippable part sits in its socket and the child builds; re-applied when the pose, phase or live scale changes. */
+  private syncFlipHandle(): void {
+    if (!this.ready || !this.alive) return;
+    const part = this.flipTarget();
+    // The handle sits on the corner of the part SPRITE's art size (`artW` x `artH`; the container's own size is the enlarged hit area, which would
+    // move the handle off a short sprite). Not the live bounds: those collapse while the flip tween passes through scale 0.
+    const art = part ? `${Math.round(part.artW)}x${Math.round(part.artH)}` : '';
+    const key = `${part?.socketId},${part?.flipped},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
+    if (key === this.flipKey) return;
+    this.flipKey = key;
+    const socket = part?.socketId ? this.def.placement.sockets.find((s) => s.id === part.socketId) : undefined;
+    const show = Boolean(part && socket && this.phase === 'build' && !this.dragging);
+    this.flipLayout =
+      show && socket && part
+        ? handleLayout({
+            rotation: { mode: 'flip' },
+            placed: true,
+            box: centredBox({ x: socket.at.x, y: socket.at.y }, part.artW, part.artH),
+            cssPerBoard: this.touchScale,
+          })
+        : null;
+    if (!this.flipLayout || !part) {
+      this.flipHandle?.hide();
+      return;
+    }
+    this.flipHandle ??= new RotateHandleView(this, 'flip', {
+      onStep: () => {
+        const target = this.flipTarget();
+        if (target && target.socketId && this.phase === 'build') this.flipPlaced(target);
+      },
+      onLift: (down, pointer) => this.liftFromHandle(down, pointer),
+    });
+    const wasShown = this.flipHandle.visible;
+    this.flipHandle.show(this.flipLayout);
+    if (!wasShown && !this.flipHinted) {
+      this.flipHinted = true;
+      this.flipHandle.pulseOnce();
+    }
+  }
+
+  // ---------------------------------------------------------------- build
+
+  private build(): void {
+    this.drawBackdrop();
+    this.drawSockets();
+    this.drawLevel();
+    this.drawRobot();
+    this.drawTrayAndButtons();
+    this.drawn = true;
+    this.input.on('pointermove', this.onPointerMove, this);
+    this.input.on('pointerup', this.onPointerUp, this);
+    this.input.on('gameout', this.onPointerUp, this);
+    this.restViews();
+    this.refreshMarkers();
+    this.startAmbient();
+    this.startIntro();
+  }
+
+  /** Socket markers: a faint ramp outline, dots on the strip slots, dashed circles on the strings; plus the hint glow. */
+  private drawSockets(): void {
+    for (const socket of this.def.placement.sockets) {
+      const { x, y } = socket.at;
+      const marker = this.add.graphics().setDepth(6);
+      const glow = this.add.graphics().setDepth(7).setVisible(false);
+      if (socket.type === 'ramp') {
+        const pts = RAMP_POLY.map((p) => ({ x: x + p.x, y: y + p.y }));
+        marker.lineStyle(4, 0x5b6fd6, 0.55);
+        marker.strokePoints(pts as never, true);
+        glow.fillStyle(0xfff176, 0.45);
+        glow.fillPoints(pts as never, true);
+        glow.lineStyle(6, 0xffc400, 1);
+        glow.strokePoints(pts as never, true);
+      } else if (socket.type === 'string') {
+        marker.setPosition(x, y);
+        drawDashedCircle(marker, 26, 0x6b4a2e, 0.9);
+        glow.setPosition(x, y);
+        glow.fillStyle(0xfff176, 0.5);
+        glow.fillCircle(0, 0, 44);
+        drawDashedCircle(glow, 34, 0xffc400, 1, 6);
+        this.tweens.add({ targets: marker, alpha: 0.45, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      } else {
+        marker.setPosition(x, this.stripMarkerY(socket));
+        drawDashedCircle(marker, 12, 0x6b4a2e, 0.7, 3);
+        glow.setPosition(x, y);
+        glow.fillStyle(0xfff176, 0.5);
+        glow.fillRoundedRect(-22, -64, 44, 128, 12);
+        glow.lineStyle(5, 0xffc400, 1);
+        glow.strokeRoundedRect(-22, -64, 44, 128, 12);
+      }
+      this.tweens.add({ targets: glow, alpha: 0.4, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.markers.set(socket.id, { socket, marker, glow });
+    }
+  }
+
+  /** Bip, the robot: the ear's speaker and the hint ladder's helper. */
+  private drawRobot(): void {
+    const { robot } = this.layout();
+    this.robot = createRobot(this, robot.x, robot.y);
+    this.robotView = this.robot.container.setDepth(25).setScale(0.55);
+    this.robot.startIdleBlinks();
+  }
+
+  private drawTrayAndButtons(): void {
+    const { tray, play, ear, home } = this.layout();
+    panel(this, tray.x, tray.y, tray.w, tray.h).setDepth(20);
+    this.partDefs = this.partViews();
+    for (const item of this.def.tray) {
+      const n = this.partDefs.filter((d) => d.kind === item.part).length;
+      if (n !== item.count) throw new Error(`Workshop level ${String(this.def.id)}: tray "${item.part}" has ${String(item.count)} in the def but ${String(n)} part views`);
+    }
+    for (const def of this.partDefs) this.makePart(def);
+    this.playBtn = makeButton(this, play.x, play.y, play.w, play.h, drawPlayIcon, () => this.onPlay());
+    this.playBtn.container.setDepth(60);
+    this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.buttons.set('playBtn', this.playBtn);
+    const earBtn = makeButton(this, ear.x, ear.y, ear.w, ear.h, drawEarIcon, () => this.onEar());
+    earBtn.container.setDepth(700);
+    this.buttons.set('earBtn', earBtn);
+    const back = makeButton(this, home.x, home.y, home.w, home.h, drawHomeIcon, () => this.goBack());
+    back.container.setDepth(700);
+    this.buttons.set('backBtn', back);
+  }
+
+  private makePart(def: TrayPartDef): void {
+    const { w, h } = displaySize(def.art);
+    const container = eggArt(this, def.art, def.home.x, def.home.y).setDepth(50).setScale(def.trayScale);
+    const part: PartView = { def, container, socketId: null, flipped: false, artW: w, artH: h };
+    this.parts.set(def.id, part);
+    this.applyHit(part, def.trayScale);
+    container.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onPartDown(part, pointer));
+    if (def.traySway) this.tweens.add({ targets: container, angle: 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  /**
+   * Hit area at least `minHit` board px at the current scale (thin parts like the domino get a wider target), and never under
+   * 48 CSS px (`touchMin`, world px, from the live board scale). The art keeps its size; the hit is invisible.
+   */
+  private applyHit(part: PartView, scale: number): void {
+    const c = part.container;
+    const k = Math.max(0.1, Math.abs(scale));
+    const floor = Math.max(part.def.minHit, this.touchMin);
+    c.setSize(hitSide(part.artW, floor / k, 0), hitSide(part.artH, floor / k, 0));
+    // Resize the existing hit area in place: removeInteractive + setInteractive in one frame loses the interactive (Phaser
+    // queues the removal and nulls the new input on the next pre-update).
+    if (c.input?.hitArea) (c.input.hitArea as Phaser.Geom.Rectangle).setSize(c.width, c.height);
+    else c.setInteractive({ useHandCursor: true });
+  }
+
+  // ---------------------------------------------------------------- touch targets (AC-18)
+
+  /** The scale a part is drawn at right now (tray scale, or 1 on the board and while held). */
+  private partScale(part: PartView): number {
+    return part.socketId || this.dragging?.part === part ? 1 : part.def.trayScale;
+  }
+
+  /**
+   * Re-computes the board scale (CSS px per world px: the board is letterboxed, in portrait one world px is fewer CSS px) and
+   * grows every invisible hit area to 48 CSS px: tray and placed parts, the buttons and the level's own targets. Called after the
+   * build, on every resize (and shortly after, the page lays the canvas out late) and about twice a second as a safety net.
+   */
+  private refreshTouch(force = false): void {
+    // update() ticks this from the first frame; the level's targets only exist once build() drew them (not gated on `ready`: build() runs first).
+    if (!this.drawn) return;
+    if (!this.alive || !this.game.canvas) return;
+    const unit = boardRectToPage(this, 0, 0, 1, 1);
+    const s = unit.width;
+    if (!Number.isFinite(s) || s <= 0) return;
+    if (!force && Math.abs(s - this.touchScale) < 0.002) return;
+    this.touchScale = s;
+    this.touchMin = minHitWorld(s);
+    for (const part of this.parts.values()) this.applyHit(part, this.partScale(part));
+    for (const b of this.buttons.values()) b.fitHit(this.touchMin);
+    this.refreshLevelTouch();
+  }
+
+  /** The part under a press: overlapping hit areas (placed dominoes are 40 px apart) resolve to the nearest CENTRE. */
+  private partAt(x: number, y: number, fallback: PartView): PartView {
+    const cands = [...this.parts.values()].map((p) => ({
+      id: p.def.id,
+      x: p.container.x,
+      y: p.container.y,
+      w: p.container.width * Math.abs(p.container.scaleX),
+      h: p.container.height * Math.abs(p.container.scaleY),
+    }));
+    const id = nearestHit(cands, { x, y });
+    return (id ? this.parts.get(id) : undefined) ?? fallback;
+  }
+
+  // ---------------------------------------------------------------- voice
+
+  /**
+   * Requests a manifest voice line (the file, else a chime) at the in-game rate, with a speech cue by the speaker. The voice-chain
+   * player passes its own `rate` (gameSpeechRate of the same speed), which overrides the request's.
+   */
+  protected speak(lineId: string, rate?: number): Promise<boolean> {
+    const built = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
+    if (!built) return Promise.resolve(false);
+    const request = rate === undefined ? built : { ...built, rate };
+    const done = this.context.audio.play(request).catch(() => false);
+    if (this.alive) this.speechCueFor(lineId);
+    return done;
+  }
+
+  /** The intro (def.vo.intro; never cut by a drag; Play and the ear cut it, so does leaving). */
+  private startIntro(): void {
+    void this.voice
+      .play(this.def.vo.intro)
+      .catch(() => undefined)
+      .then(() => {
+        this.introDone = true;
+      });
+  }
+
+  /** The intro is over for the hook; its chain itself is cut by the player's epoch (Play: `voice.cancel()`, the ear: `voice.onEar`). */
+  private cutIntro(): void {
+    this.introDone = true;
+  }
+
+  private onEar(): void {
+    if (!this.alive || this.phase === 'success') return;
+    playEggSfx('sfx-robot-beep-2');
+    this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
+    this.cutIntro();
+    // Stale every running chain BEFORE the ear line cuts its clip: the cut clip settles, and the chain must not ask for its next line.
+    // The id-based fail chain through the scene's epoch; the keyed intro chain through the player, which then plays only the ear line.
+    this.voiceEpoch.bump();
+    void this.voice.onEar(this.def.vo.ear).catch(() => undefined);
+  }
+
+  /** Plays the lines one after another, each on the previous clip's end; a new Play (stopAll) or leaving the scene ends the chain. */
+  private playVoices(ids: string[]): Promise<void> {
+    const token = this.runToken;
+    const sameEpoch = this.voiceEpoch.capture();
+    return playChain(ids, (id) => this.speak(id), () => this.alive && token === this.runToken && sameEpoch());
+  }
+
+  /** The finale's lines (manifest ids), each `voiceGapMs` after the previous clip ends; stops when the scene restarts or leaves. */
+  protected async playFinaleVoices(finale: WinFinaleHook, token: number): Promise<void> {
+    for (let i = 0; i < finale.voices.length; i++) {
+      if (i > 0) {
+        await delay(finale.voiceGapMs);
+        if (!this.alive || token !== this.runToken) return;
+      }
+      await this.speak(finale.voices[i]);
+    }
+  }
+
+  // ---------------------------------------------------------------- dragging
+
+  private worldPoint(pointer: Phaser.Input.Pointer): Phaser.Math.Vector2 {
+    return this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+  }
+
+  private onPartDown(part: PartView, pointer: Phaser.Input.Pointer): void {
+    if (this.phase !== 'build' || this.dragging) return;
+    this.hideBreakPoint();
+    const p = this.worldPoint(pointer);
+    part = this.partAt(p.x, p.y, part);
+    this.dragging = { part, dx: part.container.x - p.x, dy: part.container.y - p.y, startX: p.x, startY: p.y, moved: false };
+    part.container.setDepth(400);
+  }
+
+  /**
+   * The flip handle sits on the part's corner, so a press there that turns into a drag must lift the part like any other grab of it:
+   * the drag starts at the point where the press began (the part keeps its offset) and follows the live pointer from now on.
+   */
+  private liftFromHandle(down: { x: number; y: number }, pointer: Phaser.Input.Pointer): void {
+    const part = this.flipTarget();
+    if (!part || this.phase !== 'build' || this.dragging) return;
+    this.hideBreakPoint();
+    this.dragging = { part, dx: part.container.x - down.x, dy: part.container.y - down.y, startX: down.x, startY: down.y, moved: false };
+    part.container.setDepth(400);
+    this.onPointerMove(pointer);
+  }
+
+  private onPointerMove(pointer: Phaser.Input.Pointer): void {
+    const drag = this.dragging;
+    if (!drag) return;
+    const p = this.worldPoint(pointer);
+    if (!drag.moved && Math.hypot(p.x - drag.startX, p.y - drag.startY) > DRAG_THRESHOLD) {
+      drag.moved = true;
+      const { part } = drag;
+      // Lifting a placed part opens its socket again; every lifted part is drawn at board size (1:1 with the physics).
+      if (part.socketId) this.release(part);
+      this.tweens.killTweensOf(part.container);
+      part.container.setAngle(0).setScale(1.04 * Math.sign(this.boardScaleX(part)), 1.04);
+      this.applyHit(part, 1);
+    }
+    if (drag.moved) drag.part.container.setPosition(p.x + drag.dx, p.y + drag.dy);
+  }
+
+  private onPointerUp(): void {
+    const drag = this.dragging;
+    if (!drag) return;
+    this.dragging = null;
+    const { part } = drag;
+    if (!drag.moved) {
+      // A tap: a placed flippable part (the ramp) flips; any other part just settles.
+      part.container.setDepth(part.socketId ? 14 : 50);
+      if (part.socketId && this.isFlippable(part)) this.flipPlaced(part);
+      return;
+    }
+    const occupied = new Set(this.occupiedSockets());
+    const drop = resolveSocketDrop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, this.def.placement.sockets, this.touchMin, {
+      magnet: this.snapMagnet,
+      exactBoard: exactRadiusBoard(this.touchScale),
+    });
+    if (drop.accepted) {
+      this.lastDrop = { part: part.def.id, accepted: true, reason: null, socketId: drop.socketId };
+      this.place(part, drop.socketId, drop.x, drop.y);
+    } else {
+      this.lastDrop = { part: part.def.id, accepted: false, reason: drop.reason, socketId: null };
+      this.returnToTray(part, drop.reason === 'wrong-part');
+    }
+  }
+
+  private occupiedSockets(): string[] {
+    return [...this.parts.values()].map((p) => p.socketId).filter((s): s is string => s !== null);
+  }
+
+  private release(part: PartView): void {
+    part.socketId = null;
+    this.syncPlacement();
+  }
+
+  private place(part: PartView, socketId: string, x: number, y: number, duration = 160, ease = 'Back.easeOut'): Phaser.Tweens.Tween {
+    part.socketId = socketId;
+    part.container.setDepth(14);
+    playEggSfx('sfx-pop');
+    // Turn to the board facing at once (a flip tween would pass through scale 0 and shrink the hit rect for a moment).
+    const facing = this.boardScaleX(part);
+    part.container.scaleX = Math.sign(facing) * Math.abs(part.container.scaleX);
+    const tween = this.tweens.add({ targets: part.container, x, y, angle: 0, scaleX: facing, scaleY: 1, duration, ease });
+    this.syncPlacement();
+    return tween;
+  }
+
+  /** The sign of a part's x scale on the board: its fixed facing (the L20 scissors face left), else the flip (a flipped ramp points down-left). */
+  protected boardScaleX(part: PartView): number {
+    if (part.def.boardScaleX !== undefined) return part.def.boardScaleX;
+    return part.flipped ? -1 : 1;
+  }
+
+  private returnToTray(part: PartView, shake: boolean): void {
+    const { def } = part;
+    part.flipped = false;
+    part.container.setDepth(50);
+    this.applyHit(part, def.trayScale);
+    this.tweens.add({
+      targets: part.container,
+      x: def.home.x,
+      y: def.home.y,
+      scaleX: def.trayScale,
+      scaleY: def.trayScale,
+      angle: 0,
+      duration: shake ? 320 : 220,
+      ease: shake ? 'Bounce.easeOut' : 'Back.easeOut',
+    });
+    this.syncPlacement();
+  }
+
+  private flipPlaced(part: PartView): void {
+    part.flipped = !part.flipped;
+    playEggSfx('sfx-pop');
+    this.tweens.add({ targets: part.container, scaleX: part.flipped ? -1 : 1, duration: 160, ease: 'Back.easeOut' });
+    this.syncPlacement();
+  }
+
+  /** Recomputes the Placement from the placed parts and refreshes the socket markers. */
+  private syncPlacement(): void {
+    const placed: PlacedPart[] = [...this.parts.values()]
+      .filter((p) => p.socketId)
+      .map((p) => ({ part: p.def.kind, socketId: p.socketId as string, variant: variantOf(this.def, p.def.kind, p.flipped) }));
+    this.placement = this.normalizePlacement(configFromPlacements(placed));
+    this.refreshMarkers();
+    this.scheduleTrajectory();
+  }
+
+  /** A glowing / ghosted socket is satisfied once it holds what an official solution puts there (part and variant). */
+  protected glowSatisfied(socketId: string): boolean {
+    const put = this.placement[socketId];
+    if (!put) return false;
+    return this.def.solutions.some((s) => s[socketId]?.part === put.part && s[socketId]?.variant === put.variant);
+  }
+
+  private refreshMarkers(): void {
+    const taken = new Set(this.occupiedSockets());
+    if (this.hintGlow && this.glowSatisfied(this.hintGlow)) this.hintGlow = null;
+    if (this.ghost && this.glowSatisfied(this.ghost.socketId)) this.setGhost(null);
+    for (const [id, m] of this.markers) {
+      m.marker.setVisible(!taken.has(id));
+      m.glow.setVisible(this.hintGlow === id);
+    }
+  }
+
+  // ---------------------------------------------------------------- hint rungs 4-6 and the break-point marker
+
+  /** Step 5: a translucent ghost of the right part, in the right orientation, pulsing in its socket until it is placed. */
+  private setGhost(next: P['ghost']): void {
+    if (this.ghostView) {
+      this.tweens.killTweensOf(this.ghostView);
+      this.ghostView.destroy();
+      this.ghostView = null;
+    }
+    this.ghost = next;
+    const socket = next ? this.def.placement.sockets.find((s) => s.id === next.socketId) : undefined;
+    const def = next ? this.partDefs.find((d) => d.id === next.partId) : undefined;
+    if (!next || !socket || !def) {
+      this.ghost = null;
+      return;
+    }
+    const view = eggArt(this, def.art, socket.at.x, socket.at.y).setDepth(13).setAlpha(0.5);
+    if (def.boardScaleX !== undefined) view.setScale(def.boardScaleX, 1);
+    this.tweens.add({ targets: view, alpha: 0.22, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.ghostView = view;
+  }
+
+  /** Step 6: Bip places ONE correct part, tweening it from the tray (or from the wrong socket it frees first) into the socket. */
+  private bipPlace(next: NonNullable<P['bip']>, run: number): void {
+    const part = this.parts.get(next.partId);
+    const socket = this.def.placement.sockets.find((s) => s.id === next.socketId);
+    if (!part || !socket) return;
+    this.hideBreakPoint();
+    if (part.socketId) this.release(part);
+    part.flipped = false;
+    this.tweens.killTweensOf(part.container);
+    part.container.setAngle(0);
+    this.applyHit(part, 1);
+    const { x, y } = socket.at;
+    this.bipSlide = { part, tween: this.place(part, socket.id, x, y, BIP_PLACE_MS, 'Sine.easeInOut'), x, y };
+    this.bipPlaced.push({ part: part.def.id, socketId: socket.id, run });
+    this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
+  }
+
+  /** Play stops Bip's slide: the part is put on its socket centre at once, so nothing is still moving into a socket during the run. */
+  private finishBipSlide(): void {
+    const slide = this.bipSlide;
+    this.bipSlide = null;
+    if (!slide?.tween.isPlaying()) return;
+    slide.tween.stop();
+    slide.part.container.setPosition(slide.x, slide.y).setAngle(0).setScale(this.boardScaleX(slide.part), 1);
+  }
+
+  /** The pulsing circle where the chain first stopped; cosmetic. */
+  private showBreakPoint(bp: BreakPoint | null): void {
+    this.hideBreakPoint();
+    if (!bp) return;
+    this.breakPoint = bp;
+    const g = this.add.graphics().setDepth(16).setPosition(bp.x, bp.y);
+    g.fillStyle(0xff7043, 0.18);
+    g.fillCircle(0, 0, BREAK_RADIUS);
+    g.lineStyle(7, 0xff7043, 0.95);
+    g.strokeCircle(0, 0, BREAK_RADIUS);
+    this.tweens.add({ targets: g, scale: { from: 0.82, to: 1.12 }, alpha: { from: 1, to: 0.55 }, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.breakView = g;
+  }
+
+  private hideBreakPoint(): void {
+    this.breakPoint = null;
+    if (!this.breakView) return;
+    this.tweens.killTweensOf(this.breakView);
+    this.breakView.destroy();
+    this.breakView = null;
+  }
+
+  // ---------------------------------------------------------------- trajectory preview (ladder step 4 and later)
+
+  /** Turns the preview on (from the 4th failure) and draws the path of the current setup at once. */
+  private enableTrajectory(): void {
+    this.trajectoryOn = true;
+    this.refreshTrajectory();
+  }
+
+  /** The board changed: redraw the path once she stops touching it (debounced, never every drag frame). */
+  private scheduleTrajectory(): void {
+    if (!this.trajectoryOn || !this.alive) return;
+    this.trajectoryTimer?.remove(false);
+    this.trajectoryTimer = this.time.delayedCall(TRAJ_DEBOUNCE_MS, () => {
+      this.trajectoryTimer = null;
+      if (!this.alive || !this.trajectoryOn) return;
+      if (this.dragging) this.scheduleTrajectory();
+      else if (this.phase === 'build') this.refreshTrajectory();
+    });
+  }
+
+  /** The path of the CURRENT placements from a fresh headless world (the same code as Play; cached by config), drawn as soft dots. */
+  private refreshTrajectory(): void {
+    this.trajectoryTimer?.remove(false);
+    this.trajectoryTimer = null;
+    this.trajectoryPoints = trajectoryFor(matterLib(), this.def, this.placement);
+    const dots = dotsAlong(this.trajectoryPoints, TRAJ_SPACING);
+    const g = this.trajectoryView ?? this.add.graphics().setDepth(TRAJ_DEPTH);
+    this.trajectoryView = g;
+    g.clear();
+    dots.forEach((d, i) => {
+      const t = dots.length > 1 ? i / (dots.length - 1) : 0;
+      const alpha = 0.95 - 0.5 * t;
+      g.fillStyle(0xffffff, alpha * 0.6);
+      g.fillCircle(d.x, d.y, TRAJ_DOT + 3);
+      g.fillStyle(TRAJ_COLOR, alpha);
+      g.fillCircle(d.x, d.y, TRAJ_DOT);
+    });
+    g.setVisible(this.phase === 'build');
+  }
+
+  private hideTrajectory(): void {
+    this.trajectoryTimer?.remove(false);
+    this.trajectoryTimer = null;
+    this.trajectoryView?.setVisible(false);
+  }
+
+  // ---------------------------------------------------------------- play
+
+  private onPlay(): void {
+    if (this.phase !== 'build' || this.dragging || !this.alive) return;
+    this.cutIntro();
+    // Ends the keyed intro chain (epoch bump) and silences the voice (stopAll).
+    this.voice.cancel();
+    this.hideBreakPoint();
+    this.hideTrajectory();
+    this.finishBipSlide();
+    this.ghostView?.setVisible(false);
+    this.phase = 'playing';
+    this.accumulator = 0;
+    this.eventsSeen = 0;
+    const token = ++this.runToken;
+    this.playBtn.setEnabled(false);
+    // A fresh engine for every Play; the settle steps run inside it (invisible: the objects only settle).
+    this.restViews();
+    this.world = new WorkshopWorld(matterLib(), this.def, this.placement);
+    this.syncViews(this.world);
+    this.onRunStart();
+    this.time.delayedCall(RELEASE_MS, () => {
+      if (!this.alive || token !== this.runToken || !this.world) return;
+      this.releaseWorld();
+    });
+  }
+
+  /** The start object is released (the run is stepped by `update`). */
+  private releaseWorld(): void {
+    const w = this.world;
+    if (!w) return;
+    w.release();
+    this.onRelease();
+    this.consumeEvents();
+    this.syncViews(w);
+  }
+
+  /** Hands the world's new events to the level, in order. */
+  private consumeEvents(): void {
+    const w = this.world;
+    if (!w) return;
+    while (this.eventsSeen < w.events.length) this.onWorldEvent(w.events[this.eventsSeen++]);
+  }
+
+  // ---------------------------------------------------------------- run end
+
+  private onRunEnd(): void {
+    const w = this.world;
+    if (!w || this.phase !== 'playing') return;
+    this.lastRun = { run: { ...w.run }, events: w.events.map((e) => ({ ...e })) };
+    if (w.run.result === 'win') this.onWin();
+    else this.onFail(w);
+  }
+
+  // ---------------------------------------------------------------- failure
+
+  private onFail(w: WorkshopWorld): void {
+    this.phase = 'feedback';
+    this.failedRuns++;
+    const reason = w.run.reason ?? this.def.failReasons[0].reason;
+    // Every tray part with its variant (the ramp: down-right unflipped, down-left flipped): the engine's next-needed compares variants.
+    const parts: PartState[] = [...this.parts.values()].map((p) => {
+      const variant = variantOf(this.def, p.def.kind, p.flipped);
+      return variant === undefined ? { id: p.def.id, kind: p.def.kind, socketId: p.socketId } : { id: p.def.id, kind: p.def.kind, socketId: p.socketId, variant };
+    });
+    const input = this.failInput(w, { failedRuns: this.failedRuns, reason, parts });
+    const plan = this.hook<FailPlanHook<unknown, P>>('failPlan').planFailure(input);
+    this.hintRung = plan.rung;
+    this.setGhost(plan.ghost);
+    if (plan.trajectory) this.trajectoryOn = true;
+    this.showBreakPoint(chooseBreakPoint(this.def, { reason, events: w.events, placement: w.placement }));
+    if (plan.hint) this.hintsGiven++;
+    // No buzzer, ever: the level mimes (friends fall asleep again with a yawn, the capybara), Bip speaks.
+    this.onFailFeedback(plan);
+    if (plan.feedback.sfx) playEggSfx(plan.feedback.sfx as EggSfx);
+    void this.playVoices(plan.voices);
+    this.hintGlow = plan.hint?.glow ?? null;
+    this.refreshMarkers();
+    const token = this.runToken;
+    this.time.delayedCall(FEEDBACK_MS, () => {
+      if (!this.alive || token !== this.runToken || this.phase !== 'feedback') return;
+      this.restViews();
+      this.world = null;
+      this.phase = 'build';
+      this.playBtn.setEnabled(true);
+      this.ghostView?.setVisible(true);
+      // Step 4+: the dotted path of the current setup comes back after the run (the 4th failure beeps once for the new dots).
+      if (plan.trajectory) {
+        this.enableTrajectory();
+        if (plan.trajectorySfx) playEggSfx(plan.trajectorySfx as EggSfx);
+      }
+      // Step 6: Bip places ONE part (never presses Play); the rest stays hers.
+      if (plan.bip) {
+        if (plan.bipSfx) playEggSfx(plan.bipSfx as EggSfx);
+        this.bipPlace(plan.bip, this.failedRuns);
+      }
+    });
+    this.playBtn.setEnabled(false);
+  }
+
+  // ---------------------------------------------------------------- win
+
+  private onWin(): void {
+    this.phase = 'success';
+    const token = ++this.runToken;
+    // The win screen has no Play: hidden (not just dimmed), so Continue cannot be confused with it and no second run starts.
+    this.playBtn.setEnabled(false);
+    this.playBtn.container.setVisible(false);
+    this.tweens.killTweensOf(this.playBtn.container);
+    this.setGhost(null);
+    this.hintGlow = null;
+    this.refreshMarkers();
+    this.playFinale(token);
+  }
+
+  // ---------------------------------------------------------------- leaving
+
+  protected goHub(): void {
+    this.context.sfx.tap();
+    transitionTo(this, 'MysteryEggScene', { style: 'fade' });
+  }
+
+  private goBack(): void {
+    this.context.sfx.tap();
+    transitionTo(this, 'MysteryEggScene', { style: 'fade' });
+  }
+
+  // ---------------------------------------------------------------- read-hook plumbing (?e2e=1; reads only)
+
+  /** Page-px rectangles of the visible, ready HUD buttons. */
+  protected buttonRects(): Partial<Record<EggTarget, EggPageRect>> {
+    const rects: Partial<Record<EggTarget, EggPageRect>> = {};
+    for (const [target, b] of this.buttons) {
+      if (b.ready && b.container.visible) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.hitWidth, b.hitHeight);
+    }
+    return rects;
+  }
+
+  /** Every tray part: its view, its page rectangle (hit area) and whether it waits at home in the tray. */
+  protected partSnapshots(): Array<{ part: PartView; rect: EggPageRect; inTray: boolean }> {
+    return [...this.parts.values()].map((part) => {
+      const c = part.container;
+      const rect = boardRectToPage(this, c.x, c.y, c.width * Math.abs(c.scaleX), c.height * Math.abs(c.scaleY));
+      const atHome = Math.abs(c.x - part.def.home.x) < 2 && Math.abs(c.y - part.def.home.y) < 2;
+      return { part, rect, inTray: !part.socketId && this.dragging?.part !== part && atHome };
+    });
+  }
+
+  /** Every socket of the def: what sits in it, whether it glows, and its drop zone's page rectangle. */
+  protected socketSnapshots(): Array<{ socket: SocketDef; occupiedBy: string | null; glowing: boolean; rect: EggPageRect }> {
+    const taken = new Map<string, string>();
+    for (const part of this.parts.values()) if (part.socketId) taken.set(part.socketId, part.def.id);
+    return this.def.placement.sockets.map((socket) => {
+      const zone = socketZoneSize(socket.type, this.touchMin);
+      const rect = boardRectToPage(this, socket.at.x, socket.at.y, zone.w, zone.h);
+      return { socket, occupiedBy: taken.get(socket.id) ?? null, glowing: this.hintGlow === socket.id, rect };
+    });
+  }
+
+  /** The current run (copied), else the last finished one, else an idle run. */
+  protected runSnapshot(): RunSnapshot {
+    const w = this.world;
+    return {
+      run: w ? { ...w.run } : (this.lastRun?.run ?? { state: 'idle', result: null, reason: null, endStep: null }),
+      events: w ? w.events.map((e) => ({ ...e })) : (this.lastRun?.events ?? []),
+    };
+  }
+
+  protected flipHandleInfo(): { visible: boolean; rect: EggPageRect | null; artInUse: boolean } {
+    return {
+      visible: this.flipHandle?.visible ?? false,
+      rect: this.flipHandle?.visible && this.flipLayout ? boardRectToPage(this, this.flipLayout.x, this.flipLayout.y, this.flipLayout.w, this.flipLayout.h) : null,
+      artInUse: this.flipHandle?.artInUse ?? false,
+    };
+  }
+
+  protected trajectoryInfo(): ReturnType<typeof trajectoryInfoOf> {
+    return trajectoryInfoOf(this.trajectoryPoints, this.trajectoryView?.visible === true);
+  }
+}
