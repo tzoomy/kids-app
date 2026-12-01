@@ -38,11 +38,11 @@ The full cycle is in `docs/PROCESS.md`. In short:
 - **Two passes.** Pass 1 is a working game (device TTS, basic animation); Pass 2 is polish (art, animation, Gemini voice). Each is gated only against its own criteria.
 - **Tests first.** Acceptance criteria have stable ids (`AC-01`, …) and become failing tests titled `[AC-xx] …` before implementation. CI fails if an automated criterion has no tagged test (`npm run check:ac`).
 - **Real UI e2e.** Real taps through the actual screens, entering every game through its map building. `?e2e=1` hooks only seed or read state. `goToScreen` is for screenshot scripts only. Parent-gate tests run without `?e2e=1`. In-game screenshots are produced via `tools/art-preview` (`node tools/art-preview/shoot-in-game.mjs` for the journey frames in `docs/screenshots/`) and are never taken in committed test specs.
-- **Parallel work.** Work that can run in parallel runs in parallel, in separate clones and sessions; work runs sequentially only when there is a good reason (for example, conflicts in the same files or a true dependency). **Decided by the owner (2026-12-01).** Gemini starts art, animation, and voice right after spec approval, to the paths, ids, and contract frozen in the spec. Shared registries merge additively.
+- **Parallel work.** Work that can run in parallel runs in parallel, in separate clones and sessions; work runs sequentially only when there is a good reason (for example, conflicts in the same files, a true dependency, or quota caps). **Decided by the owner (2026-12-01).** Gemini starts art, animation, and voice right after spec approval, to the paths, ids, and contract frozen in the spec. Shared registries merge additively.
 - **Ready-for-merge gate.** CI green (including the spec's Playwright journeys and the AC coverage check), inspected in-game screenshots in both orientations for visual changes, and an APPROVE from the cross-review (below).
 - **Before each task**, send the team lead a short plan: model, effort, tools (web app vs `agy`/CLI), and tests.
 - **Bugs.** Every fixed bug gets a regression test.
-- **After merge.** טסטרית runs a SHA-gated acceptance-criteria fail-gate on the live site (silent on unchanged PASS; FAIL or BLOCKED goes to the team lead). Maor then runs a functional tablet check (touch, rotation, audible voice, visuals). Failures and feedback update the spec first, then a fix PR. No enjoyment metrics or observational playtests.
+- **After merge.** טסטרית runs a SHA-gated acceptance-criteria fail-gate on the live site (silent on PASS; FAIL or BLOCKED goes to the team lead). Maor then runs a functional tablet check (touch, rotation, audible voice, visuals). Failures and feedback update the spec first, then a fix PR. No enjoyment metrics or observational playtests.
 
 ## In-session token rules
 
@@ -54,7 +54,7 @@ The full cycle is in `docs/PROCESS.md`. In short:
 
 - **Cross-review replaces Maor's PR approval.** The Gemini expert reviews Claude's PRs with `agy` (`gemini-4-hydrogen-medium` by default); Claude reviews the Gemini expert's PRs with Claude Code. It is a full review of the diff against the spec, not a partial one. The author is never the sole reviewer.
 - The reviewer posts the verdict as a PR comment: **APPROVE**, or a list of blocking issues. The comment is the record; saving a copy in `docs/reviews/` is optional. Remove the review worktree after the review.
-- **Merge.** The team lead merges after the cross-review posts APPROVE on the PR and CI is green; Maor decides product questions, new games, force-push and disagreements.
+- **Merge.** The team lead merges after the cross-review posts APPROVE on the PR and CI is green; Maor decides product questions, new games, force-push and disagreements. Grok Build is an advisory third reviewer; merge still requires APPROVE from the cross-reviewer (קלאודיה or ג'מה) and green CI.
 - **Force-push.** No force-push (including `--force-with-lease`) without Maor's approval; merge `main` into your branch instead. Never force-push `main`.
 - **Escalation.** Unclear points and disagreements (between reviewer and author, or with the team lead) go to Maor via the team lead.
 - A code or architecture review is read-only unless the task also asks for a fix.
