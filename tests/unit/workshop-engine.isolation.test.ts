@@ -20,6 +20,9 @@ function finish(world: WorkshopWorld): void {
 }
 
 describe('workshop engine resolver isolation', () => {
+  // Honest scope: the world pins the resolver constants around every Engine.update and restores them, so a preview world cannot leak
+  // them into the live one even without the check below. This test guards EVENT isolation (two worlds share no mutable state: the
+  // live run equals the uninterrupted one); the next test guards the global resolver restore.
   it('[AC-09] stepping a trajectory world mid-run leaves the live run unchanged', () => {
     // Reference: an uninterrupted run.
     const ref = new WorkshopWorld(M, l20Def, LIVE, OPTS);

@@ -29,6 +29,7 @@ function canonical(v: unknown): string {
   return JSON.stringify(v) ?? 'null';
 }
 
+// Assumes a def id identifies exactly one def (ids are unique per level); two different defs sharing an id would share cache entries.
 function keyOf(def: LevelDef, placement: Placement): string {
   return `${String(def.id)}|${canonical(placement)}`;
 }
