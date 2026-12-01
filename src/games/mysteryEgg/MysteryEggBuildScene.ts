@@ -15,7 +15,8 @@ import { playEggSfx } from './eggSound';
 import { eggAvailability } from './voiceProvider';
 import { BALL, BALL_ART_SCALE, BELL, BOARD, FLOOR, TRAY, PIT_WALL, RAMP_POLY, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE, BED, heartSlotCentres } from './layout';
 import { Machine, RUN_WATCHER_CONFIG, type MatterLib, type MEngine } from './machine';
-import { HEART_SLOT_COUNT, eggLevel, litHearts, loadProgress, recordMissionAndSave, type MysteryEggProgress } from './progress';
+import { HEART_SLOT_COUNT, eggLevel, litHearts, loadProgress, recordMissionAndSave, saveProgress, type MysteryEggProgress } from './progress';
+import { advanceAfterWin } from './workshopLevels';
 import { ROBOT_TAP_LINE_ID, RunWatcher, STEP_MS, createRunTracker, isNearMiss, recordRun, type HintDue, type RunResult, type RunTrackerState } from './run';
 import type { PartKind } from './snap';
 import type { EggPhase, EggTarget, MysteryEggInfo } from './types';
@@ -816,7 +817,10 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.tracker = recordRun(this.tracker, 'success').state;
     const before = eggLevel(this.progress);
     const saved = recordMissionAndSave(window.localStorage, this.profileId, MISSION_ID);
-    this.progress = saved.progress;
+    // Workshop level 1 won: the Workshop world now resumes at the next available level (docs/specs/home-workshop.md AC-15). Built on the
+    // in-memory result, so a blocked storage still shows the earned heart on the success panel.
+    this.progress = advanceAfterWin(saved.progress, 1);
+    if (this.progress !== saved.progress) saveProgress(window.localStorage, this.profileId, this.progress);
     this.refreshHintPointer();
 
     playEggSfx('sfx-bell');

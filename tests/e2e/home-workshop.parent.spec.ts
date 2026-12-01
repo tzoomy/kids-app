@@ -1,5 +1,6 @@
 // PR-H1 (docs/specs/home-workshop.md AC-08): the parent button on the workshop (home) screen. No `?e2e=1`: the real gate is active.
 import { test, expect, type Page } from '@playwright/test';
+import { waitForMainThreadQuiet } from './helpers/mainThread';
 
 const LANDSCAPE = 'landscape-1280x800';
 const HOME = '[data-testid="home-chrome"]';
@@ -16,6 +17,8 @@ async function openWorkshop(page: Page): Promise<void> {
   await page.goto('./');
   await page.locator('[data-testid="profile-a"]').click();
   await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
+  // The workshop loads its art and the intro right after it appears: press only once the main thread is quiet (CI froze ~9 s).
+  await waitForMainThreadQuiet(page);
 }
 
 /** Centre of the parent button once its box has stopped moving (a late layout pass must not move it under a hold). */
@@ -33,14 +36,15 @@ async function settledCentre(page: Page): Promise<{ x: number; y: number }> {
 }
 
 test.describe('home-workshop parent button', () => {
+  // The workshop home must settle first (waitForMainThreadQuiet), which can take a while on CI.
+  test.describe.configure({ timeout: 75_000 });
   test('[AC-08] @single-orientation a short press on the workshop parent button shows the multiplication gate; cancel returns to the workshop', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await openWorkshop(page);
     const c = await settledCentre(page);
-    await page.mouse.move(c.x, c.y);
-    await page.mouse.down();
-    await page.waitForTimeout(80);
-    await page.mouse.up();
+    // One click (down and up back to back): separate down / wait / up commands drifted past the 500 ms tap threshold under load,
+    // which the long-press binder rightly treats as a cancelled hold (parent-longpress-gate AC-07).
+    await page.mouse.click(c.x, c.y);
     await expect(page.getByText(GATE_QUESTION)).toBeVisible();
     await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
     await page.getByRole('button', { name: 'ביטול' }).click();

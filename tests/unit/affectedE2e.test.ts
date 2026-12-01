@@ -31,7 +31,7 @@ const specsOnDisk = listSpecsOnDisk(e2eDir);
 
 const SMOKE = ['tests/e2e/hud.spec.ts', 'tests/e2e/journey.spec.ts'];
 
-const HOME_SPECS = ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts'];
+const HOME_SPECS = ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'];
 const withHome = (...specs: string[]) => [...new Set([...specs, ...HOME_SPECS])].sort();
 
 describe('affected e2e selection', () => {

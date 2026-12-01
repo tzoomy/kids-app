@@ -12,9 +12,7 @@ const FEATURES_SPEC = 'tests/e2e/workshop-features.spec.ts';
 describe('mystery-egg affected e2e mapping', () => {
   it('[AC-16] the game folder, manifest, media folders and unit tests select the Mystery Egg and game shell journeys, the shell nits spec, the Workshop L20 spec and the free-placement and workshop-features specs (and no other spec)', () => {
     for (const f of [
-      'src/games/mysteryEgg/MysteryEggBuildScene.ts',
       'src/games/mysteryEgg/snap.ts',
-      'src/games/mysteryEgg/progress.ts',
       'src/content/mysteryEggAssets.json',
       'public/art/mystery-egg/hub-bg.webp',
       'public/audio/mystery-egg/vo-fr-instruction.ogg',
@@ -24,9 +22,9 @@ describe('mystery-egg affected e2e mapping', () => {
     ]) {
       expect([...selectAffectedE2e([f])].sort(), f).toEqual([SHELL_SPEC, NITS_SPEC, SPEC, L20_SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC].sort());
     }
-    // The hub is the home screen since PR-H1 (docs/specs/home-workshop.md): it also selects the two H1 specs.
+    // The hub is the home screen since PR-H1 (docs/specs/home-workshop.md): it also selects the three H1 specs.
     expect([...selectAffectedE2e(['src/games/mysteryEgg/MysteryEggScene.ts'])].sort()).toEqual(
-      [SHELL_SPEC, NITS_SPEC, SPEC, L20_SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC, 'tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts'].sort(),
+      [SHELL_SPEC, NITS_SPEC, SPEC, L20_SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC, 'tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'].sort(),
     );
   });
 

@@ -34,6 +34,7 @@ import {
   saveProgress,
   type MysteryEggProgress,
 } from './progress';
+import { resumeLevel, workshopSceneFor } from './workshopLevels';
 import { SlideOverlay, type SlideEnd } from './slideView';
 import { ENTRY_SLIDES, INTRO_SLIDES, entrySlides } from './slides';
 import { drawPieceShape } from './shellArt';
@@ -531,7 +532,7 @@ export class MysteryEggScene extends Phaser.Scene {
       return;
     }
     this.context.audio.stopAll();
-    transitionTo(this, def.gameScene, { style: 'fade' });
+    transitionTo(this, def.id === 'workshop' ? workshopSceneFor(resumeLevel(this.progress)) : def.gameScene, { style: 'fade' });
   }
 
   // ---------------------------------------------------------------- a piece flies into the nest
@@ -617,6 +618,7 @@ export class MysteryEggScene extends Phaser.Scene {
       partsInTray: [],
       rects,
       map: {
+        workshopLevel: resumeLevel(this.progress),
         door: this.doorState.state,
         heartFill: Array.from({ length: HEART_SLOT_COUNT }, (_, i) => {
           const world = WORLDS.find((w) => w.heartSlot === i);

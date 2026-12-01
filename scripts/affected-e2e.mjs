@@ -81,6 +81,7 @@ export const GAME_RULES = [
       /^src\/game\/homeRoutes\.ts$/,
       /^src\/game\/learningTime\.ts$/,
       /^src\/games\/mysteryEgg\/homeDoor\.ts$/,
+      /^src\/games\/mysteryEgg\/workshopLevels\.ts$/,
       /^src\/worlds\/gamesRoomBackdrop\.ts$/,
       /^src\/worlds\/MapScene\.ts$/,
       /^src\/ui\/hud\.ts$/,
@@ -89,11 +90,16 @@ export const GAME_RULES = [
       /^src\/pwa\.ts$/,
       // Already mapped elsewhere (so their smoke selection is unchanged); the boot path and the hub also select the H1 specs.
       /^src\/games\/mysteryEgg\/MysteryEggScene\.ts$/,
+      /^src\/games\/mysteryEgg\/MysteryEggBuildScene\.ts$/,
+      /^src\/games\/mysteryEgg\/workshop\/WorkshopScene\.ts$/,
+      /^src\/games\/mysteryEgg\/(progress|types)\.ts$/,
+      /^src\/game\/previewRoute\.ts$/,
+      /^tests\/e2e\/helpers\/mainThread\.ts$/,
       /^src\/main\.ts$/,
       /^src\/anim\/PreloadScene\.ts$/,
       /^tests\/(unit|e2e)\/home-workshop/,
     ],
-    specs: ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts'],
+    specs: ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'],
   },
   {
     // The shared picker and station trail are the way into every world with 2+ games (and the coming-soon picker for a world with none).
@@ -464,6 +470,7 @@ export const GAME_RULES = [
       /^src\/ui\/hud\.ts$/,
       /^src\/styles\/shell\.css$/,
       /^tests\/unit\/parent-longpress-gate[^/]*$/,
+      /^tests\/e2e\/helpers\/mainThread\.ts$/,
     ],
     specs: ['tests/e2e/parent-longpress-gate.spec.ts'],
   },

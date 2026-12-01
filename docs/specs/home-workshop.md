@@ -17,6 +17,7 @@ After the profile pick the child lands in Bip's workshop: the Mystery Egg hub (`
 - **Decided by the owner (2026-12-01):** Q3 — the parent area stays on today's long press, now on the workshop (home) screen; Workshop play counts as learning time that earns leisure time, the same as the learning games.
 - **Decided by the owner (2026-12-01):** Q4 — the games-room door is open from the start (no unlock gate).
 - **Decided by the owner (2026-12-01):** Q5 — sequencing: P1.1 (#128) → PR-H1 → PR-H2 → P2 → PR-R → packs; game adaptations are a second lane. H1 starts in parallel with the #128 review.
+- **Decided by the owner (2026-12-01):** after a workshop win, resume at the next available level per profile.
 
 ## Learning goals
 
@@ -35,6 +36,7 @@ After the profile pick the child lands in Bip's workshop: the Mystery Egg hub (`
 5. **Parent:** the workshop shows a top bar (`home-chrome`) with the parent button (`parent-gate-btn`): a short press opens the multiplication gate, a 3-second hold opens the settings directly (the binder of `parent-longpress-gate`). The balance chip shows only while time earning is on. Closing the parent area returns to the screen it was opened from (the workshop or the games room). The games room keeps its own parent button.
 6. **Learning time:** the screens `mystery-egg` (the workshop hub) and `mystery-egg-build` (every Workshop level scene) are learning-time screens. While one is showing and a profile is selected, a learning session ticks once per second with the shared leisure engine (idle window, hidden tab, daily cap and ratio unchanged). Nothing accrues while time earning is off (the default), on the games room, or on the parent screen.
 7. **Update policy:** a waiting PWA update may apply on `profile`, `map` (the games room) and `mystery-egg` (the workshop home); every other screen defers, as before.
+8. **Workshop level progression:** the Workshop world opens the level the profile resumes at, not always level 1. The resume point is the additive v2 field `workshopLevel` of the profile's save (absent = the first level); the available levels are Workshop L1 plus every level registered in `PREVIEW_LEVELS` (`src/games/mysteryEgg/workshopLevels.ts`), so a pack adds one line and no number is hardcoded. Winning the resume level sets `workshopLevel` to the next available level (the last level stays; it never wraps). A win of any other level (the `?level=N` preview) never rewrites it. A stored level that is no longer available falls back to the largest available one below it, else the first. World levels, hearts, pieces and the save version are unchanged. Read hook: `getMysteryEggInfo().map.workshopLevel`.
 
 - **Input mode:** tap only.
 
@@ -52,7 +54,7 @@ Profile → workshop (intro slides on the first visit) → tap the door → game
 
 - Map building hit target: `getBuildingHit(<world-id>)` (unchanged, in the games room).
 - `data-testid`s: `home-chrome` (new), `parent-gate-btn`, `leisure-balance`, `mystery-egg-btn` (now "back to the workshop"), `hud-back`.
-- Hooks under `?e2e=1` (seed and read only): `getMysteryEggInfo()` gains `rects.gamesDoor` (the door's page rectangle, once the map is ready) and `map.door` (`'closed' | 'open'`) on the workshop hub; existing `getActiveScenes`, `getBuildingHit`, `seedTimeEarningEnabled`, `seedMysteryEggProgress`.
+- Hooks under `?e2e=1` (seed and read only): `getMysteryEggInfo()` gains `rects.gamesDoor` (the door's page rectangle, once the map is ready) `map.door` (`'closed' | 'open'`) and `map.workshopLevel` (the level the Workshop world opens) on the workshop hub; existing `getActiveScenes`, `getBuildingHit`, `seedTimeEarningEnabled`, `seedMysteryEggProgress`.
 - Scene keys: `MysteryEggScene` (home), `MapScene` (games room).
 
 ## Acceptance criteria
@@ -71,6 +73,10 @@ Profile → workshop (intro slides on the first visit) → tap the door → game
 | AC-10 | Deep links and the PWA keep working: `?level=20` and `#/workshop/20` still boot Workshop L20 (no profile screen); a plain start URL boots the profile select (then the workshop); a waiting update applies on `profile`, `map` and `mystery-egg` and defers elsewhere | 1 | unit, e2e | @single-orientation | `getActiveScenes` |
 | AC-11 | Full real-tap journey: profile → workshop → door → games room → Shadow Match → back → games room → egg button → workshop | 1 | e2e | both | `getMysteryEggInfo`, `getBuildingHit`, `getActiveScenes` |
 | AC-12 | Device check on the tablet: the door and the games-room backdrop look right in both orientations (door clear of the tiles, calm centre under the buildings and labels), the door tap feels immediate, the long press works on the workshop screen | 1 | device | both | |
+| AC-13 | The next available Workshop level comes from the level->scene map: L1 -> the next registered level; with a registry {1, 7, 20}: 1 -> 7 -> 20; the last level stays (never wraps); no hardcoded 20 | 1 | unit | | |
+| AC-14 | Per-profile persistence: `workshopLevel` survives save/load, garbage (0, -1, 1.5, 'x') is dropped, it is independent per profile key and survives `recordLevel` / `recordEggPiece` / `markIntroSeen`; missing = the first level | 1 | unit | | |
+| AC-15 | Finish Workshop L1 by real taps -> Continue -> the workshop (`map.workshopLevel` is the next level) -> tap the Workshop -> that level's scene (today `WorkshopL20Scene`); after a reload and picking the profile, the workshop still opens that level | 1 | e2e | @single-orientation | `getMysteryEggInfo`, `getActiveScenes` |
+| AC-16 | A win of a level other than the resume level (the `?level=20` preview) does not change the stored resume point (unit); `?level=20` still opens L20 and opening it leaves every profile's stored resume point as it was (e2e) | 1 | unit, e2e | @single-orientation | `getMysteryEggInfo` |
 
 ## Art, animation, and audio
 
@@ -83,3 +89,4 @@ The shared chrome kit and "tap Bip for help" for all games (PR-H2), per-game res
 ## Changelog
 
 - `2026-12-01` — new spec for PR-H1 (home = Bip's workshop, door into the games room), from the plan Maor approved on 2026-12-01 17:08; door placement and scale (doorstep (1200, 545), 0.7) are the implementer's call pending Gemini's visual review; the door's tap zone is clipped to y >= 352 so it stays clear of the detective tile's tap rectangle.
+- `2026-12-01` — Workshop level progression (Maor's tablet feedback): after a win the Workshop world resumes at the next available level per profile (additive `workshopLevel` in the v2 save, `workshopLevels.ts`); Mechanic 8, AC-13..AC-16 and hook `getMysteryEggInfo().map.workshopLevel` added — decided by the owner, recorded without re-approval

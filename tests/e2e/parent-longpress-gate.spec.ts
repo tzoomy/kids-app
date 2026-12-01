@@ -1,4 +1,5 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { waitForMainThreadQuiet } from './helpers/mainThread';
 
 // Parent long-press gate (docs/specs/parent-longpress-gate.md, AC-09..AC-13).
 // Real mouse input only: move to the button centre, press, wait, release. These tests deliberately run
@@ -266,12 +267,15 @@ test.describe('parent long-press gate (profile select + home workshop parent but
 
   test('[AC-13] @single-orientation the same 3 s hold works on the home (workshop) parent button after picking a profile', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
+    test.setTimeout(75_000); // the workshop home must settle first (waitForMainThreadQuiet)
     await openProfileSelect(page);
 
     // Real tap on the profile; the workshop's DOM top bar (home-chrome) marks that home is up. No hooks without ?e2e=1.
     await page.locator(PROFILE_A).click();
     await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
+    // The workshop loads its art and intro right after it appears: press only once the main thread is quiet (CI froze ~9 s).
+    await waitForMainThreadQuiet(page);
 
     const breakers = await recordHoldBreakers(page);
     const startedAt = await pressParentButton(page);
@@ -291,10 +295,13 @@ test.describe('parent long-press gate (profile select + home workshop parent but
 
   test('[AC-15] @single-orientation a window resize during the 3 s hold on the home (workshop) parent button does not cancel it (the home chrome is not rebuilt under the finger)', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
+    test.setTimeout(75_000); // the workshop home must settle first (waitForMainThreadQuiet)
     await openProfileSelect(page);
     await page.locator(PROFILE_A).click();
     await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
+    // The workshop loads its art and intro right after it appears: press only once the main thread is quiet (CI froze ~9 s).
+    await waitForMainThreadQuiet(page);
 
     const breakers = await recordHoldBreakers(page);
     const startedAt = await pressParentButton(page);
