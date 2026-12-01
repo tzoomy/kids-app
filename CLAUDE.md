@@ -42,7 +42,7 @@ Project hooks live in committed `.claude/settings.json` and `.claude/hooks/`. Se
 
 Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`; gotchas: `docs/specs/workshop-engine.progress.md`). Update this section after every task, in the same commit as the task.
 
-- **Branch:** `feat/workshop-engine-p1` (worktree `/workspace/wt-engine-p1`), base `main` @ `fc03542`. **Last pushed SHA:** see `git log` (T0 + T1 pushed). **PR:** draft, see `gh pr view`.
+- **Branch:** `feat/workshop-engine-p1` (worktree `/workspace/wt-engine-p1`), base `main` @ `fc03542`. **PR:** #127 (draft until CI is green); head SHA: see `git log`.
 - **Tasks** (`done` / `in progress` / `not started`):
   - T0 plan, progress, spec shell: done (84f616e)
   - T1 goldens at fc03542: done (a27e0a0; AC-03/04/11 rows in the spec)
@@ -64,5 +64,5 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`
   - T15 Gemini nits (e2e baseURL, main.ts startScene): done (eeacd1e; the registry re-set was redundant and is removed)
   - T16 verify (full local Playwright e2e done), code review done (no Critical; minors fixed in 63431b4), PR body written, CI + `gh pr ready`: in progress
 - **Last verified command:** at 63431b4+: `npm test` (213 files / 2116 tests), `tsc --noEmit`, `npm run build`, `npm run check:ac` (448), L20 sim50 (rows identical: 50/50 median 6.17 / 6.25 s, wrong rows 0/50); full `npx playwright test --workers=2` = 608 passed, 7 load flakes (unrelated games + workshop-features :231/:304) all pass alone with `--workers=1` (`--last-failed`).
-- **Next step:** T7b (magnet-off boundary fix in `l20Sockets.ts` + the two rules.ts doc nits), then T8. Per task: dispatch implementer (sonnet) from the task brief, review, then local checks, update this section, commit, push. SDD ledger (git-ignored): `.superpowers/sdd/engine-p1/progress.md`. Ruling: `matchEvent` lives in `engine/rules.ts` (T7), not T2.
+- **Next step:** watch CI on PR #127 (`gh pr checks 127`; re-run failed jobs once, then investigate); `gh pr ready 127` only when CI is green; do not merge. After the merge delete this whole section (the durable notes live in `docs/specs/workshop-engine.progress.md`).
 - **Gotchas:** the golden JSON (`tests/unit/__golden__/workshop-l20.world.json`, `recordedAt: fc03542`) must never be re-recorded after a refactor (`RECORD=1` only at fc03542 behaviour). Every golden run ends at the 960-step timeout (pinned). Goldens MUST come from `fc03542` code before any refactor. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` / `VOICE_RATE_BY_SPEED` only. New moustache/bruno/grandpere VO entries need `temp: true`. Merge `main`, never rebase or force-push; do not merge the PR. Run the full local check list before every push.
