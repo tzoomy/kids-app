@@ -1,6 +1,7 @@
 // Workshop engine material table (design §6.2). Exact values from the notes sim: lib4.cjs (v4-sim), core.cjs and levels.cjs
 // (X.L9 book, X.L19 tray/peg). Pure TS, no Phaser. Factories copy the DENSITY (never a computed mass) so results stay bit-identical.
-// The part factories read this table; the values equal the former l20World.ts / lever.ts literals @ fc03542 (l20World.ts deleted in Task 14).
+// The part factories read this table; the values equal the former l20World.ts / lever.ts literals @ fc03542 (l20World.ts deleted in
+// Task 14).
 
 /** Same members as the `materialId` enum in levelDef.ts (asserted by the materials test). */
 export type MaterialId = 'staticWood' | 'ball' | 'domino' | 'seesaw' | 'lever' | 'hanging' | 'balloon' | 'book' | 'tray';

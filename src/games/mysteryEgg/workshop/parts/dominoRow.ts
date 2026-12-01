@@ -1,4 +1,5 @@
-// Part `dominoRow` (lib4 domino(), the former l20World.ts @ fc03542 dominoes): the fixed dominoes plus the ones the child put in strip slots. Pure TS, no Phaser.
+// Part `dominoRow` (lib4 domino(), the former l20World.ts @ fc03542 dominoes): the fixed dominoes plus the ones the child put in strip
+// slots. Pure TS, no Phaser.
 // Params: { fixed: number[]; slots: number[]; tableTop: number; w? = 20; h? = 110; insertAt: number (required) }. A slot x is placed
 // when the placement has socket `slot-<x>`. Creation order (= jitter draw order and observer order) is
 // [...fixed[0..insertAt), ...placed (ascending), ...fixed[insertAt..)] (L20: insertAt 2 gives 400, 540, <slots>, 710, 780, 860, 940,

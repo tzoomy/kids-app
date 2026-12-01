@@ -1,4 +1,5 @@
-// Workshop voice chain. Pure TS, no Phaser, no timers. Promoted from the former l20Voice.ts (deleted in Task 14; spec: docs/specs/workshop-l20.md AC-09,
+// Workshop voice chain. Pure TS, no Phaser, no timers. Promoted from the former l20Voice.ts (deleted in Task 14; spec:
+// docs/specs/workshop-l20.md AC-09,
 // docs/specs/workshop-engine.md AC-07). Each line is requested the moment the previous clip's promise settles (the voice provider
 // settles on the clip's 'ended' event, or when a newer request / stopAll cuts it). There is no fixed gap between lines.
 // The stall timeout (min(15 s, duration / rate + 1.5 s)) stays in the voice provider, unchanged.

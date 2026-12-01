@@ -1,4 +1,5 @@
-// Part `seesaw` (lib4 seesaw(), the former l20World.ts @ fc03542): one compound body pinned at its pivot by a length-0, stiffness-1 constraint, starting
+// Part `seesaw` (lib4 seesaw(), the former l20World.ts @ fc03542): one compound body pinned at its pivot by a length-0, stiffness-1
+// constraint, starting
 // right-end-down on a ledge. Pure TS, no Phaser. Not jittered.
 // Params: { pivot: Point; armLeft; armRight; thickness; ledgeTop; density? (default MATERIALS.seesaw.density 0.001) }.
 // Rest angle = asin(min(0.99, (ledgeTop - pivot.y) / armRight)) (L20: asin(68/160)). Body friction/restitution: MATERIALS.seesaw.

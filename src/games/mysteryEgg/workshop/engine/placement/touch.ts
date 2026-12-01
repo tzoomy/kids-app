@@ -1,4 +1,5 @@
-// Workshop touch targets (formerly l20Touch.ts; L20 spec AC-18, used by the generic WorkshopScene): every interactive hit area is at least 48 CSS px on its shortest side at every supported
+// Workshop touch targets (formerly l20Touch.ts; L20 spec AC-18, used by the generic WorkshopScene): every interactive hit area is at
+// least 48 CSS px on its shortest side at every supported
 // viewport (landscape 1280x800 and 1180x820, portrait 820x1180 and 800x1280). The board is letterboxed, so one world px is fewer
 // CSS px in portrait: the hit size in WORLD px is computed from the live board scale and re-applied on resize. The art keeps its size;
 // only the invisible hit areas grow. Pure TS, no Phaser.

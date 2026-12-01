@@ -1,4 +1,5 @@
-// Part `heavyBall` (lib4 heavyBall(), the former l20World.ts @ fc03542 sandbag / lantern): a hanging circle whose density comes from a nominal mass.
+// Part `heavyBall` (lib4 heavyBall(), the former l20World.ts @ fc03542 sandbag / lantern): a hanging circle whose density comes from a
+// nominal mass.
 // Pure TS, no Phaser. Params: { x, y, mass, r }. Jitter: x then y. Material: MATERIALS.hanging + density densityForMass(mass, r).
 // Label: the instance id (L20: 'sandbag', 'lantern'). Handle bodies: { [id]: body }. A rope part hangs it (parts/rope.ts).
 // Optional `landEvent: { id, belowY }`: emits `id` once, the first time a collisionStart pair involves this body while the run is

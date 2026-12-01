@@ -5,7 +5,8 @@
 //   { kind: 'bell'; id }  (L13: the cord pulls the ship's bell; levels.cjs X.L13 onTrip `w.ev('bell:ship')`), or
 //   { kind: 'release'; bySocket: Record<socketId, balloonInstanceId> }  (L15: levels.cjs X.L15 onTrip `blue.held = false`).
 // polyline/handle are scene drawing data only (the cord has no Matter body).
-// Mechanism (phase a, = the former l20World.ts @ fc03542 step() → pullCord()): on the step the lever trips, emit `lever:tripped`; then, for the first socket in
+// Mechanism (phase a, = the former l20World.ts @ fc03542 step() → pullCord()): on the step the lever trips, emit `lever:tripped`;
+// then, for the first socket in
 // bySocket order that holds a part in the placement, cut that rope through its handle's remove() and emit `snip:<suffix>`, suffix = the
 // socket id without its 'string-' prefix ('A' / 'B'). Both events carry the same step. Handle: bodies { lever }, plus `lever` (the
 // Lever: tripped / deviationDeg) and `geometry` (leverGeometry(pivot)).
