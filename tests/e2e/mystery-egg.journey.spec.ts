@@ -167,10 +167,9 @@ test.describe('mystery-egg', () => {
     expect(reloaded.eggLevel).toBe(1);
     expect(reloaded.featherInNest).toBe(true);
 
-    // And the way back to the map still works.
+    // And the home button on the hub goes back to the profile select.
     await tap(page, 'backBtn');
-    await waitForScene(page, 'MapScene');
-    expect(await getBuildingHit(page, 'language-house')).not.toBeNull();
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
   });
 
   test('[AC-21] [AC-23] @single-orientation the cat wakes: the cat line and the success line never play at once (the success line waits for the cat line to end), and in-game lines are requested at 1.2x', async ({ page }, testInfo) => {

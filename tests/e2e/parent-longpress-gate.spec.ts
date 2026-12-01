@@ -268,9 +268,9 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     skipIfNotLandscape(testInfo);
     await openProfileSelect(page);
 
-    // Real tap on the profile; the map chrome (switch-profile-btn) marks that the map is up. No hooks without ?e2e=1.
+    // Real tap on the profile; the workshop's DOM top bar (home-chrome) marks that home is up. No hooks without ?e2e=1.
     await page.locator(PROFILE_A).click();
-    await expect(page.locator('[data-testid="switch-profile-btn"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
 
     const breakers = await recordHoldBreakers(page);
@@ -293,7 +293,7 @@ test.describe('parent long-press gate (profile select + map HUD)', () => {
     skipIfNotLandscape(testInfo);
     await openProfileSelect(page);
     await page.locator(PROFILE_A).click();
-    await expect(page.locator('[data-testid="switch-profile-btn"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PROFILE_A)).toHaveCount(0);
 
     const breakers = await recordHoldBreakers(page);

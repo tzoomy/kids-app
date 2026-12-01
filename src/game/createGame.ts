@@ -289,6 +289,10 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
         : 'BubblesScene';
       game.scene.stop('PreloadScene');
       game.scene.stop('MapScene');
+      // The workshop is the boot scene since PR-H1: it must not keep running (and taking taps) under the requested screen.
+      game.scene.stop('MysteryEggScene');
+      game.scene.stop('MysteryEggBuildScene');
+      game.scene.stop('WorkshopL20Scene');
       game.scene.stop('RestaurantScene');
       game.scene.stop('HidingScene');
       game.scene.stop('BubblesScene');
