@@ -8,6 +8,7 @@ import { RAMP_SLOT } from '../../src/games/mysteryEgg/layout';
 import { simulateL1 } from './helpers/l1Sim';
 
 const SCENE = readFileSync('src/games/mysteryEgg/MysteryEggBuildScene.ts', 'utf8');
+const ROTATE = readFileSync('src/games/mysteryEgg/workshop/l1Rotate.ts', 'utf8');
 const BASE = readFileSync('src/games/mysteryEgg/workshop/WorkshopScene.ts', 'utf8');
 
 /** The text of `name(...) { ... }` (a class method), by brace matching from its first `{` after the signature. */
@@ -115,5 +116,29 @@ describe('[AC-28] the ramp placement the scene writes', () => {
   it('[AC-28] a world built from the slot entry wins, from no entry fails (what Play builds)', () => {
     expect(simulateL1(l1Placement({ x: RAMP_SLOT.x, y: RAMP_SLOT.y }, 0)).result).toBe('win');
     expect(simulateL1(l1Placement(null, 0)).result).toBe('fail');
+  });
+});
+
+describe('[AC-28] the ramp rotate handle (existing L1 behaviour, ported)', () => {
+  it('[AC-28] the scene drives the RotateHandleView through L1Rotate every frame and reports its info', () => {
+    expect(ROTATE).toContain("new RotateHandleView(h.scene, 'rotate'");
+    expect(methodBody(SCENE, 'onFrame')).toContain('this.rotate.sync(');
+    expect(SCENE).toMatch(/rotate: this\.rotate\.info\(\)/);
+    expect(methodBody(SCENE, 'onShutdown')).toContain('this.rotate.destroy()');
+    expect(methodBody(SCENE, 'resetLevelState')).toContain("registry.get('seedRampAngles')");
+    expect(methodBody(SCENE, 'seedRampAngles')).toContain('this.rotate.seed(angles)');
+  });
+
+  it('[AC-28] a turn commits the model first: the angle and the ramp-slot placement entry carry the new angle', () => {
+    const commit = methodBody(SCENE, 'commitAngle');
+    expect(commit).toContain('this.rampAngle = angle');
+    expect(commit).toMatch(/this\.placement = l1Placement\(this\.rampPose, angle\)/);
+    expect(ROTATE).toContain('h.commitAngle(angle)');
+    expect(methodBody(SCENE, 'commitRamp')).toMatch(/l1Placement\(pose, this\.rampAngle\)/);
+  });
+
+  it('[AC-28] a ramp returned to the tray goes back to its arrival angle (0 when it cannot turn)', () => {
+    expect(methodBody(SCENE, 'slideHome')).toContain('this.rampAngle = this.rotate.arrivalAngle()');
+    expect(l1Placement({ x: 440, y: 430 }, 90)['ramp-slot']?.angle).toBe(90);
   });
 });

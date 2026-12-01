@@ -33,6 +33,7 @@ import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
 import { createPointerGuard } from './workshop/freePlacement/pointerGuard';
 import { restoreAfterRejection } from './workshop/freePlacement/restore';
 import { BOARD_WIDTH, displayScale, magnetRadiusBoard } from './workshop/freePlacement/scale';
+import { L1Rotate } from './workshop/l1Rotate';
 import { CAT_POS, CAT_SCALE, buildIntroLayer, drawHalo, drawL1Board, makeHintPointer, makeSlotGlow, playRejectCue } from './workshop/l1Views';
 import { celebrate, showSuccessPanel, wakeCat } from './workshop/l1Success';
 import { LEVELS } from './workshop/levels';
@@ -78,8 +79,20 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   private levelMarkers!: LevelMarkers;
   /** Where the ramp stands (art centre, board px) while it is placed on the board; null while it is in the tray. */
   private rampPose: { x: number; y: number } | null = null;
-  /** The ramp's committed angle (degrees, clockwise). Fixed at 0 until the rotate handle is ported (P2 T6d). */
+  /** The ramp's committed angle (degrees, clockwise): the model (the placement entry carries it); the container's rotation follows it (a tween is cosmetic). */
   private rampAngle = 0;
+  /** The ramp's rotate handle (workshop/l1Rotate.ts): only shown when the e2e fixture seeds snap angles; the real L1 ramp cannot turn. */
+  private readonly rotate: L1Rotate = new L1Rotate({
+    scene: this,
+    isReady: () => this.ready,
+    cssPerBoard: () => this.cssPerBoard(),
+    pose: () => this.rampPose,
+    angle: () => this.rampAngle,
+    canTurn: () => this.phase === 'build' && !this.dragging,
+    rampView: () => this.parts.get('ramp')?.container,
+    commitAngle: (angle) => this.commitAngle(angle),
+    showRejectCue: (cue) => this.showRejectCue(cue),
+  });
   /** Where the dragged ramp was lifted from (its last legal spot), for the drop-time restore. */
   private dragOrigin: { x: number; y: number; slotId: string | null } | null = null;
   private rampShadow!: Phaser.GameObjects.Graphics;
@@ -167,7 +180,8 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     this.hintPointer = null;
     this.hintActive = false;
     this.rampPose = null;
-    this.rampAngle = 0;
+    this.rotate.reset(this.game.registry.get('seedRampAngles') as number[] | null | undefined);
+    this.rampAngle = this.rotate.arrivalAngle();
     this.dragOrigin = null;
     this.haloPulse = null;
     this.shadowArt = null;
@@ -188,6 +202,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     this.cancelContinue?.();
     this.cancelContinue = null;
     this.levelMarkers.leaveLevel();
+    this.rotate.destroy();
     this.input.off('pointerdown', this.onPointerDown, this);
     this.pointerGuard.endAny();
     this.context.audio.stopAll();
@@ -250,6 +265,11 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   protected syncViews(world: WorkshopWorld): void {
     const { position, angle } = world.handle('ball').bodies.ball;
     this.ballView.setPosition(position.x, position.y).setRotation(angle);
+  }
+
+  /** Every frame, before the run steps: the rotate handle follows the model. */
+  protected onFrame(): void {
+    this.rotate.sync(this.phase, this.dragging !== null);
   }
 
   protected onWorldEvent(): void {}
@@ -543,8 +563,15 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   private commitRamp(pose: { x: number; y: number }): void {
     this.rampPose = pose;
     this.placement = l1Placement(pose, this.rampAngle);
+    this.rotate.placed();
     this.refreshRampShadow();
     this.refreshHintPointer();
+  }
+
+  /** A legal turn of the placed ramp: the model first (the angle and the world's placement entry, so a Play right after builds it turned). */
+  private commitAngle(angle: number): void {
+    this.rampAngle = angle;
+    if (this.rampPose) this.placement = l1Placement(this.rampPose, angle);
   }
 
   /** The view half: eases the ramp's container to `pose`. */
@@ -575,7 +602,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
 
   private slideHome(part: PartView, shake: boolean): void {
     const { home, trayScale } = part.def;
-    if (part.def.kind === 'ramp') this.rampAngle = 0;
+    if (part.def.kind === 'ramp') this.rampAngle = this.rotate.arrivalAngle();
     this.tweens.add({
       targets: part.container,
       x: home.x,
@@ -728,8 +755,11 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
 
   // ---------------------------------------------------------------- e2e seed (config only)
 
-  /** ?e2e=1 seed: gives the ramp a snap-angle list (the rotate-handle fixture). A no-op until the rotate handle is ported (P2 T6d). */
-  seedRampAngles(_angles: number[] | null): void {}
+  /** ?e2e=1 seed: gives the ramp a snap-angle list (the rotate-handle fixture); null restores the fixed ramp. */
+  seedRampAngles(angles: number[] | null): void {
+    this.rotate.seed(angles);
+    if (!this.rampPose) this.rampAngle = this.rotate.arrivalAngle();
+  }
 
   // ---------------------------------------------------------------- e2e read hook
 
@@ -765,8 +795,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
         haloPulsing: Boolean(this.rampIllegal?.visible && this.haloPulse?.isPlaying()),
         shadowArt: this.hasArt('shadow-ramp-float'),
       },
-      // The rotate handle is ported in P2 T6d; until then the ramp cannot turn (the shape of the field is kept).
-      rotate: { visible: false, angle: this.rampAngle, angles: [0], handle: null, hintShown: false, pulses: 0, artInUse: false },
+      rotate: this.rotate.info(),
       markersVisible: this.levelMarkers.visible(),
       snapMagnet: this.snapMagnet,
       speed: this.speed,
