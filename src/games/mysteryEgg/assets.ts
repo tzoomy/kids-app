@@ -277,6 +277,27 @@ export function resolveAssetId(id: string): string {
   return canonical;
 }
 
+/**
+ * The art ids (canonical, in manifest order) a loader call queues; Phaser-free so it is unit-testable. Audio is never art.
+ * Default (no `ids`): every art id except `defaultSkip` (the shell, the Workshop L20 set and the whole library: those load
+ * only on request). With `ids`: exactly those, each resolved through `resolveAlias`, so an alias loads once under the
+ * canonical key; an id that is neither an id nor an alias throws (naming it) instead of being skipped silently.
+ */
+export function planAssetLoads(manifest: AssetManifest, defaultSkip: ReadonlySet<string>, ids?: readonly string[]): string[] {
+  let wanted: Set<string> | undefined;
+  if (ids) {
+    wanted = new Set<string>();
+    for (const id of ids) {
+      const canonical = resolveAlias(manifest, id);
+      if (canonical === undefined) throw new Error(`Unknown asset id or alias in loader ids: ${id}`);
+      wanted.add(canonical);
+    }
+  }
+  return Object.entries(manifest)
+    .filter(([id, e]) => e.kind !== 'vo' && e.kind !== 'sfx' && (wanted ? wanted.has(id) : !defaultSkip.has(id)))
+    .map(([id]) => id);
+}
+
 export function assetEntry(id: string): AssetEntry {
   return allAssetsManifest()[resolveAssetId(id)] as AssetEntry;
 }

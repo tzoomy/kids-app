@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ALL_ONE_X_ART_IDS,
   FREE_PLACEMENT_ASSET_IDS,
+  GAME_SHELL_ASSET_IDS,
   MYSTERY_EGG_ASSET_IDS,
   WORKSHOP_ASSET_IDS,
   WORKSHOP_FEATURE_ICON_IDS,
@@ -13,6 +14,7 @@ import {
   isOneXArt,
   mergeManifests,
   parseLibraryManifest,
+  planAssetLoads,
   resolveAlias,
   resolveAssetId,
   scaleOf,
@@ -143,5 +145,25 @@ describe('[AC-08] every bg-* id is 1x', () => {
 
   it('[AC-08] isOneXArt agrees with ALL_ONE_X_ART_IDS for every current manifest id (behaviour unchanged)', () => {
     for (const id of Object.keys(allAssetsManifest())) expect(isOneXArt(id), id).toBe(ALL_ONE_X_ART_IDS.includes(id));
+  });
+});
+
+describe('[AC-19] the real (empty) library changes no queue', () => {
+  // The pre-change logic of loadEggAssets, kept here as the reference: default = not shell and not Workshop; ids = exact.
+  const SHELL = new Set<string>(GAME_SHELL_ASSET_IDS);
+  const WORKSHOP = new Set<string>(WORKSHOP_ASSET_IDS);
+  const before = (ids?: readonly string[]): string[] =>
+    Object.entries(allAssetsManifest())
+      .filter(([id, e]) => e.kind !== 'vo' && e.kind !== 'sfx' && (ids ? ids.includes(id) : !SHELL.has(id) && !WORKSHOP.has(id)))
+      .map(([id]) => id);
+  const skip = new Set<string>([...GAME_SHELL_ASSET_IDS, ...WORKSHOP_ASSET_IDS, ...Object.keys(workshopLibraryManifest())]);
+
+  it('[AC-19] the default queue is identical before and after', () => {
+    expect(planAssetLoads(allAssetsManifest(), skip)).toEqual(before());
+  });
+
+  it('[AC-19] an ids queue (the L20 scene list shape) is identical before and after', () => {
+    const ids = [...Object.keys(allAssetsManifest()).filter((id) => id.startsWith('ws-') || id.startsWith('egg-nest-')), 'part-ramp', 'robot-blink', ...WORKSHOP_FEATURE_ICON_IDS];
+    expect(planAssetLoads(allAssetsManifest(), skip, ids)).toEqual(before(ids));
   });
 });
