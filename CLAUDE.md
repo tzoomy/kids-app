@@ -46,7 +46,7 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1b.md
 - **Tasks** (`done` / `in progress` / `not started`):
   - T0 plan, progress, draft PR: done (365f51b, PR #128)
   - T1 magnet-off radius in CSS space (Grok #1): done (f68dee7; `cssPerWorld` replaces `exactBoard`, floor is exactly 12 board px)
-  - T2 load-time def validation, drop `domino`/`bell` kinds, goal-order doc (#3, nit): not started
+  - T2 load-time def validation, drop `domino`/`bell` kinds, goal-order doc (#3, nit): done (7587545, 8d96ea6; AC-12; `engine/loadDef.ts`, scene reads `LEVELS[20]`)
   - T3 `WorkshopWorld.destroy()`, bounded trajectory cache, shutdown tests (#4, #8, nit): not started
   - T4 fail-rule gap safe on the live path (#9): not started
   - T5 per-instance event ids for spring/pulley/tray (#6): not started
@@ -57,6 +57,6 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1b.md
   - T10 `setPartFactory` restore guard helper (nit): not started
   - T11 ramp rotate handle, option A: OPTIONAL, do NOT start until Maor says he picked A
   - T12 verify, code review, PR body, CI green, `gh pr ready`: not started
-- **Last verified command:** at f68dee7: `npm test` (213 files / 2119 tests), tsc, build, check:ac (448), sim50+golden (16), Playwright l20+features+free-placement `--workers=2` = 66 passed.
-- **Next step:** T2 (red test first).
+- **Last verified command:** at 8d96ea6: `npm test` (213 files / 2128 tests), tsc, build, check:ac (449), sim50+golden (16), Playwright l20+features+free-placement `--workers=2` = 66 passed.
+- **Next step:** T3 (red test first).
 - **Gotchas:** never re-record goldens (`RECORD=1` forbidden; `workshop-l20.world.json` is `fc03542`); L20 sim50 rows and goldens must stay identical. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` only. New moustache/bruno/grandpere VO entries need `temp: true`. Merge `main`, never rebase or force-push; do not merge the PR. Implementers run on sonnet. Run the full local check list (see the plan) before every push.
