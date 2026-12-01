@@ -18,6 +18,7 @@ A one-mission, tablet-first prototype of the Machine Workshop. The child sees th
 
 - **World:** none yet. This is a separate prototype entry on the map (a big egg button), not one of the worlds in `src/content/worlds.json`, so no existing world, picker, or station changes. **Open decision for the owner:** where the Workshop world lives on the map once the prototype is accepted (see `docs/PENDING-DECISIONS.md`).
 - **Why:** it is the frame story's first playable slice (`docs/WORLDS.md` direction pending).
+- **Decided by the owner (2026-12-01):** since PR-H1 the hub (`MysteryEggScene`) is the app's home screen after the profile pick and the world map is the games room behind a door in it; Workshop play counts as learning time when time earning is on. The criteria are in `docs/specs/home-workshop.md`; this mission's journey and criteria are unchanged apart from the entry (profile → hub directly).
 
 ## Mechanic
 
@@ -127,6 +128,7 @@ Missions 1.2 to 1.7, rotation, the hint ladder beyond the two Hebrew hints (traj
 - **Decided by the owner (2026-11-25, via the team lead):** the robot gives Hebrew help (`vo-he-robot-help-1`) at any time (first an ear button, a tap on the robot since 2026-12-01); the automatic ladder stays: 2nd failed run = goal hint (help-1), 3rd and later = glowing-slot hint (help-2) with the pointer, and help-2 stays the last rung.
 - **Decided by the owner (2026-11-25, via the team lead):** heart mapping, one heart per mission: this prototype lights one heart for mission 1.1; the GDD ties heart gears to episodes (one step per episode, the first heart slot after episode 5).
 - **Decided by the owner (2026-11-25, via the team lead):** in mission 1.1 the tray's ball and bell stay as tray parts (decoys) (the GDD tray was ramp, domino, spring).
+- **Decided by the owner (2026-12-01):** after a workshop win, resume at the next available level per profile.
 
 ## Changelog
 
@@ -144,3 +146,5 @@ Missions 1.2 to 1.7, rotation, the hint ladder beyond the two Hebrew hints (traj
 - `2026-12-01` — the Workshop voice manifest file `src/content/workshopVoiceAssets.json` (empty) is wired into `allAssetsManifest()` (workshop-engine AC-21); AC-14's manifest ids are unchanged because the file adds none — minor
 - `2026-12-01` — P1.1 (engine, Task 12; decided by Maor, 2026-12-01 14:22: no ear button, tap the robot instead): the ear/help button is removed from the L1 build scene; a tap on the robot (also during the intro) wiggles him and plays `vo-he-robot-help-1`, still not a ladder step. AC-11 changes meaning (e2e now taps `rects.robot`); the read hook's `earBtn` rect is replaced by `robot` (minor hook change; target >= 48 CSS px). The ladder, the bunny and the hub robot are unchanged.
 - `2026-12-01` — P1.1 (Task 12 fix, final review 2): a press on a part's grab pad wins over Bip's tap (a ramp dropped on the robot could not be lifted again); the L1 global pointerdown no longer treats Bip as a blocking object, and Bip's own handler yields to the same pad pick. AC-11 gains one sentence and one e2e (drop the ramp inside Bip's rect, lift it, then tap Bip). L1 legality (`L1_KEEP_OUTS`) is unchanged.
+- `2026-12-01` — PR-H1 (`docs/specs/home-workshop.md`): the hub is the home screen (profile → hub; the egg button in the games room comes back to it) and Workshop play is learning time; no AC of this spec changes — minor
+- `2026-12-01` — the Workshop world now resumes at the next available level per profile after a win (additive `workshopLevel` save field; see `home-workshop.md` Mechanic 8, AC-13..AC-16); mission 1.1 and its criteria are unchanged — decided by the owner, recorded without re-approval

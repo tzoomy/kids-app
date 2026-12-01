@@ -143,6 +143,10 @@ body {
   pointer-events: none;
 }
 
+.shell-top-bar.is-centered {
+  justify-content: center;
+}
+
 .shell-top-bar > * {
   pointer-events: auto;
 }

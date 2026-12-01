@@ -28,6 +28,16 @@ If you were asked only to review, do not edit files. Write a concrete critique: 
 
 Cross-review: post APPROVE or blocking issues as a PR comment; remove the review worktree after.
 
+## Progress (home H1)
+
+Resume from here after a usage or context limit (plan: `docs/plans/home-h1.md`; spec: `docs/specs/home-workshop.md`; SDD ledger: `.superpowers/sdd/home-h1/progress.md`, git-ignored). Update after every task, in the same commit. Delete this section after the merge.
+
+- **Branch:** `feat/home-workshop` (clone `/workspace/wt-home-h1`), base `main` @ `c5d0e4f` + media merge `a719611` (cad1295). **PR:** #129 (draft). Head: see `git log`.
+- **Tasks:** T0–T7 done; merge main #128 (48568d7); review fixes (59fc3f5); screenshots (de894e0); **P** workshop level progression per profile + parent-pill CI flake fix: done (this commit) · T8 CI/ready: in progress
+- **Last verified command:** `npx vitest run` 227 files / 2250 tests; tsc clean; build OK; check:ac 474; affected Playwright (h1t5, --workers=2) 162 passed + 1 short-press failure, fixed (one mouse.click) and re-run: home-workshop.parent + progression + parent-longpress-gate 22/22 (--workers=2, --repeat-each=2).
+- **Next step:** watch CI on the new head; `gh pr ready 129` only when green (a parent-hold/landscape flake: `gh run rerun --failed` once). Do not merge.
+- **Gotchas:** do not edit `eggAssetLoader.ts`, `assets.ts`, `MysteryEggBuildScene.ts`, `workshop/**` (P1.1 #128). `gamesDoor` is LAST in `EggTarget`. No `RECORD=1`. Merge `origin/main` when #128 lands (merge commit). Local e2e: `wt-engine-p1b` serves its own preview on port 4173, and the default `playwright.config.ts` would reuse it (wrong app). Use the git-excluded `playwright.h1t5.config.ts` (port 4573; it builds first) and never run `npm run build` while it serves `dist`. Do not run the full suite again unless asked; affected specs only. Workshop level progression: `workshopLevel` (additive field of the per-profile v2 save `kids-app-mystery-egg:<profileId>`), `src/games/mysteryEgg/workshopLevels.ts`; available levels = L1 + `PREVIEW_LEVELS`. Presses on the workshop parent pill in e2e: `waitForMainThreadQuiet` first, then ONE `mouse.click` for a short press.
+
 ## Claude Code hooks
 
 Project hooks live in committed `.claude/settings.json` and `.claude/hooks/`. See the [hooks reference](https://code.claude.com/docs/en/hooks) for exit codes: **exit 2** blocks the action (or, on `Stop`, keeps Claude working) and the reason is written to stderr.

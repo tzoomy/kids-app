@@ -4,6 +4,7 @@ import {
   enterWorldByTap,
   getColouringInfo,
   seedBalanceSec,
+  tapGamesDoor,
   waitForColouringReady,
   waitForScene,
 } from './helpers/journey';
@@ -176,6 +177,7 @@ test.describe('leisure-colouring platform', () => {
     await page.goto('./?e2e=1');
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     await page.locator('[data-testid="profile-a"]').click();
+    await tapGamesDoor(page);
     await waitForScene(page, 'MapScene');
     // Still on the map (and even a Leisure Corner tap that does not enter colouring) must not fetch pages.
     expect(early, early.join('\n')).toEqual([]);

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { enterWorldByTap, seedHidingLevel, seedTimeEarningEnabled } from './helpers/journey';
+import { enterWorldByTap, seedHidingLevel, seedTimeEarningEnabled, tapGamesDoor } from './helpers/journey';
 
 type Hooks = {
   getRoundInfo: () => HidingInfo | null;
@@ -39,6 +39,7 @@ async function enterProfile(page: Page): Promise<void> {
   await seedTimeEarningEnabled(page, true);
   await page.locator('[data-testid="profile-a"]').click();
   await waitForGameReady(page);
+  await tapGamesDoor(page);
 }
 
 async function getInfo(page: Page): Promise<HidingInfo> {

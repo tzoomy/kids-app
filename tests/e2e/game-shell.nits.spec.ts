@@ -103,7 +103,7 @@ test.describe('game-shell review nits', () => {
       .toBe(true);
     const back = prev as Rect;
     await page.mouse.click(back.x + back.width / 2, back.y + back.height / 2);
-    await waitForScene(page, 'MapScene');
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
   });
 
   test('[AC-30] @single-orientation friend and nest taps count on the map and do nothing while the friends walk', async ({ page }, testInfo) => {

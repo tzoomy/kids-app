@@ -57,6 +57,8 @@ import { WorkshopL20Scene } from '../games/mysteryEgg/workshop/WorkshopL20Scene'
 import type { MysteryEggInfo, MysteryEggSeed, WorkshopL20Info } from '../games/mysteryEgg/types';
 import { seedToSave, mysteryEggKey } from '../games/mysteryEgg/progress';
 import type { AppContext } from './appContext';
+import { getAppScreen } from '../pwa';
+import { installWorkshopLearningClock } from './learningTime';
 import type { Store } from '../core/storage/store';
 import { seedProfileLanguage } from '../core/storage/schema';
 import { PreloadScene } from '../anim/PreloadScene';
@@ -208,7 +210,7 @@ function seedWardrobeStateForProfile(profileId: string, seed: WardrobeSeed): voi
   saveWardrobeState(window.localStorage, profileId, applyWardrobeSeed(seed));
 }
 
-/** `startScene` boots straight into a scene after preload (the `?level=20` preview route); the default is the map. */
+/** `startScene` boots straight into a scene after preload (the `?level=20` preview route); the default is the workshop home (PR-H1). */
 export function createGame(parent: HTMLElement, context: AppContext, startScene?: string): Phaser.Game {
   const { width, height } = pickBaseSize();
   registerProjectArt();
@@ -223,7 +225,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    // Only PreloadScene auto-starts (it loads registered art, then starts MapScene).
+    // Only PreloadScene auto-starts (it loads registered art, then starts the workshop home, MysteryEggScene).
     // Map/Restaurant/Bubbles are added inactive and started explicitly on navigation,
     // so their create() doesn't fire until entered.
     scene: [PreloadScene],
@@ -256,6 +258,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
   game.scene.add('WorkshopL20Scene', WorkshopL20Scene, false);
 
   game.registry.set('appContext', context);
+  installWorkshopLearningClock(game, context, getAppScreen);
 
   // Test/recording hooks exist only with ?e2e=1 (they expose the correct answer).
   const speechRecorder = new SpeechRecorder();
@@ -286,6 +289,10 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
         : 'BubblesScene';
       game.scene.stop('PreloadScene');
       game.scene.stop('MapScene');
+      // The workshop is the boot scene since PR-H1: it must not keep running (and taking taps) under the requested screen.
+      game.scene.stop('MysteryEggScene');
+      game.scene.stop('MysteryEggBuildScene');
+      game.scene.stop('WorkshopL20Scene');
       game.scene.stop('RestaurantScene');
       game.scene.stop('HidingScene');
       game.scene.stop('BubblesScene');

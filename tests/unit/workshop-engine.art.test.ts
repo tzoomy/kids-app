@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ALL_ONE_X_ART_IDS,
   FREE_PLACEMENT_ASSET_IDS,
+  HOME_GAMES_ROOM_ASSET_IDS,
   GAME_SHELL_ASSET_IDS,
   MYSTERY_EGG_ASSET_IDS,
   WORKSHOP_ASSET_IDS,
@@ -125,11 +126,11 @@ describe('[AC-08] anchor and scale defaults', () => {
 });
 
 describe('[AC-08] the pinned manifests keep their exact id sets', () => {
-  it('[AC-08] counts and the merged key set are exactly the five agreed lists, with no alias keys', () => {
+  it('[AC-08] counts and the merged key set are exactly the six agreed lists, with no alias keys', () => {
     expect(WORKSHOP_ASSET_IDS).toHaveLength(50);
     expect([...FREE_PLACEMENT_ASSET_IDS]).toEqual(['shadow-ramp-float', 'fx-reject-halo', 'fx-reject-puff', 'sfx-ws-nope']);
     expect([...WORKSHOP_FEATURE_ICON_IDS]).toEqual(['ui-rotate-handle', 'ui-flip-handle']);
-    const want = [...MYSTERY_EGG_ASSET_IDS, ...WORKSHOP_ASSET_IDS, ...FREE_PLACEMENT_ASSET_IDS, ...WORKSHOP_FEATURE_ICON_IDS].sort();
+    const want = [...MYSTERY_EGG_ASSET_IDS, ...WORKSHOP_ASSET_IDS, ...FREE_PLACEMENT_ASSET_IDS, ...WORKSHOP_FEATURE_ICON_IDS, ...HOME_GAMES_ROOM_ASSET_IDS].sort();
     expect(Object.keys(allAssetsManifest()).sort()).toEqual(want);
   });
 });

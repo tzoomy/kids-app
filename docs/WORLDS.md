@@ -41,6 +41,8 @@ Thirteen ideas were approved by the owner as vision-stage entries. Build order a
 
 ## The main map
 
+**Decided by the owner (2026-12-01):** the app's home screen is Bip's workshop (the Mystery Egg hub); this map is the **games room** behind a door in the workshop, re-skinned with a wooden-room backdrop (`docs/specs/home-workshop.md`). The areas below are unchanged.
+
 The girl chooses an area on a small home island. The proposed areas:
 
 | Area | Role | Earns leisure? |

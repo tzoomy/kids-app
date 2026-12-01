@@ -3,6 +3,7 @@ import {
   getActiveScenes,
   getBuildingHit,
   getStableBox,
+  tapGamesDoor,
   tapTestId,
   tapWorldBuilding,
   waitForScene,
@@ -19,6 +20,7 @@ test.describe('science world map area', () => {
   test('the Science World building is on the map, open, and inside the viewport', async ({ page }) => {
     await page.goto('./?e2e=1');
     await page.locator('[data-testid="profile-a"]').click();
+    await tapGamesDoor(page);
     await waitForScene(page, 'MapScene');
     await expect.poll(async () => (await getBuildingHit(page, 'science-world'))?.width ?? 0).toBeGreaterThan(MIN_TAP);
     const hit = (await getBuildingHit(page, 'science-world'))!;

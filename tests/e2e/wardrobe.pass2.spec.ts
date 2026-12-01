@@ -15,6 +15,8 @@ import {
   seedWardrobeStateForProfile,
   tapBuildingOnMap,
   tapTestId,
+  switchProfileByTap,
+  tapGamesDoor,
   tapWardrobeButton,
   tapWardrobeItem,
   waitForBearOutfit,
@@ -110,15 +112,15 @@ test.describe('wardrobe pass 2: the outfit on the bear', () => {
     });
     await waitForBearOutfit(page, 'MapScene', ['beanie']);
 
-    await tapTestId(page, 'switch-profile-btn');
-    await page.locator('[data-testid="profile-b"]').click();
+    await switchProfileByTap(page, 'profile-b');
+    await tapGamesDoor(page);
     await waitForScene(page, 'MapScene');
     await waitForBearOutfit(page, 'MapScene', ['scarf']);
     const whileB = await getVisibleBearOutfits(page);
     expect(whileB.flatMap((b) => b.items), "profile a's beanie must not leak to profile b").not.toContain('beanie');
 
-    await tapTestId(page, 'switch-profile-btn');
-    await page.locator('[data-testid="profile-a"]').click();
+    await switchProfileByTap(page, 'profile-a');
+    await tapGamesDoor(page);
     await waitForScene(page, 'MapScene');
     await waitForBearOutfit(page, 'MapScene', ['beanie']);
     const whileA = await getVisibleBearOutfits(page);
