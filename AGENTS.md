@@ -12,7 +12,7 @@ Direction documents: `docs/ARCHITECTURE.md`, `docs/WORLDS.md`, `docs/TEAM.md`, `
 
 ## Language
 
-All code, comments, documentation, commit messages, issue and pull request titles and descriptions, and all prompts to Claude, Gemini, or any other agent must be in English only. Kid-facing app UI strings stay in Hebrew (learning content may also include English and French). Hebrew is used only in conversation between Maor and Grok Bot, not in the repository and not in work among agents.
+The repository and all work among agents — documents, code, comments, commit messages, issue and pull request titles and descriptions, and bot-to-bot messages — must be in English only. This applies to the four dev-team bots: שצי, קלאודיה, ג'מה, and טסטרית. Kid-facing app UI strings stay in Hebrew (learning content may also include English and French). Hebrew is used only in conversation with Maor, not in the repository and not in work among agents.
 
 ## Required
 
@@ -38,11 +38,11 @@ The full cycle is in `docs/PROCESS.md`. In short:
 - **Two passes.** Pass 1 is a working game (device TTS, basic animation); Pass 2 is polish (art, animation, Gemini voice). Each is gated only against its own criteria.
 - **Tests first.** Acceptance criteria have stable ids (`AC-01`, …) and become failing tests titled `[AC-xx] …` before implementation. CI fails if an automated criterion has no tagged test (`npm run check:ac`).
 - **Real UI e2e.** Real taps through the actual screens, entering every game through its map building. `?e2e=1` hooks only seed or read state. `goToScreen` is for screenshot scripts only. Parent-gate tests run without `?e2e=1`. In-game screenshots are produced via `tools/art-preview` (`node tools/art-preview/shoot-in-game.mjs` for the journey frames in `docs/screenshots/`) and are never taken in committed test specs.
-- **Parallel work.** Gemini starts art, animation, and voice right after spec approval, to the paths, ids, and contract frozen in the spec. Shared registries merge additively.
+- **Parallel work.** Work that can run in parallel runs in parallel, in separate clones and sessions; work runs sequentially only when there is a good reason (for example, conflicts in the same files or a true dependency). **Decided by the owner (2026-12-01).** Gemini starts art, animation, and voice right after spec approval, to the paths, ids, and contract frozen in the spec. Shared registries merge additively.
 - **Ready-for-merge gate.** CI green (including the spec's Playwright journeys and the AC coverage check), inspected in-game screenshots in both orientations for visual changes, and an APPROVE from the cross-review (below).
 - **Before each task**, send the team lead a short plan: model, effort, tools (web app vs `agy`/CLI), and tests.
 - **Bugs.** Every fixed bug gets a regression test.
-- **After merge.** Maor runs a functional tablet check (touch, rotation, audible voice, visuals). Failures and feedback update the spec first, then a fix PR. No enjoyment metrics or observational playtests.
+- **After merge.** טסטרית runs a SHA-gated acceptance-criteria fail-gate on the live site (silent on unchanged PASS; FAIL or BLOCKED goes to the team lead). Maor then runs a functional tablet check (touch, rotation, audible voice, visuals). Failures and feedback update the spec first, then a fix PR. No enjoyment metrics or observational playtests.
 
 ## In-session token rules
 
