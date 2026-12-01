@@ -13,6 +13,7 @@ import { AppShell } from './ui/shell';
 import { AppContext } from './game/appContext';
 import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGame';
 import { LAUNCH_STOP_SCENES, launchPlan } from './game/launchScenes';
+import { bootScene, parentReturnScene } from './game/homeRoutes';
 import type { PreloadScene } from './anim/PreloadScene';
 import { hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
@@ -216,6 +217,18 @@ function returnToProfileSelect(): void {
   showProfileSelectScreen();
 }
 
+/**
+ * The parent area was opened from the workshop home or the games room (their top bars hold the parent button): restart the one that
+ * is showing so it repaints its chrome (time earning may have changed), else start home (docs/specs/home-workshop.md AC-08).
+ */
+function returnFromParent(): void {
+  if (!game) return;
+  const active = game.scene.getScenes(true).map((s) => s.sys.settings.key);
+  const target = parentReturnScene(active);
+  if (active.includes(target)) game.scene.getScene(target)?.scene.restart();
+  else game.scene.start(target);
+}
+
 function pickProfile(profileId: string, startScene?: string): void {
   setAppScreen('loading');
   context.currentProfileId = profileId;
@@ -228,12 +241,12 @@ function pickProfile(profileId: string, startScene?: string): void {
     context.onRequestParent = () =>
       openParentGate(() => {
         shell.clearOverlay();
-        game?.scene.getScene('MapScene')?.scene.restart();
+        returnFromParent();
       });
     context.onRequestParentSettings = () =>
       openParentSettingsDirect(() => {
         shell.clearOverlay();
-        game?.scene.getScene('MapScene')?.scene.restart();
+        returnFromParent();
       });
     context.onExitToProfileSelect = returnToProfileSelect;
     game = createGame(document.getElementById('game-root')!, context, startScene);
@@ -244,13 +257,13 @@ function pickProfile(profileId: string, startScene?: string): void {
     // sub-frame gap falls to the direct start below, the same as before the first scene exists.)
     const preload = game.scene.getScene('PreloadScene') as PreloadScene | null;
     if (preload && launchPlan(preload.getPreloadInfo().gate) === 'redirect-preload') {
-      preload.redirect(startScene ?? 'MapScene');
+      preload.redirect(bootScene(startScene));
       return;
     }
     // Every scene that can be running (or about to start) behind a launch, the first boot's PreloadScene included: only the requested
     // scene may run (a resize would otherwise re-inject the map pins onto it, and a finishing preload would start the map over it).
     for (const key of LAUNCH_STOP_SCENES) game.scene.stop(key);
-    game.scene.start(startScene ?? 'MapScene');
+    game.scene.start(bootScene(startScene));
   }
 }
 

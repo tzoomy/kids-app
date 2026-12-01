@@ -208,7 +208,7 @@ function seedWardrobeStateForProfile(profileId: string, seed: WardrobeSeed): voi
   saveWardrobeState(window.localStorage, profileId, applyWardrobeSeed(seed));
 }
 
-/** `startScene` boots straight into a scene after preload (the `?level=20` preview route); the default is the map. */
+/** `startScene` boots straight into a scene after preload (the `?level=20` preview route); the default is the workshop home (PR-H1). */
 export function createGame(parent: HTMLElement, context: AppContext, startScene?: string): Phaser.Game {
   const { width, height } = pickBaseSize();
   registerProjectArt();
@@ -223,7 +223,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    // Only PreloadScene auto-starts (it loads registered art, then starts MapScene).
+    // Only PreloadScene auto-starts (it loads registered art, then starts the workshop home, MysteryEggScene).
     // Map/Restaurant/Bubbles are added inactive and started explicitly on navigation,
     // so their create() doesn't fire until entered.
     scene: [PreloadScene],
