@@ -75,7 +75,7 @@ All 41 ids, exactly (a unit test pins this list: `tests/unit/mystery-egg.assets.
 | `vo-fr-robot-regarde` | `audio/mystery-egg/vo-fr-robot-regarde.ogg` | vo | Opus mono, short line | Bip, French: “Look here!”. Listed only, not wired in this prototype. | “Regarde ici !” (`fr`) | — | n/a |
 | `vo-fr-robot-aide` | `audio/mystery-egg/vo-fr-robot-aide.ogg` | vo | Opus mono, short line | Bip, French: “I'll help a bit!”. Listed only, not wired in this prototype. | “Je t'aide un peu !” (`fr`) | — | n/a |
 | `sfx-robot-beep-1` | `audio/mystery-egg/sfx-robot-beep-1.ogg` | sfx | Opus mono, short sound | Short friendly robot beep (hint, hub robot tap). | — | — | Synthesized two-note square beep. |
-| `sfx-robot-beep-2` | `audio/mystery-egg/sfx-robot-beep-2.ogg` | sfx | Opus mono, short sound | Rising sweep (ear button, hub egg tap). | — | — | Synthesized one-note square beep. |
+| `sfx-robot-beep-2` | `audio/mystery-egg/sfx-robot-beep-2.ogg` | sfx | Opus mono, short sound | Rising sweep (tap on Bip, hub egg tap). | — | — | Synthesized one-note square beep. |
 | `sfx-robot-beep-3` | `audio/mystery-egg/sfx-robot-beep-3.ogg` | sfx | Opus mono, short sound | Happy 3-note arpeggio (a heart lights). | — | — | Synthesized three-note square beep. |
 | `sfx-bell` | `audio/mystery-egg/sfx-bell.ogg` | sfx | Opus mono, short sound | The bell ringing (a bright single ring, about 1 s). | — | — | Synthesized sine ring. |
 | `sfx-ball-roll` | `audio/mystery-egg/sfx-ball-roll.ogg` | sfx | Opus mono, short sound | A soft ball roll (about 1.4 s, played at Play). | — | — | Synthesized low rumble. |
@@ -91,7 +91,7 @@ All 41 ids, exactly (a unit test pins this list: `tests/unit/mystery-egg.assets.
 |---|---|---|
 | Bunny tap, any time (intro and build) | `vo-fr-instruction` (cuts any playing line first) | no |
 | Go tapped before the story ended | story cut, `vo-fr-instruction` once at build start | no |
-| Robot ear button, any time (intro and build); not a ladder step | `vo-he-robot-help-1` (Hebrew goal hint) + `sfx-robot-beep-2` | no |
+| Tap on the robot, any time (intro and build); not a ladder step | `vo-he-robot-help-1` (Hebrew goal hint) + `sfx-robot-beep-2` | no |
 | 2nd failed run | `vo-he-robot-help-1` (goal hint) + `sfx-robot-beep-1` | no |
 | 3rd failed run and every later one | `vo-he-robot-help-2` (glowing-slot hint) + `sfx-robot-beep-1` | yes, pulsing until the ramp is placed |
 | A failed run that passed close to the bell, when no rung is due | `vo-fr-presque` | no |

@@ -30,7 +30,8 @@ export type EggTarget =
   | 'backBtn'
   | 'goBtn'
   | 'playBtn'
-  | 'earBtn'
+  /** Bip, the robot: the tap target of the Hebrew goal hint (replaced the ear button, 2026-12-01). */
+  | 'robot'
   | 'bunny'
   | 'continueBtn'
   | 'slot'

@@ -104,7 +104,7 @@ Proposed lines. The French lines follow v4 §1.6 (gags and story in French); the
 | key | lang | speaker | when | transcript (proposed) | status |
 |---|---|---|---|---|---|
 | `vo-fr-ws-l20-story` | fr | Lumi (hero) | level intro | « Toute la ville dort encore ! Il faut sonner la grande cloche du matin ! » (v5.1) | **new** |
-| `vo-he-ws-l20-goal` | he | Bip | ear button, any time; the 2nd failed run (goal hint, never the solution) | « בואי נעיר את כל העיר! צריך לצלצל בפעמון הגדול של הבוקר, la grande cloche! » (v5.1) | **new** |
+| `vo-he-ws-l20-goal` | he | Bip | tap on Bip, any time; the 2nd failed run (goal hint, never the solution) | « בואי נעיר את כל העיר! צריך לצלצל בפעמון הגדול של הבוקר, la grande cloche! » (v5.1) | **new** |
 | `vo-he-ws-dominoes-gap` | he | Bip | hint when the domino row stopped (from the v4 L5 kid rule "no big hole") | « בשורת הדומינו אסור שיהיה חור גדול. » | **new**, reused by L5 |
 | `vo-he-ws-scissors-which` | he | Bip | hint when the lever tripped but there was no goal (empty hook, wrong string) | « איזה חוט מחזיק את השק? את החוט הזה המספריים גוזרים, אחרי שהידית סוגרת אותם. » (v5.1) | **new**, reused by L13/L15 |
 | `vo-he-robot-help-2` (**reuse**) | he | Bip | rung 3, the glowing socket (ramp) | « שימי את הרמפה במקום שזוהר. » | existing |

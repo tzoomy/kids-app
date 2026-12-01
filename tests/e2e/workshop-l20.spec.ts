@@ -193,14 +193,14 @@ test.describe('workshop L20', () => {
     await page.mouse.up();
   });
 
-  test('[AC-18] the ear button clears the lever (plank swing, post, stops), its cord, every part, socket, button and the bunny, and stays a 48 CSS px target (both orientations)', async ({ page }) => {
+  test('[AC-18] the Bip tap target clears the lever (plank swing, post, stops), its cord, every part, socket, button and the bunny, and stays a 48 CSS px target (both orientations)', async ({ page }) => {
     const i = await openL20(page);
-    const ear = i.rects.earBtn as Rect;
+    const ear = i.rects.robot as Rect;
     expect(Math.min(ear.width, ear.height)).toBeGreaterThanOrEqual(48);
     const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
     for (const [name, r] of Object.entries(i.rects)) {
-      if (name === 'earBtn' || !r) continue;
-      expect(overlap(ear, r as Rect), `earBtn vs ${name}`).toBe(false);
+      if (name === 'robot' || !r) continue;
+      expect(overlap(ear, r as Rect), `robot vs ${name}`).toBe(false);
     }
     // World -> page: the board is a uniform scale plus an offset (letterboxed in portrait), read off two sockets.
     const a = i.sockets.find((s) => s.id === 'R1')!;
@@ -228,6 +228,32 @@ test.describe('workshop L20', () => {
     // The cord: P0 -> P1 -> P2 -> the scissors handle.
     const cord = [P0, { x: 1244, y: 72 }, { x: 896, y: 72 }, { x: 880, y: 98 }];
     for (let n = 0; n < cord.length - 1; n++) expect(segment(cord[n], cord[n + 1]), `cord segment ${n}`).toBe(false);
+  });
+
+  test('[AC-22] @single-orientation a real tap on Bip plays the Hebrew goal hint at any time (in the intro and after a part drag); there is no ear button; it is not a ladder step', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    const start = await openL20(page);
+    expect(start.rects, 'no ear button rect').not.toHaveProperty('earBtn');
+    const robot = start.rects.robot as Rect;
+    expect(Math.min(robot.width, robot.height)).toBeGreaterThanOrEqual(48);
+
+    let since = (await getSpokenLines(page)).length;
+    await tapRect(page, robot);
+    await expect.poll(async () => (await getSpokenLines(page, since)).map((l) => [l.lineId, l.lang]), { timeout: 5000 }).toContainEqual(['vo-he-ws-l20-goal', 'he']);
+    // Not a ladder step: nothing counted, no hint appeared.
+    const after = (await info(page))!;
+    expect(after.failedRuns).toBe(0);
+    expect(after.hintsGiven).toBe(0);
+    expect(after.hintRung).toBe(0);
+    expect(after.hintGlow).toBeNull();
+
+    // Again after a part drag.
+    await dragPartToSocket(page, 'ramp', 'R1');
+    since = (await getSpokenLines(page)).length;
+    await tapRect(page, robot);
+    await expect.poll(async () => (await spoken(page)).slice(since), { timeout: 5000 }).toContain('vo-he-ws-l20-goal');
+    // The part is still where the child put it (a tap on Bip never picks anything up).
+    expect((await info(page))!.parts.find((p) => p.id === 'ramp')!.socketId).toBe('R1');
   });
 
   test('[AC-08] @single-orientation the intro story line is the real recorded file: the .ogg answers HTTP 200 and the spy logs it as a clip (no chime, no device TTS)', async ({ page }, testInfo) => {
@@ -401,7 +427,7 @@ test.describe('workshop L20', () => {
     expect(after.phase).not.toBe('success');
   });
 
-  test('[AC-09] @single-orientation tapping the ear while a failure chain plays cuts the chain: the ear line follows and NO further fail line is requested', async ({ page }, testInfo) => {
+  test('[AC-09] @single-orientation tapping Bip while a failure chain plays cuts the chain: the goal line follows and NO further fail line is requested', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     await openL20(page);
     await dragPartToSocket(page, 'ramp', 'R1');
@@ -409,16 +435,16 @@ test.describe('workshop L20', () => {
     await dragPartToSocket(page, 'domino2', 'slot-620');
     await dragPartToSocket(page, 'scissors', 'string-B');
     await tapPlay(page);
-    // The failure chain is [which-string, one-bell]: tap the ear the moment the first line is requested (it is still playing).
+    // The failure chain is [which-string, one-bell]: tap Bip the moment the first line is requested (it is still playing).
     await expect.poll(async () => (await spoken(page)).includes('vo-he-ws-scissors-which'), { timeout: 60_000 }).toBe(true);
-    const ear = (await info(page))!.rects.earBtn as Rect;
-    await tapRect(page, ear);
+    const robot = (await info(page))!.rects.robot as Rect;
+    await tapRect(page, robot);
     await expect.poll(async () => (await spoken(page)).lastIndexOf('vo-he-ws-l20-goal') > (await spoken(page)).indexOf('vo-he-ws-scissors-which')).toBe(true);
     // Give a stale chain every chance to ask for its next line (the cut clip settles within a few ms).
     await page.waitForTimeout(2000);
     const lines = await spoken(page);
-    const afterEar = lines.slice(lines.lastIndexOf('vo-he-ws-l20-goal') + 1);
-    expect(afterEar, 'a stale fail chain asked for another line after the ear').toEqual([]);
+    const afterTap = lines.slice(lines.lastIndexOf('vo-he-ws-l20-goal') + 1);
+    expect(afterTap, 'a stale fail chain asked for another line after the robot tap').toEqual([]);
     expect(lines).not.toContain('vo-fr-ws-l20-one-bell');
     expect(lines).not.toContain('vo-fr-presque');
   });
@@ -474,7 +500,7 @@ test.describe('workshop L20', () => {
   test('[AC-18] every interactive hit rect is at least 48 CSS px in the project viewport, at the start and with the parts placed', async ({ page }, testInfo) => {
     let i = await openL20(page);
     const start = expectAllHitsBig(i, 'start');
-    for (const k of ['playBtn', 'earBtn', 'backBtn', 'bunny', 'partRamp', 'partDomino1', 'partDomino2', 'partScissors', 'socket-R1', 'socket-slot-460', 'socket-string-A']) expect(i.rects[k as keyof typeof i.rects], k).toBeTruthy();
+    for (const k of ['playBtn', 'robot', 'backBtn', 'bunny', 'partRamp', 'partDomino1', 'partDomino2', 'partScissors', 'socket-R1', 'socket-slot-460', 'socket-string-A']) expect(i.rects[k as keyof typeof i.rects], k).toBeTruthy();
     await placeSolution(page);
     i = (await info(page))!;
     const placed = expectAllHitsBig(i, 'placed');

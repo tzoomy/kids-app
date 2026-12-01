@@ -134,7 +134,7 @@ test.describe('mystery-egg', () => {
     const build = await startBuildByTap(page);
     expect(build.partsInTray.sort()).toEqual(['ball', 'bell', 'ramp']);
     expect(build.slotFilled).toBe(false);
-    for (const t of ['playBtn', 'earBtn', 'partBall', 'partRamp', 'partBell'] as const) {
+    for (const t of ['playBtn', 'robot', 'partBall', 'partRamp', 'partBell'] as const) {
       const r = build.rects[t] as Rect;
       expect(r.width, t).toBeGreaterThanOrEqual(MIN_TAP_PX);
       expect(r.height, t).toBeGreaterThanOrEqual(MIN_TAP_PX);
@@ -260,29 +260,31 @@ test.describe('mystery-egg', () => {
     expect(placed.failedRuns).toBe(3);
   });
 
-  test('[AC-11] @single-orientation the robot ear button is there in the intro and in the build view and gives HEBREW help (vo-he-robot-help-1), not the French request', async ({ page }, testInfo) => {
+  test('[AC-11] @single-orientation tapping the robot in the intro and in the build view gives HEBREW help (vo-he-robot-help-1), not the French request; no ear button is rendered', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
     await enterMapByTap(page, 'profile-a');
     await openHubByTap(page);
     const intro = await openWorkshopByTap(page);
-    const ear = intro.rects.earBtn as Rect;
-    expect(ear.width).toBeGreaterThanOrEqual(MIN_TAP_PX);
+    const robot = intro.rects.robot as Rect;
+    expect(robot.width).toBeGreaterThanOrEqual(MIN_TAP_PX);
+    expect(intro.rects, 'no ear button rect in the intro').not.toHaveProperty('earBtn');
     // Let the intro's own automatic French lines (story, then request) settle before the first tap.
     await expect.poll(async () => (await getSpokenLines(page)).some((s) => s.lineId === 'vo-fr-instruction'), { timeout: 15_000 }).toBe(true);
 
     let since = (await getSpokenLines(page)).length;
-    await tap(page, 'earBtn');
+    await tap(page, 'robot');
     await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => [s.lineId, s.lang]), { timeout: 5000 }).toContainEqual(['vo-he-robot-help-1', 'he']);
     expect((await getSpokenLines(page, since)).map((s) => s.lineId)).not.toContain('vo-fr-instruction');
 
     await startBuildByTap(page);
     since = (await getSpokenLines(page)).length;
-    await tap(page, 'earBtn');
+    await tap(page, 'robot');
     await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => [s.lineId, s.lang]), { timeout: 5000 }).toContainEqual(['vo-he-robot-help-1', 'he']);
     expect((await getSpokenLines(page, since)).map((s) => s.lineId)).not.toContain('vo-fr-instruction');
-    // The ear is not a ladder step: it leaves the failed-run counter and the pointer alone.
+    // Tapping the robot is not a ladder step: it leaves the failed-run counter and the pointer alone.
     const after = await info(page);
+    expect(after?.rects, 'no ear button rect in the build view').not.toHaveProperty('earBtn');
     expect(after?.failedRuns).toBe(0);
     expect(after?.hintVisible).toBe(false);
   });
@@ -306,7 +308,7 @@ test.describe('mystery-egg', () => {
     expect(all.indexOf('vo-fr-story')).toBeLessThan(all.indexOf('vo-fr-instruction'));
   });
 
-  test('[AC-19] @single-orientation the bunny replays vo-fr-instruction in the intro and in the build view; the ear stays Hebrew', async ({ page }, testInfo) => {
+  test('[AC-19] @single-orientation the bunny replays vo-fr-instruction in the intro and in the build view; the robot tap stays Hebrew', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
     await enterMapByTap(page, 'profile-a');
@@ -326,7 +328,7 @@ test.describe('mystery-egg', () => {
     await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => s.lineId), { timeout: 5000 }).toContain('vo-fr-instruction');
 
     since = (await getSpokenLines(page)).length;
-    await tap(page, 'earBtn');
+    await tap(page, 'robot');
     await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => s.lineId), { timeout: 5000 }).toContain('vo-he-robot-help-1');
     expect((await getSpokenLines(page, since)).map((s) => s.lineId)).not.toContain('vo-fr-instruction');
   });

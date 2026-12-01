@@ -9,8 +9,8 @@ import { l20Def, placementFrom } from './l20';
 
 export type { PartState };
 
-/** The robot's ear button: the goal hint (never the solution), any time. */
-export const EAR_LINE = 'vo-he-ws-l20-goal';
+/** A tap on Bip (the robot): the goal hint (never the solution), any time. */
+export const GOAL_LINE = 'vo-he-ws-l20-goal';
 
 /** Which friends each bell wakes (cosmetic). Only Coco's small bell rings mid-chain: its friends stir and, if the chain then fails, fall back asleep. */
 export const BELL_FRIENDS: Record<'coco' | 'morning', readonly SleeperId[]> = {
@@ -93,7 +93,7 @@ function glowTarget(config: L20Config): Hint | null {
 }
 
 const WHICH_STRING_LINE = 'vo-he-ws-scissors-which';
-const GOAL: Hint = { lineId: EAR_LINE, glow: null };
+const GOAL: Hint = { lineId: GOAL_LINE, glow: null };
 
 function pickHint(n: number, input: FailInput): Hint | null {
   // The lever tripped but there is no goal: the cord pulled an empty hook or the wrong string -> "which string".

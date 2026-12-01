@@ -2,7 +2,7 @@
 // take the drags, the tray comes from `def.tray` and the subclass's part-view table, Play builds a FRESH WorkshopWorld (never in create)
 // stepped at a fixed 1/60 s through the parent's speed accumulator, the world's events are dispatched to the subclass, and the run's end
 // goes to the win (subclass finale) or the fail flow (the def's `hooks.failPlan` through engine/hooks/registry.ts, then the hint ladder:
-// glow, trajectory, break point, ghost, Bip). Voice: the keyed intro / ear through the shared VO registry's chain player, the fail
+// glow, trajectory, break point, ghost, Bip). Voice: the keyed intro / goal hint (a tap on Bip) through the shared VO registry's chain player, the fail
 // lines and the finale through the id-based chain. Also the flip handle, the snap magnet and game speed, the HUD buttons, the ready
 // flag, shutdown cleanup and the read-hook plumbing. A level subclass (WorkshopL20Scene) only draws its art and tells its story.
 // Media (art, sfx, voice) may be missing: every key has a code-drawn / synth / chime placeholder (art.ts, eggSound.ts, voiceProvider.ts).
@@ -20,7 +20,7 @@ import { followOrientation } from '../orientation';
 import { loadProgress, type MysteryEggProgress } from '../progress';
 import { eggSpeechRequest, gameSpeechRate } from '../speech';
 import type { EggPageRect, EggPhase, EggTarget } from '../types';
-import { drawEarIcon, drawHomeIcon, drawPlayIcon, makeButton, type EggButton } from '../ui';
+import { drawHomeIcon, drawPlayIcon, makeButton, type EggButton } from '../ui';
 import { chooseBreakPoint, type BreakPoint } from './engine/breakPoint';
 import type { PartState } from './engine/hints';
 import { lookup } from './engine/hooks/registry';
@@ -35,7 +35,7 @@ import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type 
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { rectShape, type Placed } from './freePlacement/geometry';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
-import { hitSide, minHitWorld, nearestHit } from './engine/placement/touch';
+import { hitSide, minHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -81,11 +81,10 @@ export interface ButtonSpot {
   h: number;
 }
 
-/** Where the level puts the shared HUD: the tray panel, Play, the ear, home and Bip. */
+/** Where the level puts the shared HUD: the tray panel, Play, home and Bip (a tap on Bip is the goal hint; there is no ear button). */
 export interface WorkshopLayout {
   tray: { x: number; y: number; w: number; h: number };
   play: ButtonSpot;
-  ear: ButtonSpot;
   home: ButtonSpot;
   robot: { x: number; y: number };
 }
@@ -169,6 +168,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected playBtn!: EggButton;
   protected robot!: RobotView;
   protected robotView!: Phaser.GameObjects.Container;
+  /** Bip's running wiggle (a tap or his placement): a second one never stacks on it. */
+  private robotWiggle: Phaser.Tweens.Tween | null = null;
+  /** Bip is in Phaser's hit-test list (from the frame after he was made), so the read hook may report his tap rectangle. */
+  private robotReady = false;
 
   // State for the hook.
   protected failedRuns = 0;
@@ -188,9 +191,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private trajectoryTimer: Phaser.Time.TimerEvent | null = null;
   protected introDone = false;
   protected runToken = 0;
-  /** The ear cancels the running id-based voice chain (fail lines) without touching runToken. */
+  /** A tap on Bip cancels the running id-based voice chain (fail lines) without touching runToken. */
   private readonly voiceEpoch = new VoiceEpoch();
-  /** The def's keyed lines (intro, ear) through the shared VO registry; made per create(), cancelled by Play, the ear and SHUTDOWN. */
+  /** The def's keyed lines (intro, ear) through the shared VO registry; made per create(), cancelled by Play, a tap on Bip and SHUTDOWN. */
   private voice!: VoiceChainPlayer;
   /** Touch targets (AC-18): CSS px per world px of the letterboxed board, and the 48 CSS px minimum hit side in world px. */
   protected touchScale = 1;
@@ -504,16 +507,48 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     }
   }
 
-  /** Bip, the robot: the ear's speaker and the hint ladder's helper. */
+  /** Bip, the robot: the speaker of the goal hint (a tap on him, at any time) and the hint ladder's helper. */
   private drawRobot(): void {
     const { robot } = this.layout();
     this.robot = createRobot(this, robot.x, robot.y);
     this.robotView = this.robot.container.setDepth(25).setScale(0.55);
     this.robot.startIdleBlinks();
+    this.robotWiggle = null;
+    this.robotReady = false;
+    // The hit area is the container's (invisible, sized by fitRobotHit); a press on Bip never reaches a part (parts have their own pointerdown).
+    this.robotView.setInteractive({ useHandCursor: true });
+    this.robotView.on('pointerdown', () => this.onRobotTap());
+    this.fitRobotHit();
+    // Phaser lists a new interactive object for hit tests only at the next pre-update; the read hook reports the rect from then on.
+    this.events.once(Phaser.Scenes.Events.UPDATE, () => {
+      this.robotReady = true;
+    });
+  }
+
+  /** Bip's tap target: the art grown invisibly to 48 CSS px at the live board scale (in the container's local px). */
+  private fitRobotHit(): void {
+    if (!this.robotView?.input?.hitArea) return;
+    const art = displaySize('robot');
+    const size = robotHitSize(art.w, art.h, this.robotView.scaleX, this.touchMin);
+    this.robotView.setSize(size.w, size.h);
+    (this.robotView.input.hitArea as Phaser.Geom.Rectangle).setSize(size.w, size.h);
+  }
+
+  /** Bip's tap rectangle in page px (the read hook), once he can be tapped. */
+  private robotRect(): EggPageRect | null {
+    if (!this.robotReady || !this.robotView?.visible) return null;
+    const v = this.robotView;
+    return boardRectToPage(this, v.x, v.y, v.width * Math.abs(v.scaleX), v.height * Math.abs(v.scaleY));
+  }
+
+  /** A short +-5 degree wiggle of Bip; one already running is left alone (taps and Bip's placement never stack tweens). */
+  private wiggleRobot(): void {
+    if (this.robotWiggle?.isPlaying()) return;
+    this.robotWiggle = this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
   }
 
   private drawTrayAndButtons(): void {
-    const { tray, play, ear, home } = this.layout();
+    const { tray, play, home } = this.layout();
     panel(this, tray.x, tray.y, tray.w, tray.h).setDepth(20);
     this.partDefs = this.partViews();
     for (const item of this.def.tray) {
@@ -525,9 +560,6 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.buttons.set('playBtn', this.playBtn);
-    const earBtn = makeButton(this, ear.x, ear.y, ear.w, ear.h, drawEarIcon, () => this.onEar());
-    earBtn.container.setDepth(700);
-    this.buttons.set('earBtn', earBtn);
     const back = makeButton(this, home.x, home.y, home.w, home.h, drawHomeIcon, () => this.goBack());
     back.container.setDepth(700);
     this.buttons.set('backBtn', back);
@@ -582,6 +614,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.touchMin = minHitWorld(s);
     for (const part of this.parts.values()) this.applyHit(part, this.partScale(part));
     for (const b of this.buttons.values()) b.fitHit(this.touchMin);
+    this.fitRobotHit();
     this.refreshLevelTouch();
   }
 
@@ -613,7 +646,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return done;
   }
 
-  /** The intro (def.vo.intro; never cut by a drag; Play and the ear cut it, so does leaving). */
+  /** The intro (def.vo.intro; never cut by a drag; Play and a tap on Bip cut it, so does leaving). */
   private startIntro(): void {
     void this.voice
       .play(this.def.vo.intro)
@@ -623,18 +656,22 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       });
   }
 
-  /** The intro is over for the hook; its chain itself is cut by the player's epoch (Play: `voice.cancel()`, the ear: `voice.onEar`). */
+  /** The intro is over for the hook; its chain itself is cut by the player's epoch (Play: `voice.cancel()`, a tap on Bip: `voice.onEar`). */
   private cutIntro(): void {
     this.introDone = true;
   }
 
-  private onEar(): void {
+  /**
+   * A tap on Bip (the ear button's replacement, decided by Maor 2026-12-01): he wiggles and says the level's goal hint (`def.vo.ear`) in
+   * Hebrew, at any time. Not a ladder step: the failed-run counter and the ladder pointer are untouched.
+   */
+  private onRobotTap(): void {
     if (!this.alive || this.phase === 'success') return;
     playEggSfx('sfx-robot-beep-2');
-    this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
+    this.wiggleRobot();
     this.cutIntro();
-    // Stale every running chain BEFORE the ear line cuts its clip: the cut clip settles, and the chain must not ask for its next line.
-    // The id-based fail chain through the scene's epoch; the keyed intro chain through the player, which then plays only the ear line.
+    // Stale every running chain BEFORE the goal line cuts its clip: the cut clip settles, and the chain must not ask for its next line.
+    // The id-based fail chain through the scene's epoch; the keyed intro chain through the player, which then plays only the goal line.
     this.voiceEpoch.bump();
     void this.voice.onEar(this.def.vo.ear).catch(() => undefined);
   }
@@ -868,7 +905,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const { x, y } = socket.at;
     this.bipSlide = { part, tween: this.place(part, socket.id, x, y, BIP_PLACE_MS, 'Sine.easeInOut'), x, y };
     this.bipPlaced.push({ part: part.def.id, socketId: socket.id, run });
-    this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
+    this.wiggleRobot();
   }
 
   /** Play stops Bip's slide: the part is put on its socket centre at once, so nothing is still moving into a socket during the run. */
@@ -1109,12 +1146,14 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   // ---------------------------------------------------------------- read-hook plumbing (?e2e=1; reads only)
 
-  /** Page-px rectangles of the visible, ready HUD buttons. */
+  /** Page-px rectangles of the visible, ready HUD buttons and Bip's tap target (`robot`). */
   protected buttonRects(): Partial<Record<EggTarget, EggPageRect>> {
     const rects: Partial<Record<EggTarget, EggPageRect>> = {};
     for (const [target, b] of this.buttons) {
       if (b.ready && b.container.visible) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.hitWidth, b.hitHeight);
     }
+    const robot = this.robotRect();
+    if (robot) rects.robot = robot;
     return rects;
   }
 
