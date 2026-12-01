@@ -51,6 +51,9 @@ export class WorkshopWorld {
   private readonly stepCtx: StepCtx;
   private n = 0;
   private restCount = 0;
+  private destroyed = false;
+  /** The single collisionStart listener (registered after settle); kept so destroy() can take it off the engine. */
+  private collisionListener: ((e: { pairs: Array<{ bodyA: WorkshopBody; bodyB: WorkshopBody }> }) => void) | null = null;
 
   constructor(
     private readonly M: WorkshopMatter,
@@ -94,13 +97,29 @@ export class WorkshopWorld {
     for (let i = 0; i < def.run.settleSteps; i++) this.advance();
 
     // One collisionStart listener (registered after settle, as L20World), dispatching per pair to parts in def order.
-    M.Events.on(this.engine, 'collisionStart', (e) => {
+    this.collisionListener = (e) => {
       for (const pair of e.pairs) {
         const a = pair.bodyA.parent?.label ?? pair.bodyA.label;
         const b = pair.bodyB.parent?.label ?? pair.bodyB.label;
         for (const { handle } of this.handles) handle.onCollision?.(this.stepCtx, a, b);
       }
-    });
+    };
+    M.Events.on(this.engine, 'collisionStart', this.collisionListener);
+  }
+
+  /**
+   * Tears the world down once it is no longer used (the scene at the next Play / failure reset / SHUTDOWN, the trajectory preview when
+   * it is done): the collision listener comes off the engine and the engine's bodies, constraints and pair state are cleared. Idempotent;
+   * `step()` and `release()` do nothing afterwards. Reads of `events` / `run` stay valid.
+   */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    const { M } = this;
+    if (this.collisionListener) M.Events.off(this.engine, 'collisionStart', this.collisionListener);
+    this.collisionListener = null;
+    M.Composite.clear(this.engine.world, false);
+    M.Engine.clear(this.engine);
   }
 
   /** The handle of a part instance (build parts at once; the start object after release). */
@@ -112,7 +131,7 @@ export class WorkshopWorld {
 
   /** (3) Play: the start object (jittered), then the sensors in def order; the step counter restarts at 0. */
   release(): void {
-    if (this.run.state !== 'idle') return;
+    if (this.destroyed || this.run.state !== 'idle') return;
     const { M, def } = this;
     const start = this.addPart(def.start.part);
     if (start) for (const b of Object.values(start.bodies)) M.Body.setVelocity(b, def.start.velocity);
@@ -124,7 +143,7 @@ export class WorkshopWorld {
 
   /** (4) One fixed step in phase order; returns true while the run goes on. */
   step(): boolean {
-    if (this.run.state !== 'running') return false;
+    if (this.destroyed || this.run.state !== 'running') return false;
     const ctx = this.stepCtx;
     const { run } = this.def;
     // (a) mechanisms

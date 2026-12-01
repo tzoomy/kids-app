@@ -44,10 +44,35 @@ describe('workshop engine scene', () => {
     expect(count(create, 'new WorkshopWorld(')).toBe(0);
 
     // Every input listener is removed: the SHUTDOWN block has one `this.input.off(<event>` per `this.input.on(<event>` / `once(<event>` in the file.
+    // (The workshop-wide per-file pairing, with `scene.input` views, is in workshop-l20.shutdown.test.ts.)
     const events = (text: string, re: RegExp): string[] => [...text.matchAll(re)].map((m) => m[1]).sort();
     const on = events(source, /this\.input\.(?:on|once)\('(\w+)'/g);
     const off = events(shutdown, /this\.input\.off\('(\w+)'/g);
     expect(on).toEqual(expect.arrayContaining(['gameout', 'pointermove', 'pointerup']));
     expect(off).toEqual(on);
+  });
+
+  it('[AC-13] SHUTDOWN tears down the world, the trajectory cache and the flip handle; every place that drops a world destroys it first', () => {
+    const shutdown = blockAt(source, source.indexOf('this.events.once(Phaser.Scenes.Events.SHUTDOWN'));
+    expect(shutdown).toMatch(/\bclearTrajectoryCache\(\)/);
+    expect(shutdown).toMatch(/\bthis\.world\?\.destroy\(\)/);
+    expect(shutdown).toMatch(/\bthis\.flipHandle\?\.destroy\(\)/);
+    // The world is nulled after the destroy in SHUTDOWN.
+    expect(shutdown.indexOf('this.world?.destroy()')).toBeLessThan(shutdown.indexOf('this.world = null'));
+
+    // Play: the old world goes before the new one is built.
+    const play = methodBody(source, 'onPlay');
+    expect(play.indexOf('this.world?.destroy()')).toBeGreaterThanOrEqual(0);
+    expect(play.indexOf('this.world?.destroy()')).toBeLessThan(play.indexOf('this.world = new WorkshopWorld('));
+
+    // create() and the failure reset (the delayed `this.world = null` in onFail) destroy the old world too.
+    expect(methodBody(source, 'create')).toMatch(/this\.world\?\.destroy\(\);\s*this\.world = null;/);
+    const fail = methodBody(source, 'onFail');
+    expect(fail).toMatch(/this\.world\?\.destroy\(\);\s*this\.world = null;/);
+
+    // No bare `this.world = null`: each one directly follows a destroy.
+    const nulls = [...source.matchAll(/this\.world = null;/g)];
+    expect(nulls.length).toBeGreaterThanOrEqual(3);
+    for (const m of nulls) expect(source.slice(0, m.index).trimEnd(), 'a destroy before `this.world = null`').toMatch(/this\.world\?\.destroy\(\);$/);
   });
 });

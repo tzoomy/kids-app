@@ -29,7 +29,7 @@ import type { LevelDef, Placement } from './engine/levelDef';
 import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
 import { configFromPlacements, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type SocketDef } from './engine/placement/sockets';
-import { dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
+import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, nearestHit } from './engine/placement/touch';
@@ -275,6 +275,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.phase = 'build';
     this.ready = false;
     this.alive = true;
+    this.world?.destroy();
     this.world = null;
     this.lastRun = null;
     this.flipHandle?.destroy();
@@ -332,6 +333,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off('resize', refit);
       this.alive = false;
+      this.world?.destroy();
+      this.world = null;
+      clearTrajectoryCache();
       this.flipHandle?.destroy();
       this.flipHandle = null;
       this.onShutdown();
@@ -917,6 +921,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.setEnabled(false);
     // A fresh engine for every Play; the settle steps run inside it (invisible: the objects only settle).
     this.restViews();
+    this.world?.destroy();
     this.world = new WorkshopWorld(matterLib(), this.def, this.placement);
     this.syncViews(this.world);
     this.onRunStart();
@@ -981,6 +986,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.time.delayedCall(FEEDBACK_MS, () => {
       if (!this.alive || token !== this.runToken || this.phase !== 'feedback') return;
       this.restViews();
+      this.world?.destroy();
       this.world = null;
       this.phase = 'build';
       this.playBtn.setEnabled(true);

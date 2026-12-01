@@ -195,6 +195,51 @@ describe('WorkshopWorld step contract (design §4.1)', () => {
   });
 });
 
+describe('WorkshopWorld teardown (Grok #4)', () => {
+  type Listeners = { events: Record<string, unknown[] | undefined> };
+  const listenerCount = (w: WorkshopWorld): number => (w.engine as unknown as Listeners).events.collisionStart?.length ?? 0;
+  /** Fires a `collisionStart` with one pair of the probe ball against the floor-less fixture body: the part's onCollision sees it. */
+  function fakeCollision(w: WorkshopWorld): void {
+    const b = w.handle('probe').bodies.main;
+    (Matter as unknown as { Events: { trigger(o: unknown, n: string, e: unknown): void } }).Events.trigger(w.engine, 'collisionStart', { pairs: [{ bodyA: b, bodyB: b }] });
+  }
+  const probeDef = (): LevelDef => tinyDef({ extraBuild: [{ part: { kind: 'zone', id: 'probe', params: { x: 300, y: 300, dynamic: true } } }] });
+
+  it('[AC-13] destroy() removes the collisionStart listener: a pair no longer reaches a part, the listener count is 0', () => {
+    withProbe(() => {
+      const w = new WorkshopWorld(Matter, probeDef(), {});
+      expect(listenerCount(w)).toBe(1);
+      calls.collision = 0;
+      fakeCollision(w);
+      expect(calls.collision).toBe(1); // the spy sees pairs while the world lives
+      w.destroy();
+      expect(listenerCount(w)).toBe(0);
+      fakeCollision(w);
+      expect(calls.collision).toBe(1);
+    });
+  });
+
+  it('[AC-13] destroy() empties the engine world and is idempotent; step() and release() are no-ops afterwards', () => {
+    const w = new WorkshopWorld(Matter, tinyDef(), {});
+    w.release();
+    expect(w.step()).toBe(true);
+    const m = Matter as unknown as WorkshopMatter;
+    expect(m.Composite.allBodies(w.engine.world).length).toBeGreaterThan(0);
+    w.destroy();
+    expect(m.Composite.allBodies(w.engine.world)).toHaveLength(0);
+    expect(() => { w.destroy(); }).not.toThrow();
+    const n = w.events.length;
+    expect(w.step()).toBe(false);
+    expect(w.events).toHaveLength(n);
+    const fresh = new WorkshopWorld(Matter, tinyDef(), {});
+    fresh.destroy();
+    fresh.release();
+    expect(fresh.run.state).toBe('idle');
+    expect(fresh.step()).toBe(false);
+    expect(fresh.sensors).toHaveLength(0);
+  });
+});
+
 describe('sensors order contract (levelDef.ts `sensors`, authoring guide)', () => {
   /** Two sensors at the same point: the ball rings both on the same step, so only the list order decides which event comes first. */
   function twoSensorDef(order: ['a', 'b'] | ['b', 'a']): LevelDef {
