@@ -293,6 +293,26 @@ describe('a fail-rule gap on the live path (Grok #9)', () => {
       err.mockRestore();
     }
   });
+
+  it('[AC-13] simulate destroys its world once per call (returned run and events stay readable), also when the run throws', () => {
+    const destroy = vi.spyOn(WorkshopWorld.prototype, 'destroy');
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const out = simulate(Matter, tinyDef(), {});
+      expect(destroy).toHaveBeenCalledTimes(1);
+      expect(out.run.state).toBe('ended');
+      expect(Array.isArray(out.events)).toBe(true);
+      destroy.mockClear();
+      expect(() => simulate(Matter, gapDef(), {})).toThrow(/no fail rule matched/);
+      expect(destroy).toHaveBeenCalledTimes(1);
+      destroy.mockClear();
+      expect(() => simulate(Matter, tinyDef(), { S9: { part: 'zone' } } as never)).toThrow(/unknown socket/);
+      expect(destroy).not.toHaveBeenCalled(); // no world was made
+    } finally {
+      destroy.mockRestore();
+      err.mockRestore();
+    }
+  });
 });
 
 describe('busy() keep-alive (Grok #7, AC-16)', () => {

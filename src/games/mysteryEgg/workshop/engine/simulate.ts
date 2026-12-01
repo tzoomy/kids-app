@@ -18,9 +18,14 @@ export function simulate(M: WorkshopMatter, def: LevelDef, placement: Placement,
   const known = new Set(def.placement.sockets.map((s) => s.id));
   for (const id of Object.keys(placement)) if (!known.has(id)) throw new Error(`unknown socket ${id}`);
   const world = new WorkshopWorld(M, def, placement, { ...opts, strictRules: true });
-  world.release();
-  while (world.step()) {
-    // stepping
+  try {
+    world.release();
+    while (world.step()) {
+      // stepping
+    }
+    // Stable copies: destroy() below must not touch what the caller keeps.
+    return { run: { ...world.run }, events: world.events.map((e) => ({ ...e })) };
+  } finally {
+    world.destroy();
   }
-  return { run: { ...world.run }, events: world.events };
 }

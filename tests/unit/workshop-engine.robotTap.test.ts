@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hitSide, minHitWorld, robotHitSize } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
-import { padsFor, pickPart, robotTapYieldsToPart } from '../../src/games/mysteryEgg/workshop/freePlacement/grabPad';
+import { padsFor, pickPart, robotPressAction, robotTapYieldsToPart } from '../../src/games/mysteryEgg/workshop/freePlacement/grabPad';
 import { ROBOT_TAP_LINE_ID } from '../../src/games/mysteryEgg/run';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { VO_LINES } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
@@ -146,16 +146,31 @@ describe('[AC-22] a part under Bip wins the press (final review 2: a ramp droppe
     expect(pickPart({ x: BIP.x, y: BIP.y - BIP.h / 2 + 8 }, pads)).toBeNull();
   });
 
-  it('[AC-22] L1 scene: the global pointerdown ignores only Bip among the objects over the press, then the same pad pick runs; Bip yields through the same pick', () => {
+  it('[AC-22] robotPressAction (L1 press ownership, PR #128 review): a part under Bip in build with no drag is dragged and never hinted; every other press hints', () => {
+    expect(robotPressAction({ phase: 'build', dragging: false, partUnderId: 'ramp' })).toBe('drag');
+    expect(robotPressAction({ phase: 'build', dragging: false, partUnderId: null })).toBe('hint');
+    // A second finger during an existing drag still gets the hint (and never lifts a second part).
+    expect(robotPressAction({ phase: 'build', dragging: true, partUnderId: 'ramp' })).toBe('hint');
+    // Outside the build phase nothing can be picked: Bip answers as before (intro, run, success).
+    for (const phase of ['intro', 'playing', 'feedback', 'success'] as const) expect(robotPressAction({ phase, dragging: false, partUnderId: 'ramp' })).toBe('hint');
+  });
+
+  it('[AC-22] L1 scene: onRobotPress owns every press on Bip (the global pointerdown bails on any object over the press), starts the drag itself when a part is under him and never hints on that press', () => {
     const down = methodBody(SCENES.l1, 'onPointerDown');
-    expect(down).not.toContain('over.length > 0');
-    expect(down).toContain('over.some((o) => o !== this.robotView)');
+    expect(down).toContain('over.length > 0');
+    expect(down).not.toContain('this.robotView');
     expect(down).toContain('this.partUnder(pointer)');
     const press = methodBody(SCENES.l1, 'onRobotPress');
-    expect(press).toContain('robotTapYieldsToPart(');
+    expect(press).toContain('robotPressAction(');
     expect(press).toContain('this.partUnder(pointer)');
-    expect(press).toContain("this.phase === 'build'");
-    expect(press).toContain('!this.dragging');
+    expect(press).toContain('this.phase');
+    expect(press).toContain('this.dragging !== null');
+    expect(press).toContain('this.pointerGuard.start(pointer.id)');
+    expect(press).toContain('this.startDrag(');
+    // The drag branch returns before the hint: the one onRobotTap call comes after the drag's return.
+    expect(press.indexOf('return;')).toBeGreaterThan(press.indexOf('this.startDrag('));
+    expect(press.indexOf('this.onRobotTap()')).toBeGreaterThan(press.indexOf('return;'));
+    expect(press.match(/this\.onRobotTap\(\)/g)).toHaveLength(1);
     expect(methodBody(SCENES.l1, 'partUnder')).toContain('pickPart(');
   });
 
@@ -169,10 +184,14 @@ describe('[AC-22] a part under Bip wins the press (final review 2: a ramp droppe
     expect(methodBody(SCENES.workshop, 'partIdAt')).toContain('nearestHit(');
   });
 
-  it('[AC-22] mutation proof: each yield scan fails when its piece is removed', () => {
-    expect(methodBody(SCENES.l1, 'onPointerDown').replace('over.some((o) => o !== this.robotView)', 'over.length > 0')).not.toContain('over.some((o) => o !== this.robotView)');
-    expect(methodBody(SCENES.l1, 'onPointerDown').replace('over.some((o) => o !== this.robotView)', 'over.length > 0')).toContain('over.length > 0');
-    expect(methodBody(SCENES.l1, 'onRobotPress').replace('robotTapYieldsToPart(', 'noYield(')).not.toContain('robotTapYieldsToPart(');
+  it('[AC-22] mutation proof: each ownership scan fails when its piece is removed', () => {
+    const press = methodBody(SCENES.l1, 'onRobotPress');
+    const down = methodBody(SCENES.l1, 'onPointerDown');
+    // Restoring the old `over.some((o) => o !== this.robotView)` early return trips the scan.
+    expect(down.replace('over.length > 0', 'over.some((o) => o !== this.robotView)')).not.toContain('over.length > 0');
+    expect(down.replace('over.length > 0', 'over.some((o) => o !== this.robotView)')).toContain('this.robotView');
+    expect(press.replace('this.startDrag(', 'this.noDrag(')).not.toContain('this.startDrag(');
+    expect(press.replace('robotPressAction(', 'noAction(')).not.toContain('robotPressAction(');
     expect(methodBody(SCENES.workshop, 'onRobotPress').replace('this.onPartDown(', 'this.noop(')).not.toContain('this.onPartDown(');
     expect(methodBody(SCENES.workshop.replace('private onRobotPress', 'private other'), 'onRobotPress')).toBe('');
   });

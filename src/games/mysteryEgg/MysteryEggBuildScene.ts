@@ -24,7 +24,7 @@ import { eggSpeechRequest, voicePlayMode } from './speech';
 import { followOrientation } from './orientation';
 import { showContinueAfterVoice } from './successTiming';
 import { REJECT_HALO, REJECT_PUFF, REJECT_SHAKE, dropFeedback, type RejectCue } from './workshop/freePlacement/dropFeedback';
-import { padsFor, pickPart, robotTapYieldsToPart } from './workshop/freePlacement/grabPad';
+import { padsFor, pickPart, robotPressAction } from './workshop/freePlacement/grabPad';
 import { RAMP_SHAPE, floatingRampShadow, l1RampContext, resolveL1Drop } from './workshop/freePlacement/l1Board';
 import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/levelMarkers';
 import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
@@ -293,7 +293,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     floatIdle(this, this.robotView, 6, 1600);
     this.robot.startIdleBlinks();
     // A tap on Bip (any time, intro included) gives the Hebrew goal hint; the art is 168 x 216 board px, far over 48 CSS px, so no hit growth.
-    // A press on him is "over" an interactive object, so the global pointerdown never starts a part drag from it.
+    // onRobotPress owns a press on him: a part lying over him is dragged (no hint), a bare tap plays the hint.
     this.robotWiggle = null;
     this.robotReady = false;
     this.robotView.setInteractive({ useHandCursor: true });
@@ -523,15 +523,23 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     return hit ? this.parts.get(hit.id as PartKind) : undefined;
   }
 
-  /** A press on Bip: a part under it wins (the global pointerdown lifts it), else the Hebrew goal hint. */
+  /**
+   * A press on Bip owns the whole press (the global pointerdown bails when any object is under it): a part lying over him is dragged, as
+   * the pad pick would have done, and he stays silent; a bare press, a second finger or any other phase gets the Hebrew goal hint.
+   */
   private onRobotPress(pointer: Phaser.Input.Pointer): void {
-    if (robotTapYieldsToPart(this.partUnder(pointer)?.kind ?? null, this.phase === 'build' && !this.dragging)) return;
+    const part = this.partUnder(pointer);
+    const action = robotPressAction({ phase: this.phase, dragging: this.dragging !== null, partUnderId: part?.kind ?? null });
+    if (action === 'drag' && part) {
+      if (this.pointerGuard.start(pointer.id)) this.startDrag(part, this.worldPoint(pointer));
+      return;
+    }
     this.onRobotTap();
   }
 
   private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
-    // Bip is interactive but never blocks a grab: a part under the press is picked even where it lies over him (his own handler yields).
-    if (this.phase !== 'build' || this.dragging || over.some((o) => o !== this.robotView)) return;
+    // A press on any interactive object (the buttons, the bunny, Bip) is that object's: Bip's own handler drags a part lying over him.
+    if (this.phase !== 'build' || this.dragging || over.length > 0) return;
     const p = this.worldPoint(pointer);
     const part = this.partUnder(pointer);
     // The guard decides first: it refuses a second finger, and only the finger it accepted may lift a part (startDrag has side effects:
