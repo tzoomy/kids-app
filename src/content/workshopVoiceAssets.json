@@ -538,5 +538,113 @@
     "kind": "vo",
     "transcript": "The ball needs to push the fish.",
     "lang": "en"
+  },
+  "vo-he-win-bravo": {
+    "path": "audio/mystery-egg/vo-he-win-bravo.ogg",
+    "kind": "vo",
+    "transcript": "כל הכבוד!",
+    "lang": "he"
+  },
+  "vo-fr-win-bravo": {
+    "path": "audio/mystery-egg/vo-fr-win-bravo.ogg",
+    "kind": "vo",
+    "transcript": "Bravo !",
+    "lang": "fr"
+  },
+  "vo-fr-part-ramp": {
+    "path": "audio/mystery-egg/vo-fr-part-ramp.ogg",
+    "kind": "vo",
+    "transcript": "la rampe",
+    "lang": "fr"
+  },
+  "vo-he-part-ramp": {
+    "path": "audio/mystery-egg/vo-he-part-ramp.ogg",
+    "kind": "vo",
+    "transcript": "רמפה",
+    "lang": "he"
+  },
+  "vo-fr-part-cup": {
+    "path": "audio/mystery-egg/vo-fr-part-cup.ogg",
+    "kind": "vo",
+    "transcript": "le pot de peinture",
+    "lang": "fr"
+  },
+  "vo-he-part-cup": {
+    "path": "audio/mystery-egg/vo-he-part-cup.ogg",
+    "kind": "vo",
+    "transcript": "סיר הצבע",
+    "lang": "he"
+  },
+  "vo-fr-part-plank": {
+    "path": "audio/mystery-egg/vo-fr-part-plank.ogg",
+    "kind": "vo",
+    "transcript": "la planche",
+    "lang": "fr"
+  },
+  "vo-he-part-plank": {
+    "path": "audio/mystery-egg/vo-he-part-plank.ogg",
+    "kind": "vo",
+    "transcript": "קרש",
+    "lang": "he"
+  },
+  "vo-fr-part-domino": {
+    "path": "audio/mystery-egg/vo-fr-part-domino.ogg",
+    "kind": "vo",
+    "transcript": "le domino",
+    "lang": "fr"
+  },
+  "vo-he-part-domino": {
+    "path": "audio/mystery-egg/vo-he-part-domino.ogg",
+    "kind": "vo",
+    "transcript": "דומינו",
+    "lang": "he"
+  },
+  "vo-fr-part-spring": {
+    "path": "audio/mystery-egg/vo-fr-part-spring.ogg",
+    "kind": "vo",
+    "transcript": "le ressort",
+    "lang": "fr"
+  },
+  "vo-he-part-spring": {
+    "path": "audio/mystery-egg/vo-he-part-spring.ogg",
+    "kind": "vo",
+    "transcript": "קפיץ",
+    "lang": "he"
+  },
+  "vo-fr-part-balloon": {
+    "path": "audio/mystery-egg/vo-fr-part-balloon.ogg",
+    "kind": "vo",
+    "transcript": "le ballon",
+    "lang": "fr"
+  },
+  "vo-he-part-balloon": {
+    "path": "audio/mystery-egg/vo-he-part-balloon.ogg",
+    "kind": "vo",
+    "transcript": "בלון",
+    "lang": "he"
+  },
+  "vo-fr-part-seesaw": {
+    "path": "audio/mystery-egg/vo-fr-part-seesaw.ogg",
+    "kind": "vo",
+    "transcript": "la bascule",
+    "lang": "fr"
+  },
+  "vo-he-part-seesaw": {
+    "path": "audio/mystery-egg/vo-he-part-seesaw.ogg",
+    "kind": "vo",
+    "transcript": "נדנדה",
+    "lang": "he"
+  },
+  "vo-fr-part-sandbag": {
+    "path": "audio/mystery-egg/vo-fr-part-sandbag.ogg",
+    "kind": "vo",
+    "transcript": "le sac de sable",
+    "lang": "fr"
+  },
+  "vo-he-part-sandbag": {
+    "path": "audio/mystery-egg/vo-he-part-sandbag.ogg",
+    "kind": "vo",
+    "transcript": "שק חול",
+    "lang": "he"
   }
 }
