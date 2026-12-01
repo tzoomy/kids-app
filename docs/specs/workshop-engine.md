@@ -42,8 +42,9 @@ Rows are added by the task that writes the test (`docs/plans/engine-p1.md`); eve
 | AC-04 | The L20 sim50 table (seeds 1–50, jitter 2, ten rows) equals the fc03542 golden row by row, from both `simulateL20` and the engine's `simulate(Matter, l20Def, placementFrom(config))` (wins, reasons and per-seed win steps) | 1 | unit | @single-orientation | none |
 | AC-05 | Batch-B factories behave as in the notes sim: spring reflects with e 0.95 and look-ahead v·TS; balloon net upward acceleration = lift·g, and `held` pins it on a support (in mid-air the sim's `setPosition(b, b.position)` is a no-op, so it sinks ~g·dt² = 0.43 px/step); pulley time = atwood/TS·60, none for mB ≤ mL; peg collides only with the tray; basket counts balls only | 1 | unit | @single-orientation | none |
 | AC-06 | Win and fail rules: glob patterns match only the last segment; order constraints use first-occurrence steps with `<` and `<=`; the first matching fail reason wins; the goal event is emitted only when its `requires` already happened; `simulate` rejects a placement naming an undeclared socket | 1 | unit | @single-orientation | none |
+| AC-09 | A trajectory preview world built and stepped during a live run does not change the live run's events (the global resolver pin is restored) | 1 | unit | @single-orientation | none |
 | AC-10 | A WorkshopWorld is built fresh per Play (two worlds from the same def and placement give identical events; Task 13 adds: leaving the scene cancels the voice chain and removes input listeners) | 1 | unit | @single-orientation | none |
-| AC-11 | The L20 ball trajectory equals the fc03542 golden within 0.1 px | 1 | unit | @single-orientation | none |
+| AC-11 | The L20 ball trajectory equals the fc03542 golden within 0.1 px, from both `l20Trajectory` and the engine's `trajectoryFor(Matter, l20Def, placementFrom(config))` | 1 | unit | @single-orientation | none |
 
 Batch-B event names packs can match (AC-05): `bounce` (spring), `pulley:lift`, `tray:tipped`, `release:<suffix>` (lever release target), `bell:<id>` (lever bell target: 2 segments, so `bell:ship` does not match `bell:ship:*`), `basket:<id>:<label>`, `zone:<id>:<label>`.
 

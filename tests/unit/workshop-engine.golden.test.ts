@@ -8,6 +8,7 @@ import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import type { L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
 import { L20World, simulateL20, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
 import { trajectoryFor, type TrajectoryPoint } from '../../src/games/mysteryEgg/workshop/l20Trajectory';
+import { trajectoryFor as engineTrajectoryFor } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
 import { parseLevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
@@ -294,5 +295,19 @@ describe('workshop engine: L20 as a LevelDef', () => {
     expect(d.wrongRows.map((r) => r.name)).toEqual(WRONG.map(([n]) => n));
     expect(d.wrongRows.map((r) => r.placement)).toEqual(WRONG.map(([, c]) => placementFrom(c)));
     expect(d.solutions).toEqual(SOLUTIONS.map(([, c]) => placementFrom(c)));
+  });
+
+  it('[AC-11] engine trajectoryFor equals the golden within 0.1 px', () => {
+    expect(golden.trajectory.length).toBe(TRAJECTORY.length);
+    for (const row of golden.trajectory) {
+      const config = TRAJECTORY.find(([n]) => n === row.name)?.[1];
+      expect(config, `${row.name} config`).toBeDefined();
+      const now = engineTrajectoryFor(EM, l20Def, placementFrom(config as L20Config));
+      expect(now.length, `${row.name} points`).toBe(row.points.length);
+      row.points.forEach((p, i) => {
+        expect(Math.abs(now[i].x - p.x), `${row.name} [${i}].x`).toBeLessThanOrEqual(0.1001);
+        expect(Math.abs(now[i].y - p.y), `${row.name} [${i}].y`).toBeLessThanOrEqual(0.1001);
+      });
+    }
   });
 });

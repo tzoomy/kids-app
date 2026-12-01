@@ -2,7 +2,14 @@
 // AC-13, AC-14, AC-15, AC-17). Pure, no Phaser.
 import { describe, expect, it } from 'vitest';
 import { nextNeeded, partsFromConfig, planFailure, rungFor, type FailInput, type PartState } from '../../src/games/mysteryEgg/workshop/l20Hints';
-import { chooseBreakPoint } from '../../src/games/mysteryEgg/workshop/l20BreakPoint';
+import { chooseBreakPoint as engineChooseBreakPoint } from '../../src/games/mysteryEgg/workshop/engine/breakPoint';
+import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import type { L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
+import type { WorldEvent } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
+
+// The break point now comes from the engine (Task 9); the titles and expectations are the original L20 ones.
+const chooseBreakPoint = (i: { reason: string; events: readonly WorldEvent[]; config: L20Config }) =>
+  engineChooseBreakPoint(l20Def, { reason: i.reason, events: i.events, placement: placementFrom(i.config) });
 
 const part = (id: string, kind: PartState['kind'], socketId: string | null, flipped = false): PartState => ({ id, kind, socketId, flipped });
 const tray = (): PartState[] => [part('ramp', 'ramp', null), part('domino1', 'domino', null), part('domino2', 'domino', null), part('scissors', 'scissors', null)];

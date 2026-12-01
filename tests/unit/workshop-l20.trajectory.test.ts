@@ -4,9 +4,13 @@ import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { L20_WORLD, type L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
 import { L20World, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
-import { dotsAlong, trajectoryFor, trajectoryInfoOf } from '../../src/games/mysteryEgg/workshop/l20Trajectory';
+import { dotsAlong, trajectoryFor as engineTrajectoryFor, trajectoryInfoOf } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
+import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
 
 const Matter = MatterModule as unknown as L20Matter;
+// The trajectory now comes from the engine (Task 9); the titles and assertions are the original L20 ones.
+const trajectoryFor = (M: L20Matter, c: L20Config) => engineTrajectoryFor(M as unknown as WorkshopMatter, l20Def, placementFrom(c));
 const empty: L20Config = { ramp: 'none', slots: [], scissors: 'none' };
 const ramp = (dir: 'down-right' | 'down-left'): L20Config => ({ ramp: dir, slots: [], scissors: 'none' });
 
