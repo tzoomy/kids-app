@@ -247,6 +247,15 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** The speech cue by whoever speaks `lineId`. */
   protected abstract speechCueFor(lineId: string): void;
 
+  /** The level is built: flag it ready for the read hook and `window.__GAME_READY__` (default: at once; L1 waits for the first update so `ready` means tappable). */
+  protected markReady(): void {
+    this.ready = true;
+    window.__GAME_READY__ = true;
+  }
+  /** The buttons and Bip are grown invisibly to 48 CSS px at the live board scale (default; L1 keeps its own sizes). */
+  protected growsHitTargets(): boolean {
+    return true;
+  }
   /** The phase the scene starts in (default 'build'; L1 starts in its intro overlay, 'intro'). */
   protected startPhase(): EggPhase {
     return 'build';
@@ -385,8 +394,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         if (!this.alive) return;
         this.build();
         this.refreshTouch(true);
-        this.ready = true;
-        window.__GAME_READY__ = true;
+        this.markReady();
       },
       this.artIds(),
     );
@@ -547,6 +555,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   /** Bip's tap target: the art grown invisibly to 48 CSS px at the live board scale (in the container's local px). */
   protected fitRobotHit(): void {
+    if (!this.growsHitTargets()) return;
     if (!this.robotView?.input?.hitArea) return;
     const art = displaySize('robot');
     const size = robotHitSize(art.w, art.h, this.robotView.scaleX, this.touchMin);
@@ -633,7 +642,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.touchScale = s;
     this.touchMin = minHitWorld(s);
     for (const part of this.parts.values()) this.applyHit(part, this.partScale(part));
-    for (const b of this.buttons.values()) b.fitHit(this.touchMin);
+    if (this.growsHitTargets()) for (const b of this.buttons.values()) b.fitHit(this.touchMin);
     this.fitRobotHit();
     this.refreshLevelTouch();
   }

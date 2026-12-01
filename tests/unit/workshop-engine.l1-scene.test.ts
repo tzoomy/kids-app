@@ -52,8 +52,33 @@ describe('[AC-28] the L1 scene runs on the engine', () => {
     }
   });
 
+  it('[AC-28] ready means tappable again: the base marks ready through the markReady seam (immediate by default) and L1 overrides it with armReadyFlag (first update)', () => {
+    expect(methodBody(BASE, 'markReady')).toMatch(/this\.ready = true;\s*window\.__GAME_READY__ = true/);
+    expect(BASE).toMatch(/this\.refreshTouch\(true\);\s*this\.markReady\(\)/);
+    const own = methodBody(SCENE, 'markReady');
+    expect(own).toContain('armReadyFlag(this.events');
+    expect(own).toContain('Phaser.Scenes.Events.UPDATE');
+    expect(own).toContain('if (!this.alive) return');
+    expect(SCENE).toContain('resetReadyFlag(window)');
+  });
+
+  it('[AC-28] L1 opts out of the generic 48 CSS px growth of its buttons and Bip (its sizes are unchanged); the default keeps it', () => {
+    expect(methodBody(BASE, 'growsHitTargets')).toContain('return true');
+    expect(methodBody(SCENE, 'growsHitTargets')).toContain('return false');
+    expect(methodBody(BASE, 'fitRobotHit')).toContain('if (!this.growsHitTargets()) return');
+    expect(BASE).toMatch(/if \(this\.growsHitTargets\(\)\) for \(const b of this\.buttons\.values\(\)\) b\.fitHit\(this\.touchMin\)/);
+  });
+
+  it('[AC-28] the cat wakes synchronously without the strip: wakeCat hands the awake view over through a callback, not a later assignment', () => {
+    const success = readFileSync('src/games/mysteryEgg/workshop/l1Success.ts', 'utf8');
+    expect(success).toMatch(/onAwake\(awake\)/);
+    expect(SCENE).toMatch(/wakeCat\(this, this\.catView, \(\) => this\.alive, \(awake\) => \{\s*this\.catView = awake;/);
+  });
+
   it('[AC-28] drops go through the resolveDrop override (resolveL1Drop) and every commit writes the ramp placement entry', () => {
     expect(methodBody(SCENE, 'resolveDrop')).toContain('resolveL1Drop(');
+    expect(methodBody(SCENE, 'landing')).toContain('resolveL1Drop(');
+    expect(methodBody(SCENE, 'finishDrag')).toContain('this.landing(');
     expect(SCENE).toMatch(/l1Placement\(/);
     // The ramp's entry is deleted / emptied when the ramp is lifted (no stale pose reaches the next world).
     const lift = methodBody(SCENE, 'startDrag');

@@ -16,21 +16,22 @@ const CAT_WAKE_HOLD_MS = 500;
 
 /**
  * The cat wakes: the `cat-wake` strip plays once (frames and fps from the manifest) and holds its last frame for 0.5 s, then the awake
- * art takes over (returned; the asleep view is destroyed). Without the strip: the awake art appears with a stretch tween. Resolves with
- * the view the scene should keep, or null when the scene is gone.
+ * art takes over (`onAwake` hands it to the scene; the asleep view is destroyed). Without the strip the swap happens synchronously, in the
+ * call itself (the speech cue of the line requested right after reads the awake view), with a stretch tween.
  */
-export async function wakeCat(scene: Phaser.Scene, catView: Phaser.GameObjects.Container, alive: () => boolean): Promise<Phaser.GameObjects.Container | null> {
+export async function wakeCat(scene: Phaser.Scene, catView: Phaser.GameObjects.Container, alive: () => boolean, onAwake: (awake: Phaser.GameObjects.Container) => void): Promise<void> {
   let playedStrip = false;
   if (ensureSpriteAnim(scene, 'cat-wake')) {
     catView.setVisible(false);
     const sprite = await playSpriteOnce(scene, 'cat-wake', catView.x, CAT_AWAKE_Y, { scale: CAT_SCALE, holdMs: CAT_WAKE_HOLD_MS });
-    if (!alive()) return null;
+    if (!alive()) return;
     sprite?.destroy();
     playedStrip = sprite !== null;
   }
-  if (!alive()) return null;
+  if (!alive()) return;
   const awake = eggArt(scene, 'cat-awake', catView.x, CAT_AWAKE_Y).setDepth(10).setScale(CAT_SCALE);
   catView.destroy();
+  onAwake(awake);
   if (!playedStrip) {
     scene.tweens.add({
       targets: awake,
@@ -42,7 +43,6 @@ export async function wakeCat(scene: Phaser.Scene, catView: Phaser.GameObjects.C
       onComplete: () => awake.setScale(CAT_SCALE),
     });
   }
-  return awake;
 }
 
 /** Fallback confetti piece (a white square, tinted by the emitter) while the `confetti` strip is missing. */

@@ -20,7 +20,7 @@ import type { EggTarget, MysteryEggInfo } from './types';
 import { IntroVoice, type VoiceAction } from './introVoice';
 import { eggSpeechRequest, voicePlayMode } from './speech';
 import { showContinueAfterVoice } from './successTiming';
-import { resetReadyFlag } from './readyFlag';
+import { armReadyFlag, resetReadyFlag } from './readyFlag';
 import { drawArrowIcon, goalCard, makeButton, speechCue, type EggButton } from './ui';
 import type { BaseFailInput, FailPlanHook, IntroHook } from './workshop/engine/hooks/sceneHooks';
 import type { Point, SocketDrop } from './workshop/engine/placement/sockets';
@@ -82,8 +82,6 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   private rampAngle = 0;
   /** Where the dragged ramp was lifted from (its last legal spot), for the drop-time restore. */
   private dragOrigin: { x: number; y: number; slotId: string | null } | null = null;
-  /** The last verdict of `resolveDrop` (the adapter returns only the base's coarser `SocketDrop`). */
-  private l1Drop: L1DropResult | null = null;
   private rampShadow!: Phaser.GameObjects.Graphics;
   /** The halo shown around the ramp while it is held over a spot that would be rejected (a placeholder of `fx-reject-halo`). */
   private rampIllegal!: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics;
@@ -136,6 +134,23 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     return false;
   }
 
+  /** Ready means tappable: Phaser adds a new interactive object to the hit-test list at the scene's next update, and the buttons built
+   * above flip their own `ready` on that same event (registered first, so it runs first). When the art loads asynchronously (the loader's DOM
+   * callback) a hook poll could otherwise see `ready` one frame before the Go button. The listener goes away if the scene shuts down or is
+   * destroyed before that update (armReadyFlag). */
+  protected markReady(): void {
+    armReadyFlag(this.events, { update: Phaser.Scenes.Events.UPDATE, shutdown: Phaser.Scenes.Events.SHUTDOWN, destroy: Phaser.Scenes.Events.DESTROY }, () => {
+      if (!this.alive) return;
+      this.ready = true;
+      window.__GAME_READY__ = true;
+    });
+  }
+
+  /** L1's buttons and Bip keep the sizes they always had (no 48 CSS px growth). */
+  protected growsHitTargets(): boolean {
+    return false;
+  }
+
   /** A request line that is still playing keeps playing through Play (as before the migration). */
   protected cancelVoiceOnPlay(): boolean {
     return false;
@@ -154,7 +169,6 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     this.rampPose = null;
     this.rampAngle = 0;
     this.dragOrigin = null;
-    this.l1Drop = null;
     this.haloPulse = null;
     this.shadowArt = null;
     this.shadowShown = false;
@@ -199,12 +213,11 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     this.input.on('pointerdown', this.onPointerDown, this);
   }
 
-  /** Bip at L1's size and place, floating; his tap rectangle is re-fitted at the new scale (the art is far over 48 CSS px, so no growth). */
+  /** Bip at L1's size and place, floating; his tap rectangle is his art (L1 never grew it: far over 48 CSS px). */
   protected drawRobot(): void {
     super.drawRobot();
     this.robotView.setDepth(10).setScale(1.2);
     floatIdle(this, this.robotView, 6, 1600);
-    this.fitRobotHit();
   }
 
   /** A tray part: no per-part hit area (the scene picks by the invisible grab pads, onPointerDown). The ramp carries the reject halo. */
@@ -418,7 +431,6 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
       // Lifting the placed ramp takes its entry out of the placement and opens the slot again.
       part.socketId = null;
       this.rampPose = null;
-      this.freeAt.delete(L1_RAMP_SOCKET);
       this.placement = l1Placement(null, 0);
       this.refreshRampShadow();
       this.refreshHintPointer();
@@ -434,7 +446,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     part.container.setPosition(p.x + dx, p.y + dy);
     if (part.def.kind !== 'ramp') return;
     // Red while the spot would be rejected for an overlap (the tray, outside the playfield, is neutral).
-    const would = resolveL1Drop('ramp', { x: part.container.x, y: part.container.y }, magnetRadiusBoard(this.cssPerBoard()), { magnet: this.snapMagnet, angle: this.rampAngle });
+    const would = this.landing('ramp', { x: part.container.x, y: part.container.y });
     this.setHalo(would.kind === 'return' && would.reason !== 'bounds' && would.reason !== 'wrong-part');
   }
 
@@ -455,13 +467,20 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   }
 
   /**
-   * Where a released part lands: `resolveL1Drop` (the ramp stays where it is legal, the magnet moves it to the slot, an overlap is
-   * rejected; the ball and the bell are decoys that return). The base's coarser `SocketDrop` is returned for the seam; the full verdict
-   * (snap / free / the rejection reason) is kept in `l1Drop` for the feedback.
+   * Where a part released at `at` lands: `resolveL1Drop` (the ramp stays where it is legal, the magnet moves it to the slot, an overlap is
+   * rejected; the ball and the bell are decoys that return). The full verdict drives the feedback and the restore.
+   */
+  private landing(kind: PartKind, at: Point): L1DropResult {
+    return resolveL1Drop(kind, at, magnetRadiusBoard(this.cssPerBoard()), { magnet: this.snapMagnet, angle: this.rampAngle });
+  }
+
+  /**
+   * The base's drop seam, answered with the same verdict in the base's coarser `SocketDrop` terms (the base's own pointer-up is replaced
+   * by `onPointerUp` / `finishDrag`, which use the full `landing` verdict): the ramp is accepted at its landing point under its one
+   * socket; a decoy is `wrong-part`, any illegal spot `too-far` (what the free resolver of the base calls every illegal spot).
    */
   protected resolveDrop(part: PartView, at: Point): SocketDrop {
     const drop = resolveL1Drop(part.def.kind as PartKind, at, magnetRadiusBoard(this.cssPerBoard()), { magnet: this.snapMagnet, angle: this.rampAngle });
-    this.l1Drop = drop;
     if (drop.kind === 'return') return { accepted: false, reason: drop.reason === 'wrong-part' ? 'wrong-part' : 'too-far' };
     return { accepted: true, socketId: L1_RAMP_SOCKET, x: drop.x, y: drop.y };
   }
@@ -473,8 +492,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     const { part } = drag;
     this.setHalo(false);
     const at = { x: part.container.x, y: part.container.y };
-    this.resolveDrop(part, at);
-    const drop = this.l1Drop as L1DropResult;
+    const drop = this.landing(part.def.kind as PartKind, at);
     part.container.setDepth(50);
     const feedback = dropFeedback(drop, at);
     if (feedback.sfx) playEggSfx(feedback.sfx);
@@ -525,7 +543,6 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   private commitRamp(pose: { x: number; y: number }): void {
     this.rampPose = pose;
     this.placement = l1Placement(pose, this.rampAngle);
-    this.freeAt.set(L1_RAMP_SOCKET, { x: pose.x, y: pose.y });
     this.refreshRampShadow();
     this.refreshHintPointer();
   }
@@ -660,8 +677,8 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     playEggSfx('sfx-bell');
     this.tweens.add({ targets: this.bellView, angle: { from: -14, to: 14 }, duration: 110, yoyo: true, repeat: 5, onComplete: () => this.bellView.setAngle(0) });
     this.time.delayedCall(finale.bellSfxMs, () => playEggSfx('sfx-success'));
-    void wakeCat(this, this.catView, () => this.alive).then((awake) => {
-      if (awake) this.catView = awake;
+    void wakeCat(this, this.catView, () => this.alive, (awake) => {
+      this.catView = awake;
     });
     void this.speak(finale.cheerLine);
     this.robot.cheer();
