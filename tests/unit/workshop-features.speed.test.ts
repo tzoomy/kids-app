@@ -13,10 +13,14 @@ import {
 } from '../../src/games/mysteryEgg/gameSpeed';
 import { PHYSICS_TIME_SCALE, applyPhysicsConfig } from '../../src/games/mysteryEgg/physicsConfig';
 import { RUN_TIMEOUT_STEPS, STEP_MS } from '../../src/games/mysteryEgg/run';
-import { L20_STEP_MS, L20_TIMEOUT_STEPS } from '../../src/games/mysteryEgg/workshop/l20Level';
+// The live L20 world is the engine's WorkshopWorld: its fixed step and the L20 def's timeout.
+import { STEP_MS as L20_STEP_MS, WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
+import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { GAME_SPEECH_RATE, SLIDE_SPEECH_RATE, VOICE_RATE_BY_SPEED, eggSpeechRequest, gameSpeechRate } from '../../src/games/mysteryEgg/speech';
 import { Machine, type MatterLib } from '../../src/games/mysteryEgg/machine';
-import { L20World, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
+import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+
+const L20_TIMEOUT_STEPS = l20Def.run.timeoutSteps;
 
 describe('game speed: a playback rate over the certified physics', () => {
   it('[AC-06] slow 0.75, normal 1, fast 1.5; a malformed value reads as normal', () => {
@@ -39,7 +43,7 @@ describe('game speed: a playback rate over the certified physics', () => {
     const engine = Matter.Engine.create();
     expect(new Machine(Matter, engine).ball).toBeDefined();
     expect(engine.timing.timeScale).toBe(1.25);
-    expect(new L20World(MatterModule as unknown as L20Matter, { ramp: 'down-right', slots: [460, 620], scissors: 'A' }).engine.timing.timeScale).toBe(1.25);
+    expect(new WorkshopWorld(MatterModule as unknown as WorkshopMatter, l20Def, placementFrom({ ramp: 'down-right', slots: [460, 620], scissors: 'A' })).engine.timing.timeScale).toBe(1.25);
     const e2 = Matter.Engine.create();
     applyPhysicsConfig(e2);
     expect(e2.timing.timeScale).toBe(1.25);

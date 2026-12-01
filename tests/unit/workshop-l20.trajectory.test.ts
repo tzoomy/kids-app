@@ -3,25 +3,25 @@
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { L20_WORLD, type L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
-import { L20World, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
 import { dotsAlong, trajectoryFor as engineTrajectoryFor, trajectoryInfoOf } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
 
-const Matter = MatterModule as unknown as L20Matter;
+const Matter = MatterModule as unknown as WorkshopMatter;
 // The trajectory now comes from the engine (Task 9); the titles and assertions are the original L20 ones.
-const trajectoryFor = (M: L20Matter, c: L20Config) => engineTrajectoryFor(M as unknown as WorkshopMatter, l20Def, placementFrom(c));
+const trajectoryFor = (M: WorkshopMatter, c: L20Config) => engineTrajectoryFor(M, l20Def, placementFrom(c));
 const empty: L20Config = { ramp: 'none', slots: [], scissors: 'none' };
 const ramp = (dir: 'down-right' | 'down-left'): L20Config => ({ ramp: dir, slots: [], scissors: 'none' });
 
 /** The real run of the same config on the same world code: the ball's final position. */
 function realFinalBall(config: L20Config): { x: number; y: number } {
-  const w = new L20World(Matter, config);
+  const w = new WorkshopWorld(Matter, l20Def, placementFrom(config));
   w.release();
   while (w.step()) {
     // stepping
   }
-  const b = w.bodies.ball!;
+  const b = w.handle('std').bodies.ball;
   return { x: b.position.x, y: b.position.y };
 }
 

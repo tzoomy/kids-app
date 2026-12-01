@@ -4,10 +4,30 @@
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { CUP, DOMINO_SLOTS, FIXED_DOMINOES, L20_TIMEOUT_STEPS, LEVER_PIVOT, LEDGE, TABLE, POST, CORD, type L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
-import { L20World, simulateL20, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
+import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
+import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
+import type { WorldOptions } from '../../src/games/mysteryEgg/workshop/engine/world';
+import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
+import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { MIN_CATCH_FLOOR, PHYSICS_TIME_SCALE, RESOLVER_PIN } from '../../src/games/mysteryEgg/physicsConfig';
 
-const Matter = MatterModule as unknown as L20Matter;
+const Matter = MatterModule as unknown as WorkshopMatter;
+
+// The live L20 world is the engine's WorkshopWorld built from the L20 def (formerly L20World, l20World.ts, deleted in Task 14).
+const newWorld = (config: L20Config, opts?: WorldOptions): WorkshopWorld => new WorkshopWorld(Matter, l20Def, placementFrom(config), opts);
+const simulateL20 = (M: WorkshopMatter, config: L20Config, opts?: WorldOptions): ReturnType<typeof simulate> => simulate(M, l20Def, placementFrom(config), opts);
+/** The string the cord cut (from the snip event), null until then. */
+const snippedOf = (world: WorkshopWorld): string | null => world.events.find((e) => e.id.startsWith('snip:'))?.id.slice('snip:'.length) ?? null;
+/** The bodies the scene draws, read through the part handles (the ball exists only after release). */
+function bodiesOf(world: WorkshopWorld): { ball: WorkshopBody | null; lever: WorkshopBody; lantern: WorkshopBody; dominoes: WorkshopBody[] } {
+  let ball: WorkshopBody | null = null;
+  try {
+    ball = world.handle('std').bodies.ball;
+  } catch {
+    ball = null;
+  }
+  return { ball, lever: world.handle('lever').bodies.lever, lantern: world.handle('lantern').bodies.lantern, dominoes: Object.values(world.handle('dominoRow').bodies) };
+}
 const STEPS_PER_SECOND = 60;
 
 const solution = (slots: number[]): L20Config => ({ ramp: 'down-right', slots, scissors: 'A' });
@@ -31,7 +51,7 @@ describe('workshop L20 v5.1 physics', () => {
 
   it('[AC-21] the engine runs at timeScale 1.25 (the global v5.1 speed)', () => {
     expect(PHYSICS_TIME_SCALE).toBe(1.25);
-    expect(new L20World(Matter, solution([460, 620])).engine.timing.timeScale).toBe(1.25);
+    expect(newWorld(solution([460, 620])).engine.timing.timeScale).toBe(1.25);
   });
 
   it('[AC-21] catch-floor audit: the statics the ball, the sandbag and the lantern land on are at least 20 px thick (no tunnelling at 1.25x)', () => {
@@ -64,14 +84,14 @@ describe('workshop L20 v5.1 physics', () => {
   });
 
   it('[AC-05] no snip at Play: nothing is cut during the settle or at the release; the snip comes with the lever trip, never before step 1', () => {
-    const world = new L20World(Matter, solution([460, 620]));
+    const world = newWorld(solution([460, 620]));
     expect(world.events).toEqual([]);
     expect((world as unknown as { cut?: unknown }).cut).toBeUndefined();
     world.release();
     expect(world.events).toEqual([]);
-    expect(world.snipped).toBeNull();
+    expect(snippedOf(world)).toBeNull();
     while (world.step());
-    expect(world.snipped).toBe('A');
+    expect(snippedOf(world)).toBe('A');
     expect(stepOf(world, /^snip:A$/)).toBeGreaterThan(60);
   });
 
@@ -102,12 +122,13 @@ describe('workshop L20 v5.1 physics', () => {
   });
 
   it('[AC-02] the lantern lands on the table (about y 536) and is not tunnelled through it', () => {
-    const world = new L20World(Matter, { ramp: 'down-right', slots: [460, 620], scissors: 'B' });
+    const world = newWorld({ ramp: 'down-right', slots: [460, 620], scissors: 'B' });
     world.release();
+    const { lantern } = bodiesOf(world);
     let maxY = 0;
-    while (world.step()) maxY = Math.max(maxY, world.bodies.lantern.position.y);
-    expect(world.bodies.lantern.position.y).toBeGreaterThan(500);
-    expect(world.bodies.lantern.position.y).toBeLessThan(560);
+    while (world.step()) maxY = Math.max(maxY, lantern.position.y);
+    expect(lantern.position.y).toBeGreaterThan(500);
+    expect(lantern.position.y).toBeLessThan(560);
     expect(maxY).toBeLessThan(560);
   });
 
@@ -142,9 +163,9 @@ describe('workshop L20 v5.1 physics', () => {
 
   it('[AC-01] the lever never rings Coco\'s bell (its left tip stays below the sensor) and holds still during the 60 settle steps', () => {
     for (let seed = 1; seed <= 6; seed++) {
-      const world = new L20World(Matter, solution([460, 620]), { seed, jitter: 2 });
+      const world = newWorld(solution([460, 620]), { seed, jitter: 2 });
       const rest = (11 * Math.PI) / 180;
-      expect(Math.abs(world.bodies.lever.angle - rest) * (180 / Math.PI), `seed ${seed}`).toBeLessThan(1);
+      expect(Math.abs(bodiesOf(world).lever.angle - rest) * (180 / Math.PI), `seed ${seed}`).toBeLessThan(1);
       world.release();
       while (world.step());
       expect(world.events.map((e) => e.id), `seed ${seed}`).not.toContain('bell:coco:lever');
@@ -159,13 +180,13 @@ describe('workshop L20 v5.1 physics', () => {
   });
 
   it('[AC-01] the world exposes the bodies the scene draws; the ball starts at the chute', () => {
-    const world = new L20World(Matter, solution([460, 620]));
-    expect(world.bodies.dominoes.map((d) => d.label).sort()).toEqual(['dom400', 'dom460', 'dom540', 'dom620', 'dom710', 'dom780', 'dom860', 'dom940'].sort());
-    expect(world.bodies.ball).toBeNull();
-    expect(world.bodies.lever.label).toBe('lever');
+    const world = newWorld(solution([460, 620]));
+    expect(bodiesOf(world).dominoes.map((d) => d.label).sort()).toEqual(['dom400', 'dom460', 'dom540', 'dom620', 'dom710', 'dom780', 'dom860', 'dom940'].sort());
+    expect(bodiesOf(world).ball).toBeNull();
+    expect(bodiesOf(world).lever.label).toBe('lever');
     world.release();
-    expect(world.bodies.ball?.position.x).toBeCloseTo(200, 5);
-    expect(world.bodies.ball?.position.y).toBeCloseTo(95, 5);
+    expect(bodiesOf(world).ball?.position.x).toBeCloseTo(200, 5);
+    expect(bodiesOf(world).ball?.position.y).toBeCloseTo(95, 5);
   });
 
   // Phaser's MatterPhysics plugin overwrites the GLOBAL Resolver constants when any Matter scene exists; the world pins its own
@@ -210,9 +231,9 @@ describe('workshop L20 v5.1 physics', () => {
     // The fallen 580 (domino 110 px) reaches x 690; the fixed domino stands at 710 (left face 700), so the row stops with a gap.
     let worst = 0;
     for (let seed = 1; seed <= 10; seed++) {
-      const world = new L20World(Matter, solution([500, 580]), { seed, jitter: 2 });
+      const world = newWorld(solution([500, 580]), { seed, jitter: 2 });
       world.release();
-      const fixed = world.bodies.dominoes.find((d) => d.label === 'dom710')!;
+      const fixed = bodiesOf(world).dominoes.find((d) => d.label === 'dom710')!;
       while (world.step()) worst = Math.max(worst, Math.abs(fixed.angle));
       expect(world.run, `seed ${seed}`).toMatchObject({ result: 'fail', reason: 'lever-not-hit' });
       expect(world.events.map((e) => e.id), `seed ${seed}`).not.toContain('domino:710:fallen');

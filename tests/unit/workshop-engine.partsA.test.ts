@@ -1,10 +1,13 @@
 // Workshop engine P1, Task 5: batch-A part factories (the L20 kinds) against L20World, body for body.
 // A recording Matter wrapper snapshots every body/constraint at Composite.add time (geometry before L20World's settle), so the
-// factories' output can be compared exactly with what L20World creates. The full-world golden comparison is Task 6.
+// factories' output can be compared exactly with what L20World created. L20World (formerly l20World.ts) was deleted in Task 14: its
+// records were captured once, with the same wrapper, into __golden__/workshop-l20.partsA.records.json (l20World.ts unchanged since
+// fc03542) and the reference below reads them; every comparison is unchanged. The full-world golden comparison is Task 6.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { BRACKET, CHUTE_X, CUP, FLOOR_Y, LEDGE, POST, SAND_LIP, SAND_TRAY, TABLE, WALLS, type L20Config } from '../../src/games/mysteryEgg/workshop/l20Level';
-import { L20World, type L20Matter } from '../../src/games/mysteryEgg/workshop/l20World';
 import { leverGeometry } from '../../src/games/mysteryEgg/workshop/lever';
 import type { Placement } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
@@ -59,12 +62,26 @@ function recording(): { M: WorkshopMatter; rec: Rec[] } {
 const view = (r: Rec): object =>
   r.kind === 'body' ? { kind: r.kind, label: r.ref.label, ...r.geom } : { kind: r.kind, bodyB: r.ref.bodyB?.label ?? null, ...r.geom };
 
-// ---- the reference: L20World ---------------------------------------------------------------------------------------------------
+// ---- the reference: L20World's recorded add-time records ------------------------------------------------------------------------
+
+type Recorded = { kind: 'body'; label: string; position: Vec; geom: object } | { kind: 'constraint'; bodyB: string | null; geom: object };
+interface RecordedRow { config: L20Config; opts: { seed?: number; jitter?: number }; records: Recorded[] }
+/** -0, Infinity (static mass / inertia) and NaN were written as { $num: '<value>' } so the JSON round trip is exact. */
+const reviveNum = (_k: string, v: unknown): unknown => (v !== null && typeof v === 'object' && '$num' in v ? Number((v as { $num: string }).$num) : v);
+const RECORDED: RecordedRow[] = (
+  JSON.parse(readFileSync(resolve(__dirname, '__golden__/workshop-l20.partsA.records.json'), 'utf8'), reviveNum) as { rows: RecordedRow[] }
+).rows;
 
 function l20Record(config: L20Config, opts: { seed?: number; jitter?: number } = {}): Rec[] {
-  const { M, rec } = recording();
-  new L20World(M as unknown as L20Matter, config, opts);
-  return rec;
+  const row = RECORDED.find(
+    (r) => JSON.stringify(r.config) === JSON.stringify(config) && (r.opts.seed ?? null) === (opts.seed ?? null) && (r.opts.jitter ?? 0) === (opts.jitter ?? 0),
+  );
+  if (!row) throw new Error(`no recorded L20World records for ${JSON.stringify({ config, opts })}`);
+  return row.records.map((r): Rec =>
+    r.kind === 'body'
+      ? { kind: 'body', ref: { label: r.label, position: r.position } as RawBody, geom: r.geom }
+      : { kind: 'constraint', ref: { bodyB: r.bodyB === null ? null : ({ label: r.bodyB } as RawBody) } as RawConstraint, geom: r.geom },
+  );
 }
 
 // ---- the subject: factories on a BuildCtx harness ------------------------------------------------------------------------------
