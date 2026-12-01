@@ -8,6 +8,8 @@ import { parseLevelDef, type LevelDef } from '../../src/games/mysteryEgg/worksho
 import { MATERIALS } from '../../src/games/mysteryEgg/workshop/engine/materials';
 import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
+import { atwood } from '../../src/games/mysteryEgg/workshop/parts/pulley';
+import { trayPegBox } from '../../src/games/mysteryEgg/workshop/parts/tippingTray';
 
 const Matter = MatterModule as unknown as WorkshopMatter;
 const deps = { hooks: new Set<string>(), voKeys: new Set(['t-goal']), artIds: new Set<string>() };
@@ -277,5 +279,99 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
     expect([b.position.x, b.position.y]).toEqual([700, 501.5]);
     play(w);
     expect(ids(w, 'bell:')).toEqual([[173, 'bell:bell:book']]);
+  });
+
+  // ---- pulley (levels.cjs l.185-189 atwood + X.L16) -----------------------------------------------------------------------------
+
+  /** levels.cjs X.L16: floor, chute 300, left wall, the bucket basket(440, 590, 380, 490, wall 10), ramp R (300, 260), ball (300, 95). */
+  const l16 = (kind: 'light' | 'std' | 'heavy', ts?: number) =>
+    play(new WorkshopWorld(Matter, mkDef({
+      build: [floor, { fixture: { kind: 'chute', x: 300 } }, box(20, 40, 40, 700), part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('ramp', 'ramp', { x: 300, y: 260 }), part('pulley', 'lift', { bucket: 'bucket' })],
+      start: { id: kind, params: { x: 300, y: 95, kind } },
+      run: { timeoutSteps: 600 },
+    }), {}, ts === undefined ? {} : { timeScale: ts }));
+
+  it('[AC-05] pulley: atwood T = sqrt(2H / ((mB - mL)/(mB + mL) g)), none for mB <= mL', () => {
+    expect(atwood(3)).toBeCloseTo(Math.sqrt(2 * 200 / ((3 - 2) / (3 + 2) * 1000)), 14);
+    expect(atwood(3)).toBeCloseTo(Math.SQRT2, 14);
+    expect(atwood(2)).toBeNull();
+    expect(atwood(1)).toBeNull();
+  });
+
+  it('[AC-05] pulley: heavy lifts round(atwood/TS*60) steps after the bucket catch (X.L16 heavy: 71 + 68 = 139); light/std never lift', () => {
+    const heavy = l16('heavy');
+    expect(ids(heavy, 'basket:')).toEqual([[71, 'basket:bucket:heavy']]);
+    expect(Math.round(atwood(3)! / 1.25 * 60)).toBe(68);
+    expect(ids(heavy, 'pulley:')).toEqual([[71 + 68, 'pulley:lift']]); // the sim's L16 win time t = 139
+    expect((heavy.handle('lift') as unknown as { liftSteps: number | null }).liftSteps).toBe(68);
+    for (const [kind, step] of [['std', 71], ['light', 69]] as const) {
+      const w = l16(kind);
+      expect(ids(w, 'basket:')).toEqual([[step, `basket:bucket:${kind}`]]);
+      expect(ids(w, 'pulley:')).toEqual([]);
+      expect((w.handle('lift') as unknown as { liftSteps: number | null }).liftSteps).toBeNull();
+    }
+    // The timer reads the world's timeScale.
+    const slow = l16('heavy', 1);
+    expect((slow.handle('lift') as unknown as { liftSteps: number | null }).liftSteps).toBe(Math.round(atwood(3)! / 1 * 60));
+  });
+
+  // ---- tipping tray + peg (levels.cjs X.L19 part 3) -----------------------------------------------------------------------------
+
+  /** X.L19 part 3 (heavy, no plank): floor, the rail seg, the right block and wall, the tray on the carriage, the side peg, B, the bell. */
+  const l19 = (peg: boolean) => {
+    const speed = 200 / (atwood(3)! / 1.25 * 60);
+    const build: unknown[] = [floor, { fixture: { kind: 'seg', a: { x: 796, y: 262 }, b: { x: 970, y: 300 }, thickness: 20 } }, box(1100, 310, 1240, 700), box(1240, 40, 1260, 700),
+      part('tippingTray', 'tray', { x0: 716, topY: 236, speed, peg })];
+    if (peg) build.push(part('peg', 'peg', trayPegBox(716, 236, 84)));
+    return new WorkshopWorld(Matter, mkDef({ build, start: { id: 'B', params: { x: 716 + 42, y: 236 + 20 - 5 - 34 } }, sensors: [{ id: 'bell', at: { x: 1180, y: 250 } }], run: { timeoutSteps: 600 } }), {});
+  };
+
+  it('[AC-05] tippingTray: the carriage rises at the lift speed; the tab reaches the peg and tray:tipped fires at step 10, as the sim', () => {
+    expect(200 / (atwood(3)! / 1.25 * 60)).toBeCloseTo(2.946278254943948, 14);
+    expect(trayPegBox(716, 236, 84)).toEqual({ x0: 786, y0: 214, x1: 804, y1: 222 });
+    const w = play(l19(true));
+    expect(w.events.map((e) => [e.step, e.id])).toEqual([[10, 'tray:tipped']]);
+    const tray = w.handle('tray').bodies.tray;
+    expect(tray.label).toBe('tray');
+    // Sim end state (X.L19 part 3, heavy, peg, no plank): tray (759.1590464211, 218.1144681694, 0.243550671), B (1066.08, 666.156).
+    expect(tray.position.x).toBeCloseTo(759.1590464211, 6);
+    expect(tray.position.y).toBeCloseTo(218.1144681694, 6);
+    expect(tray.angle).toBeCloseTo(0.243550671, 6);
+    const B = w.handle('B').bodies.ball;
+    expect(B.position.x).toBeCloseTo(1066.0799609451, 5);
+    expect(B.position.y).toBeCloseTo(666.1557126486, 5);
+    // No peg: never tipped; the tray ends level at the top (sim: (758.0000067062, 205.8895353381)).
+    const n = play(l19(false));
+    expect(ids(n, 'tray:')).toEqual([]);
+    expect(n.handle('tray').bodies.tray.position.y).toBeCloseTo(205.8895353381, 6);
+  });
+
+  it('[AC-05] peg filters: a std ball falls through the peg box, the tray body collides with it', () => {
+    const pairs: string[] = [];
+    const listen = (w: WorkshopWorld) => Matter.Events.on(w.engine, 'collisionStart', (e) => {
+      for (const p of e.pairs) pairs.push([p.bodyA.parent.label, p.bodyB.parent.label].sort().join('+'));
+    });
+    // A wide peg right over the falling ball: it passes through and lands on the floor.
+    const ballRun = new WorkshopWorld(Matter, mkDef({ build: [floor, part('peg', 'peg', { x0: 560, y0: 400, x1: 720, y1: 420 })], start: { params: { x: 640, y: 300, jitter: false } } }), {});
+    listen(ballRun);
+    play(ballRun);
+    expect(ballRun.handle('std').bodies.ball.position.y).toBeCloseTo(666, 0);
+    expect(pairs.filter((p) => p.includes('peg'))).toEqual([]);
+    // The same kind of peg across the rising tray (tray peg:false, so it never tips): the tray hits it (the length-0 constraints then
+    // drag it on, so the evidence is the contact pair and a tray pushed off its no-peg path).
+    pairs.length = 0;
+    const trayRun = (withPeg: boolean) => {
+      const build: unknown[] = [floor, part('tippingTray', 'tray', { x0: 716, topY: 236, speed: 3, peg: false })];
+      if (withPeg) build.push(part('peg', 'peg', { x0: 730, y0: 200, x1: 790, y1: 230 }));
+      const w = new WorkshopWorld(Matter, mkDef({ build }), {});
+      listen(w);
+      w.release();
+      for (let i = 0; i < 40; i++) w.step();
+      return w.handle('tray').bodies.tray;
+    };
+    const hit = trayRun(true);
+    expect(pairs).toContain('peg+tray');
+    const free = trayRun(false);
+    expect(Math.abs(hit.position.y - free.position.y) + Math.abs(hit.angle - free.angle)).toBeGreaterThan(0.1);
   });
 });

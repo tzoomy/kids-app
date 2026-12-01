@@ -9,11 +9,13 @@ import { catapultFactory } from './catapult';
 import { dominoRowFactory } from './dominoRow';
 import { heavyBallFactory } from './heavyBall';
 import { leverFactory } from './lever';
+import { pulleyFactory } from './pulley';
 import { plankAtFactory, plankFootFactory, plankHingeFactory } from './plank';
 import { rampFactory } from './ramp';
 import { ropeFactory } from './rope';
 import { seesawFactory } from './seesaw';
 import { springFactory } from './spring';
+import { pegFactory, tippingTrayFactory } from './tippingTray';
 import { zoneFactory } from './zone';
 
 /** Each factory validates its own params, so the registry erases P. */
@@ -37,6 +39,9 @@ export const PART_FACTORIES: Partial<Record<PartKind, AnyFactory>> = {
   plankFoot: plankFootFactory,
   plankHinge: plankHingeFactory,
   book: bookFactory,
+  pulley: pulleyFactory,
+  tippingTray: tippingTrayFactory,
+  peg: pegFactory,
 };
 
 export function partFactory(kind: PartKind): AnyFactory | undefined {
