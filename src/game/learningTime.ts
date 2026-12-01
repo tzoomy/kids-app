@@ -14,7 +14,8 @@ export interface WorkshopLearningClockDeps {
   screen: () => AppScreen;
   createSession: () => LearningSession;
   persist: () => void;
-  hasProfile: () => boolean;
+  /** The active profile id, or null when none is signed in. */
+  profileId: () => string | null;
 }
 
 /**
@@ -23,17 +24,21 @@ export interface WorkshopLearningClockDeps {
  */
 export class WorkshopLearningClock {
   private session: LearningSession | null = null;
+  private sessionProfile: string | null = null;
   private hidden = false;
 
   constructor(private readonly deps: WorkshopLearningClockDeps) {}
 
   /** Call once per elapsed second. */
   second(): void {
-    if (!isLearningTimeScreen(this.deps.screen()) || !this.deps.hasProfile()) {
+    const id = this.deps.profileId();
+    if (!isLearningTimeScreen(this.deps.screen()) || id === null) {
       this.endSession();
       return;
     }
+    if (this.session && this.sessionProfile !== id) this.endSession();
     if (!this.session) {
+      this.sessionProfile = id;
       this.session = this.deps.createSession();
       this.session.setHidden(this.hidden);
       this.session.start();
@@ -55,6 +60,7 @@ export class WorkshopLearningClock {
     if (!this.session) return;
     this.session.exit();
     this.session = null;
+    this.sessionProfile = null;
   }
 }
 
@@ -64,14 +70,7 @@ export function installWorkshopLearningClock(game: Phaser.Game, context: AppCont
     screen,
     createSession: () => context.createLearningSession(),
     persist: () => context.store.persist(),
-    hasProfile: () => {
-      try {
-        context.requireProfileId();
-        return true;
-      } catch {
-        return false;
-      }
-    },
+    profileId: () => context.currentProfileId,
   });
   clock.setHidden(document.hidden);
   window.setInterval(() => clock.second(), 1000);

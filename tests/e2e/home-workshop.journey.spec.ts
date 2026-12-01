@@ -81,6 +81,26 @@ test.describe('home-workshop', () => {
     expect(await getActiveScenes(page)).not.toContain('MapScene');
   });
 
+  test('[AC-08] the workshop parent button overlaps neither the intro skip button nor the home button, the door or any world', async ({ page }) => {
+    await enterHomeByTap(page, 'profile-a');
+    const intro = await waitHub(page, (i) => i.ready && i.phase === 'intro' && !!i.rects.skipBtn, 'the intro never started');
+    const parentRect = async (): Promise<PageRect> => {
+      const box = await page.locator('[data-testid="home-chrome"] [data-testid="parent-gate-btn"]').boundingBox();
+      if (!box) throw new Error('the parent button has no box');
+      return box;
+    };
+    const skip = intro.rects.skipBtn!;
+    expect(overlaps(await parentRect(), skip), 'parent button overlaps skipBtn').toBe(false);
+    const s = centre(skip);
+    await page.mouse.click(s.x, s.y);
+    const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor && !!x.rects.backBtn, 'the door never appeared');
+    const parent = await parentRect();
+    for (const [k, r] of Object.entries(i.rects)) {
+      if (!r || !(k.startsWith('world-') || k === 'backBtn' || k === 'gamesDoor')) continue;
+      expect(overlaps(parent, r), `parent button overlaps ${k}`).toBe(false);
+    }
+  });
+
   test('[AC-02] @single-orientation the door tap target is at least 96 CSS px and overlaps no world, the home button or the heart panel', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await enterHomeByTap(page, 'profile-a');

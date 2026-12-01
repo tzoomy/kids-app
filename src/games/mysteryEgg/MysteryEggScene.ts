@@ -216,6 +216,7 @@ export class MysteryEggScene extends Phaser.Scene {
     if (!doorTapAllowed({ alive: this.alive, ready: this.ready, phase: this.phase, opening: this.doorOpening })) return;
     if (!this.doorState.open()) return;
     this.doorOpening = true;
+    this.context.shell.clearChrome(); // no parent press during the door hold/fade
     this.phase = 'hub'; // non-interactive until the games room opens
     this.drawDoor();
     this.context.sfx.tap();

@@ -37,6 +37,11 @@ describe('home chrome', () => {
     expect(q(root, 'mystery-egg-btn')).toBeNull();
   });
 
+  it('[AC-08] the bar is centred so the pill clears the RTL start-corner skip button and detective tile', () => {
+    renderHomeChrome(root, { balanceSec: 0, onParent: vi.fn() });
+    expect(q(root, 'home-chrome')!.classList.contains('is-centered')).toBe(true);
+  });
+
   it('[AC-08] the balance chip shows only with showTime: true', () => {
     renderHomeChrome(root, { balanceSec: 60, showTime: true, onParent: vi.fn() });
     expect(q(root, 'leisure-balance')).not.toBeNull();

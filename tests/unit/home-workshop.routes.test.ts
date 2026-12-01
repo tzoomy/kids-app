@@ -17,7 +17,7 @@ describe('home-workshop routes', () => {
     expect(bootScene('WorkshopL20Scene')).toBe('WorkshopL20Scene');
   });
 
-  it('[AC-01] closing the parent area returns to the games room only when it was open, else to the workshop', () => {
+  it('[AC-08] closing the parent area returns to the games room only when it was open, else to the workshop', () => {
     expect(parentReturnScene(['MapScene'])).toBe('MapScene');
     expect(parentReturnScene(['MysteryEggScene'])).toBe('MysteryEggScene');
     expect(parentReturnScene([])).toBe('MysteryEggScene');

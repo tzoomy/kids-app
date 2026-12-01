@@ -82,6 +82,11 @@ export const GAME_RULES = [
       /^src\/game\/learningTime\.ts$/,
       /^src\/games\/mysteryEgg\/homeDoor\.ts$/,
       /^src\/worlds\/gamesRoomBackdrop\.ts$/,
+      /^src\/worlds\/MapScene\.ts$/,
+      /^src\/ui\/hud\.ts$/,
+      /^src\/ui\/shell\.ts$/,
+      /^src\/game\/createGame\.ts$/,
+      /^src\/pwa\.ts$/,
       // Already mapped elsewhere (so their smoke selection is unchanged); the boot path and the hub also select the H1 specs.
       /^src\/games\/mysteryEgg\/MysteryEggScene\.ts$/,
       /^src\/main\.ts$/,
@@ -486,6 +491,9 @@ const NO_E2E = [
 
 /** Directly mapped files that are also shared runtime code. */
 const ALSO_SMOKE = [
+  /^src\/worlds\/MapScene\.ts$/,
+  /^src\/game\/createGame\.ts$/,
+  /^src\/pwa\.ts$/,
   /^src\/ui\/shell\.ts$/,
   /^src\/ui\/picker\//,
   /^src\/ui\/parent\.ts$/,

@@ -16,23 +16,26 @@ function settings(enabled: boolean): LeisureSettings {
 }
 
 function rig(enabled: boolean, screen: AppScreen, hasProfile = true) {
+  let profileId: string | null = hasProfile ? 'a' : null;
   let now = Date.UTC(2026, 11, 1, 10, 0, 0);
   const state: ProfileState = defaultProfileState('2026-12-01');
+  let active: ProfileState = state;
   const rigObj = {
     state,
     screen,
     created: 0,
     persisted: 0,
     advance(ms: number) { now += ms; },
+    setProfile(id: string | null, st?: ProfileState) { profileId = id; if (st) active = st; },
   };
   const clock = new WorkshopLearningClock({
     screen: () => rigObj.screen,
     createSession: () => {
       rigObj.created += 1;
-      return new LearningSession(state, settings(enabled), () => now);
+      return new LearningSession(active, settings(enabled), () => now);
     },
     persist: () => { rigObj.persisted += 1; },
-    hasProfile: () => hasProfile,
+    profileId: () => profileId,
   });
   /** One second passes, then the clock fires. */
   const second = () => { rigObj.advance(1000); clock.second(); };
@@ -122,5 +125,20 @@ describe('[AC-09] workshop play accrues through the shared engine', () => {
     t.r.screen = 'mystery-egg';
     t.second();
     expect(t.r.created).toBe(2);
+  });
+});
+
+describe('[AC-09] the clock never accrues across profiles', () => {
+  it('[AC-09] a profile switch while the screen stays a learning screen ends the old session and accrues to the new profile only', () => {
+    const t = rig(true, 'mystery-egg-build');
+    const stateB: ProfileState = defaultProfileState('2026-12-01');
+    for (let i = 0; i < 10; i++) t.second();
+    expect(t.state.activeSec).toBe(10);
+    expect(t.r.created).toBe(1);
+    t.r.setProfile('b', stateB);
+    for (let i = 0; i < 7; i++) t.second();
+    expect(t.r.created).toBe(2);
+    expect(t.state.activeSec).toBe(10);
+    expect(stateB.activeSec).toBe(7);
   });
 });

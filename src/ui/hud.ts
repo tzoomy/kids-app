@@ -83,7 +83,7 @@ export interface HomeChromeOptions {
 export function renderHomeChrome(root: HTMLElement, opts: HomeChromeOptions): void {
   releaseLongPress(root);
   clear(root);
-  const bar = el('div', 'shell-top-bar');
+  const bar = el('div', 'shell-top-bar is-centered');
   bar.dataset.testid = 'home-chrome';
   const group = el('div', 'shell-row');
   group.style.gap = '1vmin';
