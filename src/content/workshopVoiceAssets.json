@@ -64,5 +64,209 @@
     "kind": "vo",
     "transcript": "Mmm… encore une cloche… Zzz…",
     "lang": "fr"
+  },
+  "vo-fr-ws-l05-cinq": {
+    "path": "audio/mystery-egg/vo-fr-ws-l05-cinq.ogg",
+    "kind": "vo",
+    "transcript": "Encore cinq minutes…",
+    "lang": "fr"
+  },
+  "vo-he-ws-l05-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l05-hint.ogg",
+    "kind": "vo",
+    "transcript": "שימי את הדומינו באמצע החור",
+    "lang": "he"
+  },
+  "vo-fr-ws-l06-courrier": {
+    "path": "audio/mystery-egg/vo-fr-ws-l06-courrier.ogg",
+    "kind": "vo",
+    "transcript": "Le courrier ! J'arrive !",
+    "lang": "fr"
+  },
+  "vo-he-ws-l06-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l06-hint.ogg",
+    "kind": "vo",
+    "transcript": "אסור שיהיה חור גדול בשורה",
+    "lang": "he"
+  },
+  "vo-fr-ws-l07-silence": {
+    "path": "audio/mystery-egg/vo-fr-ws-l07-silence.ogg",
+    "kind": "vo",
+    "transcript": "Silence, s'il vous plaît…",
+    "lang": "fr"
+  },
+  "vo-he-ws-l07-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l07-hint.ogg",
+    "kind": "vo",
+    "transcript": "נסי לסובב את הקפיץ",
+    "lang": "he"
+  },
+  "vo-fr-ws-l08-vagues": {
+    "path": "audio/mystery-egg/vo-fr-ws-l08-vagues.ogg",
+    "kind": "vo",
+    "transcript": "Qui fait des vagues dans ma classe ?",
+    "lang": "fr"
+  },
+  "vo-he-ws-l08-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l08-hint.ogg",
+    "kind": "vo",
+    "transcript": "הורידי את הגשר עד הסוף",
+    "lang": "he"
+  },
+  "vo-fr-ws-l09-classe": {
+    "path": "audio/mystery-egg/vo-fr-ws-l09-classe.ogg",
+    "kind": "vo",
+    "transcript": "En classe, tout le monde !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l09-leger": {
+    "path": "audio/mystery-egg/vo-fr-ws-l09-leger.ogg",
+    "kind": "vo",
+    "transcript": "Trop léger…",
+    "lang": "fr"
+  },
+  "vo-he-ws-l09-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l09-hint.ogg",
+    "kind": "vo",
+    "transcript": "נסי את הכדור הכבד",
+    "lang": "he"
+  },
+  "vo-fr-ws-l10-coin": {
+    "path": "audio/mystery-egg/vo-fr-ws-l10-coin.ogg",
+    "kind": "vo",
+    "transcript": "Coin ?",
+    "lang": "fr"
+  },
+  "vo-he-ws-l10-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l10-hint.ogg",
+    "kind": "vo",
+    "transcript": "שימי את הבלון מתחת לגג המשופע",
+    "lang": "he"
+  },
+  "vo-fr-ws-l11-plouf": {
+    "path": "audio/mystery-egg/vo-fr-ws-l11-plouf.ogg",
+    "kind": "vo",
+    "transcript": "Plouf plouf !",
+    "lang": "fr"
+  },
+  "vo-he-ws-l11-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l11-hint.ogg",
+    "kind": "vo",
+    "transcript": "נסי משהו כבד יותר",
+    "lang": "he"
+  },
+  "vo-fr-ws-l12-bonjour": {
+    "path": "audio/mystery-egg/vo-fr-ws-l12-bonjour.ogg",
+    "kind": "vo",
+    "transcript": "Coin coin, bonjour !",
+    "lang": "fr"
+  },
+  "vo-he-ws-l12-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l12-hint.ogg",
+    "kind": "vo",
+    "transcript": "הכבד נופל, הקל עף",
+    "lang": "he"
+  },
+  "vo-fr-ws-l13-terre": {
+    "path": "audio/mystery-egg/vo-fr-ws-l13-terre.ogg",
+    "kind": "vo",
+    "transcript": "Terre en vue…",
+    "lang": "fr"
+  },
+  "vo-he-ws-l13-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l13-hint.ogg",
+    "kind": "vo",
+    "transcript": "הכדור צריך ליפול על הידית",
+    "lang": "he"
+  },
+  "vo-fr-ws-l14-cloche": {
+    "path": "audio/mystery-egg/vo-fr-ws-l14-cloche.ogg",
+    "kind": "vo",
+    "transcript": "Ohé ! Qui sonne la cloche ?",
+    "lang": "fr"
+  },
+  "vo-he-ws-l14-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l14-hint.ogg",
+    "kind": "vo",
+    "transcript": "איזה חוט מחזיק את השק?",
+    "lang": "he"
+  },
+  "vo-fr-ws-l15-capitaine": {
+    "path": "audio/mystery-egg/vo-fr-ws-l15-capitaine.ogg",
+    "kind": "vo",
+    "transcript": "Capitaine à bord !",
+    "lang": "fr"
+  },
+  "vo-he-ws-l15-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l15-hint.ogg",
+    "kind": "vo",
+    "transcript": "איזה בלון יכול להגיע לפעמון?",
+    "lang": "he"
+  },
+  "vo-fr-ws-l16-lettre": {
+    "path": "audio/mystery-egg/vo-fr-ws-l16-lettre.ogg",
+    "kind": "vo",
+    "transcript": "Une lettre… pour moi ?",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l16-pareil": {
+    "path": "audio/mystery-egg/vo-fr-ws-l16-pareil.ogg",
+    "kind": "vo",
+    "transcript": "Pareil !",
+    "lang": "fr"
+  },
+  "vo-he-ws-l16-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l16-hint.ogg",
+    "kind": "vo",
+    "transcript": "הדלי צריך להיות כבד יותר מהמכתב",
+    "lang": "he"
+  },
+  "vo-fr-ws-l17-coucou": {
+    "path": "audio/mystery-egg/vo-fr-ws-l17-coucou.ogg",
+    "kind": "vo",
+    "transcript": "Coucou !",
+    "lang": "fr"
+  },
+  "vo-he-ws-l17-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l17-hint.ogg",
+    "kind": "vo",
+    "transcript": "איפה צריך גשר?",
+    "lang": "he"
+  },
+  "vo-fr-ws-l18-chut": {
+    "path": "audio/mystery-egg/vo-fr-ws-l18-chut.ogg",
+    "kind": "vo",
+    "transcript": "Chut… bonjour, mon petit.",
+    "lang": "fr"
+  },
+  "vo-he-ws-l18-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l18-hint.ogg",
+    "kind": "vo",
+    "transcript": "העמידי את הקרש בדרך של הציפור",
+    "lang": "he"
+  },
+  "vo-fr-ws-l19-ding": {
+    "path": "audio/mystery-egg/vo-fr-ws-l19-ding.ogg",
+    "kind": "vo",
+    "transcript": "Ding ! … Encore un peu…",
+    "lang": "fr"
+  },
+  "vo-he-ws-l21-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l21-hint.ogg",
+    "kind": "vo",
+    "transcript": "הפכי את הרמפה – הדרך הארוכה",
+    "lang": "he"
+  },
+  "vo-he-ws-l22-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l22-hint.ogg",
+    "kind": "vo",
+    "transcript": "הכדור השני צריך קפיץ",
+    "lang": "he"
+  },
+  "vo-he-ws-l23-hint": {
+    "path": "audio/mystery-egg/vo-he-ws-l23-hint.ogg",
+    "kind": "vo",
+    "transcript": "הכדור צריך לדחוף את הדג",
+    "lang": "he"
   }
 }
