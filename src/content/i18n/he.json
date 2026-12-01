@@ -169,7 +169,8 @@
     }
   },
   "mysteryEgg": {
-    "button": "ביצת ההפתעה"
+    "button": "ביצת ההפתעה",
+    "backToWorkshop": "חזרה לסדנה של ביפ"
   },
   "wardrobe": {
     "button": "ארון הבגדים",

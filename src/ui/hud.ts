@@ -19,7 +19,8 @@ export interface MapChromeOptions {
   onParent: () => void;
   /** A 3-second hold of the parent button opens the settings directly. Without it the button only taps. */
   onParentLongPress?: () => void;
-  onSwitchProfile: () => void;
+  /** Omitted in the games room: the pill is not drawn. */
+  onSwitchProfile?: () => void;
   /** Opens the Wardrobe (docs/specs/wardrobe.md). The button is hidden when it is not given. */
   onWardrobe?: () => void;
   /** Opens the Mystery Egg prototype (docs/specs/mystery-egg.md): one big egg button, picture only. Hidden when not given. */
@@ -48,10 +49,12 @@ export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void
     wardrobeBtn.addEventListener('click', opts.onWardrobe);
     right.appendChild(wardrobeBtn);
   }
-  const homeBtn = el('button', 'shell-pill', `🏠 ${heStrings.home}`);
-  homeBtn.dataset.testid = 'switch-profile-btn';
-  homeBtn.addEventListener('click', opts.onSwitchProfile);
-  right.appendChild(homeBtn);
+  if (opts.onSwitchProfile) {
+    const homeBtn = el('button', 'shell-pill', `🏠 ${heStrings.home}`);
+    homeBtn.dataset.testid = 'switch-profile-btn';
+    homeBtn.addEventListener('click', opts.onSwitchProfile);
+    right.appendChild(homeBtn);
+  }
   const balance = el('span', 'shell-pill', `⏳ ${formatClock(opts.balanceSec)}`);
   balance.dataset.testid = 'leisure-balance';
   if (opts.showTime !== false) right.appendChild(balance);
@@ -60,7 +63,7 @@ export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void
   if (opts.onMysteryEgg) {
     const eggBtn = el('button', 'shell-egg-btn', '🥚');
     eggBtn.dataset.testid = 'mystery-egg-btn';
-    eggBtn.setAttribute('aria-label', heStrings.mysteryEgg.button);
+    eggBtn.setAttribute('aria-label', heStrings.mysteryEgg.backToWorkshop);
     eggBtn.addEventListener('click', opts.onMysteryEgg);
     root.appendChild(eggBtn);
   }
