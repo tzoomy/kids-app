@@ -1,7 +1,7 @@
 // Workshop L20 voice chain (AC-09): each line is requested on the previous clip's completion, with no fixed delay between them.
 // `speak` resolves when the clip ends (MysteryEggVoiceProvider resolves on 'ended' and stops any clip still playing before it starts one).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { playChain, VoiceEpoch } from '../../src/games/mysteryEgg/workshop/l20Voice';
+import { playChain, VoiceEpoch } from '../../src/games/mysteryEgg/workshop/voice/voiceChain';
 import { AssetAvailability } from '../../src/games/mysteryEgg/assets';
 import { MysteryEggVoiceProvider, type VoiceAudio } from '../../src/games/mysteryEgg/voiceProvider';
 

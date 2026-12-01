@@ -1,0 +1,84 @@
+// Workshop voice chain. Pure TS, no Phaser, no timers. Promoted from l20Voice.ts (spec: docs/specs/workshop-l20.md AC-09,
+// docs/specs/workshop-engine.md AC-07). Each line is requested the moment the previous clip's promise settles (the voice provider
+// settles on the clip's 'ended' event, or when a newer request / stopAll cuts it). There is no fixed gap between lines.
+// The stall timeout (min(15 s, duration / rate + 1.5 s)) stays in the voice provider, unchanged.
+import type { VoRegistry } from './voRegistry';
+
+/**
+ * Plays `ids` one after another through `speak`. `stillCurrent` is checked before every line (and so right after each clip settles):
+ * once it is false (a new Play, the intro cut, leaving the scene) the chain stops and requests nothing more.
+ */
+export async function playChain(ids: readonly string[], speak: (id: string) => Promise<unknown>, stillCurrent: () => boolean): Promise<void> {
+  for (const id of ids) {
+    if (!stillCurrent()) return;
+    await speak(id).catch(() => undefined);
+  }
+}
+
+/**
+ * A counter that cancels voice chains. A chain captures it when it starts; `bump()` (the ear button) makes every earlier capture stale,
+ * so a chain whose clip was just cut asks for nothing more. It is separate from the scene's run token, which Play flows and the
+ * feedback timer use.
+ */
+export class VoiceEpoch {
+  private n = 0;
+
+  bump(): void {
+    this.n++;
+  }
+
+  /** Returns a predicate that is true until the next `bump()`. */
+  capture(): () => boolean {
+    const at = this.n;
+    return () => at === this.n;
+  }
+}
+
+export interface VoiceChainPlayer {
+  /** Resolves logical keys to clips and chains them. An unknown key rejects before anything is spoken; a key whose slot is not delivered is skipped. */
+  play(keys: readonly string[]): Promise<void>;
+  /** The ear button: bump the epoch, cut the current clip, then play only the ear line. */
+  onEar(earKey: string): Promise<void>;
+  /** A new Play or leaving the scene: bump the epoch and cut the current clip. */
+  cancel(): void;
+}
+
+export interface VoiceChainDeps {
+  registry: VoRegistry;
+  /** Speaks one clip and resolves when it ends (or is cut). `rate` is the playback rate for this request. */
+  speak: (assetId: string, rate: number) => Promise<unknown>;
+  stopAll(): void;
+  /** The in-game voice rate now (the scene passes `() => gameSpeechRate(speed)`). The player has no rate table of its own. */
+  rate(): number;
+}
+
+/** The asset id a key plays: the delivered slot of the line's own language, or null while that slot is only requested. Throws on an unknown key. */
+function clipFor(registry: VoRegistry, key: string): string | null {
+  const line = registry.lines.get(key);
+  if (!line) throw new Error(`VO key "${key}" is not in the VoRegistry`);
+  const slot = line.slots[line.lang];
+  return slot && 'assetId' in slot ? slot.assetId : null;
+}
+
+export function createVoiceChainPlayer(deps: VoiceChainDeps): VoiceChainPlayer {
+  const epoch = new VoiceEpoch();
+
+  const run = async (keys: readonly string[]): Promise<void> => {
+    // Resolve every key first: a typo rejects up front instead of half-playing the chain.
+    const ids = keys.map((k) => clipFor(deps.registry, k)).filter((id): id is string => id !== null);
+    await playChain(ids, (id) => deps.speak(id, deps.rate()), epoch.capture());
+  };
+
+  return {
+    play: (keys) => run(keys),
+    onEar: (earKey) => {
+      epoch.bump();
+      deps.stopAll();
+      return run([earKey]);
+    },
+    cancel: () => {
+      epoch.bump();
+      deps.stopAll();
+    },
+  };
+}

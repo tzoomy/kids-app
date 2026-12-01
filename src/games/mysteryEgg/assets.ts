@@ -26,7 +26,9 @@ export const assetEntrySchema = z
     frames: z.number().int().positive().optional(),
     fps: z.number().positive().optional(),
     transcript: z.string().min(1).optional(),
-    lang: z.enum(['fr', 'he']).optional(),
+    lang: z.enum(['fr', 'he', 'en']).optional(),
+    /** Placeholder voice (moustache, bruno, grandpere clips): true until Gemini re-records the same id with the final voice (assets-contract 6.2). */
+    temp: z.boolean().optional(),
   })
   .superRefine((e, ctx) => {
     const need = (ok: boolean, message: string): void => {

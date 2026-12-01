@@ -225,13 +225,8 @@ export const l20Def: LevelDef = levelDef.parse({
     intro: ['l20-story', 'l20-goal'],
     ear: 'l20-goal',
     win: ['l20-bonjour', 'l20-success', 'egg-piece'],
-    // Default lines per reason; the l20-fail-plan hook decides the real order (which-string first, one-bell / fail-almost, breathe).
-    failByReason: {
-      'lever-not-hit': ['dominoes-gap'],
-      'empty-hook': ['scissors-which', 'l20-one-bell'],
-      'wrong-string': ['scissors-which', 'l20-one-bell'],
-      'no-goal': ['scissors-which', 'l20-one-bell'],
-    },
+    // No per-reason defaults: the `l20-fail-plan` hook decides every failure line (which-string first, one-bell / fail-almost, breathe).
+    failByReason: {},
   },
   art: {
     bg: ['ws-l20-bg-dawn', 'ws-l20-bg-morning'],
