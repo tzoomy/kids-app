@@ -219,7 +219,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   // ---------------------------------------------------------------- the level's part (template methods)
 
   /** Every art id the level loads (the egg asset loader's list). */
-  protected abstract artIds(): string[];
+  protected abstract artIds(): string[] | undefined;
   /** The board's wall colour (the letterbox around the 1280x800 board). */
   protected abstract boardColor(): string;
   /** Where the shared HUD goes. */
@@ -247,6 +247,24 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** The speech cue by whoever speaks `lineId`. */
   protected abstract speechCueFor(lineId: string): void;
 
+  /** The phase the scene starts in (default 'build'; L1 starts in its intro overlay, 'intro'). */
+  protected startPhase(): EggPhase {
+    return 'build';
+  }
+  /** Draw the socket markers and glows (default). A free-placement level with its own slot glow (L1) turns them off. */
+  protected drawsSocketMarkers(): boolean {
+    return true;
+  }
+  /** Play cuts the keyed intro chain and silences the voice (default). L1 keeps its voice lines playing through a run. */
+  protected cancelVoiceOnPlay(): boolean {
+    return true;
+  }
+  /** How long after Play the start object is released (default RELEASE_MS; 0 = at once, inside the Play handler). */
+  protected releaseDelayMs(): number {
+    return RELEASE_MS;
+  }
+  /** After every world step of the run loop and its events (the level's per-step sampling, e.g. L1's closest bell distance). */
+  protected onStep(_world: WorkshopWorld): void {}
   /** Every frame, before anything else (the level's own per-frame drawing). */
   protected onFrame(): void {}
   /** Ambient life once the board is built (snoring, ...). */
@@ -283,7 +301,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.context = this.game.registry.get('appContext') as AppContext;
     this.profileId = this.context.requireProfileId();
     this.progress = loadProgress(window.localStorage, this.profileId);
-    this.phase = 'build';
+    this.phase = this.startPhase();
     this.ready = false;
     this.alive = true;
     this.world?.destroy();
@@ -392,6 +410,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
           steps++;
           this.world.step();
           this.consumeEvents();
+          this.onStep(this.world);
         }
         this.syncViews(this.world);
       } catch (error) {
@@ -458,7 +477,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private build(): void {
     this.drawBackdrop();
-    this.drawSockets();
+    if (this.drawsSocketMarkers()) this.drawSockets();
     this.drawLevel();
     this.drawRobot();
     this.drawTrayAndButtons();
@@ -509,7 +528,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   /** Bip, the robot: the speaker of the goal hint (a tap on him, at any time) and the hint ladder's helper. */
-  private drawRobot(): void {
+  protected drawRobot(): void {
     const { robot } = this.layout();
     this.robot = createRobot(this, robot.x, robot.y);
     this.robotView = this.robot.container.setDepth(25).setScale(0.55);
@@ -527,7 +546,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   /** Bip's tap target: the art grown invisibly to 48 CSS px at the live board scale (in the container's local px). */
-  private fitRobotHit(): void {
+  protected fitRobotHit(): void {
     if (!this.robotView?.input?.hitArea) return;
     const art = displaySize('robot');
     const size = robotHitSize(art.w, art.h, this.robotView.scaleX, this.touchMin);
@@ -543,7 +562,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   /** A short +-5 degree wiggle of Bip; one already running is left alone (taps and Bip's placement never stack tweens). */
-  private wiggleRobot(): void {
+  protected wiggleRobot(): void {
     if (this.robotWiggle?.isPlaying()) return;
     this.robotWiggle = this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
   }
@@ -566,7 +585,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.buttons.set('backBtn', back);
   }
 
-  private makePart(def: TrayPartDef): void {
+  protected makePart(def: TrayPartDef): void {
     const { w, h } = displaySize(def.art);
     const container = eggArt(this, def.art, def.home.x, def.home.y).setDepth(50).setScale(def.trayScale);
     const part: PartView = { def, container, socketId: null, flipped: false, artW: w, artH: h };
@@ -580,7 +599,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
    * Hit area at least `minHit` board px at the current scale (thin parts like the domino get a wider target), and never under
    * 48 CSS px (`touchMin`, world px, from the live board scale). The art keeps its size; the hit is invisible.
    */
-  private applyHit(part: PartView, scale: number): void {
+  protected applyHit(part: PartView, scale: number): void {
     const c = part.container;
     const k = Math.max(0.1, Math.abs(scale));
     const floor = Math.max(part.def.minHit, this.touchMin);
@@ -623,7 +642,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
    * A press on Bip: a part under it wins (placed parts sit at depth 14, below Bip's 25, so Phaser hands the press to Bip; he picks the
    * part up through `onPartDown` instead), else the goal hint.
    */
-  private onRobotPress(pointer: Phaser.Input.Pointer): void {
+  protected onRobotPress(pointer: Phaser.Input.Pointer): void {
     const p = this.worldPoint(pointer);
     const id = this.partIdAt(p.x, p.y);
     if (robotTapYieldsToPart(id, this.phase === 'build' && !this.dragging)) {
@@ -668,7 +687,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   /** The intro (def.vo.intro; never cut by a drag; Play and a tap on Bip cut it, so does leaving). */
-  private startIntro(): void {
+  protected startIntro(): void {
     void this.voice
       .play(this.def.vo.intro)
       .catch(() => undefined)
@@ -686,7 +705,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
    * A tap on Bip (the ear button's replacement, decided by Maor 2026-12-01): he wiggles and says the level's goal hint (`def.vo.ear`) in
    * Hebrew, at any time. Not a ladder step: the failed-run counter and the ladder pointer are untouched.
    */
-  private onRobotTap(): void {
+  protected onRobotTap(): void {
     if (!this.alive || this.phase === 'success') return;
     playEggSfx('sfx-robot-beep-2');
     this.wiggleRobot();
@@ -717,7 +736,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   // ---------------------------------------------------------------- dragging
 
-  private worldPoint(pointer: Phaser.Input.Pointer): Phaser.Math.Vector2 {
+  protected worldPoint(pointer: Phaser.Input.Pointer): Phaser.Math.Vector2 {
     return this.cameras.main.getWorldPoint(pointer.x, pointer.y);
   }
 
@@ -744,7 +763,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.onPointerMove(pointer);
   }
 
-  private onPointerMove(pointer: Phaser.Input.Pointer): void {
+  protected onPointerMove(pointer: Phaser.Input.Pointer): void {
     const drag = this.dragging;
     if (!drag) return;
     const p = this.worldPoint(pointer);
@@ -760,7 +779,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (drag.moved) drag.part.container.setPosition(p.x + drag.dx, p.y + drag.dy);
   }
 
-  private onPointerUp(): void {
+  protected onPointerUp(_pointer?: unknown): void {
     const drag = this.dragging;
     if (!drag) return;
     this.dragging = null;
@@ -1012,7 +1031,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (this.phase !== 'build' || this.dragging || !this.alive) return;
     this.cutIntro();
     // Ends the keyed intro chain (epoch bump) and silences the voice (stopAll).
-    this.voice.cancel();
+    if (this.cancelVoiceOnPlay()) this.voice.cancel();
     this.hideBreakPoint();
     this.hideTrajectory();
     this.finishBipSlide();
@@ -1028,7 +1047,12 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.world = new WorkshopWorld(matterLib(), this.def, this.placement);
     this.syncViews(this.world);
     this.onRunStart();
-    this.time.delayedCall(RELEASE_MS, () => {
+    const releaseIn = this.releaseDelayMs();
+    if (releaseIn <= 0) {
+      this.releaseWorld();
+      return;
+    }
+    this.time.delayedCall(releaseIn, () => {
       if (!this.alive || token !== this.runToken || !this.world) return;
       this.releaseWorld();
     });
@@ -1098,7 +1122,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   // ---------------------------------------------------------------- failure
 
-  private onFail(w: WorkshopWorld): void {
+  protected onFail(w: WorkshopWorld): void {
     this.phase = 'feedback';
     this.failedRuns++;
     const reason = w.run.reason ?? this.def.failReasons[0].reason;
@@ -1140,7 +1164,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   // ---------------------------------------------------------------- win
 
-  private onWin(): void {
+  protected onWin(): void {
     this.phase = 'success';
     const token = ++this.runToken;
     // The win screen has no Play: hidden (not just dimmed), so Continue cannot be confused with it and no second run starts.
@@ -1160,7 +1184,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     transitionTo(this, 'MysteryEggScene', { style: 'fade' });
   }
 
-  private goBack(): void {
+  protected goBack(): void {
     this.context.sfx.tap();
     transitionTo(this, 'MysteryEggScene', { style: 'fade' });
   }

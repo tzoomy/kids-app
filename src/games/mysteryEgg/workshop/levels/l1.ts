@@ -5,7 +5,7 @@
 // `levels/index.ts` runs it through `validateLevelDef` at module load.
 import { BALL, BELL, FLOOR, LAUNCH_SPEED, PIT_WALL, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE } from '../../layout';
 import { RUN_TIMEOUT_STEPS } from '../../run';
-import { levelDef, type LevelDef } from '../engine/levelDef';
+import { levelDef, type LevelDef, type Placement } from '../engine/levelDef';
 
 /** A static rect fixture from a layout.ts box (centre + size; stays `staticWood`, the same body options as Machine's STATIC). */
 const rect = (b: { x: number; y: number; w: number; h: number }, angle = 0): { fixture: { kind: 'rect'; at: { x: number; y: number }; w: number; h: number; angle: number } } => ({
@@ -58,3 +58,14 @@ export const l1Def: LevelDef = levelDef.parse({
   art: { bg: [], extras: [] },
   hooks: { failPlan: 'l1-fail-plan', onWin: 'l1-win-finale', info: 'l1-info', intro: 'l1-intro' },
 });
+
+/** The socket the one kid part (the ramp) goes in; the Placement stays keyed by it (the pose is free, `at` says where). */
+export const L1_RAMP_SOCKET = 'ramp-slot';
+
+/**
+ * The Placement of L1: the ramp at a free pose (art centre, board px) turned by `angle` degrees clockwise, or none (an empty Placement
+ * builds no ramp). The scene writes this on every commit and the next Play builds the world from it; a copy, never aliased to `pose`.
+ */
+export function l1Placement(pose: { x: number; y: number } | null, angle: number): Placement {
+  return pose ? { [L1_RAMP_SOCKET]: { part: 'ramp', at: { x: pose.x, y: pose.y }, angle } } : {};
+}
