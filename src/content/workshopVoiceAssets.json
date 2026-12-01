@@ -268,5 +268,275 @@
     "kind": "vo",
     "transcript": "הכדור צריך לדחוף את הדג",
     "lang": "he"
+  },
+  "vo-en-hint-breathe": {
+    "path": "audio/mystery-egg/vo-en-hint-breathe.ogg",
+    "kind": "vo",
+    "transcript": "Take a breath, have a think, and try again!",
+    "lang": "en"
+  },
+  "vo-en-fail-almost": {
+    "path": "audio/mystery-egg/vo-en-fail-almost.ogg",
+    "kind": "vo",
+    "transcript": "Almost!",
+    "lang": "en"
+  },
+  "vo-en-hint-look": {
+    "path": "audio/mystery-egg/vo-en-hint-look.ogg",
+    "kind": "vo",
+    "transcript": "Look here!",
+    "lang": "en"
+  },
+  "vo-en-hint-bip-helps": {
+    "path": "audio/mystery-egg/vo-en-hint-bip-helps.ogg",
+    "kind": "vo",
+    "transcript": "I'll help a little!",
+    "lang": "en"
+  },
+  "vo-en-win-bravo": {
+    "path": "audio/mystery-egg/vo-en-win-bravo.ogg",
+    "kind": "vo",
+    "transcript": "Well done!",
+    "lang": "en"
+  },
+  "vo-en-ws-l02-farine": {
+    "path": "audio/mystery-egg/vo-en-ws-l02-farine.ogg",
+    "kind": "vo",
+    "transcript": "Who put flour on my nose?",
+    "lang": "en"
+  },
+  "vo-en-ws-l02-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l02-hint.ogg",
+    "kind": "vo",
+    "transcript": "Which way should the ball go? Try the other ramp.",
+    "lang": "en"
+  },
+  "vo-en-ws-l03-debout": {
+    "path": "audio/mystery-egg/vo-en-ws-l03-debout.ogg",
+    "kind": "vo",
+    "transcript": "Up you get! The croissants are ready!",
+    "lang": "en"
+  },
+  "vo-en-ws-l03-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l03-hint.ogg",
+    "kind": "vo",
+    "transcript": "Flip the ramp — tap it.",
+    "lang": "en"
+  },
+  "vo-en-ws-l04-colis": {
+    "path": "audio/mystery-egg/vo-en-ws-l04-colis.ogg",
+    "kind": "vo",
+    "transcript": "A parcel? For me?",
+    "lang": "en"
+  },
+  "vo-en-ws-l04-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l04-hint.ogg",
+    "kind": "vo",
+    "transcript": "Stand the plank up.",
+    "lang": "en"
+  },
+  "vo-en-ws-l05-cinq": {
+    "path": "audio/mystery-egg/vo-en-ws-l05-cinq.ogg",
+    "kind": "vo",
+    "transcript": "Just five more minutes…",
+    "lang": "en"
+  },
+  "vo-en-ws-l05-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l05-hint.ogg",
+    "kind": "vo",
+    "transcript": "Put the domino in the middle of the gap.",
+    "lang": "en"
+  },
+  "vo-en-ws-l06-courrier": {
+    "path": "audio/mystery-egg/vo-en-ws-l06-courrier.ogg",
+    "kind": "vo",
+    "transcript": "The mail! I'm coming!",
+    "lang": "en"
+  },
+  "vo-en-ws-l06-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l06-hint.ogg",
+    "kind": "vo",
+    "transcript": "Don't leave a big gap in the row.",
+    "lang": "en"
+  },
+  "vo-en-ws-l07-silence": {
+    "path": "audio/mystery-egg/vo-en-ws-l07-silence.ogg",
+    "kind": "vo",
+    "transcript": "Silence, please…",
+    "lang": "en"
+  },
+  "vo-en-ws-l07-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l07-hint.ogg",
+    "kind": "vo",
+    "transcript": "Try turning the spring.",
+    "lang": "en"
+  },
+  "vo-en-ws-l08-vagues": {
+    "path": "audio/mystery-egg/vo-en-ws-l08-vagues.ogg",
+    "kind": "vo",
+    "transcript": "Who is making waves in my class?",
+    "lang": "en"
+  },
+  "vo-en-ws-l08-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l08-hint.ogg",
+    "kind": "vo",
+    "transcript": "Lower the bridge all the way.",
+    "lang": "en"
+  },
+  "vo-en-ws-l09-classe": {
+    "path": "audio/mystery-egg/vo-en-ws-l09-classe.ogg",
+    "kind": "vo",
+    "transcript": "Everyone in class!",
+    "lang": "en"
+  },
+  "vo-en-ws-l09-leger": {
+    "path": "audio/mystery-egg/vo-en-ws-l09-leger.ogg",
+    "kind": "vo",
+    "transcript": "Too light…",
+    "lang": "en"
+  },
+  "vo-en-ws-l09-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l09-hint.ogg",
+    "kind": "vo",
+    "transcript": "Try the heavy ball.",
+    "lang": "en"
+  },
+  "vo-en-ws-l10-coin": {
+    "path": "audio/mystery-egg/vo-en-ws-l10-coin.ogg",
+    "kind": "vo",
+    "transcript": "Coin?",
+    "lang": "en"
+  },
+  "vo-en-ws-l10-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l10-hint.ogg",
+    "kind": "vo",
+    "transcript": "Put the balloon under the sloped roof.",
+    "lang": "en"
+  },
+  "vo-en-ws-l11-plouf": {
+    "path": "audio/mystery-egg/vo-en-ws-l11-plouf.ogg",
+    "kind": "vo",
+    "transcript": "Plouf plouf!",
+    "lang": "en"
+  },
+  "vo-en-ws-l11-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l11-hint.ogg",
+    "kind": "vo",
+    "transcript": "Try something heavier.",
+    "lang": "en"
+  },
+  "vo-en-ws-l12-bonjour": {
+    "path": "audio/mystery-egg/vo-en-ws-l12-bonjour.ogg",
+    "kind": "vo",
+    "transcript": "Coin coin, hello!",
+    "lang": "en"
+  },
+  "vo-en-ws-l12-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l12-hint.ogg",
+    "kind": "vo",
+    "transcript": "The heavy one falls, the light one flies.",
+    "lang": "en"
+  },
+  "vo-en-ws-l13-terre": {
+    "path": "audio/mystery-egg/vo-en-ws-l13-terre.ogg",
+    "kind": "vo",
+    "transcript": "Land ho…",
+    "lang": "en"
+  },
+  "vo-en-ws-l13-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l13-hint.ogg",
+    "kind": "vo",
+    "transcript": "The ball needs to fall on the lever.",
+    "lang": "en"
+  },
+  "vo-en-ws-l14-cloche": {
+    "path": "audio/mystery-egg/vo-en-ws-l14-cloche.ogg",
+    "kind": "vo",
+    "transcript": "Ahoy! Who is ringing the bell?",
+    "lang": "en"
+  },
+  "vo-en-ws-l14-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l14-hint.ogg",
+    "kind": "vo",
+    "transcript": "Which string is holding the bag?",
+    "lang": "en"
+  },
+  "vo-en-ws-l15-capitaine": {
+    "path": "audio/mystery-egg/vo-en-ws-l15-capitaine.ogg",
+    "kind": "vo",
+    "transcript": "Captain on board!",
+    "lang": "en"
+  },
+  "vo-en-ws-l15-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l15-hint.ogg",
+    "kind": "vo",
+    "transcript": "Which balloon can reach the bell?",
+    "lang": "en"
+  },
+  "vo-en-ws-l16-lettre": {
+    "path": "audio/mystery-egg/vo-en-ws-l16-lettre.ogg",
+    "kind": "vo",
+    "transcript": "A letter… for me?",
+    "lang": "en"
+  },
+  "vo-en-ws-l16-pareil": {
+    "path": "audio/mystery-egg/vo-en-ws-l16-pareil.ogg",
+    "kind": "vo",
+    "transcript": "The same!",
+    "lang": "en"
+  },
+  "vo-en-ws-l16-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l16-hint.ogg",
+    "kind": "vo",
+    "transcript": "The bucket needs to be heavier than the letter.",
+    "lang": "en"
+  },
+  "vo-en-ws-l17-coucou": {
+    "path": "audio/mystery-egg/vo-en-ws-l17-coucou.ogg",
+    "kind": "vo",
+    "transcript": "Cuckoo!",
+    "lang": "en"
+  },
+  "vo-en-ws-l17-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l17-hint.ogg",
+    "kind": "vo",
+    "transcript": "Where do we need a bridge?",
+    "lang": "en"
+  },
+  "vo-en-ws-l18-chut": {
+    "path": "audio/mystery-egg/vo-en-ws-l18-chut.ogg",
+    "kind": "vo",
+    "transcript": "Hush… hello, little one.",
+    "lang": "en"
+  },
+  "vo-en-ws-l18-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l18-hint.ogg",
+    "kind": "vo",
+    "transcript": "Stand the plank in the bird's path.",
+    "lang": "en"
+  },
+  "vo-en-ws-l19-ding": {
+    "path": "audio/mystery-egg/vo-en-ws-l19-ding.ogg",
+    "kind": "vo",
+    "transcript": "Ding! … Just a little more…",
+    "lang": "en"
+  },
+  "vo-en-ws-l21-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l21-hint.ogg",
+    "kind": "vo",
+    "transcript": "Flip the ramp — the long way.",
+    "lang": "en"
+  },
+  "vo-en-ws-l22-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l22-hint.ogg",
+    "kind": "vo",
+    "transcript": "The second ball needs a spring.",
+    "lang": "en"
+  },
+  "vo-en-ws-l23-hint": {
+    "path": "audio/mystery-egg/vo-en-ws-l23-hint.ogg",
+    "kind": "vo",
+    "transcript": "The ball needs to push the fish.",
+    "lang": "en"
   }
 }
