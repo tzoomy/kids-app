@@ -3,7 +3,7 @@
 Status: **draft — pending owner approval**
 Pass in progress: **2**
 
-> Written by Claude (logic lead) under the team lead's continuous-development mode (2026-11-14): take reversible defaults, list them as pending owner decisions, and keep building. The idea is owner-approved (`docs/WORLDS.md`, Rewards and creation, Wardrobe, 2026-11-13). The art contract is `docs/contracts/wardrobe-art.md` (PR #72). Every default below still needs Maor's approval; see [Open decisions for the owner](#open-decisions-for-the-owner) and `docs/PENDING-DECISIONS.md`.
+> Written by Claude (קלאודיה) under the team lead's continuous-development mode (2026-11-14): take reversible defaults, list them as pending owner decisions, and keep building. The idea is owner-approved (`docs/WORLDS.md`, Rewards and creation, Wardrobe, 2026-11-13). The art contract is `docs/contracts/wardrobe-art.md` (PR #72). Every default below still needs Maor's approval; see [Open decisions for the owner](#open-decisions-for-the-owner) and `docs/PENDING-DECISIONS.md`.
 
 ## Summary
 
