@@ -58,5 +58,11 @@
     "kind": "vo",
     "transcript": "כמעט!",
     "lang": "he"
+  },
+  "vo-fr-ws-l20-one-bell": {
+    "path": "audio/mystery-egg/vo-fr-ws-l20-one-bell.ogg",
+    "kind": "vo",
+    "transcript": "Mmm… encore une cloche… Zzz…",
+    "lang": "fr"
   }
 }
