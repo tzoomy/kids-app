@@ -104,8 +104,8 @@ describe('the voice rate follows the game speed through ONE table (confirmed by 
   it('[AC-09] the table is the only speed-dependent voice rule: the voice provider never reads the speed, and the game speed module never touches the voice rate', () => {
     expect(readFileSync('src/games/mysteryEgg/voiceProvider.ts', 'utf8')).not.toMatch(/gameSpeed|stepRate|VOICE_RATE_BY_SPEED/);
     expect(readFileSync('src/games/mysteryEgg/gameSpeed.ts', 'utf8')).not.toMatch(/playbackRate|VOICE_RATE/);
-    // both scenes pass the speed they read at level start
-    for (const f of ['src/games/mysteryEgg/MysteryEggBuildScene.ts', 'src/games/mysteryEgg/workshop/WorkshopL20Scene.ts']) {
+    // both scenes pass the speed they read at level start (the Workshop's speak() lives in the generic WorkshopScene since Task 13b)
+    for (const f of ['src/games/mysteryEgg/MysteryEggBuildScene.ts', 'src/games/mysteryEgg/workshop/WorkshopScene.ts']) {
       expect(readFileSync(f, 'utf8'), f).toMatch(/eggSpeechRequest\(lineId, 'game', this\.speed\.gameSpeed\)/);
     }
   });
