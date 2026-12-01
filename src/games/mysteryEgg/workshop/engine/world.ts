@@ -8,7 +8,7 @@ import { bellHitBy, createBellSensor, type BellSensor } from '../parts/bell';
 import { partFactory } from '../parts';
 import type { LevelDef, Placement } from './levelDef';
 import { MATERIALS } from './materials';
-import { evaluateRun, shouldEmitGoal } from './rules';
+import { evaluateRun, evaluateRunSafe, shouldEmitGoal } from './rules';
 import type { WorkshopBody, WorkshopEngine, WorkshopMatter } from './matter';
 import type { Box, BuildCtx, PartHandle, StepCtx, WorldEvent, WorldRun } from './partTypes';
 
@@ -21,6 +21,8 @@ export interface WorldOptions {
   jitter?: number;
   /** Engine timeScale (default PHYSICS_TIME_SCALE 1.25); read once at construction. */
   timeScale?: number;
+  /** Strict end-of-run rules: a fail-rule gap throws (the sim and def checks). Default false: the live path logs the gap and falls back to the last rule (review #9). */
+  strictRules?: boolean;
 }
 
 function mulberry(a: number): () => number {
@@ -47,6 +49,7 @@ export class WorkshopWorld {
   private readonly byId = new Map<string, PartHandle>();
   private readonly rng: () => number;
   private readonly jitter: number;
+  private readonly strictRules: boolean;
   private readonly buildCtx: BuildCtx;
   private readonly stepCtx: StepCtx;
   private n = 0;
@@ -63,6 +66,7 @@ export class WorkshopWorld {
   ) {
     this.rng = mulberry(opts.seed ?? 1);
     this.jitter = opts.jitter ?? def.run.jitterDefault;
+    this.strictRules = opts.strictRules ?? false;
     this.engine = M.Engine.create();
     this.timeScale = opts.timeScale ?? PHYSICS_TIME_SCALE;
     applyPhysicsConfig(this.engine, this.timeScale);
@@ -181,7 +185,10 @@ export class WorkshopWorld {
   private finish(): void {
     this.run.state = 'ended';
     this.run.endStep = this.n;
-    const { result, reason } = evaluateRun(this.def, this.events, this.placement);
+    // The state is already 'ended': a throw here would leave an ended run without a result, so the live path never throws.
+    const { result, reason } = this.strictRules
+      ? evaluateRun(this.def, this.events, this.placement)
+      : evaluateRunSafe(this.def, this.events, this.placement);
     this.run.result = result;
     this.run.reason = reason;
   }

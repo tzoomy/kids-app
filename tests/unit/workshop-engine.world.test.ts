@@ -1,10 +1,11 @@
 // Workshop engine P1: WorkshopWorld step contract (design §4.1), on a tiny def (floor, chute x 640, ball at (640, 115), one bell).
 // Headless with Phaser's bundled Matter build, like the L20 sim50 test. The L20 golden equivalence is Task 14's job.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { parseLevelDef, type LevelDef, type Placement } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import type { PartFactory } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
+import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { setPartFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { z } from 'zod';
@@ -15,7 +16,7 @@ const STEP = 1000 / 60;
 const deps = { hooks: new Set<string>(), voKeys: new Set(['t-goal']), artIds: new Set<string>() };
 
 /** Copied (not imported) from the schema test's validDef(), reduced to the tiny world. `extraBuild` goes between floor and chute. */
-function tinyDef(opts: { extraBuild?: unknown[]; run?: Record<string, number>; ballY?: number } = {}): LevelDef {
+function tinyDef(opts: { extraBuild?: unknown[]; run?: Record<string, number>; ballY?: number; winWhen?: unknown; failReasons?: unknown[] } = {}): LevelDef {
   return parseLevelDef(
     {
       id: 20,
@@ -28,8 +29,8 @@ function tinyDef(opts: { extraBuild?: unknown[]; run?: Record<string, number>; b
       start: { part: { kind: 'ball', id: 'std', params: { x: 640, y: opts.ballY ?? 115 } } },
       sensors: [{ id: 'bell', at: { x: 640, y: 600 } }],
       goal: { id: 'goal:bell', when: 'bell:bell:std' },
-      winWhen: { all: ['bell:bell:std'] },
-      failReasons: [{ reason: 'no-goal' }],
+      winWhen: opts.winWhen ?? { all: ['bell:bell:std'] },
+      failReasons: opts.failReasons ?? [{ reason: 'no-goal' }],
       placement: {
         mode: 'sockets',
         sockets: [{ id: 'S1', type: 'free', at: { x: 300, y: 300 }, accepts: ['zone'], snapRadius: 60 }],
@@ -267,5 +268,37 @@ describe('sensors order contract (levelDef.ts `sensors`, authoring guide)', () =
     expect(ids).toEqual(expect.arrayContaining(['bell:a:std', 'bell:b:std']));
     expect(ids).not.toContain('goal:b'); // `requires` is checked against events already emitted, in sensor order
     expect(listedAfter.run.result).toBe('fail');
+  });
+});
+
+describe('a fail-rule gap on the live path (Grok #9)', () => {
+  const gapDef = (): LevelDef =>
+    tinyDef({
+      winWhen: { all: ['x:never'] },
+      failReasons: [{ reason: 'first', if: 'a:never' }, { reason: 'last-rule', if: 'b:never' }],
+    });
+
+  it('[AC-14] a WorkshopWorld whose fail rules have a gap still ends with result fail and the last rule reason (logged once, no throw)', () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const world = new WorkshopWorld(Matter, gapDef(), {});
+      expect(() => playOut(world)).not.toThrow();
+      expect(world.run.state).toBe('ended');
+      expect(world.run.result).toBe('fail');
+      expect(world.run.reason).toBe('last-rule');
+      expect(err).toHaveBeenCalledTimes(1);
+    } finally {
+      err.mockRestore();
+    }
+  });
+
+  it('[AC-14] simulate keeps the strict rules: the same gap throws', () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(() => simulate(Matter, gapDef(), {})).toThrow(/no fail rule matched/);
+      expect(err).not.toHaveBeenCalled();
+    } finally {
+      err.mockRestore();
+    }
   });
 });

@@ -75,4 +75,21 @@ describe('workshop engine scene', () => {
     expect(nulls.length).toBeGreaterThanOrEqual(3);
     for (const m of nulls) expect(source.slice(0, m.index).trimEnd(), 'a destroy before `this.world = null`').toMatch(/this\.world\?\.destroy\(\);$/);
   });
+
+  it('[AC-14] update() hands an ended world to onRunEnd even when the step loop ended it, and onRunEnd never throws and always returns to a playable build phase', () => {
+    const update = methodBody(source, 'update');
+    expect(update).not.toBe('');
+    // The early-return guard no longer drops a world that is already 'ended' (state 'running' is checked only around the step loop).
+    expect(update).not.toMatch(/this\.world\.run\.state !== 'running'\) return;/);
+    const afterLoop = update.slice(update.indexOf('this.syncViews('));
+    expect(afterLoop).toMatch(/run\.state(?: as string)?\) === 'ended'\) this\.onRunEnd\(\)/);
+
+    const end = methodBody(source, 'onRunEnd');
+    expect(end).toMatch(/try \{/);
+    const recover = end.slice(end.indexOf('catch'));
+    expect(recover).toMatch(/console\.error\(/);
+    expect(recover).toMatch(/this\.world\?\.destroy\(\);\s*this\.world = null;/);
+    expect(recover).toMatch(/this\.phase = 'build'/);
+    expect(recover).toMatch(/this\.playBtn\.setEnabled\(true\)/);
+  });
 });

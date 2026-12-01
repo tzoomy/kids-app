@@ -17,7 +17,7 @@ export interface SimulateOutcome {
 export function simulate(M: WorkshopMatter, def: LevelDef, placement: Placement, opts: WorldOptions = {}): SimulateOutcome {
   const known = new Set(def.placement.sockets.map((s) => s.id));
   for (const id of Object.keys(placement)) if (!known.has(id)) throw new Error(`unknown socket ${id}`);
-  const world = new WorkshopWorld(M, def, placement, opts);
+  const world = new WorkshopWorld(M, def, placement, { ...opts, strictRules: true });
   world.release();
   while (world.step()) {
     // stepping

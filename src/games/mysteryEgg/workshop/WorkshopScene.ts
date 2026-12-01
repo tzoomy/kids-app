@@ -365,18 +365,21 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.onFrame();
     if (++this.touchTick % 30 === 0) this.refreshTouch();
     this.syncFlipHandle();
-    if (this.phase !== 'playing' || !this.world || this.world.run.state !== 'running') return;
-    // The parent's game speed is a playback rate over the certified physics (gameSpeed.ts): same steps, same outcome, other pace.
-    this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
-    const maxSteps = maxStepsPerFrame(this.speed.stepRate);
-    let steps = 0;
-    while (this.accumulator >= STEP_MS && steps < maxSteps && this.world.run.state === 'running') {
-      this.accumulator -= STEP_MS;
-      steps++;
-      this.world.step();
-      this.consumeEvents();
+    if (this.phase !== 'playing' || !this.world) return;
+    // A world that is already 'ended' (e.g. a frame that did not reach onRunEnd) goes straight to onRunEnd: its phase guard makes that once.
+    if (this.world.run.state === 'running') {
+      // The parent's game speed is a playback rate over the certified physics (gameSpeed.ts): same steps, same outcome, other pace.
+      this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
+      const maxSteps = maxStepsPerFrame(this.speed.stepRate);
+      let steps = 0;
+      while (this.accumulator >= STEP_MS && steps < maxSteps && this.world.run.state === 'running') {
+        this.accumulator -= STEP_MS;
+        steps++;
+        this.world.step();
+        this.consumeEvents();
+      }
+      this.syncViews(this.world);
     }
-    this.syncViews(this.world);
     if ((this.world.run.state as string) === 'ended') this.onRunEnd();
   }
 
@@ -953,9 +956,21 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private onRunEnd(): void {
     const w = this.world;
     if (!w || this.phase !== 'playing') return;
-    this.lastRun = { run: { ...w.run }, events: w.events.map((e) => ({ ...e })) };
-    if (w.run.result === 'win') this.onWin();
-    else this.onFail(w);
+    try {
+      this.lastRun = { run: { ...w.run }, events: w.events.map((e) => ({ ...e })) };
+      if (w.run.result === 'win') this.onWin();
+      else this.onFail(w);
+    } catch (error) {
+      // A level hook or view threw while the run ended: the child must never be stuck. Back to a playable build phase (review #9).
+      console.error('WorkshopScene.onRunEnd failed; back to the build phase', error);
+      this.runToken++;
+      this.phase = 'build';
+      this.world?.destroy();
+      this.world = null;
+      this.playBtn.container.setVisible(true);
+      this.playBtn.setEnabled(true);
+      this.ghostView?.setVisible(true);
+    }
   }
 
   // ---------------------------------------------------------------- failure
