@@ -7,6 +7,7 @@ import rawShellManifest from '../../content/gameShellAssets.json';
 import rawWorkshopManifest from '../../content/workshopAssets.json';
 import rawFreePlacementManifest from '../../content/freePlacementAssets.json';
 import rawFeatureIconsManifest from '../../content/workshopFeatureIcons.json';
+import rawLibraryManifest from '../../content/workshopLibraryAssets.json';
 
 export const assetKindSchema = z.enum(['svg', 'webp', 'sprite', 'vo', 'sfx']);
 export type AssetKind = z.infer<typeof assetKindSchema>;
@@ -29,6 +30,12 @@ export const assetEntrySchema = z
     lang: z.enum(['fr', 'he', 'en']).optional(),
     /** Placeholder voice (moustache, bruno, grandpere clips): true until Gemini re-records the same id with the final voice (assets-contract 6.2). */
     temp: z.boolean().optional(),
+    /** Pivot in 1x display px from the top-left of (w,h); default [w/2, h/2] (design 8.2). */
+    anchor: z.tuple([z.number(), z.number()]).optional(),
+    /** Extra board scale; default 1. */
+    scale: z.number().positive().optional(),
+    /** Other ids that resolve to this same file. An alias may not equal any id or another alias (checked at merge). */
+    aliases: z.array(z.string().regex(/^[a-z0-9-]+$/)).optional(),
   })
   .superRefine((e, ctx) => {
     const need = (ok: boolean, message: string): void => {
@@ -119,8 +126,13 @@ export const ONE_X_ART_IDS: readonly string[] = ['hub-bg', 'map-bg', 'shell-intr
 
 /** The Workshop L20 full-screen backgrounds, also delivered at 1x (every other Workshop art file is 2x). */
 export const WORKSHOP_ONE_X_ART_IDS: readonly string[] = ['ws-l20-bg-dawn', 'ws-l20-bg-morning'];
-/** Every 1x art id of every manifest. */
+/** Every 1x art id of the pinned manifests (library `bg-*` ids are 1x by prefix: use `isOneXArt`). */
 export const ALL_ONE_X_ART_IDS: readonly string[] = [...ONE_X_ART_IDS, ...WORKSHOP_ONE_X_ART_IDS];
+
+/** True when the file is delivered at 1x (file px = display px): the pinned 1x ids and every library `bg-*` layer (design 8.1). */
+export function isOneXArt(id: string): boolean {
+  return ALL_ONE_X_ART_IDS.includes(id) || id.startsWith('bg-');
+}
 
 export type AssetManifest = Record<string, AssetEntry>;
 
@@ -157,7 +169,49 @@ export function parseWorkshopFeatureIconsManifest(input: unknown): AssetManifest
   return parseExact(input, WORKSHOP_FEATURE_ICON_IDS, 'Workshop feature-icons manifest');
 }
 
-/** One combined manifest from several files; the same id in two files is an error. */
+/** Library id vocabulary (design 8.3): background layers, characters, props, Workshop sfx and VO. */
+const LIBRARY_ID_RE = /^(bg-[a-z]+-(sky|back|mid|fg|light-dawn|light-day)|char-[a-z]+-[a-z]+|prop-[a-z0-9-]+|sfx-ws-[a-z0-9-]+|vo-(he|fr|en)-[a-z0-9-]+)$/;
+
+/** Validates `workshopLibraryAssets.json`: every entry passes `assetEntrySchema` and every id matches the library vocabulary. Empty at P1. */
+export function parseLibraryManifest(input: unknown): AssetManifest {
+  const raw = z.record(z.unknown()).parse(input);
+  for (const id of Object.keys(raw)) {
+    if (!LIBRARY_ID_RE.test(id)) throw new Error(`Library asset id outside the vocabulary: ${id}`);
+  }
+  return z.record(assetEntrySchema).parse(raw);
+}
+
+/** Throws when an alias equals any id of the manifest or another alias (also its own entry's id or a repeat in one entry). */
+export function assertAliasesUnique(manifest: AssetManifest): void {
+  const seen = new Map<string, string>();
+  for (const [id, entry] of Object.entries(manifest)) {
+    for (const alias of entry.aliases ?? []) {
+      if (alias in manifest) throw new Error(`Alias "${alias}" of ${id} collides with an asset id`);
+      const owner = seen.get(alias);
+      if (owner !== undefined) throw new Error(`Alias "${alias}" of ${id} is already an alias of ${owner}`);
+      seen.set(alias, id);
+    }
+  }
+}
+
+/** The canonical id for `id` (an id itself, or an alias) in `manifest`; undefined when it is neither. */
+export function resolveAlias(manifest: AssetManifest, id: string): string | undefined {
+  if (id in manifest) return id;
+  for (const [canonical, entry] of Object.entries(manifest)) if (entry.aliases?.includes(id)) return canonical;
+  return undefined;
+}
+
+/** Pivot of an entry in 1x display px from its top-left: `anchor`, else the centre of (w,h). */
+export function anchorOf(entry: AssetEntry): [number, number] {
+  return entry.anchor ?? [(entry.w ?? 0) / 2, (entry.h ?? 0) / 2];
+}
+
+/** Extra board scale of an entry (default 1). */
+export function scaleOf(entry: AssetEntry): number {
+  return entry.scale ?? 1;
+}
+
+/** One combined manifest from several files; the same id in two files is an error, and so is an alias that collides. */
 export function mergeManifests(...parts: AssetManifest[]): AssetManifest {
   const out: AssetManifest = {};
   for (const part of parts) {
@@ -166,6 +220,7 @@ export function mergeManifests(...parts: AssetManifest[]): AssetManifest {
       out[id] = entry;
     }
   }
+  assertAliasesUnique(out);
   return out;
 }
 
@@ -196,10 +251,17 @@ export function workshopFeatureIconsManifest(): AssetManifest {
   return cachedFeatureIcons;
 }
 
+let cachedLibrary: AssetManifest | null = null;
+/** The Workshop art library manifest alone (empty at P1). */
+export function workshopLibraryManifest(): AssetManifest {
+  cachedLibrary ??= parseLibraryManifest(rawLibraryManifest);
+  return cachedLibrary;
+}
+
 let cachedAll: AssetManifest | null = null;
-/** Every manifest file merged (1.1 + game shell + Workshop + free placement + feature icons); a duplicated key throws. Lookups by id use this. */
+/** Every manifest file merged (1.1 + game shell + Workshop + free placement + feature icons + library); a duplicated key or a colliding alias throws. Keys are ids only, never aliases. Lookups by id use this. */
 export function allAssetsManifest(): AssetManifest {
-  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest(), workshopFeatureIconsManifest());
+  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest(), workshopFeatureIconsManifest(), workshopLibraryManifest());
   return cachedAll;
 }
 
@@ -208,10 +270,15 @@ export function allVoiceIds(): string[] {
   return Object.entries(allAssetsManifest()).filter(([, e]) => e.kind === 'vo').map(([id]) => id);
 }
 
+/** The canonical id of `id`, which may be an alias; throws when it is neither an id nor an alias. */
+export function resolveAssetId(id: string): string {
+  const canonical = resolveAlias(allAssetsManifest(), id);
+  if (canonical === undefined) throw new Error(`Unknown Mystery Egg asset id: ${id}`);
+  return canonical;
+}
+
 export function assetEntry(id: string): AssetEntry {
-  const entry = allAssetsManifest()[id];
-  if (!entry) throw new Error(`Unknown Mystery Egg asset id: ${id}`);
-  return entry;
+  return allAssetsManifest()[resolveAssetId(id)] as AssetEntry;
 }
 
 export function entriesOfKind(kind: AssetKind): Array<[string, AssetEntry]> {
