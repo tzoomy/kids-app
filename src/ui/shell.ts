@@ -6,6 +6,8 @@ import { renderParentGate, renderParentSettings, type ParentSettingsCallbacks, t
 import {
   renderMapChrome,
   renderMapPins,
+  renderHomeChrome,
+  type HomeChromeOptions,
   RestaurantHud,
   BubblesHud,
   renderPromptBubble,
@@ -127,6 +129,16 @@ export class AppShell {
     this.wardrobeHud = undefined;
     this.clearOverlay();
     renderMapChrome(this.chromeRoot, opts);
+  }
+
+  setHomeChrome(opts: HomeChromeOptions): void {
+    this.restaurantHud = undefined;
+    this.bubblesHud = undefined;
+    this.colouringHud = undefined;
+    this.stickerBoardHud = undefined;
+    this.wardrobeHud = undefined;
+    this.clearOverlay();
+    renderHomeChrome(this.chromeRoot, opts);
   }
 
   /**

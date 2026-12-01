@@ -40,7 +40,8 @@ export type EggTarget =
   | 'partDomino1'
   | 'partDomino2'
   | 'partScissors'
-  | `socket-${string}`;
+  | `socket-${string}`
+  | 'gamesDoor';
 
 /** Per world, on the map (read hook). */
 export interface WorldInfo {
@@ -61,6 +62,8 @@ export interface SlideInfo {
 
 /** Map-only fields of the snapshot (absent in the build scene). */
 export interface MapInfo {
+  /** The workshop's door to the games room. */
+  door: 'closed' | 'open';
   heartFill: number[];
   pieces: string[];
   readyToHatch: boolean;

@@ -67,6 +67,37 @@ export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void
   renderMapPins(root, opts);
 }
 
+export interface HomeChromeOptions {
+  balanceSec: number;
+  /** False while time earning is paused: no balance chip. Defaults to true. */
+  showTime?: boolean;
+  onParent: () => void;
+  /** A 3-second hold of the parent button opens the settings directly. Without it the button only taps. */
+  onParentLongPress?: () => void;
+}
+
+/** The workshop (home) chrome: the parent button and the balance chip only. */
+export function renderHomeChrome(root: HTMLElement, opts: HomeChromeOptions): void {
+  releaseLongPress(root);
+  clear(root);
+  const bar = el('div', 'shell-top-bar');
+  bar.dataset.testid = 'home-chrome';
+  const group = el('div', 'shell-row');
+  group.style.gap = '1vmin';
+  const parentBtn = el('button', 'shell-pill', `🔒 ${heStrings.parentArea}`);
+  parentBtn.dataset.testid = 'parent-gate-btn';
+  if (opts.onParentLongPress) attachLongPressInRoot(root, parentBtn, { onTap: opts.onParent, onLongPress: opts.onParentLongPress });
+  else parentBtn.addEventListener('click', opts.onParent);
+  group.appendChild(parentBtn);
+  if (opts.showTime !== false) {
+    const balance = el('span', 'shell-pill', `⏳ ${formatClock(opts.balanceSec)}`);
+    balance.dataset.testid = 'leisure-balance';
+    group.appendChild(balance);
+  }
+  bar.appendChild(group);
+  root.appendChild(bar);
+}
+
 export function renderMapPins(root: HTMLElement, opts: Pick<MapChromeOptions, 'pins' | 'canvas' | 'gameWidth' | 'gameHeight'>): void {
   root.querySelectorAll('.shell-map-pin').forEach((n) => n.remove());
   const canvasRect = opts.canvas.getBoundingClientRect();
