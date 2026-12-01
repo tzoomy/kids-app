@@ -100,10 +100,14 @@ export const levelDef = z.object({
     endEvents: z.boolean().default(false),
   }),
   build: z.array(buildEntry).min(1), // ORDER IS PHYSICS (§4.1)
-  start: z.object({ part: partInst, velocity: pt.default({ x: 0, y: 0 }) }),
+  // `buildBefore` (default off: the start object is built at release): the id of a `build` part; the start object is then built at construction,
+  // in the Composite order right before that entry (L1: Machine created the ball before the ramp, and that order is physics). Release only pushes it.
+  start: z.object({ part: partInst, velocity: pt.default({ x: 0, y: 0 }), buildBefore: z.string().optional() }),
   // Goal-order contract: sensors are checked IN THIS ORDER each step, and `goal.requires` is evaluated against events already emitted,
   // so list a required bell BEFORE the goal sensor (L20 lists coco before morning). Reordering changes the goal emission when both ring on the same step.
-  sensors: z.array(z.object({ id: z.string(), at: pt, r: z.number().default(44), minSpeed: z.number().default(0.2), minAngular: z.number().default(0.01) })),
+  sensors: z.array(z.object({ id: z.string(), at: pt, r: z.number().default(44), minSpeed: z.number().default(0.2), minAngular: z.number().default(0.01),
+    // Default off: 'overlap' (Collision.collides against the circle). 'distance': a body whose centre is closer than `reach` px (L1, RunWatcher's rule).
+    mode: z.enum(['overlap', 'distance']).optional(), reach: z.number().positive().optional() })),
   goal: goalEmit,
   winWhen: winRule,
   failReasons: z.array(failRule).min(1), // first match wins; last rule should be unconditional
@@ -167,6 +171,15 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
         throw new Error(`${tag}: placement.mode is "free" but no socket of type "free" accepts tray part "${item.part}"`);
       }
     }
+  }
+
+  if (def.start.buildBefore !== undefined) {
+    const named = def.build.some((entry) => 'part' in entry && entry.part.id === def.start.buildBefore);
+    if (!named) throw new Error(`${tag}: start.buildBefore "${def.start.buildBefore}" is not the id of a build part`);
+  }
+
+  for (const sensor of def.sensors) {
+    if (sensor.mode === 'distance' && sensor.reach === undefined) throw new Error(`${tag}: sensor "${sensor.id}" has mode "distance" but no reach`);
   }
 
   const parts = [...def.build.flatMap((entry) => ('part' in entry ? [entry.part] : [])), def.start.part];

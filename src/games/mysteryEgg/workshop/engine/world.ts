@@ -94,9 +94,13 @@ export class WorkshopWorld {
     };
 
     // (1) Construction: def.build in order; jitter is drawn only by entries that exist.
+    // def.start.buildBefore (default off): the start object is created at construction, right before the named build part (Composite order).
     for (const entry of def.build) {
       if ('fixture' in entry) this.addFixture(entry.fixture);
-      else this.addPart(entry.part);
+      else {
+        if (def.start.buildBefore === entry.part.id) this.startHandle = this.addPart(def.start.part);
+        this.addPart(entry.part);
+      }
     }
 
     // (2) Settle: engine updates with the resolver pin; no behaviours, no events, no bells, no collision listener yet.
@@ -139,7 +143,7 @@ export class WorkshopWorld {
   release(): void {
     if (this.destroyed || this.run.state !== 'idle') return;
     const { M, def } = this;
-    const start = this.addPart(def.start.part);
+    const start = def.start.buildBefore === undefined ? this.addPart(def.start.part) : this.startHandle;
     this.startHandle = start;
     if (start) for (const b of Object.values(start.bodies)) M.Body.setVelocity(b, def.start.velocity);
     for (const s of def.sensors) this.sensors.push(createBellSensor(M, this.engine.world, s));
