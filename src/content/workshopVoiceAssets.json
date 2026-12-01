@@ -3,15 +3,13 @@
     "path": "audio/mystery-egg/vo-fr-ws-l02-farine.ogg",
     "kind": "vo",
     "transcript": "Qui a mis de la farine sur mon nez ?",
-    "lang": "fr",
-    "temp": true
+    "lang": "fr"
   },
   "vo-fr-ws-l03-debout": {
     "path": "audio/mystery-egg/vo-fr-ws-l03-debout.ogg",
     "kind": "vo",
     "transcript": "Debout ! Les croissants sont prêts !",
-    "lang": "fr",
-    "temp": true
+    "lang": "fr"
   },
   "vo-he-ws-l02-hint": {
     "path": "audio/mystery-egg/vo-he-ws-l02-hint.ogg",
