@@ -191,6 +191,13 @@ deleted at the end: l20World.ts, l20Level.ts, l20Trajectory.ts, l20BreakPoint.ts
 - [ ] Red: `[AC-10]` static test: `WorkshopScene.ts` cancels the voice player on SHUTDOWN, builds `new WorkshopWorld` inside the Play handler, every `this.input.on` has an `off`. FAIL; cut over.
 - [ ] Run `npm test`, then `npx playwright test tests/e2e/workshop-l20.spec.ts tests/e2e/preview-route.spec.ts tests/e2e/workshop-features.spec.ts tests/e2e/workshop-free-placement.spec.ts --workers=2`: all green with **no edit** to those e2e files (except Task 15's baseURL nit). Commit.
 
+### Task 13 split (ruling, 2026-12-01)
+
+`WorkshopL20Scene.ts` is 1,513 lines of which the world, sockets, hints, voice and run flow are generic and the drawing (board, machine, town, sleepers, cord, finale) is L20 art. Task 13 therefore lands in two reviewed steps; the Fallback section below applies to 13b only.
+
+- **Task 13a — engine cutover inside the scene (key, class and file unchanged).** The scene stops using `L20World`, `l20Trajectory`, `l20BreakPoint`, `l20Sockets`, `l20Hints`' ladder and `l20Voice` directly: it builds `WorkshopWorld(l20Def, placementFrom(config))` per Play (reads bodies through part handles), uses `engine/trajectory`, `engine/breakPoint`, `engine/hints`, the `l20-fail-plan` hook, `createVoiceChainPlayer` / id-based `playChain`, and a new generic `engine/placement/sockets.ts` (`resolveSocketDrop`, carrying Task 7b's `EXACT_EPSILON_BOARD`). Existing e2e unchanged and green; the old L20-only modules are no longer imported by the scene (deleted in Task 14).
+- **Task 13b — generic `WorkshopScene` base + thin `WorkshopL20Scene`.** The def-driven machinery (input, tray, sockets, markers, Play loop with the speed accumulator, hints, voice, win/fail flow, flip handle, shutdown) moves to `WorkshopScene.ts`; `WorkshopL20Scene` keeps only the L20 drawing and finale/info through template methods. `[AC-10]` static scene test, `workshop-l20.shutdown.test.ts` path update.
+
 ### Task 14: Delete the L20-only modules, docs, final local run
 
 **Files:** Delete `l20World.ts`, `l20Trajectory.ts`, `l20BreakPoint.ts`, `l20Sockets.ts`, `l20Voice.ts`, `l20Level.ts` (numbers inlined into `levels/l20.ts`); fix imports; golden test drops the `L20World` reference row (the JSON stays the proof; the `[AC-03]/[AC-04]/[AC-11]` tests now run on the engine only). Create `docs/workshop-level-authoring.md` (design §15). Update the engine spec changelog and add a one-line "built on the engine" changelog to `workshop-l20.md`.

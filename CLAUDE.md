@@ -58,7 +58,8 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1.md`
   - T10 hints: done (b327b94; engine/hints.ts, l20-fail-plan hook; no l20-next-needed fallback needed; T13 must pass `variant` in part states)
   - T11 VO registry + voice-chain player: done (addc39e; AC-07; T13 carries listed in the SDD ledger: cancel points, id-based playChain for hook output, rate override, catch unknown keys)
   - T12 art registry extensions: done (5b04756; AC-08; library manifest empty; loader LIBRARY skip + alias wiring left to the first pack)
-  - T13 generic WorkshopScene + thin WorkshopL20Scene: not started
+  - T13a scene uses the engine (WorkshopWorld, engine trajectory/breakPoint/hints/sockets, voice player; same class/key/file): not started
+  - T13b generic WorkshopScene base + thin WorkshopL20Scene, `[AC-10]` scene test: not started
   - T14 delete L20-only modules, docs: not started
   - T15 Gemini nits (e2e baseURL, main.ts startScene comment): not started
   - T16 verify (full local Playwright e2e `--workers=2` first), code review, CI, ready; PR body needs "Deviations from design.md" (dominoRow insertAt, setStatic friction) and the T7b note: not started
