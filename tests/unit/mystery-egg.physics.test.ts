@@ -1,13 +1,10 @@
 // Headless check of the mission-1.1 board (GDD section 9: solver verification with a fixed 60 Hz step).
 // Uses the Matter build bundled inside Phaser, the same one the scene runs on.
 import { describe, expect, it } from 'vitest';
-import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { Machine, simulateRun, type MatterLib } from '../../src/games/mysteryEgg/machine';
 import * as layout from '../../src/games/mysteryEgg/layout';
 import { BALL, BALL_ART_SCALE, BALL_ART_VISIBLE_1X, BELL, RAMP_POLY, RAMP_SLOT, SLOTS } from '../../src/games/mysteryEgg/layout';
 import { STEP_MS } from '../../src/games/mysteryEgg/run';
-
-const Matter = MatterModule as unknown as MatterLib;
+import { L1Board, l1PlacementFor, simulateL1Run } from './helpers/l1Sim';
 
 describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
   it('[AC-09] the step is exactly 1/60 s', () => {
@@ -20,7 +17,7 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
   });
 
   it('[AC-09] with the ramp in the slot the ball rings the bell', () => {
-    const run = simulateRun(Matter, { rampPlaced: true });
+    const run = simulateL1Run({ rampPlaced: true });
     expect(run.result).toEqual({ status: 'success' });
     expect(run.steps).toBeLessThan(600);
   });
@@ -28,7 +25,7 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
   it('[AC-09] the ramp run succeeds for every ±2 px jitter of the ball start (25 combinations)', () => {
     for (let dx = -2; dx <= 2; dx++) {
       for (let dy = -2; dy <= 2; dy++) {
-        const run = simulateRun(Matter, { rampPlaced: true, ballOffset: { x: dx, y: dy } });
+        const run = simulateL1Run({ rampPlaced: true, ballOffset: { x: dx, y: dy } });
         expect(run.result, `offset ${dx},${dy}`).toEqual({ status: 'success' });
       }
     }
@@ -37,7 +34,7 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
   it('[AC-09] the ramp run also survives a ±2 px jitter of the ramp itself', () => {
     for (const dx of [-2, 0, 2]) {
       for (const dy of [-2, 0, 2]) {
-        const run = simulateRun(Matter, { rampPlaced: true, rampOffset: { x: dx, y: dy } });
+        const run = simulateL1Run({ rampPlaced: true, rampOffset: { x: dx, y: dy } });
         expect(run.result, `ramp offset ${dx},${dy}`).toEqual({ status: 'success' });
       }
     }
@@ -45,27 +42,27 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
 
   it('[AC-09] a ramp dropped anywhere in the snap radius still lands in the slot, so the board is the same', () => {
     // Snapping puts the ramp at the slot centre; this documents that the result does not depend on the drop point.
-    const a = simulateRun(Matter, { rampPlaced: true });
-    const b = simulateRun(Matter, { rampPlaced: true });
+    const a = simulateL1Run({ rampPlaced: true });
+    const b = simulateL1Run({ rampPlaced: true });
     expect(b).toEqual(a);
   });
 
   it('[AC-09] with the slot empty the ball never rings the bell (it is a failed run)', () => {
-    const run = simulateRun(Matter, { rampPlaced: false });
+    const run = simulateL1Run({ rampPlaced: false });
     expect(run.result.status).toBe('fail');
     for (let dx = -2; dx <= 2; dx++) {
-      const jittered = simulateRun(Matter, { rampPlaced: false, ballOffset: { x: dx, y: 0 } });
+      const jittered = simulateL1Run({ rampPlaced: false, ballOffset: { x: dx, y: 0 } });
       expect(jittered.result.status, `offset ${dx}`).toBe('fail');
     }
   });
 
   it('[AC-09] runs are deterministic: identical inputs give identical steps and final position', () => {
-    const a = simulateRun(Matter, { rampPlaced: true });
-    const b = simulateRun(Matter, { rampPlaced: true });
+    const a = simulateL1Run({ rampPlaced: true });
+    const b = simulateL1Run({ rampPlaced: true });
     expect(b.steps).toBe(a.steps);
     expect(b.final).toEqual(a.final);
-    const c = simulateRun(Matter, { rampPlaced: false });
-    const d = simulateRun(Matter, { rampPlaced: false });
+    const c = simulateL1Run({ rampPlaced: false });
+    const d = simulateL1Run({ rampPlaced: false });
     expect(d).toEqual(c);
   });
 
@@ -75,15 +72,20 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
   });
 
   it('[AC-10] after a failed run the ball is back on the shelf at rest and a placed ramp stays in the slot', () => {
-    const engine = Matter.Engine.create();
-    const machine = new Machine(Matter, engine);
-    machine.placeRamp();
-    machine.launch();
-    for (let i = 0; i < 200; i++) machine.step();
-    expect(machine.ball.position.x).toBeGreaterThan(BALL.x + 50);
-    machine.resetBall();
-    expect(machine.rampPlaced).toBe(true);
+    // On the engine the scene builds a fresh world from the same Placement for every Play (the ramp stays in the Placement), so the reset is that rebuild.
+    const placement = l1PlacementFor({ rampPlaced: true });
+    const first = new L1Board(placement);
+    // Parked: stepping before Play does not move the ball.
+    for (let i = 0; i < 30; i++) first.step();
+    expect(first.ball.position).toMatchObject({ x: BALL.x, y: BALL.y });
+    first.launch();
+    for (let i = 0; i < 200; i++) first.step();
+    expect(first.ball.position.x).toBeGreaterThan(BALL.x + 50);
+    first.dispose();
+    const machine = new L1Board(placement);
+    expect(machine.rampVertices()).toHaveLength(RAMP_POLY.length);
     expect(machine.ball.position).toMatchObject({ x: BALL.x, y: BALL.y });
+    expect(machine.ball.speed).toBe(0);
     // Parked: stepping before Play does not move the ball.
     for (let i = 0; i < 30; i++) machine.step();
     expect(machine.ball.position).toMatchObject({ x: BALL.x, y: BALL.y });
@@ -92,9 +94,11 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
     let rang = false;
     for (let i = 0; i < 500 && !rang; i++) {
       const s = machine.step();
+      if (!s) break;
       rang = s.bellDistance < BELL.radius + BALL.radius;
     }
     expect(rang).toBe(true);
+    machine.dispose();
   });
 
   it('[AC-09] the ramp body is the wedge RAMP_POLY (display px relative to the slot centre), unrotated, and the plank is gone', () => {
@@ -108,26 +112,25 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
     });
     expect(cross.every((c) => c > 0) || cross.every((c) => c < 0)).toBe(true);
 
-    const engine = Matter.Engine.create();
-    const machine = new Machine(Matter, engine);
-    machine.placeRamp();
+    const machine = new L1Board(l1PlacementFor({ rampPlaced: true }));
     const world = machine.rampVertices();
+    machine.dispose();
     expect(world).toHaveLength(n);
     for (const p of RAMP_POLY) {
       const hit = world.some((v) => Math.abs(v.x - (RAMP_SLOT.x + p.x)) < 1e-6 && Math.abs(v.y - (RAMP_SLOT.y + p.y)) < 1e-6);
       expect(hit, `vertex ${p.x},${p.y}`).toBe(true);
     }
     // A jittered ramp moves rigidly.
-    const engine2 = Matter.Engine.create();
-    const m2 = new Machine(Matter, engine2);
-    m2.placeRamp({ x: 2, y: -2 });
-    expect(m2.rampVertices().some((v) => Math.abs(v.x - (RAMP_SLOT.x + RAMP_POLY[0].x + 2)) < 1e-6 && Math.abs(v.y - (RAMP_SLOT.y + RAMP_POLY[0].y - 2)) < 1e-6)).toBe(true);
+    const m2 = new L1Board(l1PlacementFor({ rampPlaced: true, rampOffset: { x: 2, y: -2 } }));
+    const moved = m2.rampVertices();
+    m2.dispose();
+    expect(moved.some((v) => Math.abs(v.x - (RAMP_SLOT.x + RAMP_POLY[0].x + 2)) < 1e-6 && Math.abs(v.y - (RAMP_SLOT.y + RAMP_POLY[0].y - 2)) < 1e-6)).toBe(true);
   });
 
   it('[AC-09] the ramp run succeeds for every ±2 px ball jitter AND ±2 px ramp jitter combined (225 runs)', () => {
     let wins = 0;
     for (let bx = -2; bx <= 2; bx++) for (let by = -2; by <= 2; by++) for (let rx = -2; rx <= 2; rx += 2) for (let ry = -2; ry <= 2; ry += 2) {
-      const run = simulateRun(Matter, { rampPlaced: true, ballOffset: { x: bx, y: by }, rampOffset: { x: rx, y: ry } });
+      const run = simulateL1Run({ rampPlaced: true, ballOffset: { x: bx, y: by }, rampOffset: { x: rx, y: ry } });
       if (run.result.status === 'success') wins++;
     }
     expect(wins).toBe(225);
@@ -136,10 +139,9 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
   // ---- The ball must ride ON the painted ramp, not inside it (tablet feedback 2026-11-26) -------------------------------------
 
   it('[AC-22] the body top edge follows the painted top surface of part-ramp.webp within 3 px along its whole width', () => {
-    const engine = Matter.Engine.create();
-    const machine = new Machine(Matter, engine);
-    machine.placeRamp();
+    const machine = new L1Board(l1PlacementFor({ rampPlaced: true }));
     const world = machine.rampVertices();
+    machine.dispose();
     for (const [dx, artTop] of RAMP_ART_TOP) {
       const x = RAMP_SLOT.x + dx;
       const top = bodyTopAt(world, x);
@@ -156,17 +158,17 @@ describe('mystery-egg physics (headless, fixed 60 Hz)', () => {
     const my = slope.reduce((a, [, t]) => a + t, 0) / n;
     const b = slope.reduce((a, [dx, t]) => a + (dx - mx) * (t - my), 0) / slope.reduce((a, [dx]) => a + (dx - mx) ** 2, 0);
     const a0 = my - b * mx;
-    const engine = Matter.Engine.create();
-    const machine = new Machine(Matter, engine);
-    machine.placeRamp();
+    const machine = new L1Board(l1PlacementFor({ rampPlaced: true }));
     machine.launch();
     const distances: number[] = [];
     for (let i = 0; i < 400; i++) {
       const s = machine.step();
+      if (!s) break;
       const dx = s.x - RAMP_SLOT.x;
       const dy = s.y - RAMP_SLOT.y;
       if (dx >= 0 && dx <= 80) distances.push(((dy - (a0 + b * dx)) * -1) / Math.sqrt(1 + b * b)); // perpendicular distance above the line
     }
+    machine.dispose();
     expect(distances.length).toBeGreaterThan(5);
     const sorted = [...distances].sort((x, y) => x - y);
     const median = sorted[Math.floor(sorted.length / 2)];

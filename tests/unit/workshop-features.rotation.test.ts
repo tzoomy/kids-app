@@ -16,8 +16,7 @@ import {
   rotationOf,
 } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
 import { HANDLE_MIN_CSS, centredBox, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
-import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { Machine, type MatterLib } from '../../src/games/mysteryEgg/machine';
+import { L1Board, l1PlacementFor } from './helpers/l1Sim';
 import { RAMP_SHAPE, resolveL1Drop } from '../../src/games/mysteryEgg/workshop/freePlacement/l1Board';
 import { BOARD_WIDTH } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
 
@@ -168,11 +167,9 @@ describe('the L1 ramp at an angle', () => {
     expect(resolveL1Drop('ramp', at, 40, { magnet: false })).toMatchObject({ kind: 'free' }); // omitted = 0
   });
 
-  it('[AC-12] Machine.placeRampAt(pose, angle) puts the static wedge at the pose turned about the art centre (the same shape the legality check uses)', () => {
-    const Matter = MatterModule as unknown as MatterLib;
+  it('[AC-12] the L1 world places the static ramp wedge at the pose turned about the art centre (the same shape the legality check uses; was Machine.placeRampAt)', () => {
     const turned = (angle: number): { x: number; y: number }[] => {
-      const machine = new Machine(Matter, Matter.Engine.create());
-      machine.placeRampAt({ x: 640, y: 300 }, angle);
+      const machine = new L1Board(l1PlacementFor({ rampPlaced: true, rampAt: { x: 640, y: 300 }, angle }));
       const v = machine.rampVertices();
       machine.dispose();
       return v;

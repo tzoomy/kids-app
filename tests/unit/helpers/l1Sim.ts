@@ -4,7 +4,8 @@ import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import type { LevelDef, Placement } from '../../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../../src/games/mysteryEgg/workshop/engine/matter';
 import { WorkshopWorld } from '../../../src/games/mysteryEgg/workshop/engine/world';
-import { l1Def } from '../../../src/games/mysteryEgg/workshop/levels/l1';
+import { l1Def, l1Placement } from '../../../src/games/mysteryEgg/workshop/levels/l1';
+import { BELL, RAMP_SLOT } from '../../../src/games/mysteryEgg/layout';
 
 const Matter = MatterModule as unknown as WorkshopMatter;
 
@@ -62,4 +63,91 @@ export function simulateL1(placement: Placement, opts: L1SimOpts = {}): L1SimRes
   world.destroy();
   if (!result || !reason) throw new Error('simulateL1: the run ended without a result');
   return { result, reason, steps, final: { x: r3(last.x), y: r3(last.y) }, path };
+}
+
+// ---- Machine-shaped helpers (P2 T7): what `Machine` / `simulateRun` gave the L1 tests, now on the engine ---------------------------
+
+/** `simulateRun`'s result shape, kept so the migrated assertions read the same (`{ status: 'success' }` / `{ status: 'fail', reason }`). */
+export type L1RunResult = { status: 'success' } | { status: 'fail'; reason: string };
+
+export interface L1RunOpts {
+  rampPlaced: boolean;
+  /** Engine timeScale (default the certified 1.25). */
+  timeScale?: number;
+  ballOffset?: { x: number; y: number };
+  /** Ramp offset from the slot centre. */
+  rampOffset?: { x: number; y: number };
+  /** Ramp pose (art centre, board px); wins over `rampOffset`. */
+  rampAt?: { x: number; y: number };
+  /** Ramp angle, degrees clockwise about the art centre (default 0). */
+  angle?: number;
+}
+
+/** The Placement of a `simulateRun`-style option set: no ramp, or the ramp at `rampAt` / slot + `rampOffset`, turned by `angle`. */
+export function l1PlacementFor(o: Pick<L1RunOpts, 'rampPlaced' | 'rampAt' | 'rampOffset' | 'angle'>): Placement {
+  if (!o.rampPlaced) return {};
+  const at = o.rampAt ?? { x: RAMP_SLOT.x + (o.rampOffset?.x ?? 0), y: RAMP_SLOT.y + (o.rampOffset?.y ?? 0) };
+  return l1Placement(at, o.angle ?? 0);
+}
+
+export const toRunResult = (sim: Pick<L1SimResult, 'result' | 'reason'>): L1RunResult => (sim.result === 'win' ? { status: 'success' } : { status: 'fail', reason: sim.reason });
+
+/** `simulateRun` on the engine: one complete Play, `{ result, steps, final }`. */
+export function simulateL1Run(o: L1RunOpts): { result: L1RunResult; steps: number; final: { x: number; y: number } } {
+  const sim = simulateL1(l1PlacementFor(o), { ballOffset: o.ballOffset, timeScale: o.timeScale, sampleEvery: Number.MAX_SAFE_INTEGER });
+  return { result: toRunResult(sim), steps: sim.steps, final: sim.final };
+}
+
+export interface L1Sample {
+  step: number;
+  x: number;
+  y: number;
+  speed: number;
+  bellDistance: number;
+}
+
+/** One L1 world to step by hand (the old `Machine` use): build, `launch()` (= Play), `step()` one fixed step, read the ball and the ramp. */
+export class L1Board {
+  readonly world: WorkshopWorld;
+  readonly ball: { position: { x: number; y: number }; speed: number };
+  private steps = 0;
+
+  constructor(placement: Placement, opts: { ballOffset?: { x: number; y: number }; timeScale?: number } = {}) {
+    const def = opts.ballOffset ? l1DefWithBallOffset(l1Def, opts.ballOffset) : l1Def;
+    this.world = new WorkshopWorld(Matter, def, placement, { timeScale: opts.timeScale, strictRules: true });
+    this.ball = this.world.handle(def.start.part.id).bodies.ball;
+  }
+
+  /** Play: the ball gets its push and the run starts. */
+  launch(): void {
+    this.world.release();
+  }
+
+  /** One fixed step; null once the run has ended (or before `launch()`). The sample is the ball after the step. */
+  step(): L1Sample | null {
+    if (this.world.run.state !== 'running') return null;
+    this.world.step();
+    this.steps++;
+    const { x, y } = this.ball.position;
+    return { step: this.steps, x, y, speed: this.ball.speed, bellDistance: Math.hypot(x - BELL.x, y - BELL.y) };
+  }
+
+  get won(): boolean {
+    return this.world.run.result === 'win';
+  }
+
+  /** World vertices of the ramp body (empty when no ramp is placed). */
+  rampVertices(): Array<{ x: number; y: number }> {
+    let body: { vertices: Array<{ x: number; y: number }> };
+    try {
+      body = this.world.handle('ramp').bodies.ramp as unknown as typeof body;
+    } catch {
+      return [];
+    }
+    return body.vertices.map((v) => ({ x: v.x, y: v.y }));
+  }
+
+  dispose(): void {
+    this.world.destroy();
+  }
 }

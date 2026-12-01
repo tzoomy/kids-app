@@ -1,6 +1,6 @@
 // Workshop level 1 (Mystery Egg mission 1.1) as a LevelDef. Pure data, no Phaser.
-// The build list is `Machine`'s creation order (machine.ts): shelf, table, right wall, floor, pit wall, then the free ramp; ORDER IS PHYSICS.
-// Numbers come from layout.ts (the same constants the legacy Machine used), so tests/unit/__golden__/workshop-l1.machine.json (recorded from
+// The build list is the creation order of the legacy `Machine` (retired in P2 T7): shelf, table, right wall, floor, pit wall, then the free ramp; ORDER IS PHYSICS.
+// Numbers come from layout.ts (the constants the legacy Machine used), so tests/unit/__golden__/workshop-l1.machine.json (recorded from
 // Machine) is the reference WorkshopWorld must reproduce (tests/unit/workshop-engine.l1-def.test.ts).
 // `levels/index.ts` runs it through `validateLevelDef` at module load.
 import { BALL, BELL, FLOOR, LAUNCH_SPEED, PIT_WALL, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE } from '../../layout';

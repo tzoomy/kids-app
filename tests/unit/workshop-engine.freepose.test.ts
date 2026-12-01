@@ -4,14 +4,11 @@
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { RAMP_POLY } from '../../src/games/mysteryEgg/layout';
-import { Machine, type MatterLib } from '../../src/games/mysteryEgg/machine';
-import { PHYSICS_TIME_SCALE } from '../../src/games/mysteryEgg/physicsConfig';
 import { parseLevelDef, placementSchema, type LevelDef, type Placement } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 
 const Matter = MatterModule as unknown as WorkshopMatter;
-const MachineMatter = MatterModule as unknown as MatterLib;
 
 const deps = { hooks: new Set<string>(), voKeys: new Set(['t-goal']), artIds: new Set<string>() };
 
@@ -57,20 +54,58 @@ function worldRamp(put: Placement[string], opts: { jitter?: number; seed?: numbe
   return out;
 }
 
-function machineRamp(pose: { x: number; y: number }, angle: number) {
-  const engine = MachineMatter.Engine.create();
-  const machine = new Machine(MachineMatter, engine, undefined, PHYSICS_TIME_SCALE);
-  machine.placeRampAt(pose, angle);
-  const v = machine.rampVertices();
-  machine.dispose();
-  return v;
-}
+/**
+ * The legacy `Machine.placeRampAt` vertices at pose (437.25, 418.5), captured before `Machine` was retired (P2 T7), keyed by angle (degrees).
+ * Exact doubles: the engine's ramp must reproduce them with `toEqual`.
+ */
+const MACHINE_RAMP_VERTICES: Record<string, Array<{ x: number; y: number }>> = {
+  0: [
+    { x: 336.75, y: 376.5 },
+    { x: 343.25, y: 372.5 },
+    { x: 408.25, y: 359.5 },
+    { x: 536.25, y: 452.5 },
+    { x: 538.25, y: 457.5 },
+    { x: 470.25, y: 484 },
+    { x: 339.75, y: 438.5 },
+    { x: 336.75, y: 435.5 },
+  ],
+  30: [
+    { x: 342.8125231310172, y: 387.0705080756888 },
+    { x: 341.7144469196639, y: 382.9724318643355 },
+    { x: 371.2144469196639, y: 331.8769330410536 },
+    { x: 378.8436120442627, y: 331.66283142591584 },
+    { x: 441.63526329025126, y: 352.90450117671816 },
+    { x: 505.9865149746594, y: 497.44486372867095 },
+    { x: 505.2185657822283, y: 502.77499074759316 },
+    { x: 433.0788383248865, y: 491.72466394788074 },
+  ],
+  '-17.5': [
+    { x: 328.7718028706237, y: 408.66482091875395 },
+    { x: 333.7681398524701, y: 402.89536541898326 },
+    { x: 391.8505662575493, y: 370.95116809147856 },
+    { x: 541.8919753072197, y: 421.1565021745167 },
+    { x: 545.3029382062375, y: 425.3236753292493 },
+    { x: 488.4188892422214, y: 471.04516889036785 },
+    { x: 350.2767132921333, y: 466.8931544666312 },
+    { x: 346.5134450413758, y: 464.9341210128993 },
+  ],
+  90: [
+    { x: 417.25, y: 321 },
+    { x: 420.25, y: 318 },
+    { x: 479.25, y: 318 },
+    { x: 483.25, y: 324.5 },
+    { x: 496.25, y: 389.49999999999994 },
+    { x: 403.25, y: 517.5 },
+    { x: 398.25, y: 519.5 },
+    { x: 371.75, y: 451.5 },
+  ],
+};
 
 describe('[AC-24] a Placement entry carries a free pose and angle', () => {
-  it('[AC-24] a ramp placed with at/angle builds the same body as Machine.placeRampAt', () => {
+  it('[AC-24] a ramp placed with at/angle builds the same body as the legacy Machine.placeRampAt (vertices captured from it before it was retired, P2 T7)', () => {
     const pose = { x: 437.25, y: 418.5 };
     for (const angle of [0, 30, -17.5, 90]) {
-      const ref = machineRamp(pose, angle);
+      const ref = MACHINE_RAMP_VERTICES[String(angle)];
       const got = worldRamp({ part: 'ramp', at: pose, angle });
       expect(got.vertices).toEqual(ref);
       expect(got.isStatic).toBe(true);
