@@ -97,7 +97,7 @@ describe('LevelDef schema and load checks', () => {
 
 describe('the real L20 def', () => {
   it('passes the load-time cross-checks against the hook registry, the VO registry and the art manifest', () => {
-    // levels/l20.hooks.ts (imported above) registers the three hook ids the def names; importing it twice must not throw.
+    // levels/l20.hooks.ts (imported above) registers the three hook ids the def names.
     expect(lookup('l20-fail-plan')).toBeDefined();
     // The scene also draws one code-made texture (the confetti fallback square); it is not a manifest id.
     const pureCodeArt = ['egg-confetti-px'];

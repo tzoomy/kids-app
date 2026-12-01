@@ -39,7 +39,7 @@ export class VoiceEpoch {
 // - `cancel()` at every new Play and on scene shutdown; `cancel()` (or `onEar`) is also the epoch bump that cuts the intro.
 // - The win flow's `await speak(...)` and the fail-plan hook's output are manifest ids, not logical keys: they go through the exported
 //   id-based `playChain` + `VoiceEpoch`, not through `play()`.
-// - `play()` rejects on an unknown key (keys are validated at level load via `voKeys`), so callers must catch.
+// - `play()` rejects on an unknown key (keys are cross-checked against the registry in tests/unit/workshop-engine.schema.test.ts, not at runtime), so callers must catch.
 export interface VoiceChainPlayer {
   /** Resolves logical keys to clips and chains them. An unknown key rejects before anything is spoken; a key whose slot is not delivered is skipped. */
   play(keys: readonly string[]): Promise<void>;

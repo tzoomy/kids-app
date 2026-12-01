@@ -15,7 +15,7 @@ Reference level: L20 (`src/games/mysteryEgg/workshop/levels/l20.ts`). All paths 
   - every art id in `art.bg / art.extras` is in the art manifest;
   - `markerBand` equals `freePlacement/markers.ts` `markerBand(id)`;
   - every `solutions` / `wrongRows` placement names declared sockets with a part they accept.
-  Copy the L20 test (`tests/unit/workshop-engine.golden.test.ts`, "passes the load cross-checks") and the real-registry check in `tests/unit/workshop-engine.schema.test.ts` for the new def.
+  Nothing calls `parseLevelDef` at runtime, so add the new def to the REAL-registry test (`tests/unit/workshop-engine.schema.test.ts`, "the real L20 def": hook registry, VO registry, art manifest). The golden test builds its deps from the def's own names and cannot catch a missing VO key, art id or hook.
 
 ## 2. Build list: order is physics
 

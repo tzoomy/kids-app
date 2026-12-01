@@ -160,8 +160,10 @@ describe('workshop engine: L20 as a LevelDef', () => {
     expect(LEVELS[20]).toBe(l20Def);
   });
 
-  it('[AC-03] the L20 def passes the load cross-checks (sockets, solutions, wrong rows, markerBand) against its own names', () => {
+  it('[AC-03] the L20 def passes the schema checks (sockets, solutions, wrong rows, markerBand) and matches the golden configs', () => {
     const d = l20Def;
+    // The deps are built from the def's own names, so hooks / VO keys / art ids cannot fail here: the real-registry check is in
+    // tests/unit/workshop-engine.schema.test.ts ('the real L20 def').
     const deps = {
       hooks: new Set(Object.values(d.hooks)),
       voKeys: new Set([...d.vo.intro, d.vo.ear, ...d.vo.win, ...Object.values(d.vo.failByReason).flat()]),

@@ -1,3 +1,4 @@
+// FROZEN fixture: the partsA records are never re-recorded (L20World no longer exists; fc03542 is the only source).
 // Workshop engine P1, Task 5: batch-A part factories (the L20 kinds) against L20World, body for body.
 // A recording Matter wrapper snapshots every body/constraint at Composite.add time (geometry before L20World's settle), so the
 // factories' output can be compared exactly with what L20World created. L20World (formerly l20World.ts) was deleted in Task 14: its

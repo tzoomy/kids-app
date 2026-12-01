@@ -24,7 +24,8 @@ export const voLine = z
     lang: z.enum(['he', 'fr']), // the language this line plays in today (HE hints, FR gags)
     slots: z.object({ he: voSlot.optional(), fr: voSlot.optional(), en: voSlot.optional() }),
     durationSec: z.number().positive().optional(), // optional: the provider already probes duration
-    // `temp` lives on the registry line only: the pinned manifest entries stay untouched (Gemini marks the manifest when it re-records).
+    // `temp` here is authoritative for the engine rules (moustache / bruno / grandpere lines must be temp: true). The manifest entry's own optional `temp`
+    // (assets.ts assetEntrySchema) is for the entries Gemini delivers; the pinned manifest entries stay untouched.
     /** True while the line is spoken by a placeholder voice; engine code never branches on it. */
     temp: z.boolean().optional(),
   })

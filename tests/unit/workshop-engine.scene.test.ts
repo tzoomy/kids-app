@@ -43,10 +43,10 @@ describe('workshop engine scene', () => {
     expect(count(play, 'new WorkshopWorld(')).toBe(1);
     expect(count(create, 'new WorkshopWorld(')).toBe(0);
 
-    // Every input listener is removed: as many `this.input.off(<event>` as `this.input.on(<event>` / `once(<event>`, per event.
-    const events = (re: RegExp): string[] => [...source.matchAll(re)].map((m) => m[1]).sort();
-    const on = events(/this\.input\.(?:on|once)\('(\w+)'/g);
-    const off = events(/this\.input\.off\('(\w+)'/g);
+    // Every input listener is removed: the SHUTDOWN block has one `this.input.off(<event>` per `this.input.on(<event>` / `once(<event>` in the file.
+    const events = (text: string, re: RegExp): string[] => [...text.matchAll(re)].map((m) => m[1]).sort();
+    const on = events(source, /this\.input\.(?:on|once)\('(\w+)'/g);
+    const off = events(shutdown, /this\.input\.off\('(\w+)'/g);
     expect(on).toEqual(expect.arrayContaining(['gameout', 'pointermove', 'pointerup']));
     expect(off).toEqual(on);
   });

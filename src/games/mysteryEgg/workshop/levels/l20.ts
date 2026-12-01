@@ -3,7 +3,8 @@
 // PHYSICS (jitter draws, Composite order, observer order). Numbers come from levels/l20.constants.ts. Where design §5.1 and l20World.ts
 // disagreed, l20World.ts won (see the Task 6 report; the fc03542 golden is the proof): the domino row is NOT ascending x (insertAt 2), and the collision events
 // sandbag:hit-seesaw / lantern:floor are seesaw / heavyBall params.
-// Parsed at schema level only here; the registry cross-checks (hooks, VO keys, art ids) run in a later task via parseLevelDef.
+// Parsed at schema level only here; nothing calls parseLevelDef at runtime. The registry cross-checks (hooks, VO keys, art ids) run in
+// tests/unit/workshop-engine.schema.test.ts (the real-registry test).
 import { levelDef, type LevelDef, type Placement } from '../engine/levelDef';
 import {
   BALL_START,

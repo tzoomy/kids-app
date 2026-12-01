@@ -83,11 +83,11 @@ describe('workshop engine material table', () => {
   });
 
   it('[AC-02] the table equals the options the live L20 world uses (l20World.ts / lever.ts / l20Level.ts)', () => {
-    const domino = Matter.Bodies.rectangle(0, 0, DOMINO.w, DOMINO.h, { friction: 0.3, frictionStatic: 0.5, restitution: 0.05, density: 0.002 }); // l20World.ts l.219
+    const domino = Matter.Bodies.rectangle(0, 0, DOMINO.w, DOMINO.h, { friction: 0.3, frictionStatic: 0.5, restitution: 0.05, density: 0.002 }); // formerly l20World.ts @ fc03542
     const fromTable = Matter.Bodies.rectangle(0, 0, DOMINO.w, DOMINO.h, MATERIALS.domino);
     for (const k of ['friction', 'frictionStatic', 'restitution', 'density', 'mass'] as const) expect(fromTable[k], `domino.${k}`).toBe(domino[k]);
 
-    const liveBall = Matter.Bodies.circle(0, 0, 34, { restitution: 0.1, friction: 0.02, frictionStatic: 0.05, frictionAir: 0.002, density: 0.002 }); // l20World.ts l.320
+    const liveBall = Matter.Bodies.circle(0, 0, 34, { restitution: 0.1, friction: 0.02, frictionStatic: 0.05, frictionAir: 0.002, density: 0.002 }); // formerly l20World.ts @ fc03542
     const tableBall = Matter.Bodies.circle(0, 0, BALL_KINDS.std.r, { ...MATERIALS.ball, density: BALL_KINDS.std.density });
     for (const k of ['friction', 'frictionStatic', 'frictionAir', 'restitution', 'density', 'mass'] as const) expect(tableBall[k], `ball.${k}`).toBe(liveBall[k]);
 
@@ -99,10 +99,10 @@ describe('workshop engine material table', () => {
     }
 
     expect(MATERIALS.seesaw.density).toBe(SEESAW.density);
-    expect(MATERIALS.seesaw.friction).toBe(0.4); // l20World.ts l.232
+    expect(MATERIALS.seesaw.friction).toBe(0.4); // formerly l20World.ts @ fc03542
     expect(MATERIALS.lever.density).toBe(LEVER.density);
     expect(MATERIALS.lever.friction).toBe(LEVER.friction);
-    expect(MATERIALS.staticWood.friction).toBe(0.05); // l20World.ts STATIC / lever.ts STATIC
+    expect(MATERIALS.staticWood.friction).toBe(0.05); // formerly l20World.ts @ fc03542 STATIC / lever.ts STATIC
     expect(ROPE_STIFFNESS).toBe(L20_ROPE_STIFFNESS);
     expect(BELL.r).toBe(BELL_RADIUS);
   });

@@ -151,7 +151,6 @@ export function planFailure(input: FailInput): FailPlan {
   };
 }
 
-
 export const RUNG_GHOST_LINE = 'vo-fr-robot-regarde';
 export const RUNG_BIP_LINE = 'vo-fr-robot-aide';
 
