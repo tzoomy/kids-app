@@ -1,5 +1,6 @@
-// Workshop level 20 "Bonjour, Ville des Surprises !" (docs/specs/workshop-l20.md): the finale board. The physics is the
-// Phaser-free L20World (the same code the unit tests run), stepped here at a fixed 1/60 s on a FRESH engine for every Play.
+// Workshop level 20 "Bonjour, Ville des Surprises !" (docs/specs/workshop-l20.md): the finale board. The physics is the shared
+// Phaser-free engine (engine/world.ts WorkshopWorld built from levels/l20.ts `l20Def`, the same code the unit tests and goldens run),
+// stepped here at a fixed 1/60 s on a FRESH engine for every Play. Hints, break point, trajectory, sockets and voice are the engine's too.
 // The scene only draws what the world says, takes drags onto typed sockets, and plays the reactions (sound, tweens, voice).
 // Media (art, sfx, voice) arrives later from Gemini: every key has a code-drawn / synth / chime placeholder and a missing
 // file never breaks the level (art.ts, eggSound.ts, voiceProvider.ts).
@@ -15,18 +16,20 @@ import { playEggSfx, type EggSfx } from '../eggSound';
 import { BALL_ART_SCALE, RAMP_POLY } from '../layout';
 import { followOrientation } from '../orientation';
 import { eggLevel, loadProgress, recordEggPieceAndSave, type MysteryEggProgress } from '../progress';
-import { eggSpeechRequest } from '../speech';
+import { eggSpeechRequest, gameSpeechRate } from '../speech';
 import { showContinueAfterVoice } from '../successTiming';
 import type { EggPhase, EggTarget, WorkshopL20Info } from '../types';
 import { drawEarIcon, drawHomeIcon, drawPlayIcon, makeButton, speechCue, type EggButton } from '../ui';
 import { eggAvailability } from '../voiceProvider';
-import { EAR_LINE, planFailure, type FailPlan, type NextNeeded } from './l20Hints';
-import { dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './l20Trajectory';
+import { BELL_FRIENDS, planFailure, type FailPlan, type NextNeeded, type PartState } from './levels/l20.hooks';
+import { configFromPlacement, l20Def, placementFrom } from './levels/l20';
+import { dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { drawContinueIcon } from './l20Icons';
-import { playChain, VoiceEpoch } from './l20Voice';
+import { createVoiceChainPlayer, playChain, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
+import { VO_REGISTRY } from './voice/voRegistry';
 import { EAR_BUTTON, HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
 import { hitSide, minHitWorld, nearestHit } from './l20Touch';
-import { chooseBreakPoint, type BreakPoint } from './l20BreakPoint';
+import { chooseBreakPoint, type BreakPoint } from './engine/breakPoint';
 import { LEVER } from './lever';
 import {
   BALL_START,
@@ -55,14 +58,15 @@ import {
   type L20Socket,
   type SleeperId,
 } from './l20Level';
-import { configFromPlacements, exactRadiusBoard, resolveL20Drop, socketZoneSize, type Placement } from './l20Sockets';
+import { configFromPlacements, exactRadiusBoard, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart } from './engine/placement/sockets';
 import { RotateHandleView } from './rotateHandleView';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
 import { isSnapMagnet } from '../../../core/storage/schema';
-import { L20World, type L20Event, type L20Matter, type L20Run } from './l20World';
+import { WorkshopWorld } from './engine/world';
+import type { WorkshopBody, WorkshopMatter } from './engine/matter';
+import type { WorldEvent } from './engine/partTypes';
 import { RopeView, SleeperView, drawDashedCircle } from './l20Views';
-import { BELL_FRIENDS } from './l20Hints';
 
 /** Art the L20 scene needs: the reused 1.1 keys and every Workshop art key. */
 const REUSED_ART = ['part-ramp', 'part-bell', 'part-ball', 'capybara', 'bunny', 'robot', 'robot-blink', 'confetti', 'egg-nest-0', 'egg-nest-1', 'egg-nest-2', 'egg-nest-3', 'egg-nest-4', 'egg-nest-5'];
@@ -144,6 +148,32 @@ interface MarkerView {
 
 type CapyPose = 'idle' | 'ring' | 'facepalm' | 'cheer';
 
+/** The moving bodies the scene draws, read through the world's part handles (ids from levels/l20.ts). */
+interface LiveBodies {
+  sandbag: WorkshopBody;
+  lantern: WorkshopBody;
+  seesaw: WorkshopBody;
+  lever: WorkshopBody;
+  /** `dom<x>` bodies, fixed and placed, in creation order. */
+  dominoes: WorkshopBody[];
+  /** The start object (`std`), once released. */
+  ball: WorkshopBody | null;
+}
+
+/** Phaser's bundled Matter build (untyped), seen through the engine's narrow Matter interface. */
+const matterLib = (): WorkshopMatter => (Phaser.Physics.Matter as unknown as { Matter: WorkshopMatter }).Matter;
+
+/** Coco's small bell was rung by a domino (L20World.cocoRung): the bell's first (only) hit event names a `dom<x>` body. */
+function cocoRungIn(events: readonly WorldEvent[]): boolean {
+  const hit = events.find((e) => e.id.startsWith('bell:coco:'));
+  return hit !== undefined && hit.id.slice('bell:coco:'.length).startsWith('dom');
+}
+
+/** The domino row stopped (L20World.dominoRowStopped): some domino tipped but Coco's bell was not rung by a domino. */
+function dominoRowStoppedIn(events: readonly WorldEvent[]): boolean {
+  return !cocoRungIn(events) && events.some((e) => /^domino:\d+:fallen$/.test(e.id));
+}
+
 const delay = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export class WorkshopL20Scene extends Phaser.Scene {
@@ -154,9 +184,9 @@ export class WorkshopL20Scene extends Phaser.Scene {
   private ready = false;
   private alive = false;
 
-  private world: L20World | null = null;
+  private world: WorkshopWorld | null = null;
   /** The last finished run (kept for the read hook after the board resets). */
-  private lastRun: { run: L20Run; events: L20Event[] } | null = null;
+  private lastRun: { run: WorkshopL20Info['run']; events: WorldEvent[] } | null = null;
   private capyBob: Phaser.Tweens.Tween | null = null;
   private accumulator = 0;
   /** Parent settings, read once when the level starts (docs/specs/workshop-features.md): the snap magnet and the game speed. */
@@ -223,12 +253,13 @@ export class WorkshopL20Scene extends Phaser.Scene {
   private trajectoryTimer: Phaser.Time.TimerEvent | null = null;
   private feedback: WorkshopL20Info['feedback'] = null;
   private introDone = false;
-  private introCut = false;
   private eggPieceInNest = false;
   private morningShown = false;
   private runToken = 0;
-  /** The ear cancels the running voice chain (intro or fail lines) without touching runToken. */
+  /** The ear cancels the running id-based voice chain (fail lines) without touching runToken. */
   private readonly voiceEpoch = new VoiceEpoch();
+  /** The def's keyed lines (intro, ear) through the shared VO registry; made per create(), cancelled by Play, the ear and SHUTDOWN. */
+  private voice!: VoiceChainPlayer;
   /** Touch targets (spec AC-18): CSS px per world px of the letterboxed board, and the 48 CSS px minimum hit side in world px. */
   private touchScale = 1;
   private touchMin = minHitWorld(1);
@@ -301,11 +332,17 @@ export class WorkshopL20Scene extends Phaser.Scene {
     this.trajectoryTimer = null;
     this.feedback = null;
     this.introDone = false;
-    this.introCut = false;
     this.eggPieceInNest = false;
     this.morningShown = false;
     this.capyPose = 'idle';
     this.runToken++;
+    const voice = createVoiceChainPlayer({
+      registry: VO_REGISTRY,
+      speak: (assetId, rate) => this.speak(assetId, rate),
+      stopAll: () => this.context.audio.stopAll(),
+      rate: () => gameSpeechRate(this.speed.gameSpeed),
+    });
+    this.voice = voice;
     this.context.shell.clearChrome();
     followOrientation(this);
     fitBoard(this, PALETTE.wall);
@@ -330,7 +367,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
       this.input.off('gameout', this.onPointerUp, this);
       this.trajectoryTimer?.remove(false);
       this.trajectoryTimer = null;
-      this.context.audio.stopAll();
+      // Ends the keyed chain (epoch bump) and silences the voice (stopAll).
+      voice.cancel();
     });
     loadEggAssets(
       this,
@@ -617,10 +655,14 @@ export class WorkshopL20Scene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- voice
 
-  /** Requests a manifest voice line (the file, else a chime) at the in-game rate, with a speech cue by the speaker. */
-  private speak(lineId: string): Promise<boolean> {
-    const request = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
-    if (!request) return Promise.resolve(false);
+  /**
+   * Requests a manifest voice line (the file, else a chime) at the in-game rate, with a speech cue by the speaker. The voice-chain
+   * player passes its own `rate` (gameSpeechRate of the same speed), which overrides the request's.
+   */
+  private speak(lineId: string, rate?: number): Promise<boolean> {
+    const built = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
+    if (!built) return Promise.resolve(false);
+    const request = rate === undefined ? built : { ...built, rate };
     const done = this.context.audio.play(request).catch(() => false);
     if (this.alive) this.cueFor(lineId);
     return done;
@@ -633,16 +675,18 @@ export class WorkshopL20Scene extends Phaser.Scene {
     else speechCue(this, this.bunny.x + 60, this.bunny.y - 100);
   }
 
-  /** The intro: the French story, then the goal hint (never cut by a drag; Play cuts it). */
+  /** The intro: the French story, then the goal hint (def.vo.intro; never cut by a drag; Play and the ear cut it, so does leaving). */
   private startIntro(): void {
-    const sameEpoch = this.voiceEpoch.capture();
-    void playChain(['vo-fr-ws-l20-story', EAR_LINE], (id) => this.speak(id), () => this.alive && !this.introCut && sameEpoch()).then(() => {
-      this.introDone = true;
-    });
+    void this.voice
+      .play(l20Def.vo.intro)
+      .catch(() => undefined)
+      .then(() => {
+        this.introDone = true;
+      });
   }
 
+  /** The intro is over for the hook; its chain itself is cut by the player's epoch (Play: `voice.cancel()`, the ear: `voice.onEar`). */
   private cutIntro(): void {
-    this.introCut = true;
     this.introDone = true;
   }
 
@@ -652,8 +696,9 @@ export class WorkshopL20Scene extends Phaser.Scene {
     this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
     this.cutIntro();
     // Stale every running chain BEFORE the ear line cuts its clip: the cut clip settles, and the chain must not ask for its next line.
+    // The id-based fail chain through the scene's epoch; the keyed intro chain through the player, which then plays only the ear line.
     this.voiceEpoch.bump();
-    void this.speak(EAR_LINE);
+    void this.voice.onEar(l20Def.vo.ear).catch(() => undefined);
   }
 
   /** Soft snoring now and then while the town sleeps (low volume; stops on the win). */
@@ -723,7 +768,7 @@ export class WorkshopL20Scene extends Phaser.Scene {
       return;
     }
     const occupied = new Set(this.occupiedSockets());
-    const drop = resolveL20Drop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, L20_SOCKETS, this.touchMin, {
+    const drop = resolveSocketDrop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, l20Def.placement.sockets, this.touchMin, {
       magnet: this.snapMagnet,
       exactBoard: exactRadiusBoard(this.touchScale),
     });
@@ -790,10 +835,10 @@ export class WorkshopL20Scene extends Phaser.Scene {
 
   /** Recomputes the physics config from the placements and refreshes the socket markers. */
   private syncConfig(): void {
-    const placed: Placement[] = [...this.parts.values()]
+    const placed: PlacedPart[] = [...this.parts.values()]
       .filter((p) => p.socketId)
-      .map((p) => ({ part: p.def.kind, socketId: p.socketId as string, flipped: p.flipped }));
-    this.config = configFromPlacements(placed);
+      .map((p) => ({ part: p.def.kind, socketId: p.socketId as string, variant: variantOf(l20Def, p.def.kind, p.flipped) }));
+    this.config = configFromPlacement(configFromPlacements(placed));
     this.refreshMarkers();
     this.scheduleTrajectory();
   }
@@ -899,8 +944,7 @@ export class WorkshopL20Scene extends Phaser.Scene {
   private refreshTrajectory(): void {
     this.trajectoryTimer?.remove(false);
     this.trajectoryTimer = null;
-    const matter = (Phaser.Physics.Matter as unknown as { Matter: L20Matter }).Matter;
-    this.trajectoryPoints = trajectoryFor(matter, this.config);
+    this.trajectoryPoints = trajectoryFor(matterLib(), l20Def, placementFrom(this.config));
     const dots = dotsAlong(this.trajectoryPoints, TRAJ_SPACING);
     const g = this.trajectoryView ?? this.add.graphics().setDepth(TRAJ_DEPTH);
     this.trajectoryView = g;
@@ -973,11 +1017,11 @@ export class WorkshopL20Scene extends Phaser.Scene {
     return { x: body.position.x + up * Math.sin(body.angle), y: body.position.y - up * Math.cos(body.angle) };
   }
 
-  private syncRopes(world: L20World | null): void {
-    const a = world ? this.imageTop(world.bodies.sandbag, SANDBAG_OFFSET, displaySize('ws-sandbag').h / 2) : { x: SANDBAG.x, y: ROPE_A.bottom };
-    const b = world ? this.imageTop(world.bodies.lantern, LANTERN_OFFSET, displaySize('ws-lantern').h / 2) : { x: LANTERN.x, y: ROPE_B.bottom };
-    const aAngle = world ? world.bodies.sandbag.angle : 0;
-    const bAngle = world ? world.bodies.lantern.angle : 0;
+  private syncRopes(bodies: LiveBodies | null): void {
+    const a = bodies ? this.imageTop(bodies.sandbag, SANDBAG_OFFSET, displaySize('ws-sandbag').h / 2) : { x: SANDBAG.x, y: ROPE_A.bottom };
+    const b = bodies ? this.imageTop(bodies.lantern, LANTERN_OFFSET, displaySize('ws-lantern').h / 2) : { x: LANTERN.x, y: ROPE_B.bottom };
+    const aAngle = bodies ? bodies.sandbag.angle : 0;
+    const bAngle = bodies ? bodies.lantern.angle : 0;
     for (const [key, rope, end, angle, piece] of [['A', this.ropeA, a, aAngle, PIECE_A], ['B', this.ropeB, b, bAngle, PIECE_B]] as const) {
       if (this.cutDone[key]) {
         // Below the cut: a short piece rides on the object. Above: the stub (updateRopeStubs).
@@ -1009,23 +1053,41 @@ export class WorkshopL20Scene extends Phaser.Scene {
     }
   }
 
+  /** The bodies the scene draws, through the part handles (the start object only exists once the world released it). */
+  private liveBodies(w: WorkshopWorld): LiveBodies {
+    const body = (part: string, name: string): WorkshopBody => {
+      const b = w.handle(part).bodies[name];
+      if (!b) throw new Error(`WorkshopL20Scene: part "${part}" has no body "${name}"`);
+      return b;
+    };
+    return {
+      sandbag: body('sandbag', 'sandbag'),
+      lantern: body('lantern', 'lantern'),
+      seesaw: body('seesaw', 'seesaw'),
+      lever: body('lever', 'lever'),
+      dominoes: Object.values(w.handle('dominoRow').bodies),
+      ball: w.run.state === 'idle' ? null : body(l20Def.start.part.id, 'ball'),
+    };
+  }
+
   private syncViews(): void {
     const w = this.world;
     if (!w) return;
+    const bodies = this.liveBodies(w);
     const put = (c: Phaser.GameObjects.Container, b: { position: { x: number; y: number }; angle: number }): void => {
       c.setPosition(b.position.x, b.position.y).setRotation(b.angle);
     };
-    put(this.sandbagView, w.bodies.sandbag);
-    put(this.lanternView, w.bodies.lantern);
-    put(this.seesawView, w.bodies.seesaw);
-    this.leverView.setRotation(w.bodies.lever.angle);
-    this.syncCordLeg(w.bodies.lever.angle);
-    for (const d of w.bodies.dominoes) {
+    put(this.sandbagView, bodies.sandbag);
+    put(this.lanternView, bodies.lantern);
+    put(this.seesawView, bodies.seesaw);
+    this.leverView.setRotation(bodies.lever.angle);
+    this.syncCordLeg(bodies.lever.angle);
+    for (const d of bodies.dominoes) {
       const view = this.dominoViewFor(d.label);
       if (view) put(view, d);
     }
-    if (w.bodies.ball) put(this.ballView, w.bodies.ball);
-    this.syncRopes(w);
+    if (bodies.ball) put(this.ballView, bodies.ball);
+    this.syncRopes(bodies);
   }
 
   /** A domino body's view: a fixed domino's own image, or the placed part sitting in that slot. */
@@ -1041,7 +1103,8 @@ export class WorkshopL20Scene extends Phaser.Scene {
   private onPlay(): void {
     if (this.phase !== 'build' || this.dragging || !this.alive) return;
     this.cutIntro();
-    this.context.audio.stopAll();
+    // Ends the keyed intro chain (epoch bump) and silences the voice (stopAll).
+    this.voice.cancel();
     this.hideBreakPoint();
     this.hideTrajectory();
     this.finishBipSlide();
@@ -1051,11 +1114,10 @@ export class WorkshopL20Scene extends Phaser.Scene {
     this.eventsSeen = 0;
     const token = ++this.runToken;
     this.playBtn.setEnabled(false);
-    const matter = (Phaser.Physics.Matter as unknown as { Matter: L20Matter }).Matter;
     // A fresh engine for every Play; the 60 settle steps run inside it (invisible: the objects only settle). NO snip at Play (v5.1
     // decision 5): the scissors close only when the lever trips and the cord pulls them.
     this.restViews();
-    this.world = new L20World(matter, { ...this.config, slots: [...this.config.slots] });
+    this.world = new WorkshopWorld(matterLib(), l20Def, placementFrom(this.config));
     this.syncViews();
     this.ballView.setVisible(false);
     this.time.delayedCall(RELEASE_MS, () => {
@@ -1181,33 +1243,38 @@ export class WorkshopL20Scene extends Phaser.Scene {
   private onRunEnd(): void {
     const w = this.world;
     if (!w || this.phase !== 'playing') return;
-    this.lastRun = { run: { ...w.run }, events: w.events.map((e) => ({ ...e })) };
+    this.lastRun = { run: { ...w.run } as WorkshopL20Info['run'], events: w.events.map((e) => ({ ...e })) };
     if (w.run.result === 'win') this.onWin();
     else this.onFail(w);
   }
 
   // ---------------------------------------------------------------- failure
 
-  private onFail(w: L20World): void {
+  private onFail(w: WorkshopWorld): void {
     this.phase = 'feedback';
     this.failedRuns++;
     const reason = w.run.reason ?? 'lever-not-hit';
     // Coco's small bell stirred its friends mid-chain (cosmetic): when the chain then failed they fall back asleep.
-    const cocoRang = w.cocoRung;
+    const cocoRang = cocoRungIn(w.events);
     if (cocoRang) this.oneBellFails++;
+    // Every tray part with its variant (the ramp: down-right unflipped, down-left flipped): the engine's next-needed compares variants.
+    const parts: PartState[] = [...this.parts.values()].map((p) => {
+      const variant = variantOf(l20Def, p.def.kind, p.flipped);
+      return variant === undefined ? { id: p.def.id, kind: p.def.kind, socketId: p.socketId } : { id: p.def.id, kind: p.def.kind, socketId: p.socketId, variant };
+    });
     const plan: FailPlan = planFailure({
       failedRuns: this.failedRuns,
       oneBellFails: cocoRang ? this.oneBellFails : 0,
       cocoRang,
       reason,
-      dominoRowStopped: w.dominoRowStopped,
+      dominoRowStopped: dominoRowStoppedIn(w.events),
       config: this.config,
-      parts: [...this.parts.values()].map((p) => ({ id: p.def.id, kind: p.def.kind, socketId: p.socketId, flipped: p.flipped })),
+      parts,
     });
     this.hintRung = plan.rung;
     this.setGhost(plan.ghost);
     if (plan.trajectory) this.trajectoryOn = true;
-    this.showBreakPoint(chooseBreakPoint({ reason, events: w.events, config: this.config }));
+    this.showBreakPoint(chooseBreakPoint(l20Def, { reason, events: w.events, placement: w.placement }));
     this.feedback = {
       kind: plan.feedback.kind,
       sleepersFallAsleep: plan.feedback.sleepersFallAsleep,
@@ -1491,7 +1558,7 @@ export class WorkshopL20Scene extends Phaser.Scene {
       sockets,
       parts,
       lastDrop: this.lastDrop,
-      run: w ? { ...w.run } : (this.lastRun?.run ?? { state: 'idle', result: null, reason: null, endStep: null }),
+      run: w ? ({ ...w.run } as WorkshopL20Info['run']) : (this.lastRun?.run ?? { state: 'idle', result: null, reason: null, endStep: null }),
       events: w ? w.events.map((e) => ({ ...e })) : (this.lastRun?.events ?? []),
       sleepers,
       background: this.morningShown ? 'morning' : 'dawn',
