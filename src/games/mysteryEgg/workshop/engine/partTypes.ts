@@ -75,5 +75,5 @@ export interface PartFactory<P> {
   /** Validates the instance's `params` (with defaults applied). */
   params: z.ZodType<P, z.ZodTypeDef, unknown>;
   /** Builds bodies/constraints into ctx in a fixed internal order; draws jitter via ctx.j() only for jittered fields. */
-  build(ctx: BuildCtx, inst: { id: string; params: P; variant?: string }): PartHandle;
+  build(ctx: BuildCtx, inst: { id: string; params: P; variant?: string; at?: { x: number; y: number }; angle?: number }): PartHandle;
 }

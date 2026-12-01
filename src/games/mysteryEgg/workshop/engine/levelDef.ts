@@ -64,7 +64,9 @@ export const trayItem = z.object({
   flip: z.enum(['tap', 'none']).default('none'), // L3+ teaches tap-to-flip; L2 = 'none'
 });
 
-export const placementSchema = z.record(z.object({ part: z.string(), variant: z.string().optional() })); // socketId → part
+// socketId → part. `at` / `angle` (degrees, clockwise, about the art centre) are a free pose: only a free-placement part reads them (ramp);
+// absent = the part's own params, exactly as before.
+export const placementSchema = z.record(z.object({ part: z.string(), variant: z.string().optional(), at: z.object({ x: z.number().finite(), y: z.number().finite() }).optional(), angle: z.number().finite().optional() }));
 
 export const winRule = z.object({
   all: z.array(eventPattern).min(1),

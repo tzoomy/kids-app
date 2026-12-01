@@ -265,14 +265,18 @@ export class WorkshopWorld {
     const factory = partFactory(inst.kind);
     if (!factory) throw new Error(`WorkshopWorld: no part factory registered for kind "${inst.kind}" (part "${inst.id}")`);
     let variant: string | undefined;
+    let at: { x: number; y: number } | undefined;
+    let angle: number | undefined;
     if (inst.socket !== undefined) {
       const put = this.placement[inst.socket];
       if (!put) return null;
       variant = put.variant;
+      at = put.at;
+      angle = put.angle;
     }
     if (this.byId.has(inst.id)) throw new Error(`WorkshopWorld: duplicate part id "${inst.id}"`);
     const params: unknown = factory.params.parse(inst.params);
-    const handle = factory.build(this.buildCtx, { id: inst.id, params, variant });
+    const handle = factory.build(this.buildCtx, { id: inst.id, params, variant, at, angle });
     this.handles.push({ id: inst.id, handle });
     this.byId.set(inst.id, handle);
     return handle;
