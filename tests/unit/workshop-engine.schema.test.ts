@@ -1,11 +1,14 @@
 // Workshop engine P1: LevelDef zod schema and load-time cross-checks (design §4.2). A bad def fails at load, never silently at runtime.
-import { describe, expect, it } from 'vitest';
-import { parseLevelDef, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
-import { hookIds, lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registry';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { parseLevelDef, partKind, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
+import { lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registry';
+import { defaultLevelDefDeps, validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
+import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
+import { usePartFactory } from './helpers/partFactoryGuard';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import { l20WinFinale } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
-import { VO_REGISTRY, voKeys } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
-import { allAssetsManifest } from '../../src/games/mysteryEgg/assets';
+import { VO_REGISTRY } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
 
 const deps = {
   hooks: new Set(['l20-fail-plan', 'l20-win-finale']),
@@ -80,6 +83,22 @@ describe('LevelDef schema and load checks', () => {
     expect(() => parseLevelDef(badArt, deps)).toThrow(/ws-missing-art/);
   });
 
+  it("[AC-18] a placement.mode 'free' def needs a 'free' socket accepting every tray part kind; 'sockets' mode is unaffected", () => {
+    const freeSocket = { id: 'F1', type: 'free', at: { x: 0, y: 0 }, accepts: ['ramp'], snapRadius: 1 };
+    // free mode, only a ramp-type socket: every drop would be silently rejected -> load error naming the def id and the tray part.
+    const noFree = mutated((d) => { d.placement.mode = 'free'; });
+    expect(() => parseLevelDef(noFree, deps)).toThrow(/LevelDef 20.*"free".*"ramp"/);
+    // a free socket that accepts a different kind does not cover the tray part either
+    const wrongKind = mutated((d) => { d.placement.mode = 'free'; d.placement.sockets.push({ ...freeSocket, accepts: ['ball'] }); });
+    expect(() => parseLevelDef(wrongKind, deps)).toThrow(/"ramp"/);
+    // a free socket accepting the tray part loads
+    const ok = mutated((d) => { d.placement.mode = 'free'; d.placement.sockets.push(freeSocket); });
+    expect(parseLevelDef(ok, deps).placement.mode).toBe('free');
+    // sockets mode: a free-type socket (or none for a tray part) is not an error
+    const sockets = mutated((d) => { d.placement.sockets.push(freeSocket); d.tray = [{ part: 'ramp', count: 1 }, { part: 'ball', count: 1 }]; });
+    expect(parseLevelDef(sockets, deps).placement.mode).toBe('sockets');
+  });
+
   it('[AC-01] rejects markerBand that disagrees with markers.ts', () => {
     const bad = mutated((d) => { d.markerBand = 'early'; });
     expect(() => parseLevelDef(bad, deps)).toThrow(/markerBand/);
@@ -99,10 +118,7 @@ describe('the real L20 def', () => {
   it('passes the load-time cross-checks against the hook registry, the VO registry and the art manifest', () => {
     // levels/l20.hooks.ts (imported above) registers the three hook ids the def names.
     expect(lookup('l20-fail-plan')).toBeDefined();
-    // The scene also draws one code-made texture (the confetti fallback square); it is not a manifest id.
-    const pureCodeArt = ['egg-confetti-px'];
-    const artIds = new Set([...Object.keys(allAssetsManifest()), ...pureCodeArt]);
-    const def = parseLevelDef(l20Def, { hooks: hookIds(), voKeys: voKeys(VO_REGISTRY), artIds });
+    const def = parseLevelDef(l20Def, defaultLevelDefDeps());
     expect(Object.values(def.hooks).sort()).toEqual(['l20-fail-plan', 'l20-info', 'l20-win-finale']);
     // The finale hook speaks exactly the def's win keys, resolved to their own-language manifest ids.
     const winIds = def.vo.win.map((key) => {
@@ -111,5 +127,76 @@ describe('the real L20 def', () => {
       return slot && 'assetId' in slot ? slot.assetId : `missing:${key}`;
     });
     expect([...l20WinFinale.voices]).toEqual(winIds);
+  });
+});
+
+// ---- AC-12: load-time validation of every LEVELS entry (P1.1, Grok review #3) ---------------------------------------------------
+
+describe('[AC-12] validateLevelDef: factories, params and registries at load', () => {
+  it('[AC-12] the real L20 def passes validateLevelDef with the default (real) registries and keeps its identity', () => {
+    expect(validateLevelDef(l20Def)).toBe(l20Def);
+  });
+
+  it('[AC-12] a part kind with no factory throws, naming the def and the part', () => {
+    usePartFactory('ramp', undefined);
+    expect(() => validateLevelDef(l20Def)).toThrow(/LevelDef 20: part "ramp" has kind "ramp" with no factory/);
+  });
+
+  it('[AC-12] part params failing the factory zod throw, naming the def and the part', () => {
+    const bad = structuredClone(l20Def);
+    const row = bad.build.find((e) => 'part' in e && e.part.kind === 'dominoRow') as { part: { id: string; params: Record<string, unknown> } };
+    delete row.part.params.insertAt;
+    expect(() => validateLevelDef(bad)).toThrow(new RegExp(`LevelDef 20.*"${row.part.id}".*insertAt`, 's'));
+  });
+
+  it('[AC-12] the start part is validated too', () => {
+    const bad = structuredClone(l20Def);
+    bad.start.part.params = { x: 'left' };
+    expect(() => validateLevelDef(bad)).toThrow(new RegExp(`LevelDef 20.*"${bad.start.part.id}"`, 's'));
+  });
+
+  it('[AC-12] registry errors still throw (unknown hook, VO key, art id)', () => {
+    const noHook = structuredClone(l20Def);
+    noHook.hooks.failPlan = 'l99-nope';
+    expect(() => validateLevelDef(noHook)).toThrow(/l99-nope/);
+    const noVo = structuredClone(l20Def);
+    noVo.vo.ear = 'l99-no-vo';
+    expect(() => validateLevelDef(noVo)).toThrow(/l99-no-vo/);
+    const noArt = structuredClone(l20Def);
+    noArt.art.bg = ['ws-l99-missing'];
+    expect(() => validateLevelDef(noArt)).toThrow(/ws-l99-missing/);
+  });
+
+  it('[AC-12] partKind has no domino or bell, and every partKind option has a factory', () => {
+    expect(partKind.options).not.toContain('domino');
+    expect(partKind.options).not.toContain('bell');
+    const missing = partKind.options.filter((kind) => partFactory(kind) === undefined);
+    expect(missing).toEqual([]);
+  });
+
+  it('[AC-12] importing levels/index validates every entry once', async () => {
+    vi.resetModules();
+    const spy = vi.fn();
+    vi.doMock('../../src/games/mysteryEgg/workshop/engine/loadDef', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('../../src/games/mysteryEgg/workshop/engine/loadDef')>();
+      spy.mockImplementation(actual.validateLevelDef);
+      return { ...actual, validateLevelDef: spy };
+    });
+    try {
+      const { LEVELS } = await import('../../src/games/mysteryEgg/workshop/levels/index');
+      expect(Object.keys(LEVELS).length).toBeGreaterThan(0);
+      expect(spy).toHaveBeenCalledTimes(Object.keys(LEVELS).length);
+    } finally {
+      vi.doUnmock('../../src/games/mysteryEgg/workshop/engine/loadDef');
+      vi.resetModules();
+    }
+  });
+
+  it('[AC-12] the app path goes through the validated LEVELS: WorkshopL20Scene reads LEVELS[20], never l20Def directly', () => {
+    // Nothing else in src imports levels/index, so the scene is the app's only route to load-time validation. A static check keeps Phaser out.
+    const src = readFileSync('src/games/mysteryEgg/workshop/WorkshopL20Scene.ts', 'utf8');
+    const code = src.split('\n').filter((line) => !line.trimStart().startsWith('//')).join('\n');
+    expect(code).toMatch(/import \{[^}]*\bLEVELS\b[^}]*\} from '\.\/levels'/);
+    expect(code).not.toMatch(/\bl20Def\b/);
   });
 });

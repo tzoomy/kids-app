@@ -30,7 +30,8 @@ export type EggTarget =
   | 'backBtn'
   | 'goBtn'
   | 'playBtn'
-  | 'earBtn'
+  /** Bip, the robot: the tap target of the Hebrew goal hint (replaced the ear button, 2026-12-01). */
+  | 'robot'
   | 'bunny'
   | 'continueBtn'
   | 'slot'
@@ -174,7 +175,7 @@ export interface WorkshopL20Info {
   /** The ladder step reached (the failed-run count up to 6): 3 glowing socket, 4 trajectory, 5 ghost part, 6 Bip places one part. */
   hintRung: number;
   /** Step 5: the translucent ghost of the next needed part (part id, socket, orientation) until it is placed, or null. */
-  ghost: { part: string; socketId: string; orientation: 'down-right' | 'upright' } | null;
+  ghost: { part: string; socketId: string; orientation: 'down-right' | 'down-left' | 'upright' } | null;
   /**
    * Step 4 and later: the dotted trajectory of the current setup (read-only). `points` = the sampled ball positions of the headless
    * run, `visible` = the dots are on screen (false while a run plays), `first`/`last` = the release point and the final resting

@@ -2,7 +2,7 @@
 // (drawn placeholder) and never throws. Voice and sfx files are played with audio elements (voiceProvider.ts, eggSound.ts).
 // The Gemini PR adds the files at the manifest paths; nothing here changes when they land.
 import Phaser from 'phaser';
-import { GAME_SHELL_ASSET_IDS, WORKSHOP_ASSET_IDS, allAssetsManifest, assetUrl, mysteryEggManifest } from './assets';
+import { GAME_SHELL_ASSET_IDS, WORKSHOP_ASSET_IDS, allAssetsManifest, assetUrl, mysteryEggManifest, planAssetLoads, workshopLibraryManifest } from './assets';
 import { eggAvailability } from './voiceProvider';
 
 /** Longest the scene waits for the loader before it draws with what it has. */
@@ -20,14 +20,15 @@ export function mapArtIds(): string[] {
 
 /**
  * Queues art of the manifest (not the audio). By default only the prototype's art is queued (the Workshop game never
- * needs the shell's map, tiles or slides, nor the Workshop L20 art); with `ids`, exactly those art ids are queued (the map, the slide
- * player and the L20 scene).
+ * needs the shell's map, tiles or slides, nor the Workshop L20 art, nor any art-library id); with `ids`, exactly those art ids
+ * are queued (the map, the slide player, the L20 scene and a library pack's scene). An alias in `ids` loads once under its
+ * canonical texture key; an unknown id throws (`planAssetLoads`).
  */
 export function loadEggAssets(scene: Phaser.Scene, base: string, done: () => void, ids?: readonly string[]): void {
   let queued = 0;
-  for (const [id, entry] of Object.entries(allAssetsManifest())) {
-    if (entry.kind === 'vo' || entry.kind === 'sfx' || eggAvailability.isMissing(id)) continue;
-    if (ids ? !ids.includes(id) : SHELL.has(id) || WORKSHOP.has(id)) continue;
+  const defaultSkip = new Set<string>([...SHELL, ...WORKSHOP, ...Object.keys(workshopLibraryManifest())]);
+  for (const id of planAssetLoads(allAssetsManifest(), defaultSkip, ids)) {
+    if (eggAvailability.isMissing(id)) continue;
     if (scene.textures.exists(id)) {
       eggAvailability.markLoaded(id);
       continue;

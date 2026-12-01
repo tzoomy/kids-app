@@ -1,5 +1,5 @@
 // Workshop level 20 "Bonjour, Ville des Surprises !" (docs/specs/workshop-l20.md): the finale board, a thin subclass of the generic
-// WorkshopScene (WorkshopScene.ts: sockets, tray, Play, the engine world, hints, voice, HUD) driven by levels/l20.ts `l20Def`.
+// WorkshopScene (WorkshopScene.ts: sockets, tray, Play, the engine world, hints, voice, HUD) driven by `LEVELS[20]` (levels/index.ts: the def validated at module load).
 // This file holds only what is L20 art and story: the dawn town, the machine and the sleepers drawn from the world's bodies, the
 // per-event reactions (bells, the cord tug, the snip), the capybara's mimes, the win finale (`l20-win-finale`: morning, egg piece,
 // confetti, Continue) and the `l20-info` read-hook adapter `getWorkshopL20Info()`.
@@ -21,9 +21,10 @@ import type { WorldEvent } from './engine/partTypes';
 import type { SocketDef } from './engine/placement/sockets';
 import type { WorkshopWorld } from './engine/world';
 import { BELL_FRIENDS, type FailInput, type FailPlan, type L20InfoHook, type L20WinFinale } from './levels/l20.hooks';
-import { configFromPlacement, l20Def, placementFrom } from './levels/l20';
+import { LEVELS } from './levels';
+import { configFromPlacement, placementFrom } from './levels/l20';
 import { drawContinueIcon } from './l20Icons';
-import { EAR_BUTTON, HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
+import { HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
 import { LEVER } from './lever';
 import {
   BALL_START,
@@ -54,6 +55,8 @@ import { hitSide } from './engine/placement/touch';
 import { RopeView, SleeperView } from './l20Views';
 import { WorkshopScene, type TrayPartDef, type WorkshopLayout } from './WorkshopScene';
 
+const L20_DEF = LEVELS[20];
+
 /** Art the L20 scene needs: the reused 1.1 keys and every Workshop art key. */
 const REUSED_ART = ['part-ramp', 'part-bell', 'part-ball', 'capybara', 'bunny', 'robot', 'robot-blink', 'confetti', 'egg-nest-0', 'egg-nest-1', 'egg-nest-2', 'egg-nest-3', 'egg-nest-4', 'egg-nest-5'];
 export function l20ArtIds(): string[] {
@@ -73,7 +76,7 @@ const PARTS: readonly TrayPartDef[] = [
   { id: 'domino2', kind: 'domino', art: 'ws-domino', home: { x: 490, y: TRAY_Y }, trayScale: 0.78, minHit: 56 },
   { id: 'scissors', kind: 'scissors', art: 'ws-scissors', home: { x: 640, y: TRAY_Y }, trayScale: 0.9, minHit: 70, boardScaleX: SCISSORS_BOARD_SCALE_X },
 ];
-const LAYOUT: WorkshopLayout = { tray: TRAY, play: PLAY_BUTTON, ear: EAR_BUTTON, home: HOME_BUTTON, robot: ROBOT_POS };
+const LAYOUT: WorkshopLayout = { tray: TRAY, play: PLAY_BUTTON, home: HOME_BUTTON, robot: ROBOT_POS };
 const BUNNY_POS = { x: 60, y: 748 } as const;
 const BUNNY_SCALE = 0.38;
 /** The bunny's hit size in its own (unscaled) pixels; grown by `refreshLevelTouch` to the 48 CSS px minimum. */
@@ -159,7 +162,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
   private morningShown = false;
 
   constructor() {
-    super({ key: 'WorkshopL20Scene', def: l20Def });
+    super({ key: 'WorkshopL20Scene', def: L20_DEF });
   }
 
   /** What the placements make right now, in the L20 shape (the read hook's `config`, the fail plan's input). */
@@ -422,7 +425,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
       seesaw: body('seesaw', 'seesaw'),
       lever: body('lever', 'lever'),
       dominoes: Object.values(w.handle('dominoRow').bodies),
-      ball: w.run.state === 'idle' ? null : body(l20Def.start.part.id, 'ball'),
+      ball: w.run.state === 'idle' ? null : body(L20_DEF.start.part.id, 'ball'),
     };
   }
 

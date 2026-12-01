@@ -40,9 +40,41 @@ Each task also has a `docs: engine P1 progress after Tn` commit (d2fc86b ... 022
 - Matter `setStatic` forces friction to 1, so `staticWood` friction 0.05 has no effect on static bodies (the L20 numbers depend on it; do not "fix" it).
 - Pulley: the run-end limitation and a held balloon sinking are known and kept as in the notes sim.
 - The lever bell / release-cord targets exist in the factory but no level uses them yet.
-- Moustache, bruno and grandpere VO lines need `temp: true` on the registry line (placeholder voices; enforced by `voRegistry`). The registry `temp` is authoritative for the engine rules; the manifest entry's optional `temp` is for entries Gemini delivers.
+- `temp` is optional on registry lines and manifest entries (Maor 2026-12-01: character voices are final); `voRegistry` no longer requires it. New VO clips go in `src/content/workshopVoiceAssets.json` (`{}` today, AC-21).
 - Voice rate comes only through `gameSpeechRate`; do not set a rate elsewhere.
-- Nothing calls `parseLevelDef` at runtime. The registry cross-checks (hooks, VO keys, art ids) run only in `tests/unit/workshop-engine.schema.test.ts` (real-registry test); the golden test builds its deps from the def's own names.
-- Art loader: the LIBRARY skip and the alias wiring are left to the first pack that ships library entries (`workshopLibraryAssets.json` is in the affected-e2e Workshop rule).
 - The partsA records fixture (`__golden__/workshop-l20.partsA.records.json`) stands in for the deleted `L20World`; `workshop-engine.partsA.test.ts` reads it.
 - Playwright suite load flakes: some tests (for example `workshop-l20` :566 and :643) fail under full-suite load and pass alone; rerun them singly before treating a failure as real.
+
+## P1.1 (review follow-up of PR #127, branch `feat/workshop-engine-p1b`)
+
+Plan: `docs/plans/engine-p1b.md`. Commits (`git log --oneline c5d0e4f..HEAD`):
+
+| Task | What | Commit |
+|---|---|---|
+| T1 | Magnet-off radius compared in CSS px (Grok #1) | f68dee7 |
+| T2 | Load-time validation of every LEVELS entry, kinds without a factory dropped (#3) | 7587545, 8d96ea6 |
+| T3 | `WorkshopWorld.destroy()`, bounded LRU trajectory cache, scene teardown (#4, #8) | 0b688be |
+| T4 | A rules gap never wedges the scene: `evaluateRunSafe`, guarded run end (#9) | b151341 |
+| T5 | Per-instance event ids for spring, pulley, tray (#6) | 18c567f |
+| T6 | Pulley `busy()` keep-alive (#7) | eb55490 |
+| T7 | Flip handle per part, flip tween, Bip variant (#5) | 0318074, 4f4eeae |
+| T8 | `placement.mode: 'free'` honoured through the `resolveDrop` seam (#2) | b046c86, c25e004 |
+| T9 | Loader skips library art by default and resolves aliases | 08bde75 |
+| T10 | Part-factory restore through a helper | 4b0a1dc |
+| Final review | Run-end/step-loop recovery through one `resetToBuild`, `freeAt` out of the resolver, docs | a1c22e9 |
+| T11 | VO `temp` optional for every character (Maor, all voices final); `workshopVoiceAssets.json` (`{}`) wired into `allAssetsManifest()` | dc4fbfa |
+| T12 | Tap Bip (wiggle + the level's Hebrew goal hint) replaces the ear button in the Workshop and the L1 build scene; hook field `rects.robot` (Maor, 2026-12-01) | b7eed17 |
+
+Gotchas:
+- Phaser scene wiring is pinned by static source scans (`workshop-engine.scene.test.ts`), because vitest cannot instantiate a scene. Convention: every scan is proven red by mutation (revert the wiring, run, see the failure, restore).
+- `evaluateRunSafe` (live path: logs once, falls back to the LAST fail rule) versus strict `evaluateRun`: `simulate` passes `strictRules: true` so a def with a rules gap still throws in the sim and in def tests.
+- Free mode: `Placement` is keyed by socket id, so the landing point lives in the scene's `freeAt` (written by the drop handler); carrying it into the world build is left to the first free pack.
+- An unknown id in `loadEggAssets(ids)` throws (fail loud); a pack's `artIds()` should be validated against the manifest at import, like `def.art`.
+- After `destroy()` of a running world `run.state` stays `running` (`step()` returns false); nothing reads it afterwards.
+
+Known limitations:
+- The ramp rotate handle (option A) is dropped: Maor chose free rotation (option B), a separate PR after P2.
+- L1: a free-placed ramp can lie over Bip (his rect is not a keep-out); a press there lifts the ramp (the part wins, no hint), a press on Bip beside it plays the goal hint. `rects.robot` is still reported in the success phase where the tap is a no-op.
+- `evaluateRunSafe` duplicates the `evaluateFail` loop; a shared helper would remove the drift risk.
+- `GhostTarget.orientation` is treated as a variant name; the one-shot `flipHinted` pulse does not replay for a second flippable part.
+- A run-time error in the step loop or at run end is recovered (logged, back to `build`); a throw in other scene callbacks (input handlers, delayed calls) is still unguarded.

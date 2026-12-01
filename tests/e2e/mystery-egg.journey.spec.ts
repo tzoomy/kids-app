@@ -134,7 +134,7 @@ test.describe('mystery-egg', () => {
     const build = await startBuildByTap(page);
     expect(build.partsInTray.sort()).toEqual(['ball', 'bell', 'ramp']);
     expect(build.slotFilled).toBe(false);
-    for (const t of ['playBtn', 'earBtn', 'partBall', 'partRamp', 'partBell'] as const) {
+    for (const t of ['playBtn', 'robot', 'partBall', 'partRamp', 'partBell'] as const) {
       const r = build.rects[t] as Rect;
       expect(r.width, t).toBeGreaterThanOrEqual(MIN_TAP_PX);
       expect(r.height, t).toBeGreaterThanOrEqual(MIN_TAP_PX);
@@ -260,29 +260,31 @@ test.describe('mystery-egg', () => {
     expect(placed.failedRuns).toBe(3);
   });
 
-  test('[AC-11] @single-orientation the robot ear button is there in the intro and in the build view and gives HEBREW help (vo-he-robot-help-1), not the French request', async ({ page }, testInfo) => {
+  test('[AC-11] @single-orientation tapping the robot in the intro and in the build view gives HEBREW help (vo-he-robot-help-1), not the French request; no ear button is rendered', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
     await enterMapByTap(page, 'profile-a');
     await openHubByTap(page);
     const intro = await openWorkshopByTap(page);
-    const ear = intro.rects.earBtn as Rect;
-    expect(ear.width).toBeGreaterThanOrEqual(MIN_TAP_PX);
+    const robot = intro.rects.robot as Rect;
+    expect(robot.width).toBeGreaterThanOrEqual(MIN_TAP_PX);
+    expect(intro.rects, 'no ear button rect in the intro').not.toHaveProperty('earBtn');
     // Let the intro's own automatic French lines (story, then request) settle before the first tap.
     await expect.poll(async () => (await getSpokenLines(page)).some((s) => s.lineId === 'vo-fr-instruction'), { timeout: 15_000 }).toBe(true);
 
     let since = (await getSpokenLines(page)).length;
-    await tap(page, 'earBtn');
+    await tap(page, 'robot');
     await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => [s.lineId, s.lang]), { timeout: 5000 }).toContainEqual(['vo-he-robot-help-1', 'he']);
     expect((await getSpokenLines(page, since)).map((s) => s.lineId)).not.toContain('vo-fr-instruction');
 
     await startBuildByTap(page);
     since = (await getSpokenLines(page)).length;
-    await tap(page, 'earBtn');
+    await tap(page, 'robot');
     await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => [s.lineId, s.lang]), { timeout: 5000 }).toContainEqual(['vo-he-robot-help-1', 'he']);
     expect((await getSpokenLines(page, since)).map((s) => s.lineId)).not.toContain('vo-fr-instruction');
-    // The ear is not a ladder step: it leaves the failed-run counter and the pointer alone.
+    // Tapping the robot is not a ladder step: it leaves the failed-run counter and the pointer alone.
     const after = await info(page);
+    expect(after?.rects, 'no ear button rect in the build view').not.toHaveProperty('earBtn');
     expect(after?.failedRuns).toBe(0);
     expect(after?.hintVisible).toBe(false);
   });
@@ -306,7 +308,7 @@ test.describe('mystery-egg', () => {
     expect(all.indexOf('vo-fr-story')).toBeLessThan(all.indexOf('vo-fr-instruction'));
   });
 
-  test('[AC-19] @single-orientation the bunny replays vo-fr-instruction in the intro and in the build view; the ear stays Hebrew', async ({ page }, testInfo) => {
+  test('[AC-19] @single-orientation the bunny replays vo-fr-instruction in the intro and in the build view; the robot tap stays Hebrew', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
     await enterMapByTap(page, 'profile-a');
@@ -326,9 +328,35 @@ test.describe('mystery-egg', () => {
     await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => s.lineId), { timeout: 5000 }).toContain('vo-fr-instruction');
 
     since = (await getSpokenLines(page)).length;
-    await tap(page, 'earBtn');
+    await tap(page, 'robot');
     await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => s.lineId), { timeout: 5000 }).toContain('vo-he-robot-help-1');
     expect((await getSpokenLines(page, since)).map((s) => s.lineId)).not.toContain('vo-fr-instruction');
+  });
+
+  test('[AC-11] @single-orientation a ramp dropped on Bip can still be picked up (the part wins the press, no hint is spoken); a tap on Bip beside it still gives vo-he-robot-help-1', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(60_000);
+    const build = await reachBuild(page);
+    const bipRect = build.rects.robot as Rect;
+    // Bip's centre is not a legal ramp spot (floor and right wall); the top-left part of his rect is (board px = page px at 1280x800).
+    const target = { x: 1120, y: 590 };
+    expect(target.x > bipRect.x && target.x < bipRect.x + bipRect.width && target.y > bipRect.y && target.y < bipRect.y + bipRect.height, 'the drop point is inside Bip\'s tap rect').toBe(true);
+    await dragBetween(page, centre(await rectOf(page, 'partRamp')), target);
+    const onBip = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined, 'the ramp did not stay on the board where it was dropped');
+    const dropped = onBip.ramp as { x: number; y: number };
+    const since = (await getSpokenLines(page)).length;
+
+    // A press on the ramp where it covers Bip lifts the ramp: it moves with the pointer and Bip says nothing.
+    const slot = centre(await rectOf(page, 'slot'));
+    await dragBetween(page, centre(await rectOf(page, 'partRamp')), { x: slot.x + 200, y: slot.y - 180 });
+    const moved = await waitInfo(page, (i) => i.ramp !== null && i.ramp !== undefined && Math.hypot(i.ramp.x - dropped.x, i.ramp.y - dropped.y) > 100, 'the ramp could not be lifted from Bip');
+    expect(moved.partsInTray.sort()).toEqual(['ball', 'bell']);
+    await page.waitForTimeout(500);
+    expect((await getSpokenLines(page, since)).map((s) => s.lineId), 'a press on the ramp over Bip played his hint').not.toContain('vo-he-robot-help-1');
+
+    // Bip beside the ramp (nothing over him now) still answers a tap.
+    await tap(page, 'robot');
+    await expect.poll(async () => (await getSpokenLines(page, since)).map((s) => s.lineId), { timeout: 5000 }).toContain('vo-he-robot-help-1');
   });
 
   test('[AC-12] @single-orientation the ball or bell dropped anywhere (even on the slot) goes back to the tray; the ramp dropped far away STAYS where it is (free placement), an illegal drop slides back, and a lifted ramp dropped near the slot snaps again', async ({ page }, testInfo) => {

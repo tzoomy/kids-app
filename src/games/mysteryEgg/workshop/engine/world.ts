@@ -8,7 +8,7 @@ import { bellHitBy, createBellSensor, type BellSensor } from '../parts/bell';
 import { partFactory } from '../parts';
 import type { LevelDef, Placement } from './levelDef';
 import { MATERIALS } from './materials';
-import { evaluateRun, shouldEmitGoal } from './rules';
+import { evaluateRun, evaluateRunSafe, shouldEmitGoal } from './rules';
 import type { WorkshopBody, WorkshopEngine, WorkshopMatter } from './matter';
 import type { Box, BuildCtx, PartHandle, StepCtx, WorldEvent, WorldRun } from './partTypes';
 
@@ -21,6 +21,8 @@ export interface WorldOptions {
   jitter?: number;
   /** Engine timeScale (default PHYSICS_TIME_SCALE 1.25); read once at construction. */
   timeScale?: number;
+  /** Strict end-of-run rules: a fail-rule gap throws (the sim and def checks). Default false: the live path logs the gap and falls back to the last rule (review #9). */
+  strictRules?: boolean;
 }
 
 function mulberry(a: number): () => number {
@@ -47,10 +49,14 @@ export class WorkshopWorld {
   private readonly byId = new Map<string, PartHandle>();
   private readonly rng: () => number;
   private readonly jitter: number;
+  private readonly strictRules: boolean;
   private readonly buildCtx: BuildCtx;
   private readonly stepCtx: StepCtx;
   private n = 0;
   private restCount = 0;
+  private destroyed = false;
+  /** The single collisionStart listener (registered after settle); kept so destroy() can take it off the engine. */
+  private collisionListener: ((e: { pairs: Array<{ bodyA: WorkshopBody; bodyB: WorkshopBody }> }) => void) | null = null;
 
   constructor(
     private readonly M: WorkshopMatter,
@@ -60,6 +66,7 @@ export class WorkshopWorld {
   ) {
     this.rng = mulberry(opts.seed ?? 1);
     this.jitter = opts.jitter ?? def.run.jitterDefault;
+    this.strictRules = opts.strictRules ?? false;
     this.engine = M.Engine.create();
     this.timeScale = opts.timeScale ?? PHYSICS_TIME_SCALE;
     applyPhysicsConfig(this.engine, this.timeScale);
@@ -94,13 +101,29 @@ export class WorkshopWorld {
     for (let i = 0; i < def.run.settleSteps; i++) this.advance();
 
     // One collisionStart listener (registered after settle, as L20World), dispatching per pair to parts in def order.
-    M.Events.on(this.engine, 'collisionStart', (e) => {
+    this.collisionListener = (e) => {
       for (const pair of e.pairs) {
         const a = pair.bodyA.parent?.label ?? pair.bodyA.label;
         const b = pair.bodyB.parent?.label ?? pair.bodyB.label;
         for (const { handle } of this.handles) handle.onCollision?.(this.stepCtx, a, b);
       }
-    });
+    };
+    M.Events.on(this.engine, 'collisionStart', this.collisionListener);
+  }
+
+  /**
+   * Tears the world down once it is no longer used (the scene at the next Play / failure reset / SHUTDOWN, the trajectory preview when
+   * it is done): the collision listener comes off the engine and the engine's bodies, constraints and pair state are cleared. Idempotent;
+   * `step()` and `release()` do nothing afterwards. Reads of `events` / `run` stay valid.
+   */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    const { M } = this;
+    if (this.collisionListener) M.Events.off(this.engine, 'collisionStart', this.collisionListener);
+    this.collisionListener = null;
+    M.Composite.clear(this.engine.world, false);
+    M.Engine.clear(this.engine);
   }
 
   /** The handle of a part instance (build parts at once; the start object after release). */
@@ -112,7 +135,7 @@ export class WorkshopWorld {
 
   /** (3) Play: the start object (jittered), then the sensors in def order; the step counter restarts at 0. */
   release(): void {
-    if (this.run.state !== 'idle') return;
+    if (this.destroyed || this.run.state !== 'idle') return;
     const { M, def } = this;
     const start = this.addPart(def.start.part);
     if (start) for (const b of Object.values(start.bodies)) M.Body.setVelocity(b, def.start.velocity);
@@ -124,7 +147,7 @@ export class WorkshopWorld {
 
   /** (4) One fixed step in phase order; returns true while the run goes on. */
   step(): boolean {
-    if (this.run.state !== 'running') return false;
+    if (this.destroyed || this.run.state !== 'running') return false;
     const ctx = this.stepCtx;
     const { run } = this.def;
     // (a) mechanisms
@@ -149,7 +172,9 @@ export class WorkshopWorld {
     this.advance();
     // (e) rest counting once n > restGraceSteps
     if (this.n > run.restGraceSteps) {
-      const moving = this.dynamics().some((b) => b.speed > run.restSpeed || b.angularSpeed > run.restAngular);
+      // A part with unfinished scripted work (busy(), e.g. the pulley lift timer) keeps the world "moving", so the run stays open.
+      const moving = this.dynamics().some((b) => b.speed > run.restSpeed || b.angularSpeed > run.restAngular)
+        || this.handles.some(({ handle }) => handle.busy?.() === true);
       this.restCount = moving ? 0 : this.restCount + 1;
     }
     // (f)
@@ -162,7 +187,10 @@ export class WorkshopWorld {
   private finish(): void {
     this.run.state = 'ended';
     this.run.endStep = this.n;
-    const { result, reason } = evaluateRun(this.def, this.events, this.placement);
+    // The state is already 'ended': a throw here would leave an ended run without a result, so the live path never throws.
+    const { result, reason } = this.strictRules
+      ? evaluateRun(this.def, this.events, this.placement)
+      : evaluateRunSafe(this.def, this.events, this.placement);
     this.run.result = result;
     this.run.reason = reason;
   }

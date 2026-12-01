@@ -16,7 +16,7 @@ import { eggAvailability } from './voiceProvider';
 import { BALL, BALL_ART_SCALE, BELL, BOARD, FLOOR, TRAY, PIT_WALL, RAMP_POLY, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE, BED, heartSlotCentres } from './layout';
 import { Machine, RUN_WATCHER_CONFIG, type MatterLib, type MEngine } from './machine';
 import { HEART_SLOT_COUNT, eggLevel, litHearts, loadProgress, recordMissionAndSave, type MysteryEggProgress } from './progress';
-import { EAR_LINE_ID, RunWatcher, STEP_MS, createRunTracker, isNearMiss, recordRun, type HintDue, type RunResult, type RunTrackerState } from './run';
+import { ROBOT_TAP_LINE_ID, RunWatcher, STEP_MS, createRunTracker, isNearMiss, recordRun, type HintDue, type RunResult, type RunTrackerState } from './run';
 import type { PartKind } from './snap';
 import type { EggPhase, EggTarget, MysteryEggInfo } from './types';
 import { IntroVoice, type VoiceAction } from './introVoice';
@@ -24,7 +24,7 @@ import { eggSpeechRequest, voicePlayMode } from './speech';
 import { followOrientation } from './orientation';
 import { showContinueAfterVoice } from './successTiming';
 import { REJECT_HALO, REJECT_PUFF, REJECT_SHAKE, dropFeedback, type RejectCue } from './workshop/freePlacement/dropFeedback';
-import { padsFor, pickPart } from './workshop/freePlacement/grabPad';
+import { padsFor, pickPart, robotPressAction } from './workshop/freePlacement/grabPad';
 import { RAMP_SHAPE, floatingRampShadow, l1RampContext, resolveL1Drop } from './workshop/freePlacement/l1Board';
 import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/levelMarkers';
 import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
@@ -38,7 +38,7 @@ import { createPointerGuard } from './workshop/freePlacement/pointerGuard';
 import { restoreAfterRejection } from './workshop/freePlacement/restore';
 import { armReadyFlag, resetReadyFlag } from './readyFlag';
 import { BOARD_WIDTH, displayScale, magnetRadiusBoard } from './workshop/freePlacement/scale';
-import { drawArrowIcon, drawEarIcon, drawHomeIcon, drawPlayIcon, goalCard, makeButton, speechCue, type EggButton } from './ui';
+import { drawArrowIcon, drawHomeIcon, drawPlayIcon, goalCard, makeButton, speechCue, type EggButton } from './ui';
 
 const MISSION_ID = '1.1';
 /** Mission 1.1 is Workshop level L1 (the marker band and the attempt counter are per level number). */
@@ -63,7 +63,6 @@ const HEART_VIEW = { x: 640, y: 150, scale: 1.5 } as const;
 /** The cat wake-up holds its last frame this long before swapping to the awake art. */
 const CAT_WAKE_HOLD_MS = 500;
 const ROBOT_POS = { x: 1170, y: 660 } as const;
-const EAR_POS = { x: 1170, y: 500 } as const;
 const PLAY_POS = { x: 955, y: 725, w: 210, h: 120 } as const;
 
 interface PartView {
@@ -94,6 +93,10 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   private bellView!: Phaser.GameObjects.Container;
   private robot!: RobotView;
   private robotView!: Phaser.GameObjects.Container;
+  /** Bip's running wiggle (a tap): a second one never stacks on it. */
+  private robotWiggle: Phaser.Tweens.Tween | null = null;
+  /** Bip is in Phaser's hit-test list, so the read hook may report his tap rectangle. */
+  private robotReady = false;
   private introVoice = new IntroVoice();
   private bunnyView!: Phaser.GameObjects.Container;
   private slotGlow!: Phaser.GameObjects.Container;
@@ -289,17 +292,23 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.robotView = this.robot.container.setDepth(10).setScale(1.2);
     floatIdle(this, this.robotView, 6, 1600);
     this.robot.startIdleBlinks();
+    // A tap on Bip (any time, intro included) gives the Hebrew goal hint; the art is 168 x 216 board px, far over 48 CSS px, so no hit growth.
+    // onRobotPress owns a press on him: a part lying over him is dragged (no hint), a bare tap plays the hint.
+    this.robotWiggle = null;
+    this.robotReady = false;
+    this.robotView.setInteractive({ useHandCursor: true });
+    this.robotView.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onRobotPress(pointer));
+    this.events.once(Phaser.Scenes.Events.UPDATE, () => {
+      this.robotReady = true;
+    });
     panel(this, TRAY.x, TRAY.y, TRAY.w, TRAY.h).setDepth(20);
     for (const kind of ['ball', 'ramp', 'bell'] as const) this.makePart(kind);
 
-    // Buttons: Play, the robot's ear (always available), back to the hub.
+    // Buttons: Play, back to the hub (a tap on the robot is the help).
     this.playBtn = makeButton(this, PLAY_POS.x, PLAY_POS.y, PLAY_POS.w, PLAY_POS.h, drawPlayIcon, () => this.onPlay());
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.buttons.set('playBtn', this.playBtn);
-    const ear = makeButton(this, EAR_POS.x, EAR_POS.y, 96, 96, drawEarIcon, () => this.onEar());
-    ear.container.setDepth(700);
-    this.buttons.set('earBtn', ear);
     const back = makeButton(this, 1218, 68, 96, 96, drawHomeIcon, () => this.goBack());
     back.container.setDepth(700);
     this.buttons.set('backBtn', back);
@@ -382,8 +391,9 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.buttons.set('goBtn', go);
     this.introLayer = layer;
     // The story line first; when it ends the request follows, once (introVoice.ts). Go before that cuts the story and
-    // plays the request at build start. The bunny rises above the dim so it can be tapped during the intro.
+    // plays the request at build start. The bunny and the robot rise above the dim so they can be tapped during the intro.
     this.bunnyView.setDepth(650);
+    this.robotView.setDepth(651);
     this.runVoice(this.introVoice.start());
   }
 
@@ -417,6 +427,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     this.introLayer?.destroy();
     this.introLayer = null;
     this.bunnyView.setDepth(10);
+    this.robotView.setDepth(10);
     this.phase = 'build';
     // The request must be heard by the time the build starts, even when Go was tapped before the story ended.
     this.runVoice(this.introVoice.goTapped());
@@ -444,12 +455,18 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     return done;
   }
 
-  /** The robot's ear button: Hebrew help (the goal hint, `vo-he-robot-help-1`) at any time; not a ladder step. */
-  private onEar(): void {
+  /** A tap on the robot (replaced the ear button, decided by Maor 2026-12-01): Hebrew help (the goal hint, `vo-he-robot-help-1`) at any time; not a ladder step. */
+  private onRobotTap(): void {
     if (!this.alive) return;
     playEggSfx('sfx-robot-beep-2');
-    this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
-    void this.speak(EAR_LINE_ID);
+    this.wiggleRobot();
+    void this.speak(ROBOT_TAP_LINE_ID);
+  }
+
+  /** A short +-5 degree wiggle of Bip; one already running is left alone. */
+  private wiggleRobot(): void {
+    if (this.robotWiggle?.isPlaying()) return;
+    this.robotWiggle = this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
   }
 
   /** One rung of the help ladder (run.ts): the goal hint says it in Hebrew; the slot hint adds the pulsing pointer. */
@@ -497,15 +514,34 @@ export class MysteryEggBuildScene extends Phaser.Scene {
   }
 
   /** The part under the pointer: the invisible grab pads (>= 48 CSS px) that contain it; own box first, then the nearest box edge. */
-  private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
-    if (this.phase !== 'build' || this.dragging || over.length > 0) return;
-    const p = this.worldPoint(pointer);
+  private partUnder(pointer: Phaser.Input.Pointer): PartView | undefined {
     const pads = padsFor(
       [...this.parts.values()].map((v) => ({ id: v.kind, x: v.container.x, y: v.container.y, w: v.container.width * v.container.scaleX, h: v.container.height * v.container.scaleY })),
       this.cssPerBoard(),
     );
-    const hit = pickPart(p, pads);
-    const part = hit ? this.parts.get(hit.id as PartKind) : undefined;
+    const hit = pickPart(this.worldPoint(pointer), pads);
+    return hit ? this.parts.get(hit.id as PartKind) : undefined;
+  }
+
+  /**
+   * A press on Bip owns the whole press (the global pointerdown bails when any object is under it): a part lying over him is dragged, as
+   * the pad pick would have done, and he stays silent; a bare press, a second finger or any other phase gets the Hebrew goal hint.
+   */
+  private onRobotPress(pointer: Phaser.Input.Pointer): void {
+    const part = this.partUnder(pointer);
+    const action = robotPressAction({ phase: this.phase, dragging: this.dragging !== null, partUnderId: part?.kind ?? null });
+    if (action === 'drag' && part) {
+      if (this.pointerGuard.start(pointer.id)) this.startDrag(part, this.worldPoint(pointer));
+      return;
+    }
+    this.onRobotTap();
+  }
+
+  private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
+    // A press on any interactive object (the buttons, the bunny, Bip) is that object's: Bip's own handler drags a part lying over him.
+    if (this.phase !== 'build' || this.dragging || over.length > 0) return;
+    const p = this.worldPoint(pointer);
+    const part = this.partUnder(pointer);
     // The guard decides first: it refuses a second finger, and only the finger it accepted may lift a part (startDrag has side effects:
     // it removes a placed ramp's body). startDrag itself cannot refuse, so a started guard always has a drag behind it; the guard is
     // released by onPointerUp / onGameOut / endAny.
@@ -1105,6 +1141,7 @@ export class MysteryEggBuildScene extends Phaser.Scene {
     for (const [target, b] of this.buttons) {
       if (b.ready) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.width, b.height);
     }
+    if (this.robotReady) rects.robot = boardRectToPage(this, this.robotView.x, this.robotView.y, this.robotView.width * this.robotView.scaleX, this.robotView.height * this.robotView.scaleY);
     rects.bunny = boardRectToPage(this, this.bunnyView.x, this.bunnyView.y, this.bunnyView.width * this.bunnyView.scaleX, this.bunnyView.height * this.bunnyView.scaleY);
     rects.slot = boardRectToPage(this, RAMP_SLOT.x, RAMP_SLOT.y, RAMP_SLOT.w, 120);
     const partTarget = { ball: 'partBall', ramp: 'partRamp', bell: 'partBell' } as const;

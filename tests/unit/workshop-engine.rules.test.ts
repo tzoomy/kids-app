@@ -1,8 +1,8 @@
 // Workshop engine rules (AC-06): the data predicates of a LevelDef (glob match, win order, first-match fail reasons, goal emission) are
 // tested directly on small hand-made event lists (no physics), then simulate()'s socket validation.
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { evaluateFail, evaluateRun, evaluateWin, firstStep, matchEvent, shouldEmitGoal } from '../../src/games/mysteryEgg/workshop/engine/rules';
+import { evaluateFail, evaluateRun, evaluateRunSafe, evaluateWin, firstStep, matchEvent, shouldEmitGoal } from '../../src/games/mysteryEgg/workshop/engine/rules';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import type { WorldEvent } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
@@ -157,5 +157,33 @@ describe('workshop engine simulate', () => {
     expect(out.run.result).toBe('fail');
     expect(out.run.reason).toBe('empty-hook');
     expect(out.events.length).toBeGreaterThan(0);
+  });
+});
+
+describe('workshop engine rules: a fail-rule gap on the live path (Grok #9)', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const gapDef = {
+    winWhen: { all: ['x:never'], order: [] },
+    failReasons: [{ reason: 'first', if: 'a:never' }, { reason: 'last-rule', if: 'b:never' }],
+  };
+
+  it('[AC-14] evaluateRunSafe returns the LAST rule reason on a gap, calls onGap and logs console.error once; evaluateRun still throws', () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const onGap = vi.fn();
+    expect(evaluateRunSafe(gapDef, [], {}, onGap)).toEqual({ result: 'fail', reason: 'last-rule' });
+    expect(onGap).toHaveBeenCalledTimes(1);
+    expect(onGap.mock.calls[0][0]).toMatch(/no fail rule matched/);
+    expect(err).toHaveBeenCalledTimes(1);
+    expect(() => evaluateRun(gapDef, [], {})).toThrow(/no fail rule matched/);
+  });
+
+  it('[AC-14] evaluateRunSafe is silent and identical to evaluateRun when a rule matches or the run wins', () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const onGap = vi.fn();
+    const won = ev(['lever:tripped', 60], ['bell:coco:dom940', 100], ['snip:A', 101], ['bell:morning:seesaw', 200]);
+    expect(evaluateRunSafe(l20Def, won, SCISSORS_A, onGap)).toEqual(evaluateRun(l20Def, won, SCISSORS_A));
+    expect(evaluateRunSafe(l20Def, [], SCISSORS_A, onGap)).toEqual(evaluateRun(l20Def, [], SCISSORS_A));
+    expect(onGap).not.toHaveBeenCalled();
+    expect(err).not.toHaveBeenCalled();
   });
 });

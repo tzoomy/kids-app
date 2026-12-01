@@ -3,16 +3,16 @@
 // std 2, heavy 3 } (DOTS) }.
 // Mechanism (phase a): once the bucket basket has caught a ball, mB = dots[the ball's kind] (engine/balls.ts; a heavyBall has no kind
 // and never lifts), T = atwood(mB) and liftSteps = round(T / timeScale * 60) (levels.cjs L16 `Math.round(T/TS*60)`, the world's
-// timeScale). On step bucket.hit + liftSteps it emits `pulley:lift` once (the sim's L16 win time `bk.hit + round(T/TS*60)`).
+// timeScale). On step bucket.hit + liftSteps it emits `lift:<instance id>` once (the sim's L16 win time `bk.hit + round(T/TS*60)`).
 // mB <= mL: no lift, no event (sim note 'no lift'). Handle: `liftSteps` (null until the catch, and for no lift), `startStep` (the catch)
 // and `speedPx` = H / (T / timeScale * 60), the unrounded carriage speed in px per step (X.L19 `v`; the tipping tray reads it).
-// LIMITATION (same as the sim; not fixed here): `pulley:lift` fires ONLY IF THE RUN HAS NOT ENDED AT REST FIRST. The world ends a
-// run after restSteps (60) still steps past the grace, and the scripted lift does not count as motion: a ball that settles in the
-// bucket early enough that the rest end comes before bucket.hit + liftSteps (heavy: 68 steps at TS 1.25, 85 at TS 1.0) ends the run
-// and the event never fires. X.L16 heavy passes only because the ball keeps moving until step 171 (> 71 + 68 = 139). The L16/L19 pack
-// must sim this and add a busy() keep-alive hook to the world if needed.
+// Keep-alive (Grok review #7): the scripted lift is not body motion, so a ball that settles in the bucket early would let the world end
+// the run at rest before bucket.hit + liftSteps and the event would never fire. `busy()` is true from the catch (startStep !== null)
+// until the lift event fired (liftedAt !== null) or no lift is possible after the catch (liftSteps === null); the world's rest check
+// counts a busy part as moving. `timeoutSteps` still ends a busy run.
 import { z } from 'zod';
 import { ballInfo } from '../engine/balls';
+import { literalEventId } from '../engine/levelDef';
 import type { PartFactory, PartHandle } from '../engine/partTypes';
 import type { BasketHandle } from './basket';
 
@@ -31,6 +31,8 @@ const pulleyParams = z.object({
   g: z.number().positive().default(1000),
   mL: z.number().positive().default(2),
   dots: z.record(z.number()).default({ ...DOTS }),
+  /** Overrides the whole event id (default `lift:<instance id>`). */
+  event: literalEventId.optional(),
 });
 export type PulleyParams = z.infer<typeof pulleyParams>;
 
@@ -38,7 +40,7 @@ export interface PulleyHandle extends PartHandle {
   readonly startStep: number | null;
   readonly liftSteps: number | null;
   readonly speedPx: number | null;
-  /** Step `pulley:lift` was emitted, or null. */
+  /** Step the lift event was emitted, or null. */
   readonly liftedAt: number | null;
 }
 
@@ -51,12 +53,14 @@ export const pulleyFactory: PartFactory<PulleyParams> = {
     let liftSteps: number | null = null;
     let speedPx: number | null = null;
     let liftedAt: number | null = null;
+    const eventId = p.event ?? `lift:${inst.id}`;
     return {
       bodies: {},
       get startStep() { return startStep; },
       get liftSteps() { return liftSteps; },
       get speedPx() { return speedPx; },
       get liftedAt() { return liftedAt; },
+      busy: () => startStep !== null && liftedAt === null && liftSteps !== null,
       mechanism(sctx) {
         if (liftedAt !== null) return;
         if (startStep === null) {
@@ -73,7 +77,7 @@ export const pulleyFactory: PartFactory<PulleyParams> = {
         }
         if (liftSteps !== null && sctx.n >= startStep + liftSteps) {
           liftedAt = sctx.n;
-          sctx.emit('pulley:lift');
+          sctx.emit(eventId);
         }
       },
     };
