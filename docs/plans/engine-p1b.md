@@ -172,13 +172,41 @@ tests/unit/helpers/partFactoryGuard.ts   new (T10)
 - [ ] **Green:** migrate existing tests to the helper; commit `test(workshop): enforce part-factory restore through a helper (review nit)`.
 - Order note: T2 and T3 tests need this helper; if T10 is not done yet, they use `setPartFactory` with an explicit `try/finally` restore and T10 migrates them.
 
-### Task 11 (OPTIONAL, NOT STARTED, do not implement): ramp rotate handle — option A
+### Task 11: VO — temp is optional; wire `workshopVoiceAssets.json` (Maor, 2026-12-01)
 
-Gated on a later message from Maor saying he picked A. **Do not start it.** Sketch for the day: a round rotate handle of 48+ CSS px on every ramp that toggles between the two facings with a rotation tween (not a scale flip), replacing the L20 flip handle; no new physics states (a ramp still has exactly its two variants); `workshop-features` e2e flip journey updated to the new handle; `data-testid`/hook changes listed in the spec first.
+Maor approved all character voices as final. **Added after the final-review fix a1c22e9; T1–T10 stay.**
 
-### Task 12: Verify, review, PR
+**Files:** Modify `voice/voRegistry.ts` (drop the required-`temp` rule), `src/games/mysteryEgg/assets.ts` (`allAssetsManifest()` merge + `workshopVoiceManifest()`), `tests/unit/workshop-engine.voice.test.ts`, `tests/unit/workshop-engine.art.test.ts`, docs/specs (`workshop-engine.md` AC-07 text + changelog, `docs/workshop-level-authoring.md`, assets-contract mentions in repo docs), `docs/specs/mystery-egg.md` AC-14 text if it counts manifest ids. Create `src/content/workshopVoiceAssets.json` as `{}` if missing.
 
-- [ ] Delete the **Progress (engine P1.1)** section from `CLAUDE.md` at the end, before marking ready; put the durable notes in `docs/specs/workshop-engine.progress.md` (append a P1.1 section: tasks, commits, gotchas).
-- [ ] superpowers:verification-before-completion: run the full local gate (unit, tsc, build, check:ac, sim50, goldens, full Playwright `--workers=2`) and read the output.
-- [ ] superpowers:requesting-code-review: a review subagent on the whole diff vs `c5d0e4f`; fix valid findings test-first; list them in the PR body.
-- [ ] PR body (English): what changed per Grok item, how to test, tests run, deviations (T8 scope), open questions for Maor (ramp option A/B). `gh pr ready` only when CI is green on the head SHA (wait < 10 min per check; on one e2e failure `gh run rerun --failed` once, then investigate). Do not merge.
+**Interfaces:**
+- Produces: `TEMP_VOICE_CHARACTERS` and its "must be `temp: true`" `superRefine` rule removed; `temp?: boolean` stays optional on the registry line and on `assetEntrySchema`, nothing requires it. `workshopVoiceManifest(): AssetManifest` parses `workshopVoiceAssets.json` (empty-safe like `parseLibraryManifest`: `{}` is valid; ids must match the VO id vocabulary `vo-(he|fr|en)-[a-z0-9-]+`, entries pass `assetEntrySchema`, kind `vo`). `allAssetsManifest()` merges it after the library manifest (duplicate id still throws; additive per PROCESS §1). The loader never loads `vo` kinds (audio elements), so no loader change.
+- Do NOT merge Gemini's VO branch (`media/workshop-vo-l2-l4`); the file stays `{}` in this PR.
+
+- [ ] **Red:** (a) voice test: a `moustache`/`bruno`/`grandpere` registry line WITHOUT `temp` is accepted (was rejected); `temp: true` is still accepted; (b) art/assets test: with a fixture VO file mocked in (`vi.mock` of the JSON import or a `parseWorkshopVoiceManifest(input)` pure parser fed an object), an entry `vo-he-ws-test` appears in `allAssetsManifest()` / `allVoiceIds()`; an id outside the vocabulary or a duplicate of an existing id throws; the real file is `{}` and the merged manifest's id set is unchanged. Run: red.
+- [ ] **Green:** implement; update the AC-07 spec text (no "temp required"), authoring guide, and every doc/test comment that says temp is required (`grep -rn "temp" docs tests src` for the rule, keep unrelated hits). Add an AC-21 row for the VO manifest wiring (AC-07 text edited for temp). Commit `feat(workshop): voice temp is optional; wire workshopVoiceAssets.json into the manifest`.
+
+### Task 12: Tap Bip instead of the ear button (Maor, 2026-12-01 14:22)
+
+Maor's words: "לא צריך כפתור אוזן, אלא לחיצה על הרובוט" (no ear button; a tap on the robot instead).
+
+**Files:** Modify `WorkshopScene.ts` (`buildHud` ear button, `onEar`), `WorkshopL20Scene.ts` + `workshop/l20Hud.ts` (EAR_BUTTON layout, `layout.ear`), `levels/l20.hooks.ts` (its "ear button" comment), `MysteryEggBuildScene.ts` (the L1 build scene's ear button, `EAR_POS`, `onEar`, `drawEarIcon`), read hooks/testids that expose the ear (`earBtn`, hook rects: find with `grep -rn "earBtn\|ear" src tests`), `docs/specs/mystery-egg.md` (AC-11 + matching text + changelog), `docs/specs/workshop-l20.md` (every "ear button" mention: AC-09, AC-18, the ladder paragraph, the 2026-11-28 layout note stays as history), `docs/specs/workshop-engine.md`, tests: unit + `tests/e2e/workshop-l20.spec.ts`, `tests/e2e/mystery-egg.journey.spec.ts`.
+
+**Behaviour (decided):**
+- No ear/help button is rendered in the Workshop (generic scene, L20, and the L1 build scene). The `earBtn` button and its touch rect are removed.
+- Tapping Bip (the robot view) at any time wiggles him and plays the level's Hebrew goal hint through the same path the ear used (`onEar` renamed `onRobotTap`; it still cancels the running chain, bumps the voice epoch, does not touch `runToken`, is not a ladder step): `def.vo.ear` key for the shared scene (L20: `l20-goal` → `vo-he-ws-l20-goal`; ids are frozen, no `vo-he-ws-lXX-hint` rename for L20), `vo-he-robot-help-1` in L1 (`EAR_LINE_ID`). A future level's `vo.ear` points at its `vo-he-ws-lXX-hint` line.
+- The automatic failure hint ladder is unchanged (steps, voices, timing). The hub robot tap keeps its wiggle-only behaviour (do not touch the hub scene).
+- The robot tap target is at least 48 CSS px (the robot's hit area grows invisibly like other hit areas; `refreshTouch` includes it); it must not fight with Bip's own failure-time wiggle or the ghost/Bip placement tween.
+
+- [ ] **Red (unit/static):** (a) the HUD no longer creates an ear button (no `earBtn` key, no `drawEarIcon` use, no `layout.ear`); (b) a tap handler on the robot view calls `onRobotTap` which wiggles and plays the def's ear line (static scan with mutation proof where Phaser cannot run; pure logic extracted where possible, e.g. which line id for `def`); (c) the failure plan test files for the ladder are untouched and pass; (d) hook/read-model: the `rects`/ear fields the e2e read before are replaced or removed per the spec (minor spec change: list it in the spec + changelog). **Red (e2e):** in `workshop-l20.spec.ts` replace the ear-button tap with a real tap on the robot's hit rect (read from the hook) → speech spy sees `vo-he-ws-l20-goal` (Hebrew), the robot wiggles (hook or no assertion if none exists), no ear button rect exists; do the same for L1 in `mystery-egg.journey.spec.ts` (`vo-he-robot-help-1`, AC-11) where the existing ear tests are. Run: red.
+- [ ] **Green:** implement; update spec AC-11 (mystery-egg.md), the workshop-l20.md ear mentions (AC-09 "the ear = the goal hint" → "a tap on Bip"), and add AC-22 to `workshop-engine.md` (robot tap replaces the ear; no ear button; ladder unchanged). Commit `feat(workshop): tap Bip for the goal hint; remove the ear button`. Note in the PR body that this item landed in P1.1 (no media changes).
+
+### Task 13: Verify, review, PR
+
+- [ ] Delete the **Progress (engine P1.1)** section from `CLAUDE.md` at the end, before marking ready (durable notes in `docs/specs/workshop-engine.progress.md`).
+- [ ] superpowers:verification-before-completion: the full local gate on the final head (`npm test`, tsc, build, check:ac, sim50 + golden, full Playwright `--workers=2`), output read.
+- [ ] superpowers:requesting-code-review on the whole diff vs `c5d0e4f` (or a final scoped pass over T11–T12 on top of the earlier whole-branch review at ee9ba2e); fix valid findings test-first; list them in the PR body.
+- [ ] PR body (English): per-Grok-item summary, how to test, tests run, deviations (T8 scope; T7 uses `orientation` for Bip/ghost), the VO and robot-tap items (Maor decisions 2026-12-01), open questions. `gh pr ready` only when CI is green on the head SHA (waits under 10 min; one `gh run rerun --failed` on an e2e failure, then investigate). Do not merge.
+
+### Dropped: ramp rotate handle (former Task 11, option A)
+
+Maor chose free rotation (option B); it is a separate PR after P2. Nothing of it is implemented here.

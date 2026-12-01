@@ -55,8 +55,11 @@ Resume from here after a usage or context limit (plan: `docs/plans/engine-p1b.md
   - T8 `placement.mode: 'free'` resolver seam (#2): done (b046c86, c25e004; AC-18; `engine/placement/free.ts`, `resolveDrop` seam; Placement→world path for free positions left to the first free pack)
   - T9 loader library skip + alias wiring (Gemini): done (08bde75; AC-19; `planAssetLoads`; unknown id in `ids` now throws)
   - T10 `setPartFactory` restore guard helper (nit): done (4b0a1dc; AC-20; `tests/unit/helpers/partFactoryGuard.ts`)
-  - T11 ramp rotate handle, option A: OPTIONAL, do NOT start until Maor says he picked A
-  - T12 verify, code review, PR body, CI green, `gh pr ready`: not started
+  - (final-review fix wave a1c22e9: guarded step loop + `resetToBuild`: done)
+  - T11 VO: `temp` optional for every character; wire `src/content/workshopVoiceAssets.json` into `allAssetsManifest()` (Maor 2026-12-01; do NOT merge Gemini's VO branch): not started
+  - T12 tap Bip instead of the ear button (Maor 2026-12-01 14:22), spec AC-11 + workshop-l20.md: not started
+  - T13 delete this section, final review, full gate, PR body, CI green, `gh pr ready`: not started
+  - Dropped: ramp rotate handle option A (Maor chose free rotation B, a separate PR after P2)
 - **Last verified command:** at 4b0a1dc: `npm test` (218 files / 2181 tests), tsc, build, check:ac (457), sim50+golden (16), Playwright l20+features+free-placement `--workers=2` = 66 passed.
-- **Next step:** T12 (full gate, whole-branch review, PR body); T11 stays untouched until Maor picks ramp option A.
-- **Gotchas:** never re-record goldens (`RECORD=1` forbidden; `workshop-l20.world.json` is `fc03542`); L20 sim50 rows and goldens must stay identical. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` only. New moustache/bruno/grandpere VO entries need `temp: true`. Merge `main`, never rebase or force-push; do not merge the PR. Implementers run on sonnet. Run the full local check list (see the plan) before every push.
+- **Next step:** T11 (VO), then T12 (robot tap), then T13. The old-head gate in /tmp/claude-1000/gate was started at ee9ba2e and is stale; rerun on the final head.
+- **Gotchas:** never re-record goldens (`RECORD=1` forbidden; `workshop-l20.world.json` is `fc03542`); L20 sim50 rows and goldens must stay identical. Body-creation and jitter-draw order are physics. Voice rate comes from `gameSpeechRate` only. `temp` on VO lines is optional (Maor approved all voices as final). Merge `main`, never rebase or force-push; do not merge the PR. Implementers run on sonnet. Run the full local check list (see the plan) before every push.
