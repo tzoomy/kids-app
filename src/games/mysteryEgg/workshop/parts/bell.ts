@@ -1,4 +1,4 @@
-// Bell sensors (lib4 bell(), l20World goals): the static sensor circle the world creates at release, and the per-step hit test.
+// Bell sensors (lib4 bell(), the former l20World.ts @ fc03542 goals): the static sensor circle the world creates at release, and the per-step hit test.
 // Not a build part: sensors come from def.sensors. Pure TS, no Phaser.
 import { BELL } from '../engine/materials';
 import type { WorkshopBody, WorkshopMatter } from '../engine/matter';

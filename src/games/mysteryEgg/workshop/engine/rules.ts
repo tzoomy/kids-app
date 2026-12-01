@@ -3,7 +3,7 @@
 //
 // Event patterns (levelDef.ts `eventPattern`): a literal id, or a trailing '*' glob on the LAST segment only. 'bell:coco:dom*' matches
 // 'bell:coco:dom940' but not 'bell:coco:lever'; 'snip:*' matches 'snip:A' and 'snip:B' but not 'snip' or 'snip:A:x'.
-// A bell records only its first hit, so "the pattern happened" and "its first occurrence" coincide for bell events (L20World.won).
+// A bell records only its first hit, so "the pattern happened" and "its first occurrence" coincide for bell events (the former L20World.won, l20World.ts @ fc03542).
 import type { LevelDef, Placement } from './levelDef';
 import type { WorldEvent } from './partTypes';
 

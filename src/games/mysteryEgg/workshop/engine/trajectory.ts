@@ -1,5 +1,5 @@
 // Workshop engine trajectory preview (hint ladder step 4; v4 §1.8 "rung 2 trajectory", v3 §1.5): where the start object would go NOW.
-// Port of l20Trajectory.ts, generic over the def. Pure, Phaser-free: one fresh headless WorkshopWorld built from the CURRENT placement
+// Port of the former l20Trajectory.ts @ fc03542 (deleted in Task 14), generic over the def. Pure, Phaser-free: one fresh headless WorkshopWorld built from the CURRENT placement
 // (no jitter, the same world code Play and the Vitest physics ACs use, with its settle steps and the lever's cord), stepped at the
 // fixed 1/60 s step until the run ends, the start object's body sampled along the way. Deterministic and cached by def id + placement.
 // Cosmetic: a separate engine, so it never touches a live one (the global resolver constants are pinned and restored per step).

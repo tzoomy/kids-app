@@ -1,5 +1,5 @@
 // Workshop engine: WorkshopWorld, the def-driven, Phaser-free physics world (design §4.1 "World step contract").
-// It reproduces L20World (l20World.ts) step for step: seeded mulberry jitter drawn in build order, settle with the resolver pin and
+// It reproduces the former L20World (l20World.ts @ fc03542, deleted in Task 14) step for step: seeded mulberry jitter drawn in build order, settle with the resolver pin and
 // no behaviours, release (start object, then bells), and the per-step phases a–g. One world per Play (fresh engine).
 // Goal emission (def.goal, phase b) and the end-of-run result/reason use engine/rules.ts, exactly as L20World does.
 import { PHYSICS_TIME_SCALE, applyPhysicsConfig, withResolverPin } from '../../physicsConfig';

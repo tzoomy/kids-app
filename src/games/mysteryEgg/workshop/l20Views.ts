@@ -1,5 +1,5 @@
 // Workshop L20 view helpers: the rope (a tiled strip, never stretched) and the sleeping friends in
-// their windows. Phaser-bound; the logic they show lives in l20Hints.ts / l20World.ts. Spec: docs/specs/workshop-l20.md.
+// their windows. Phaser-bound; the logic they show lives in the engine (engine/hints.ts, engine/world.ts) and levels/l20.hooks.ts. Spec: docs/specs/workshop-l20.md.
 import Phaser from 'phaser';
 import { eggArt } from '../art';
 import { displaySize } from '../assets';

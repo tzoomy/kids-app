@@ -1,5 +1,5 @@
 // Workshop engine typed sockets (v4 §1.4), generic over a LevelDef's `placement.sockets`: which part a socket accepts, where a drop
-// lands, and the Placement the child's placed parts make. Port of l20Sockets.ts (deleted in Task 14). Pure TS, no Phaser.
+// lands, and the Placement the child's placed parts make. Port of the former l20Sockets.ts (deleted in Task 14). Pure TS, no Phaser.
 // Spec: docs/specs/workshop-l20.md (AC-04), docs/specs/workshop-features.md (AC-04, magnet off). Snap radii come from each socket's
 // `snapRadius` (L20: ramp 150, strip 60, string 110), no longer from a per-type table.
 import type { LevelDef, Placement } from '../levelDef';

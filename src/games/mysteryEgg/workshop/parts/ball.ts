@@ -1,4 +1,4 @@
-// Part `ball`: the start object (lib4 ball(), l20World.release()). Pure TS, no Phaser.
+// Part `ball`: the start object (lib4 ball(), the former l20World.ts @ fc03542 release()). Pure TS, no Phaser.
 // Params: { x, y, kind?: 'std' | 'light' | 'heavy' (default 'std'), jitter?: boolean (default true: x then y are jittered, as the
 // L20 ball), label?: string (default: the instance id, e.g. 'std' → events `bell:<sensor>:std`) }.
 // The start velocity (def.start.velocity) is set by the world after build. Handle bodies: { ball }.

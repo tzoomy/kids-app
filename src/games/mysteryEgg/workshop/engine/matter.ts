@@ -1,6 +1,6 @@
 // Workshop engine: the few Matter calls the engine and the parts use, typed loosely (Phaser ships its Matter build untyped).
-// Copied from l20World.ts (L20Body / L20Constraint / L20Engine / L20Matter, same members) so the engine does not import l20World.ts,
-// which is deleted at the end of P1 (Task 14). Pure TS, no Phaser.
+// Copied from the former l20World.ts @ fc03542 (L20Body / L20Constraint / L20Engine / L20Matter, same members); that file was
+// deleted in Task 14. Pure TS, no Phaser.
 import type { LeverMatter } from '../lever';
 
 export interface WorkshopBody {

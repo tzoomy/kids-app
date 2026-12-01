@@ -1,4 +1,4 @@
-// Workshop engine: one complete headless Play of a LevelDef (the generic form of simulateL20). Pure TS, Matter injected.
+// Workshop engine: one complete headless Play of a LevelDef (the generic form of the former simulateL20, l20World.ts @ fc03542). Pure TS, Matter injected.
 import type { LevelDef, Placement } from './levelDef';
 import type { WorkshopMatter } from './matter';
 import type { WorldEvent, WorldRun } from './partTypes';

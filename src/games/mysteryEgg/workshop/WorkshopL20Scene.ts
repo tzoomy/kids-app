@@ -108,13 +108,13 @@ interface LiveBodies {
   ball: WorkshopBody | null;
 }
 
-/** Coco's small bell was rung by a domino (L20World.cocoRung): the bell's first (only) hit event names a `dom<x>` body. */
+/** Coco's small bell was rung by a domino (the former L20World.cocoRung, l20World.ts @ fc03542): the bell's first (only) hit event names a `dom<x>` body. */
 function cocoRungIn(events: readonly WorldEvent[]): boolean {
   const hit = events.find((e) => e.id.startsWith('bell:coco:'));
   return hit !== undefined && hit.id.slice('bell:coco:'.length).startsWith('dom');
 }
 
-/** The domino row stopped (L20World.dominoRowStopped): some domino tipped but Coco's bell was not rung by a domino. */
+/** The domino row stopped (the former L20World.dominoRowStopped): some domino tipped but Coco's bell was not rung by a domino. */
 function dominoRowStoppedIn(events: readonly WorldEvent[]): boolean {
   return !cocoRungIn(events) && events.some((e) => /^domino:\d+:fallen$/.test(e.id));
 }
@@ -781,7 +781,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
       sockets,
       parts,
       lastDrop: this.lastDrop,
-      run: run as WorkshopL20Info['run'],
+      run,
       events,
       sleepers,
       background: this.morningShown ? 'morning' : 'dawn',

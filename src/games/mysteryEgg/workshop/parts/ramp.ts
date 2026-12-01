@@ -1,4 +1,4 @@
-// Part `ramp` (lib4 ramp(), l20World R1): a static polygon placed at a socket. Pure TS, no Phaser.
+// Part `ramp` (lib4 ramp(), the former l20World.ts @ fc03542 R1): a static polygon placed at a socket. Pure TS, no Phaser.
 // Params: { x, y, polygon?: Point[] (default: the live RAMP_POLY from layout.ts, same as lib4 `RAMP`) }. Variant 'down-right'
 // (default) uses the polygon as is; 'down-left' mirrors it in x. Jitter: x then y. Body: Bodies.fromVertices at (x, y) + the
 // polygon's centre, staticWood. The Matter label is left at its default (L20World does not label the ramp). Handle bodies: { ramp }.

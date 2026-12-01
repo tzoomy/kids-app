@@ -16,8 +16,7 @@ export interface L20Config {
 export const L20_WORLD = { width: 1280, height: 800 } as const;
 export const FLOOR_Y = 700;
 
-/** Fixed step (1/60 s; the engine's timeScale 1.25 makes it 1.25x faster, physicsConfig.ts) and the run timeout: 16 s of real time. */
-export const L20_STEP_MS = 1000 / 60;
+/** The run timeout: 16 s of real time at the engine's fixed 1/60 s step (engine/world.ts STEP_MS; timeScale 1.25, physicsConfig.ts). */
 export const L20_TIMEOUT_STEPS = 16 * 60;
 /** Settle steps before the ball is released (the hanging objects and the lever come to rest). Nothing is cut at Play. */
 export const L20_SETTLE_STEPS = 60;

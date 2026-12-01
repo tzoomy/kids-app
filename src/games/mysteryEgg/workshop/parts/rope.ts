@@ -1,4 +1,4 @@
-// Part `rope` (levels.cjs L14/L20, l20World ropes A/B): a constraint from a ceiling anchor to a hanging body. Pure TS, no Phaser.
+// Part `rope` (levels.cjs L14/L20, the former l20World.ts @ fc03542 ropes A/B): a constraint from a ceiling anchor to a hanging body. Pure TS, no Phaser.
 // Params: { anchor: Point; body: string (instance id = Matter label of the hanging part, built earlier in def order); length;
 // jitterAnchor: boolean (default false) }. Only anchor.x is jittered, and only when jitterAnchor (L20: rope A yes, rope B no); the
 // draw happens when the rope is built. Stiffness ROPE_STIFFNESS. The handle has no bodies; `constraint` is the live constraint (null

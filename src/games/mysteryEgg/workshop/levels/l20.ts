@@ -1,7 +1,7 @@
 // Workshop level 20 "Bonjour, Ville des Surprises !" as the first LevelDef (design §5.1). Pure data, no Phaser.
-// The build list is L20World's exact creation order (l20World.ts constructor = notes sim X.L20): ORDER IS PHYSICS (jitter draws,
-// Composite order, observer order). Numbers come from l20Level.ts until Task 14 inlines them. Where design §5.1 and l20World.ts
-// disagree, l20World.ts wins (see the Task 6 report): the domino row is NOT ascending x (insertAt 2), and the collision events
+// The build list is the former L20World's exact creation order (l20World.ts @ fc03542, deleted in Task 14; = notes sim X.L20): ORDER IS
+// PHYSICS (jitter draws, Composite order, observer order). Numbers come from levels/l20.constants.ts. Where design §5.1 and l20World.ts
+// disagreed, l20World.ts won (see the Task 6 report; the fc03542 golden is the proof): the domino row is NOT ascending x (insertAt 2), and the collision events
 // sandbag:hit-seesaw / lantern:floor are seesaw / heavyBall params.
 // Parsed at schema level only here; the registry cross-checks (hooks, VO keys, art ids) run in a later task via parseLevelDef.
 import { levelDef, type LevelDef, type Placement } from '../engine/levelDef';

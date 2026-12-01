@@ -1,5 +1,5 @@
 // Workshop engine break-point marker (v4 §1.5/§1.8): where the chain first stopped after a failed run. Pure TS, no Phaser, cosmetic.
-// Port of l20BreakPoint.ts, driven by the def: `def.hints.breakPoint = { resolver, params }` names an entry of BREAK_RESOLVERS, which
+// Port of the former l20BreakPoint.ts @ fc03542 (deleted in Task 14), driven by the def: `def.hints.breakPoint = { resolver, params }` names an entry of BREAK_RESOLVERS, which
 // reads positions from the def itself (sockets, sensors, the domino row and lever parts) instead of L20 constants.
 // Spec: docs/specs/workshop-l20.md (AC-15).
 import { z } from 'zod';
