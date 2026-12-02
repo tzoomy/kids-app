@@ -200,4 +200,105 @@ describe('parent long-press hold timer', () => {
     vi.advanceTimersByTime(1000); // 3000 ms since the first start
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
+
+  describe('a timer task that runs before the queued release (main-thread stall)', () => {
+    const EPOCH = 1_700_000_000_000;
+
+    /** Manual scheduler: nothing runs until the test fires it, so the order of the timeout, the follow-up task and the release is explicit. */
+    function manual() {
+      const timeouts = new Map<number, () => void>();
+      let nextId = 1;
+      const schedule = {
+        setTimeout: (fn: () => void) => {
+          const id = nextId++;
+          timeouts.set(id, fn);
+          return id;
+        },
+        clearTimeout: (h: unknown) => void timeouts.delete(h as number),
+        setInterval: () => 0,
+        clearInterval: () => undefined,
+      };
+      const onComplete = vi.fn<() => void>();
+      const onCancel = vi.fn<(info: { reason: HoldCancelReason; heldMs: number }) => void>();
+      const timer = createHoldTimer({ durationMs: 3000, onComplete, onCancel, now: () => 0, schedule });
+      /** Runs the oldest pending timeout (the hold timeout first, then the follow-up task it scheduled). */
+      const fireNext = (): void => {
+        const [id, fn] = [...timeouts.entries()][0] ?? [];
+        if (id === undefined || !fn) throw new Error('no pending timeout');
+        timeouts.delete(id);
+        fn();
+      };
+      return { timer, onComplete, onCancel, fireNext, pending: () => timeouts.size };
+    }
+
+    it('[AC-04] the hold timeout alone does not complete: the completion is committed by a follow-up task', () => {
+      const { timer, onComplete, fireNext } = manual();
+      timer.start(1, EPOCH);
+
+      fireNext(); // the 3 s timeout
+      expect(onComplete).not.toHaveBeenCalled();
+      expect(timer.isHolding).toBe(true);
+
+      fireNext(); // the follow-up task
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(timer.completed).toBe(true);
+      expect(timer.isHolding).toBe(false);
+    });
+
+    it('[AC-02] a release stamped 120 ms after the press, handled after the timeout fired, cancels as a tap: no completion, ever', () => {
+      const { timer, onComplete, onCancel, fireNext, pending } = manual();
+      timer.start(1, EPOCH);
+      fireNext();
+
+      timer.cancel('release', EPOCH + 120);
+
+      expect(onCancel).toHaveBeenCalledWith({ reason: 'release', heldMs: 120 });
+      expect(timer.completed).toBe(false);
+      expect(pending()).toBe(0); // the follow-up task was cleared
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it('[AC-04] a release stamped >= 3 s after the press, handled after the timeout fired, completes exactly once', () => {
+      const { timer, onComplete, onCancel, fireNext, pending } = manual();
+      timer.start(1, EPOCH);
+      fireNext();
+
+      timer.cancel('release', EPOCH + 3000);
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(timer.completed).toBe(true);
+      expect(timer.isHolding).toBe(false);
+      expect(pending()).toBe(0); // no second completion from the follow-up task
+    });
+
+    it('[AC-02] a release without usable stamps while the timeout is due is not trusted as a full hold: it cancels', () => {
+      const { timer, onComplete, onCancel, fireNext } = manual();
+      timer.start(1, EPOCH);
+      fireNext();
+
+      timer.cancel('release');
+
+      expect(onComplete).not.toHaveBeenCalled();
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(timer.completed).toBe(false);
+    });
+
+    it.each<HoldCancelReason>(['pointercancel', 'pointerleave', 'lostpointercapture', 'blur', 'multi-touch', 'moved', 'cancel'])(
+      '[AC-03] %s while the timeout is due cancels instead of completing',
+      (reason) => {
+        const { timer, onComplete, onCancel, fireNext, pending } = manual();
+        timer.start(1, EPOCH);
+        fireNext();
+
+        timer.cancel(reason, EPOCH + 3500); // a late stamp does not matter: only a release can confirm a full hold
+
+        expect(onComplete).not.toHaveBeenCalled();
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onCancel.mock.calls[0]?.[0].reason).toBe(reason);
+        expect(timer.completed).toBe(false);
+        expect(pending()).toBe(0);
+      },
+    );
+  });
 });
