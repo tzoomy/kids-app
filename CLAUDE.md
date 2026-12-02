@@ -38,6 +38,15 @@ Resume from here after a usage or context limit (plan: `docs/plans/home-h1.md`; 
 - **Next step:** watch CI on the new head; `gh pr ready 129` only when green (a parent-hold/landscape flake: `gh run rerun --failed` once). Do not merge.
 - **Gotchas:** do not edit `eggAssetLoader.ts`, `assets.ts`, `MysteryEggBuildScene.ts`, `workshop/**` (P1.1 #128). `gamesDoor` is LAST in `EggTarget`. No `RECORD=1`. Merge `origin/main` when #128 lands (merge commit). Local e2e: `wt-engine-p1b` serves its own preview on port 4173, and the default `playwright.config.ts` would reuse it (wrong app). Use the git-excluded `playwright.h1t5.config.ts` (port 4573; it builds first) and never run `npm run build` while it serves `dist`. Do not run the full suite again unless asked; affected specs only. Workshop level progression: `workshopLevel` (additive field of the per-profile v2 save `kids-app-mystery-egg:<profileId>`), `src/games/mysteryEgg/workshopLevels.ts`; available levels = L1 + `PREVIEW_LEVELS`. Presses on the workshop parent pill in e2e: `waitForMainThreadQuiet` first, then ONE `mouse.click` for a short press.
 
+## Progress (home H2)
+
+Resume from here after a usage or context limit (plan: `docs/plans/home-h2.md`; spec: `docs/specs/home-h2.md`). Update after every task, in the same commit. Delete this section after the merge.
+
+- **Branch:** `feat/home-chrome-kit` (clone `/workspace/wt-home-h2`), base `main` @ `fa07d74` (#129). **PR:** see `gh pr list --head feat/home-chrome-kit` (draft until CI is green).
+- **Tasks:** docs (spec, plan, this section): done · T1–T7: pending (see the plan).
+- **Next step:** T1, the hint registry `src/content/gameHints.ts`, red test first.
+- **Gotchas:** subagents on sonnet only (P2 #130 has priority on the cap). Local e2e only with the git-excluded `playwright.h2.config.ts` (port 4593, builds first; never `npm run build` while it serves `dist`). No `RECORD=1`. Do not add `vo-fr-ws-l20-one-bell` anywhere. No placeholder audio and no new media: a missing hint clip means wiggle only, no console output. Catalog has 19 games, the brief says 20: registered 19, flagged. Back = top-left, Bip = bottom-right. Unmigrated games keep `hud-help`; migrate only Shadow Match.
+
 ## Claude Code hooks
 
 Project hooks live in committed `.claude/settings.json` and `.claude/hooks/`. See the [hooks reference](https://code.claude.com/docs/en/hooks) for exit codes: **exit 2** blocks the action (or, on `Stop`, keeps Claude working) and the reason is written to stderr.
