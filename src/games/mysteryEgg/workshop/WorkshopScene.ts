@@ -31,7 +31,7 @@ import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
 import { facingOf, flipToggle, pickFlipPart } from './engine/placement/facing';
 import { resolveFreeDropForDef } from './engine/placement/free';
-import { configFromPlacements, flippedFor, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type Point, type SocketDef, type SocketDrop } from './engine/placement/sockets';
+import { configFromPlacements, flippedFor, placedPartsOf, resolveSocketDrop, socketMarkerKind, socketZoneSize, variantOf, type Point, type SocketDef, type SocketDrop } from './engine/placement/sockets';
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { rectShape, type Placed } from './freePlacement/geometry';
@@ -291,6 +291,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected normalizePlacement(placement: Placement): Placement {
     return placement;
   }
+  /** Free mode: the angle (degrees clockwise) a placed part is written into its Placement entry with. The base scene parts do not turn, so none (the pose `at` alone is written). */
+  protected placedAngle(_part: PartView): number | undefined {
+    return undefined;
+  }
   /** Where a strip socket's dot marker sits (the glow is on the socket centre). */
   protected stripMarkerY(socket: SocketDef): number {
     return socket.at.y;
@@ -503,10 +507,12 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** Socket markers: a faint ramp outline, dots on the strip slots, dashed circles on the strings; plus the hint glow. */
   private drawSockets(): void {
     for (const socket of this.def.placement.sockets) {
+      const kind = socketMarkerKind(socket.type);
+      if (kind === 'none') continue; // a free socket has no fixed spot to mark
       const { x, y } = socket.at;
       const marker = this.add.graphics().setDepth(6);
       const glow = this.add.graphics().setDepth(7).setVisible(false);
-      if (socket.type === 'ramp') {
+      if (kind === 'ramp') {
         const pts = RAMP_POLY.map((p) => ({ x: x + p.x, y: y + p.y }));
         marker.lineStyle(4, 0x5b6fd6, 0.55);
         marker.strokePoints(pts as never, true);
@@ -514,7 +520,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         glow.fillPoints(pts as never, true);
         glow.lineStyle(6, 0xffc400, 1);
         glow.strokePoints(pts as never, true);
-      } else if (socket.type === 'string') {
+      } else if (kind === 'string') {
         marker.setPosition(x, y);
         drawDashedCircle(marker, 26, 0x6b4a2e, 0.9);
         glow.setPosition(x, y);
@@ -815,9 +821,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /**
    * Where a released part lands: the one seam between the pointer-up handler and the placement rules (Grok review #2 of PR #127).
    * `placement.mode === 'sockets'` is `resolveSocketDrop` (L20, unchanged); `'free'` is `resolveFreeDropForDef` and never touches the
-   * socket resolver. SCOPE LIMIT (P1.1): `Placement` is keyed by socket id, so a free position cannot enter the world yet. A free-mode
-   * def declares one `type: 'free'` socket per tray part copy, the drop is registered under the first free one and its landing point is
-   * kept in `freeAt`; building the world part at that point belongs to the first free-mode level pack (docs/workshop-level-authoring.md).
+   * socket resolver. A free-mode def declares one `type: 'free'` socket per tray part copy, the drop is registered under the first free one
+   * and its landing point is kept in `freeAt`; `syncPlacement` writes it as the Placement entry's `at` (and `placedAngle(part)` as `angle`),
+   * so the world builds the part at the dropped pose (docs/specs/workshop-engine.md AC-29). A free socket draws no marker.
    */
   protected resolveDrop(part: PartView, at: Point, occupied: ReadonlySet<string>): SocketDrop {
     if (this.def.placement.mode === 'free') {
@@ -894,9 +900,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   /** Recomputes the Placement from the placed parts and refreshes the socket markers. */
   private syncPlacement(): void {
-    const placed: PlacedPart[] = [...this.parts.values()]
-      .filter((p) => p.socketId)
-      .map((p) => ({ part: p.def.kind, socketId: p.socketId as string, variant: variantOf(this.def, p.def.kind, p.flipped) }));
+    const views = [...this.parts.values()].map((view) => ({ kind: view.def.kind, socketId: view.socketId, flipped: view.flipped, view }));
+    const placed = placedPartsOf(this.def, views, this.freeAt, (p) => this.placedAngle(p.view));
     this.placement = this.normalizePlacement(configFromPlacements(placed));
     this.refreshMarkers();
     this.scheduleTrajectory();

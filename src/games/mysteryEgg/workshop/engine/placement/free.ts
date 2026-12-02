@@ -3,9 +3,9 @@
 // `SocketDrop` union the sockets resolver does, so the scene's drop path is one seam. Pure TS, no Phaser.
 // Spec: docs/specs/workshop-engine.md (AC-18), docs/specs/workshop-free-placement.md (AC-04).
 //
-// SCOPE LIMIT (P1.1): `Placement` is keyed by socket id, so a free position cannot enter the world yet. A free-mode def declares one
-// `type: 'free'` socket per tray part copy; the drop takes the first unoccupied one that accepts the part and the scene keeps the
-// landing point per socket id (`freeAt`). Building the world part at that point is the first free-mode level pack's job.
+// `Placement` is keyed by socket id, so a free-mode def declares one `type: 'free'` socket per tray part copy; the drop takes the first
+// unoccupied one that accepts the part and the scene keeps the landing point per socket id (`freeAt`). The scene writes that point into the
+// Placement entry (`at`, plus `angle` when a subclass supplies one; `placedPartsOf` in sockets.ts, AC-29) and the world builds the part there.
 import { rectShape, rotatedRectShape, type Placed, type Point, type Shape } from '../../freePlacement/geometry';
 import { BOUNDS, type LegalityContext } from '../../freePlacement/legality';
 import { resolveFreeDrop } from '../../freePlacement/magnet';
