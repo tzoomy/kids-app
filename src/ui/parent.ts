@@ -256,7 +256,7 @@ export function renderParentSettings(
     }
     body.appendChild(list);
 
-    body.appendChild(el('p', 'shell-note', t.placeholderNote));
+    if (economyOn) body.appendChild(el('p', 'shell-note', t.placeholderNote)); // the defaults note is about the paused time economy
     body.appendChild(el('p', 'shell-note', t.wipeNote));
     const buildInfo = el('p', 'shell-note', formatBuildInfo());
     buildInfo.dataset.testid = 'parent-build-info';
@@ -431,7 +431,7 @@ export function renderParentSettings(
       ask.type = 'button';
       ask.dataset.testid = 'parent-profile-reset-progress';
       ask.addEventListener('click', showConfirm);
-      box.replaceChildren(ask, el('p', 'shell-note', t.resetProgressHint.replace('{name}', name)));
+      box.replaceChildren(ask, el('p', 'shell-note', (timeEconomyEnabled() ? t.resetProgressHint : t.resetProgressHintNoTime).replace('{name}', name)));
     };
     const showConfirm = (): void => {
       const text = el('p', 'shell-profile-reset-confirm', t.resetProgressConfirm.replace('{name}', name));

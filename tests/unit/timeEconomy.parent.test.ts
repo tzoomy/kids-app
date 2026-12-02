@@ -65,6 +65,14 @@ describe('parent area with the time economy paused (flag off)', () => {
     expect(byId(page, 'parent-profile-reset-progress')).not.toBeNull();
   });
 
+  it('no leftover time-economy text: the defaults note is hidden and the reset-progress hint does not mention a time balance', () => {
+    const { root, state } = render();
+    expect(root.textContent).not.toContain(t.placeholderNote);
+    const page = render(state.profiles[0].id).root;
+    expect(page.textContent).not.toContain('יתרת זמן');
+    expect(page.textContent).toContain(t.resetProgressHintNoTime.replace('{name}', state.profiles[0].name));
+  });
+
   it('saving keeps the stored time values and the parent\'s stored timeEarning choice', () => {
     const { root, onSave } = render();
     (byId(root, 'parent-save-btn') as HTMLButtonElement).click();
@@ -86,6 +94,7 @@ describe('parent area with the time economy on (flag on)', () => {
     expect(root.textContent).toContain(t.learnMinutesLabel);
     expect(root.textContent).toContain(t.balance);
     expect(byId(root, 'parent-always-markers')).not.toBeNull();
+    expect(root.textContent).toContain(t.placeholderNote);
   });
 
   it('the profile page shows the readout, reset-balance and +5', () => {

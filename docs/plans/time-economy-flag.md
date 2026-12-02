@@ -112,4 +112,4 @@ Almost every gate already reads `isTimeEarningEnabled`: `engine.earnParticipatio
 
 ## Progress log
 
-- [ ] T1  - [ ] T2  - [ ] T3  - [ ] T4  - [ ] T5  - [ ] T6 (update this line in each task's commit)
+- [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6. Review fixes: parent defaults note and reset-progress hint no longer mention the paused time economy (TDD).

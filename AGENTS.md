@@ -6,7 +6,7 @@ Precedence: `AGENTS.md` > `docs/PROCESS.md` > `docs/TEAM.md` > `CLAUDE.md`/`GEMI
 
 ## What this product is
 
-A family learning app for Maor's daughters (age-2 and age-5 tracks). Hebrew UI, English learning and French reinforcement, played on an Android tablet, leisure time earned from educational play (currently paused behind `settings.timeEarning.enabled`, default off: leisure games are fully open with no timer), a parent area, offline use, and minimal data collection. Live site: https://tzoomy.github.io/kids-app/
+A family learning app for Maor's daughters (age-2 and age-5 tracks). Hebrew UI, English learning and French reinforcement, played on an Android tablet, leisure time earned from educational play (currently paused behind the build-time flag `TIME_ECONOMY_ENABLED` in `src/config/features.ts`, default off, and the parent setting `settings.timeEarning.enabled`: leisure games are fully open with no timer; re-enabling is a one-line change to the flag), a parent area, offline use, and minimal data collection. Live site: https://tzoomy.github.io/kids-app/
 
 Direction documents: `docs/ARCHITECTURE.md`, `docs/WORLDS.md`, `docs/TEAM.md`, `docs/PROCESS.md`. Game specs live in `docs/specs/` (template: `docs/specs/TEMPLATE.md`). Anything Maor has not approved is marked `Status: **draft — pending owner approval**` (a whole document) or `**Open decision for the owner:**` (one item). Older text in `docs/ARCHITECTURE.md` and `docs/WORLDS.md` still says **proposal — pending owner approval**, which means the same as an open decision. Do not treat any of these as approved.
 
