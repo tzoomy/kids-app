@@ -66,10 +66,11 @@ describe('parent long-press hold timer', () => {
 
   it('[AC-02] an early release cancels with no completion and resets progress to 0', () => {
     const { timer, onComplete, onCancel, lastProgress } = setup();
-    timer.start(1);
+    const press = 1_700_000_000_000;
+    timer.start(1, press);
     vi.advanceTimersByTime(1500);
 
-    timer.cancel('release');
+    timer.cancel('release', press + 1500);
 
     expect(timer.isHolding).toBe(false);
     expect(timer.completed).toBe(false);
@@ -206,6 +207,8 @@ describe('parent long-press hold timer', () => {
 
     /** Manual scheduler: nothing runs until the test fires it, so the order of the timeout, the follow-up task and the release is explicit. */
     function manual() {
+      /** A non-zero clock the test can advance: `now: () => 0` would hide a wall-clock fallback. */
+      const clock = { t: 10_000 };
       const timeouts = new Map<number, () => void>();
       /** Every task ever scheduled, cleared or not: a test can run one that was cleared, to prove a stale task is harmless. */
       const everScheduled: Array<() => void> = [];
@@ -225,7 +228,7 @@ describe('parent long-press hold timer', () => {
       const onCancel = vi.fn<(info: { reason: HoldCancelReason; heldMs: number }) => void>();
       const onProgress = vi.fn<(fraction: number) => void>();
       const lastProgress = (): number => onProgress.mock.calls[onProgress.mock.calls.length - 1]?.[0] ?? Number.NaN;
-      const timer = createHoldTimer({ durationMs: 3000, onProgress, onComplete, onCancel, now: () => 0, schedule });
+      const timer = createHoldTimer({ durationMs: 3000, onProgress, onComplete, onCancel, now: () => clock.t, schedule });
       /** Runs the oldest pending timeout (the hold timeout first, then the follow-up task it scheduled). */
       const fireNext = (): void => {
         const [id, fn] = [...timeouts.entries()][0] ?? [];
@@ -233,7 +236,7 @@ describe('parent long-press hold timer', () => {
         timeouts.delete(id);
         fn();
       };
-      return { timer, onComplete, onCancel, fireNext, pending: () => timeouts.size, everScheduled, lastProgress };
+      return { timer, onComplete, onCancel, fireNext, pending: () => timeouts.size, everScheduled, lastProgress, clock };
     }
 
     it('[AC-04] the hold timeout alone does not complete: the completion is committed by a follow-up task', () => {
@@ -267,6 +270,7 @@ describe('parent long-press hold timer', () => {
       const { timer, onComplete, onCancel, fireNext, pending } = manual();
       timer.start(1, EPOCH);
       fireNext();
+      expect(onComplete).not.toHaveBeenCalled(); // the due task alone never commits: only the release (or the later commit task) does
 
       timer.cancel('release', EPOCH + 3000);
 
@@ -294,6 +298,37 @@ describe('parent long-press hold timer', () => {
       expect(onComplete).toHaveBeenCalledTimes(1);
       expect(onCancel).not.toHaveBeenCalled();
       expect(lastProgress()).toBe(1);
+    });
+
+    it('[AC-04] the due task does not draw the full bar: progress reaches 1 only when the hold commits', () => {
+      const { timer, fireNext, lastProgress } = manual();
+      timer.start(1, EPOCH);
+
+      fireNext(); // due, not committed
+      expect(lastProgress()).toBe(0);
+
+      fireNext(); // commit
+      expect(lastProgress()).toBe(1);
+    });
+
+    it.each([
+      ['no stamps', undefined],
+      ['a negative stamp delta', EPOCH - 50],
+      ['a NaN stamp', Number.NaN],
+    ])('[AC-02] a release with %s is a tap even when the wall clock says >= 3 s: heldMs 0, never a completion', (_name, releaseStamp) => {
+      for (const timeoutFired of [false, true]) {
+        const { timer, onComplete, onCancel, fireNext, clock, pending } = manual();
+        timer.start(1, EPOCH);
+        if (timeoutFired) fireNext();
+        clock.t += 3500; // the wall clock moved >= 3 s: no fallback may read it
+
+        timer.cancel('release', releaseStamp);
+
+        expect(onCancel).toHaveBeenCalledWith({ reason: 'release', heldMs: 0 });
+        expect(onComplete).not.toHaveBeenCalled();
+        expect(timer.completed).toBe(false);
+        expect(pending()).toBe(0);
+      }
     });
 
     it('[AC-04] boundary by event stamps, timeout not run yet: 3000 ms completes, 2999 ms does not', () => {
