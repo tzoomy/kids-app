@@ -167,14 +167,13 @@ export class MysteryEggScene extends Phaser.Scene {
     );
   }
 
-  /** The workshop's top bar: the parent button (short press = gate, 3 s hold = settings) and the balance chip while time earning is on. */
+  /** The workshop's top bar: the parent button (a tap opens the multiplication gate) and the balance chip while time earning is on. */
   private mountHomeChrome(): void {
     const context = this.context;
     context.shell.setHomeChrome({
       balanceSec: context.store.getProfileState(this.profileId, new Date(context.nowMs())).balanceSec,
       showTime: context.isTimeEarningEnabled(),
       onParent: () => context.onRequestParent?.(),
-      onParentLongPress: () => context.onRequestParentSettings?.(),
     });
   }
 

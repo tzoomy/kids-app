@@ -1,6 +1,5 @@
 import { el, formatClock, clear } from './dom';
 import heStrings from '../content/i18n/he.json';
-import { attachLongPressInRoot, releaseLongPress, type LongPressRevoke } from './longPress';
 
 export interface MapPin {
   id: string;
@@ -16,9 +15,8 @@ export interface MapChromeOptions {
   balanceSec: number;
   /** False while time earning is paused: no balance chip. Defaults to true. */
   showTime?: boolean;
+  /** A tap on the parent button: opens the multiplication gate (docs/specs/parent-gate.md). */
   onParent: () => void;
-  /** A 3-second hold of the parent button opens the settings directly. Without it the button only taps. */
-  onParentLongPress?: () => void | LongPressRevoke;
   /** Omitted in the games room: the pill is not drawn. */
   onSwitchProfile?: () => void;
   /** Opens the Wardrobe (docs/specs/wardrobe.md). The button is hidden when it is not given. */
@@ -32,13 +30,11 @@ export interface MapChromeOptions {
 }
 
 export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void {
-  releaseLongPress(root); // the previous render's parent button (if any) is about to disappear
   clear(root);
   const bar = el('div', 'shell-top-bar');
   const parentBtn = el('button', 'shell-pill', `🔒 ${heStrings.parentArea}`);
   parentBtn.dataset.testid = 'parent-gate-btn';
-  if (opts.onParentLongPress) attachLongPressInRoot(root, parentBtn, { onTap: opts.onParent, onLongPress: opts.onParentLongPress });
-  else parentBtn.addEventListener('click', opts.onParent);
+  parentBtn.addEventListener('click', opts.onParent);
   bar.appendChild(parentBtn);
   bar.appendChild(el('span', 'shell-map-title', opts.title));
   const right = el('div', 'shell-row');
@@ -74,14 +70,12 @@ export interface HomeChromeOptions {
   balanceSec: number;
   /** False while time earning is paused: no balance chip. Defaults to true. */
   showTime?: boolean;
+  /** A tap on the parent button: opens the multiplication gate (docs/specs/parent-gate.md). */
   onParent: () => void;
-  /** A 3-second hold of the parent button opens the settings directly. Without it the button only taps. */
-  onParentLongPress?: () => void | LongPressRevoke;
 }
 
 /** The workshop (home) chrome: the parent button and the balance chip only. */
 export function renderHomeChrome(root: HTMLElement, opts: HomeChromeOptions): void {
-  releaseLongPress(root);
   clear(root);
   const bar = el('div', 'shell-top-bar is-centered');
   bar.dataset.testid = 'home-chrome';
@@ -89,8 +83,7 @@ export function renderHomeChrome(root: HTMLElement, opts: HomeChromeOptions): vo
   group.style.gap = '1vmin';
   const parentBtn = el('button', 'shell-pill', `🔒 ${heStrings.parentArea}`);
   parentBtn.dataset.testid = 'parent-gate-btn';
-  if (opts.onParentLongPress) attachLongPressInRoot(root, parentBtn, { onTap: opts.onParent, onLongPress: opts.onParentLongPress });
-  else parentBtn.addEventListener('click', opts.onParent);
+  parentBtn.addEventListener('click', opts.onParent);
   group.appendChild(parentBtn);
   if (opts.showTime !== false) {
     const balance = el('span', 'shell-pill', `⏳ ${formatClock(opts.balanceSec)}`);

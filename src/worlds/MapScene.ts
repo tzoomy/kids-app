@@ -176,7 +176,6 @@ export class MapScene extends Phaser.Scene {
         balanceSec: profileState.balanceSec,
         showTime: context.isTimeEarningEnabled(),
         onParent: () => context.onRequestParent?.(),
-        onParentLongPress: () => context.onRequestParentSettings?.(),
         onWardrobe: () => {
           context.sfx.tap();
           context.audio.stopAll();
@@ -196,8 +195,7 @@ export class MapScene extends Phaser.Scene {
       });
     };
     paintChrome();
-    // A resize only moves the pins (they follow the canvas): rebuilding the whole chrome would replace the parent button while a
-    // 3 s hold is running on it and cancel the hold.
+    // A resize only moves the pins (they follow the canvas): there is no need to rebuild (and replace) the whole top bar.
     const repositionPins = () =>
       context.shell.updateMapPins({ pins, canvas: this.game.canvas, gameWidth: this.scale.width, gameHeight: this.scale.height });
     this.scale.on('resize', repositionPins);

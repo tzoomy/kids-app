@@ -95,6 +95,7 @@ export const GAME_RULES = [
       /^src\/games\/mysteryEgg\/(progress|types)\.ts$/,
       /^src\/game\/previewRoute\.ts$/,
       /^tests\/e2e\/helpers\/mainThread\.ts$/,
+      /^tests\/e2e\/helpers\/parentGate\.ts$/,
       /^src\/main\.ts$/,
       /^src\/anim\/PreloadScene\.ts$/,
       /^tests\/(unit|e2e)\/home-workshop/,
@@ -326,7 +327,7 @@ export const GAME_RULES = [
     // Workshop free placement (docs/specs/workshop-free-placement.md): its engine folder is covered by the mystery-egg rule; the
     // parent screen (the "always show markers" switch) and the settings schema (its default and coercion) select its spec too.
     id: 'workshop-free-placement',
-    match: [/^src\/ui\/parent\.ts$/, /^src\/core\/storage\/schema\.ts$/, /^tests\/(unit|e2e)\/workshop-free-placement/],
+    match: [/^src\/ui\/parent\.ts$/, /^src\/core\/storage\/schema\.ts$/, /^tests\/e2e\/helpers\/parentGate\.ts$/, /^tests\/(unit|e2e)\/workshop-free-placement/],
     specs: ['tests/e2e/workshop-free-placement.spec.ts'],
   },
   {
@@ -339,6 +340,7 @@ export const GAME_RULES = [
       /^src\/main\.ts$/,
       /^src\/anim\/PreloadScene\.ts$/,
       /^src\/game\/launchScenes\.ts$/,
+      /^tests\/e2e\/helpers\/parentGate\.ts$/,
       /^tests\/(unit|e2e)\/workshop-features/,
     ],
     specs: ['tests/e2e/workshop-features.spec.ts'],
@@ -461,18 +463,18 @@ export const GAME_RULES = [
     specs: ['tests/e2e/help-card.shell.spec.ts'],
   },
   {
-    id: 'parent-longpress-gate',
-    // The long-press binder is bound by the profile-select and map-HUD parent buttons: those shared files
-    // (and shell.css) also select the smoke set via ALSO_SMOKE. Its unit tests select only the gate spec.
+    id: 'parent-gate',
+    // The parent button (tap -> multiplication gate) lives on the profile select and the HUD top bars: those shared files
+    // (and shell.css) also select the smoke set via ALSO_SMOKE. Its unit tests select only the gate spec. The gate helper is also used
+    // by the workshop parent-switch specs and the workshop parent-button spec (their rules list it too).
     match: [
-      /^src\/ui\/longPress\.ts$/,
       /^src\/ui\/profileSelect\.ts$/,
       /^src\/ui\/hud\.ts$/,
       /^src\/styles\/shell\.css$/,
-      /^tests\/unit\/parent-longpress-gate[^/]*$/,
-      /^tests\/e2e\/helpers\/mainThread\.ts$/,
+      /^tests\/unit\/parent-gate[^/]*$/,
+      /^tests\/e2e\/helpers\/parentGate\.ts$/,
     ],
-    specs: ['tests/e2e/parent-longpress-gate.spec.ts'],
+    specs: ['tests/e2e/parent-gate.spec.ts'],
   },
   {
     // The build-time time-economy flag (src/config/features.ts): the flag-off spec runs with the economy paused, and the config
@@ -520,7 +522,6 @@ const ALSO_SMOKE = [
   /^src\/ui\/parent\.ts$/,
   /^src\/core\/storage\/schema\.ts$/,
   /^tests\/e2e\/helpers\/journey\.ts$/,
-  /^src\/ui\/longPress\.ts$/,
   /^src\/ui\/profileSelect\.ts$/,
   /^src\/config\//,
   /^src\/ui\/hud\.ts$/,

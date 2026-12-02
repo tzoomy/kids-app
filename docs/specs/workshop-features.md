@@ -95,7 +95,7 @@ No leisure earning.
 
 ## Player journey from the map
 
-Parent area (3 s hold, real gate): settings -> « קסם הצמדה » toggle, « מהירות המשחק » three-way choice -> save. Then profile (age 5) -> egg -> map -> Workshop -> L1 (or `#/workshop/20` for L20) -> drag, Play. Magnet off: a drop near the slot stays put. Rotation: the e2e fixture level only.
+Parent area (tap, then the real multiplication gate): settings -> « קסם הצמדה » toggle, « מהירות המשחק » three-way choice -> save. Then profile (age 5) -> egg -> map -> Workshop -> L1 (or `#/workshop/20` for L20) -> drag, Play. Magnet off: a drop near the slot stays put. Rotation: the e2e fixture level only.
 
 - `data-testid`s (DOM, parent area): `parent-snap-magnet`, `parent-game-speed`, `parent-game-speed-slow`, `parent-game-speed-normal`, `parent-game-speed-fast`.
 - Hooks under `?e2e=1`: `getMysteryEggInfo()` gains read-only fields `snapMagnet` and `speed` (`{ gameSpeed, stepRate, timeScale }`, the engine's timeScale included; both scenes), and `rotate` (`{ visible, angle, angles, handle: page rect | null, hintShown }`, L1) and, in L20, `flipHandle` (`{ visible, rect }`). New seed hook `seedRotatableRamp(angles)` (config only). L20 info also gains a read-only `profileId` (locks in that a hash launch keeps the selected profile). Existing: `getBuildingHit`, `getSpokenLines`, `getActiveScenes`. The parent e2e runs WITHOUT `?e2e=1` and reads `localStorage`.
