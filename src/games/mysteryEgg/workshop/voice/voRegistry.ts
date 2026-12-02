@@ -89,6 +89,15 @@ export const VO_LINES: readonly VoLine[] = [
   { key: 'l20-bonjour', character: 'narrator', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l20-bonjour') },
   { key: 'l20-success', character: 'narrator', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l20-success') },
   { key: 'egg-piece', character: 'bip', role: 'reaction', lang: 'he', ...he('vo-he-ws-egg-piece') },
+  // Pack L2-L4 (docs/specs/workshop-l2-l4.md): Bip's level hints, the sleepers' reaction lines, the shared look / bravo lines (EN stays requested: never played today).
+  { key: 'l2-hint', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-ws-l02-hint') },
+  { key: 'l3-hint', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-ws-l03-hint') },
+  { key: 'l4-hint', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-ws-l04-hint') },
+  { key: 'l2-farine', character: 'moustache', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l02-farine') },
+  { key: 'l3-debout', character: 'moustache', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l03-debout') },
+  { key: 'l4-colis', character: 'bruno', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l04-colis') },
+  { key: 'hint-look-he', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-hint-look') },
+  { key: 'win-bravo-he', character: 'bip', role: 'win', lang: 'he', ...he('vo-he-win-bravo') },
   { key: 'dominoes-gap', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-dominoes-gap') },
   { key: 'scissors-which', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-scissors-which') },
 ];
