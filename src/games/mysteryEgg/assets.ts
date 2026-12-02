@@ -202,7 +202,7 @@ export function parseLibraryManifest(input: unknown): AssetManifest {
 /** Voice id vocabulary: `vo-<he|fr|en>-<slug>`. */
 export const VOICE_ID_RE = /^vo-(he|fr|en)-[a-z0-9-]+$/;
 
-/** Validates `workshopVoiceAssets.json`: every id matches the voice vocabulary, every entry passes `assetEntrySchema` and has kind `vo`. `{}` is valid (empty today). */
+/** Validates `workshopVoiceAssets.json`: every id matches the voice vocabulary, every entry passes `assetEntrySchema` and has kind `vo`. `{}` is valid. */
 export function parseWorkshopVoiceManifest(input: unknown): AssetManifest {
   const raw = z.record(z.unknown()).parse(input);
   for (const id of Object.keys(raw)) {
@@ -300,7 +300,7 @@ export function homeGamesRoomManifest(): AssetManifest {
 }
 
 let cachedVoice: AssetManifest | null = null;
-/** The Workshop voice manifest alone (empty today; Gemini's VO deliveries add entries here). */
+/** The Workshop voice manifest alone (part of allAssetsManifest). */
 export function workshopVoiceManifest(): AssetManifest {
   cachedVoice ??= parseWorkshopVoiceManifest(rawVoiceManifest);
   return cachedVoice;
