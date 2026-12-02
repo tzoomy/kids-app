@@ -263,11 +263,24 @@ export class WorkshopPackScene extends WorkshopScene {
       if (this.bellView) this.tweens.add({ targets: this.bellView, angle: { from: -12, to: 12 }, duration: 110, yoyo: true, repeat: 3, onComplete: () => this.bellView?.setAngle(0) });
       this.setSleeper('stir');
     } else if (e.id.startsWith('basket:pot:')) {
-      // Plouf: no dedicated sound yet (docs/specs/workshop-l2-l4.md), a soft pop and a splash of the pot.
+      // Plouf: no dedicated sound yet (docs/specs/workshop-l2-l4.md), a soft pop and a code-drawn paint splash over the pot.
       playEggSfx('sfx-pop');
+      this.paintSplash();
     } else if (e.id.startsWith('basket:basket:')) {
       playEggSfx('sfx-ws-sandbag-thump');
       this.setSleeper('stir');
+    }
+  }
+
+  /** A few paint drops jumping out of the pot (the ball fell in). */
+  private paintSplash(): void {
+    const pot = this.def.build.find((b) => 'part' in b && b.part.id === 'pot');
+    if (!pot || !('part' in pot)) return;
+    const q = pot.part.params as { x0: number; x1: number; top: number };
+    const cx = (q.x0 + q.x1) / 2;
+    for (let i = 0; i < 6; i++) {
+      const drop = this.add.circle(cx, q.top, 7, 0x5b9bd5).setDepth(31);
+      this.tweens.add({ targets: drop, x: cx + (i - 2.5) * 22, y: q.top - 40 - (i % 3) * 18, alpha: 0, duration: 520, ease: 'Quad.easeOut', onComplete: () => drop.destroy() });
     }
   }
 
@@ -288,10 +301,15 @@ export class WorkshopPackScene extends WorkshopScene {
     return packFailInputFor(this.def, base);
   }
 
-  /** The sleeper, if stirred, falls asleep again with a yawn; Bip speaks the plan's lines (the base scene plays them). */
+  /** The sleeper stirs, then falls asleep again with a yawn; Bip speaks the plan's lines (the base scene plays them). */
   protected onFailFeedback(_plan: SceneFailPlan): void {
-    if (this.sleeperState !== 'asleep') playEggSfx('sfx-ws-yawn');
-    this.setSleeper('asleep');
+    this.setSleeper('stir');
+    const token = this.runToken;
+    this.time.delayedCall(900, () => {
+      if (!this.alive || token !== this.runToken || this.phase === 'success') return;
+      playEggSfx('sfx-ws-yawn');
+      this.setSleeper('asleep');
+    });
   }
 
   // ---------------------------------------------------------------- win

@@ -1,6 +1,7 @@
 // PR-H1 (docs/specs/home-workshop.md AC-15, AC-16): the Workshop world resumes at the next available level per profile.
 // Real taps and real pointer drags only; hooks read state (getMysteryEggInfo, getActiveScenes).
 import { test, expect, type Page } from '@playwright/test';
+import { PREVIEW_LEVELS } from '../../src/game/previewRoute';
 import { availableWorkshopLevels, nextAvailableLevel, workshopLevelScenes } from '../../src/games/mysteryEgg/workshopLevels';
 import { enterHomeByTap, getActiveScenes, waitForScene, type PageRect } from './helpers/journey';
 
@@ -138,10 +139,14 @@ test.describe('home-workshop progression', () => {
     await waitForScene(page, NEXT_SCENE);
     await page.waitForTimeout(1500);
     expect(await resumePoints()).toEqual(beforePreview);
-    expect(availableWorkshopLevels()).not.toContain(20);
-    await page.goto('./?level=20&e2e=1');
-    await waitForScene(page, 'WorkshopL20Scene');
-    await page.waitForTimeout(1500);
-    expect(await resumePoints()).toEqual(beforePreview);
+    // The preview-only levels (routable, not in the progression: L20 today) never become a resume level by opening them.
+    const previewOnly = Object.keys(PREVIEW_LEVELS).map(Number).filter((n) => !availableWorkshopLevels().includes(n));
+    expect(previewOnly.length).toBeGreaterThan(0);
+    for (const n of previewOnly) {
+      await page.goto(`./?level=${String(n)}&e2e=1`);
+      await waitForScene(page, PREVIEW_LEVELS[n]);
+      await page.waitForTimeout(1500);
+      expect(await resumePoints()).toEqual(beforePreview);
+    }
   });
 });
