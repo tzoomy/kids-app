@@ -333,7 +333,7 @@ test.describe('who lives here: smoke', () => {
   test('[AC-12] @single-orientation works offline: after the cache is warm the game still opens and plays', async ({ page, context }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
-    await page.goto('/?e2e=1');
+    await page.goto('/?e2e=1&timeEconomy=1');
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return;
