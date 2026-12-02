@@ -650,10 +650,13 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     const plan = this.hook<FailPlanHook<BaseFailInput, L1FailPlan>>('failPlan').planFailure({ failedRuns: this.failedRuns, reason, parts: [] });
     if (plan.hint) this.hintsGiven++;
     this.phase = 'build';
+    // The reset acts only on the run and world it was scheduled for: a Play inside the window (new token and world) or a leave makes it a no-op.
+    const token = this.runToken;
+    const world = this.world;
     this.time.delayedCall(RESET_AFTER_FAIL_MS, () => {
-      if (!this.alive || this.phase !== 'build') return;
+      if (!this.alive || token !== this.runToken || this.world !== world || this.phase !== 'build') return;
       this.restViews();
-      this.world?.destroy();
+      world?.destroy();
       this.world = null;
       this.playBtn.setEnabled(true);
     });

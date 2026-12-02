@@ -76,6 +76,17 @@ describe('[AC-28] the L1 scene runs on the engine', () => {
     expect(SCENE).toMatch(/wakeCat\(this, this\.catView, \(\) => this\.alive, \(awake\) => \{\s*this\.catView = awake;/);
   });
 
+  it('[AC-28] the failed-run reset acts only on the world and run it was scheduled for (source-level: the 350 ms callback needs Phaser timers)', () => {
+    const fail = methodBody(SCENE, 'onFail');
+    expect(fail).toMatch(/const token = this\.runToken;/);
+    expect(fail).toMatch(/const world = this\.world;/);
+    const cb = fail.slice(fail.indexOf('RESET_AFTER_FAIL_MS'));
+    // A Play started inside the window (new token, new world) or a leave (alive false) makes the stale callback a no-op.
+    expect(cb).toMatch(/!this\.alive \|\| token !== this\.runToken \|\| this\.world !== world \|\| this\.phase !== 'build'/);
+    expect(cb).toMatch(/world\?\.destroy\(\);/);
+    expect(cb).not.toMatch(/this\.world\?\.destroy\(\)/);
+  });
+
   it('[AC-28] drops go finishDrag -> landing -> resolveL1Drop (no resolveDrop override) and every commit writes the ramp placement entry', () => {
     expect(SCENE).not.toMatch(/\bresolveDrop\b/); // the base's only caller is its own onPointerUp, which L1 replaces
     expect(methodBody(SCENE, 'landing')).toContain('resolveL1Drop(');
