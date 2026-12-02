@@ -8,13 +8,15 @@ export const MIN_TAP = 96;
 export interface EggButton {
   container: Phaser.GameObjects.Container;
   /** The drawn (art) size, board px. */
-  width: number;
-  height: number;
+  readonly width: number;
+  readonly height: number;
   /** The tappable size, board px: the art size, grown by `fitHit` (invisible; the art keeps its size). */
   readonly hitWidth: number;
   readonly hitHeight: number;
   /** Grows the hit area to at least `minWorld` board px per side (the 48 CSS px touch minimum at the current board scale). */
   fitHit(minWorld: number): void;
+  /** Redraws the art at `w` x `h` board px (the HUD disc follows the live board scale); the hit stays at least the art. */
+  setArtSize(w: number, h: number): void;
   /**
    * False until the scene's next frame after creation: Phaser lists a new interactive object (for hit tests) only at the next
    * pre-update, so a tap in the same frame is lost. The e2e read hook reports a button only once this is true.
@@ -87,7 +89,10 @@ export function drawGearIcon(g: Phaser.GameObjects.Graphics, w: number, h: numbe
   g.fillCircle(0, 0, 14);
 }
 
-/** A big tappable button drawn from `draw`; `onTap` fires on pointer-up inside after a press, with a squash for feedback. */
+/**
+ * A big tappable button drawn from `draw`; `onTap` fires on pointer-up inside after a press, with a squash for feedback. The art is at
+ * least `minSide` board px (default `MIN_TAP`); the Workshop in-level HUD passes 0 and sizes its disc itself (`hudButtonSize`).
+ */
 export function makeButton(
   scene: Phaser.Scene,
   x: number,
@@ -96,9 +101,10 @@ export function makeButton(
   h: number,
   draw: Drawer,
   onTap: () => void,
+  minSide = MIN_TAP,
 ): EggButton {
-  const width = Math.max(w, MIN_TAP);
-  const height = Math.max(h, MIN_TAP);
+  let width = Math.max(w, minSide);
+  let height = Math.max(h, minSide);
   const container = scene.add.container(x, y);
   const g = scene.add.graphics();
   draw(g, width, height);
@@ -120,8 +126,12 @@ export function makeButton(
   });
   return {
     container,
-    width,
-    height,
+    get width() {
+      return width;
+    },
+    get height() {
+      return height;
+    },
     get hitWidth() {
       return hitW;
     },
@@ -134,6 +144,13 @@ export function makeButton(
       container.setSize(hitW, hitH);
       // Resize the existing hit area in place (a removeInteractive + setInteractive in one frame loses the interactive).
       if (container.input?.hitArea) (container.input.hitArea as Phaser.Geom.Rectangle).setSize(hitW, hitH);
+    },
+    setArtSize(w: number, h: number) {
+      width = w;
+      height = h;
+      g.clear();
+      draw(g, width, height);
+      this.fitHit(Math.min(hitW, hitH));
     },
     get ready() {
       return ready;

@@ -400,6 +400,7 @@ export class WorkshopPackScene extends WorkshopScene {
       snapMagnet: this.snapMagnet,
       flipHandle: this.flipHandleInfo(),
       rects,
+      drawnRects: this.drawnRects(),
     };
   }
 }

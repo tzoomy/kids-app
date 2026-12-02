@@ -803,6 +803,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
       eggPieceInNest: this.eggPieceInNest,
       partsInTrayCount: parts.filter((p) => p.inTray).length,
       rects,
+      drawnRects: this.drawnRects(),
     };
   }
 }

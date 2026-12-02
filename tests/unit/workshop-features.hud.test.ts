@@ -55,7 +55,10 @@ describe('workshop-features HUD: a smaller visible disc, a big invisible hit', (
     expect(box.y0).toBeGreaterThanOrEqual(0);
     const keepOut = PACK_KEEP_OUTS[0];
     expect(keepOut.at).toEqual({ x: HOME_BUTTON.x, y: HOME_BUTTON.y });
-    expect(keepOut.shape).toMatchObject({ kind: 'rect', w: largest, h: largest });
+    expect(keepOut.shape.kind).toBe('poly');
+    const pts = keepOut.shape.kind === 'poly' ? keepOut.shape.points : [];
+    expect(Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x))).toBe(largest);
+    expect(Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y))).toBe(largest);
   });
 
   it('[AC-19] the flip handle keeps its 48 CSS px layout (about 49 CSS px at the tablet)', () => {

@@ -39,6 +39,7 @@ import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
+import { hudButtonSize } from './l20Hud';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -604,7 +605,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.buttons.set('playBtn', this.playBtn);
-    const back = makeButton(this, home.x, home.y, home.w, home.h, drawHomeIcon, () => this.goBack());
+    // The in-level home button (docs/specs/workshop-features.md AC-19): a 58 CSS px disc with a hit of at least 72 CSS px, re-fitted by refreshTouch.
+    const hud = hudButtonSize(this.touchScale);
+    const back = makeButton(this, home.x, home.y, hud.disc, hud.disc, drawHomeIcon, () => this.goBack(), 0);
     back.container.setDepth(700);
     this.buttons.set('backBtn', back);
   }
@@ -659,8 +662,18 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.touchMin = minHitWorld(s);
     for (const part of this.parts.values()) this.applyHit(part, this.partScale(part));
     if (this.growsHitTargets()) for (const b of this.buttons.values()) b.fitHit(this.touchMin);
+    this.fitHomeButton();
     this.fitRobotHit();
     this.refreshLevelTouch();
+  }
+
+  /** The in-level home button at the live board scale (AC-19): the disc is redrawn at 58 CSS px, the invisible hit is at least 72 CSS px. */
+  private fitHomeButton(): void {
+    const back = this.buttons.get('backBtn');
+    if (!back) return;
+    const { disc, hit } = hudButtonSize(this.touchScale);
+    back.setArtSize(disc, disc);
+    back.fitHit(hit);
   }
 
   /**
@@ -1252,6 +1265,12 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const robot = this.robotRect();
     if (robot) rects.robot = robot;
     return rects;
+  }
+
+  /** Page rect of the DRAWN home disc (the hook's `drawnRects.backBtn`; `rects.backBtn` is its hit). Reads only. */
+  protected drawnRects(): { backBtn?: EggPageRect } {
+    const back = this.buttons.get('backBtn');
+    return back?.ready && back.container.visible ? { backBtn: boardRectToPage(this, back.container.x, back.container.y, back.width, back.height) } : {};
   }
 
   /** Every tray part: its view, its page rectangle (hit area) and whether it waits at home in the tray. */
