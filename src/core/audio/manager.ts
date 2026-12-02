@@ -10,9 +10,11 @@ import type { SpeechObserver } from './speechLog';
  * through to the next provider (so a late static-file failure can never make device
  * TTS speak over a newer line).
  *
- * play() interrupts (the new line takes the floor). playQueued() waits for the current clip, and for the clips queued
- * before it, to END and then plays; any interrupting play() or stopAll() drops the queued lines (they resolve false).
- * `shouldStart`, when provided, is checked at that moment: a false result drops the line without starting it.
+ * play() interrupts (the new line takes the floor). A request with `afterCurrent` (hud-help) is handed to playQueued instead.
+ * playQueued() waits for the current clip, and for the clips queued before it, to END and then plays; any interrupting
+ * play() or stopAll() drops the queued lines (they resolve false). `shouldStart`, when provided, is checked at that
+ * moment: a false result drops the line without starting it (a queued part-name after Play). The two compose: a dropped
+ * shouldStart line does not start, and does not prevent a later afterCurrent help on the same queue from starting.
  * Either way at most one clip plays at a time.
  */
 export class AudioManager {
@@ -45,8 +47,9 @@ export class AudioManager {
     for (const p of this.providers) p.stop();
   }
 
-  /** Interrupts whatever plays (and drops queued lines), then plays this line. */
+  /** Interrupts whatever plays (and drops queued lines), then plays this line. A request with `afterCurrent` queues instead (see playQueued). */
   play(request: SpeechRequest): Promise<boolean> {
+    if (request.afterCurrent) return this.playQueued(request);
     this.epoch++;
     return this.track(this.run(request));
   }

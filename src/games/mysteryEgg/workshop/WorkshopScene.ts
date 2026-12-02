@@ -1283,8 +1283,15 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return won.newlyCompleted;
   }
 
+  /** Cut the current VO chain (intro or Bip goal hint) and silence the voice channel. */
+  protected cancelVoice(): void {
+    this.voice.cancel();
+  }
+
   protected onWin(): void {
+    // Drop a queued part-name so it cannot start after the hint ends, then cut an in-flight Bip goal hint so it cannot overlap the bell / town-wake / finale VO.
     this.partNames.drop();
+    this.cancelVoice();
     this.phase = 'success';
     this.onLevelWon();
     const token = ++this.runToken;

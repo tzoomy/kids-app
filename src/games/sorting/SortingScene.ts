@@ -287,6 +287,8 @@ export class SortingScene extends Phaser.Scene {
     this.context.shell.showHelp(text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
+      // Drop a hint still waiting behind in-game VO, or stop the help line if it already started.
+      this.context.audio.stopAll();
     });
   }
 
@@ -295,13 +297,13 @@ export class SortingScene extends Phaser.Scene {
   // -------------------------------------------------------------------------------------------
 
   /** Requests one line; resolves when it ends or after `maxMs`, whichever comes first. Never blocks forever. */
-  private say(line: LineRequest & { text?: string }, maxMs: number): Promise<void> {
+  private say(line: LineRequest & { text?: string; afterCurrent?: boolean }, maxMs: number): Promise<void> {
     const seq = ++this.speakSeq;
     this.speaking = true;
     this.linePlaying = true;
     this.session.reportListening(true);
     const text = line.text || (SORTING_LINE_TEXT[line.lineId] ?? '');
-    const played = this.context.audio.play({ lineId: line.lineId, lang: line.lang, text });
+    const played = this.context.audio.play({ lineId: line.lineId, lang: line.lang, text, afterCurrent: line.afterCurrent });
     const done = () => {
       if (seq === this.speakSeq) {
         this.speaking = false;

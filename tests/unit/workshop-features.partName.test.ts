@@ -183,8 +183,10 @@ describe('workshop-features part names on pickup', () => {
     expect(base).toMatch(/this\.partNames\?\.drop\(\)[\s\S]*?voice\.cancel\(\)/);
     // L1 overrides onWin (it never calls super.onWin), so it drops the queue itself, first.
     const l1 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/MysteryEggBuildScene.ts'), 'utf8');
-    const l1Win = l1.slice(l1.indexOf('protected onWin(): void'), l1.indexOf('protected onWin(): void') + 200);
+    const l1Win = l1.slice(l1.indexOf('protected onWin(): void'), l1.indexOf('protected onWin(): void') + 400);
     expect(l1Win).toMatch(/this\.partNames\.drop\(\)/);
-    expect(l1Win.indexOf('this.partNames.drop()')).toBeLessThan(l1Win.indexOf('this.recordAttempt(true)'));
+    expect(l1Win).toMatch(/this\.cancelVoice\(\)/);
+    expect(l1Win.indexOf('this.partNames.drop()')).toBeLessThan(l1Win.indexOf('this.cancelVoice()'));
+    expect(l1Win.indexOf('this.cancelVoice()')).toBeLessThan(l1Win.indexOf('this.recordAttempt(true)'));
   });
 });
