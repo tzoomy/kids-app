@@ -30,7 +30,7 @@ import type { LevelDef, Placement } from './engine/levelDef';
 import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
 import { facingOf, flipToggle, pickFlipPart } from './engine/placement/facing';
-import { resolveFreeDropForDef } from './engine/placement/free';
+import { notePlacedPose, resolveFreeDropForDef } from './engine/placement/free';
 import { configFromPlacements, flippedFor, placedPartsOf, resolveSocketDrop, socketMarkerKind, socketZoneSize, variantOf, type Point, type SocketDef, type SocketDrop } from './engine/placement/sockets';
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
@@ -958,6 +958,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     part.container.setAngle(0);
     this.applyHit(part, 1);
     const { x, y } = socket.at;
+    // Free mode: the release above dropped the part's pose; the pose Bip chose must reach the Placement (place() -> syncPlacement).
+    notePlacedPose(this.def.placement.mode, this.freeAt, socket.id, { x, y });
     this.bipSlide = { part, tween: this.place(part, socket.id, x, y, BIP_PLACE_MS, 'Sine.easeInOut'), x, y };
     this.bipPlaced.push({ part: part.def.id, socketId: socket.id, run });
     this.wiggleRobot();

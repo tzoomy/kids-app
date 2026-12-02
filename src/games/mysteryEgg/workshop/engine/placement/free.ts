@@ -129,3 +129,12 @@ export function resolveFreeDropForDef(
   if (result.kind !== 'free') return { accepted: false, reason: 'too-far' };
   return { accepted: true, socketId: target.id, x: result.x, y: result.y };
 }
+
+/**
+ * Notes where a part was put in free mode (the scene's `freeAt`, socket id -> pose), so `placedPartsOf` writes it as the Placement
+ * entry's `at` (its angle comes from the scene's `placedAngle`). Sockets mode keeps no pose. Used by Bip's placement (Grok nit: the
+ * release had deleted the pose and the placement never wrote it back; docs/specs/workshop-l2-l4.md AC-06).
+ */
+export function notePlacedPose(mode: LevelDef['placement']['mode'], freeAt: Map<string, Point>, socketId: string, at: Point): void {
+  if (mode === 'free') freeAt.set(socketId, { x: at.x, y: at.y });
+}
