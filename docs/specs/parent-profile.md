@@ -53,7 +53,7 @@ Unchanged. Reset progress never changes a balance; balances never mix across pro
 
 ## Player journey from the map
 
-Not a game. Journey: profile select → `parent-gate-btn` (under `?e2e=1` the multiplication gate is skipped; the long-press gate has its own spec) → `parent-open-profile-<id>` → edit → Back.
+Not a game. Journey: profile select → `parent-gate-btn` (under `?e2e=1` the multiplication gate is skipped; the gate has its own spec, `docs/specs/parent-gate.md`) → `parent-open-profile-<id>` → edit → Back.
 
 - `data-testid`s: `parent-open-profile-<id>`, `parent-profile-page`, `parent-profile-page-<id>`, `parent-profile-name`, `parent-profile-age-track`, `parent-profile-languages`, `parent-profile-start-french-higher`, `parent-profile-difficulty`, `parent-profile-reset-balance`, `plus-five-<id>`, `parent-profile-reset-progress`, `parent-profile-reset-progress-confirm-text`, `parent-profile-reset-progress-confirm`, `parent-profile-reset-progress-cancel`, `parent-profile-back`.
 - Hooks: none. E2E seeds and reads `localStorage['kids-app-adaptive:<id>']` directly (state only).

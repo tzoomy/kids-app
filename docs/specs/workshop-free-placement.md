@@ -44,7 +44,7 @@ No leisure earning, as in `docs/specs/mystery-egg.md`.
 
 ## Player journey from the map
 
-Profile → egg button → map → Workshop → intro → go → drag the ramp (anywhere legal, or near the slot) → Play → success → continue → hub. Parent switch: profile select → parent button (3 s hold) → settings → toggle → save.
+Profile → egg button → map → Workshop → intro → go → drag the ramp (anywhere legal, or near the slot) → Play → success → continue → hub. Parent switch: profile select → parent button (tap) → multiplication gate → settings → toggle → save.
 
 - Map building hit target: `getBuildingHit('world-workshop')` is not used; the Workshop is entered through the map hook rectangles as in `tests/e2e/mystery-egg.journey.spec.ts`.
 - `data-testid`s (DOM): `parent-always-markers` (the checkbox in the parent settings).

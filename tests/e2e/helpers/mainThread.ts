@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 /**
  * Waits until the current scene says it is ready (`window.__GAME_READY__`, set by every scene, no `?e2e=1` needed) and then until the
  * main thread has been quiet for `quietMs`: no animation-frame gap above `maxGapMs`. The workshop home (docs/specs/home-workshop.md)
- * loads and decodes its art and the first-visit intro slides right after it is ready; on CI that froze the main thread for ~9 s, so
- * a short press read as a cancelled hold and a 3 s hold never progressed. Press a DOM button on the workshop only after this.
+ * loads and decodes its art and the first-visit intro slides right after it is ready; on CI that froze the main thread for ~9 s, long
+ * enough to swallow or delay a tap. Press a DOM button on the workshop only after this.
  */
 export async function waitForMainThreadQuiet(page: Page, opts: { quietMs?: number; maxGapMs?: number; timeout?: number } = {}): Promise<void> {
   // CI renders WebGL in software: frames of a few hundred ms are normal there, a multi-second freeze is what breaks a press.
