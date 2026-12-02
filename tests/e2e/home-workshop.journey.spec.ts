@@ -175,6 +175,16 @@ test.describe('home-workshop', () => {
     expect(await getActiveScenes(page)).not.toContain('MapScene');
   });
 
+  test('[AC-03] @single-orientation the door hook never navigates: in phase map it does nothing (returns false), the door stays closed', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await doorRectAfterIntro(page); // intro skipped, phase map, door ready
+    const emitted = await page.evaluate(() => (window as unknown as { __testHooks__?: { emitGamesDoorPointerDown?: () => boolean } }).__testHooks__?.emitGamesDoorPointerDown?.());
+    expect(emitted).toBe(false);
+    await page.waitForTimeout(800);
+    expect((await hub(page))?.map?.door).toBe('closed');
+    expect(await getActiveScenes(page)).not.toContain('MapScene');
+  });
+
   test('[AC-04] @single-orientation no unlock gate: a fresh age-2 profile opens the games room through the door', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await enterHomeByTap(page, 'profile-b');

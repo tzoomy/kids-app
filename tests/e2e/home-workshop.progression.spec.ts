@@ -90,6 +90,7 @@ async function hubReady(page: Page): Promise<Info> {
 test.describe('home-workshop progression', () => {
   test('[AC-15] [AC-16] @single-orientation finish L1 -> Continue -> hub -> the Workshop opens the next registered level; same after a reload; the ?level=<next> preview opens it and leaves every stored resume point as it was', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
+    test.skip(NEXT_LEVEL === 1, 'no level beyond L1 is registered');
     test.setTimeout(180_000);
     await enterHomeByTap(page, 'profile-a');
     const first = await hubReady(page);

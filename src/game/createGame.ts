@@ -163,7 +163,7 @@ declare global {
       seedMysteryEggProgress: (seed: MysteryEggSeed) => void;
       /** Read-only snapshot of the active Mystery Egg scene (hub or mission); null when neither is active. Rectangles are page CSS px. */
       getMysteryEggInfo: () => MysteryEggInfo | WorkshopL20Info | null;
-      /** Emits the workshop door zone's `pointerdown` past input hit-testing (the guard under test, not a navigation shortcut); false when the workshop hub or its door is not there. ?e2e=1 only. */
+      /** Emits the workshop door zone's `pointerdown` past input hit-testing (the guard under test); a no-op returning false in phase `map` (it never navigates) or when the workshop hub or its door is not there. ?e2e=1 only. */
       emitGamesDoorPointerDown: () => boolean;
       /** Seeds the L1 ramp's snap-angle list (config only; null restores the fixed ramp). Fixture for the rotate handle, which no real level uses yet. */
       seedRotatableRamp: (angles: number[] | null) => void;

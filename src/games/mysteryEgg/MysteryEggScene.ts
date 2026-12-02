@@ -217,9 +217,13 @@ export class MysteryEggScene extends Phaser.Scene {
     this.doorZone = zone;
   }
 
-  /** ?e2e=1 only: emits the door zone's `pointerdown`, past input hit-testing (the intro overlay covers the zone), so the tap guard itself is exercised. False when the zone does not exist yet. */
+  /**
+   * ?e2e=1 only: emits the door zone's `pointerdown` past input hit-testing (the intro overlay covers the zone), so the real
+   * tap guard in `onDoorTap` is what is exercised. It never navigates: in phase `map` (where a tap would open the door) it
+   * does nothing and returns false, as it does when the zone does not exist yet (docs/PROCESS.md section 4).
+   */
   emitDoorPointerDown(): boolean {
-    if (!this.doorZone) return false;
+    if (!this.doorZone || this.phase === 'map') return false;
     this.doorZone.emit('pointerdown');
     return true;
   }

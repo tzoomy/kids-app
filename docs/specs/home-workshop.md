@@ -54,7 +54,7 @@ Profile → workshop (intro slides on the first visit) → tap the door → game
 
 - Map building hit target: `getBuildingHit(<world-id>)` (unchanged, in the games room).
 - `data-testid`s: `home-chrome` (new), `parent-gate-btn`, `leisure-balance`, `mystery-egg-btn` (now "back to the workshop"), `hud-back`.
-- Hooks under `?e2e=1` (seed and read only): `getMysteryEggInfo()` gains `rects.gamesDoor` (the door's page rectangle, once the map is ready) `map.door` (`'closed' | 'open'`) and `map.workshopLevel` (the level the Workshop world opens) on the workshop hub; `emitGamesDoorPointerDown()` (emits the door zone's `pointerdown` past input hit-testing, so AC-03's guard is exercised while the intro overlay covers the zone; no navigation of its own); existing `getActiveScenes`, `getBuildingHit`, `seedTimeEarningEnabled`, `seedMysteryEggProgress`.
+- Hooks under `?e2e=1` (seed and read only): `getMysteryEggInfo()` gains `rects.gamesDoor` (the door's page rectangle, once the map is ready) `map.door` (`'closed' | 'open'`) and `map.workshopLevel` (the level the Workshop world opens) on the workshop hub; `emitGamesDoorPointerDown()` (emits the door zone's `pointerdown` past input hit-testing, so AC-03's guard is exercised while the intro overlay covers the zone; a no-op returning false in phase `map`, so it can never open the door); existing `getActiveScenes`, `getBuildingHit`, `seedTimeEarningEnabled`, `seedMysteryEggProgress`.
 - Scene keys: `MysteryEggScene` (home), `MapScene` (games room).
 
 ## Acceptance criteria

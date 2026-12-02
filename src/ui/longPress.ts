@@ -83,6 +83,7 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
 
   const fraction = (): number => Math.min(1, Math.max(0, (now() - startedAt) / durationMs));
 
+  // Only the tap/hold classification uses event stamps; progress and the 3 s completion stay on the wall clock (a stall over 3 s mid-press can still complete a hold).
   const cancel = (reason: HoldCancelReason = 'cancel', eventStamp?: number): void => {
     if (!holding) return;
     const byEvents = eventStamp !== undefined && startStamp !== undefined ? eventStamp - startStamp : NaN;
