@@ -387,8 +387,8 @@ test.describe('workshop L20', () => {
     expect(i.eggPiece).toBe(true);
     expect(i.eggLevel).toBe(5);
     expect(i.capybara === 'cheer' || i.capybara === 'idle').toBe(true);
-    const lines = await spoken(page);
-    expect(lines).toContain('vo-fr-ws-l20-bonjour');
+    // The chorus starts once the finale sounds have ended (about 3.2 s after the bell, after the piece landed: AC-25).
+    await expect.poll(async () => spoken(page), { timeout: 20_000 }).toContain('vo-fr-ws-l20-bonjour');
     // [AC-26] ONE bravo (the shared Hebrew bravo); the old French success line and the egg-piece line are gone.
     await expect.poll(async () => spoken(page), { timeout: 20_000 }).toContain('vo-he-win-bravo');
     // [AC-19] the win screen: the tray Play button is gone (hidden, not just dimmed) and nothing can start another run.
