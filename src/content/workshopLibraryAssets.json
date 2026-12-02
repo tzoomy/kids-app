@@ -1,1 +1,522 @@
-{}
+{
+  "bg-moustache-sky": {
+    "path": "art/mystery-egg/bg-moustache-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-moustache-back": {
+    "path": "art/mystery-egg/bg-moustache-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-moustache-mid": {
+    "path": "art/mystery-egg/bg-moustache-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-moustache-fg": {
+    "path": "art/mystery-egg/bg-moustache-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-bruno-sky": {
+    "path": "art/mystery-egg/bg-bruno-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-bruno-back": {
+    "path": "art/mystery-egg/bg-bruno-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-bruno-mid": {
+    "path": "art/mystery-egg/bg-bruno-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-bruno-fg": {
+    "path": "art/mystery-egg/bg-bruno-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "char-moustache-asleep": {
+    "path": "art/mystery-egg/char-moustache-asleep.webp",
+    "kind": "webp",
+    "w": 320,
+    "h": 220
+  },
+  "char-moustache-stir": {
+    "path": "art/mystery-egg/char-moustache-stir.webp",
+    "kind": "webp",
+    "w": 320,
+    "h": 220
+  },
+  "char-moustache-awake": {
+    "path": "art/mystery-egg/char-moustache-awake.webp",
+    "kind": "webp",
+    "w": 320,
+    "h": 320
+  },
+  "char-bruno-asleep": {
+    "path": "art/mystery-egg/char-bruno-asleep.webp",
+    "kind": "webp",
+    "w": 220,
+    "h": 240
+  },
+  "char-bruno-stir": {
+    "path": "art/mystery-egg/char-bruno-stir.webp",
+    "kind": "webp",
+    "w": 220,
+    "h": 240
+  },
+  "char-bruno-awake": {
+    "path": "art/mystery-egg/char-bruno-awake.webp",
+    "kind": "webp",
+    "w": 220,
+    "h": 240
+  },
+  "prop-paint-pot": {
+    "path": "art/mystery-egg/prop-paint-pot.webp",
+    "kind": "webp",
+    "w": 140,
+    "h": 80,
+    "anchor": [
+      64.57,
+      19.15
+    ]
+  },
+  "prop-basket": {
+    "path": "art/mystery-egg/prop-basket.webp",
+    "kind": "webp",
+    "w": 140,
+    "h": 80,
+    "anchor": [
+      60.43,
+      23.3
+    ]
+  },
+  "prop-plank": {
+    "path": "art/mystery-egg/prop-plank.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 24
+  },
+  "prop-parcel": {
+    "path": "art/mystery-egg/prop-parcel.webp",
+    "kind": "webp",
+    "w": 56,
+    "h": 56
+  },
+  "bg-bruno-light-day": {
+    "path": "art/mystery-egg/bg-bruno-light-day.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-plume-sky": {
+    "path": "art/mystery-egg/bg-plume-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-plume-back": {
+    "path": "art/mystery-egg/bg-plume-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-plume-mid": {
+    "path": "art/mystery-egg/bg-plume-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-plume-fg": {
+    "path": "art/mystery-egg/bg-plume-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "char-plume-asleep": {
+    "path": "art/mystery-egg/char-plume-asleep.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 260
+  },
+  "char-plume-stir": {
+    "path": "art/mystery-egg/char-plume-stir.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 260
+  },
+  "char-plume-awake": {
+    "path": "art/mystery-egg/char-plume-awake.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 260
+  },
+  "prop-wheels": {
+    "path": "art/mystery-egg/prop-wheels.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "bg-cocopom-sky": {
+    "path": "art/mystery-egg/bg-cocopom-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-cocopom-back": {
+    "path": "art/mystery-egg/bg-cocopom-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-cocopom-mid": {
+    "path": "art/mystery-egg/bg-cocopom-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-cocopom-fg": {
+    "path": "art/mystery-egg/bg-cocopom-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "char-coco-asleep": {
+    "path": "art/mystery-egg/char-coco-asleep.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-coco-stir": {
+    "path": "art/mystery-egg/char-coco-stir.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-coco-awake": {
+    "path": "art/mystery-egg/char-coco-awake.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-pom-asleep": {
+    "path": "art/mystery-egg/char-pom-asleep.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-pom-stir": {
+    "path": "art/mystery-egg/char-pom-stir.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "char-pom-awake": {
+    "path": "art/mystery-egg/char-pom-awake.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 220
+  },
+  "prop-book": {
+    "path": "art/mystery-egg/prop-book.webp",
+    "kind": "webp",
+    "w": 56,
+    "h": 76
+  },
+  "prop-ball-light": {
+    "path": "art/mystery-egg/prop-ball-light.webp",
+    "kind": "webp",
+    "w": 48,
+    "h": 48
+  },
+  "prop-ball-heavy": {
+    "path": "art/mystery-egg/prop-ball-heavy.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "prop-glasses": {
+    "path": "art/mystery-egg/prop-glasses.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "prop-balloon-blue": {
+    "path": "art/mystery-egg/prop-balloon-blue.webp",
+    "kind": "webp",
+    "w": 64,
+    "h": 88,
+    "anchor": [
+      31.74,
+      36.9
+    ]
+  },
+  "prop-peg": {
+    "path": "art/mystery-egg/prop-peg.webp",
+    "kind": "webp",
+    "w": 16,
+    "h": 16
+  },
+  "char-pip-asleep": {
+    "path": "art/mystery-egg/char-pip-asleep.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 240
+  },
+  "char-pip-stir": {
+    "path": "art/mystery-egg/char-pip-stir.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 240
+  },
+  "char-pip-awake": {
+    "path": "art/mystery-egg/char-pip-awake.webp",
+    "kind": "webp",
+    "w": 200,
+    "h": 240
+  },
+  "prop-catapult": {
+    "path": "art/mystery-egg/prop-catapult.webp",
+    "kind": "webp",
+    "w": 368,
+    "h": 83,
+    "anchor": [
+      72.3,
+      28.53
+    ]
+  },
+  "prop-hopper": {
+    "path": "art/mystery-egg/prop-hopper.webp",
+    "kind": "webp",
+    "w": 130,
+    "h": 90
+  },
+  "prop-bird": {
+    "path": "art/mystery-egg/prop-bird.webp",
+    "kind": "webp",
+    "w": 44,
+    "h": 44
+  },
+  "prop-birdhouse": {
+    "path": "art/mystery-egg/prop-birdhouse.webp",
+    "kind": "webp",
+    "w": 180,
+    "h": 80,
+    "anchor": [
+      89.5,
+      23.14
+    ]
+  },
+  "prop-boots": {
+    "path": "art/mystery-egg/prop-boots.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "bg-pip-sky": {
+    "path": "art/mystery-egg/bg-pip-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-pip-back": {
+    "path": "art/mystery-egg/bg-pip-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-pip-mid": {
+    "path": "art/mystery-egg/bg-pip-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-pip-fg": {
+    "path": "art/mystery-egg/bg-pip-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "char-grandpere-asleep": {
+    "path": "art/mystery-egg/char-grandpere-asleep.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 280
+  },
+  "char-grandpere-stir": {
+    "path": "art/mystery-egg/char-grandpere-stir.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 280
+  },
+  "char-grandpere-awake": {
+    "path": "art/mystery-egg/char-grandpere-awake.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 280
+  },
+  "prop-balloon-red": {
+    "path": "art/mystery-egg/prop-balloon-red.webp",
+    "kind": "webp",
+    "w": 64,
+    "h": 88,
+    "anchor": [
+      31.77,
+      37.1
+    ]
+  },
+  "prop-telescope": {
+    "path": "art/mystery-egg/prop-telescope.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "prop-bucket": {
+    "path": "art/mystery-egg/prop-bucket.webp",
+    "kind": "webp",
+    "w": 160,
+    "h": 80,
+    "anchor": [
+      79.89,
+      14.0
+    ]
+  },
+  "prop-pulley": {
+    "path": "art/mystery-egg/prop-pulley.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "bg-grandpere-sky": {
+    "path": "art/mystery-egg/bg-grandpere-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-grandpere-back": {
+    "path": "art/mystery-egg/bg-grandpere-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-grandpere-mid": {
+    "path": "art/mystery-egg/bg-grandpere-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-grandpere-fg": {
+    "path": "art/mystery-egg/bg-grandpere-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "prop-key": {
+    "path": "art/mystery-egg/prop-key.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "prop-tray-tip": {
+    "path": "art/mystery-egg/prop-tray-tip.webp",
+    "kind": "webp",
+    "w": 84,
+    "h": 16,
+    "anchor": [
+      3.0,
+      8.0
+    ]
+  },
+  "bg-town-sky": {
+    "path": "art/mystery-egg/bg-town-sky.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-town-back": {
+    "path": "art/mystery-egg/bg-town-back.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-town-mid": {
+    "path": "art/mystery-egg/bg-town-mid.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-town-fg": {
+    "path": "art/mystery-egg/bg-town-fg.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "bg-town-light-day": {
+    "path": "art/mystery-egg/bg-town-light-day.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  },
+  "prop-mailbox": {
+    "path": "art/mystery-egg/prop-mailbox.webp",
+    "kind": "webp",
+    "w": 170,
+    "h": 80,
+    "anchor": [
+      85.39,
+      16.5
+    ]
+  },
+  "prop-mailbox-lid": {
+    "path": "art/mystery-egg/prop-mailbox-lid.webp",
+    "kind": "webp",
+    "w": 240,
+    "h": 40
+  },
+  "prop-fish": {
+    "path": "art/mystery-egg/prop-fish.webp",
+    "kind": "webp",
+    "w": 44,
+    "h": 44
+  },
+  "prop-whisk": {
+    "path": "art/mystery-egg/prop-whisk.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "prop-cup": {
+    "path": "art/mystery-egg/prop-cup.webp",
+    "kind": "webp",
+    "w": 136,
+    "h": 140,
+    "anchor": [
+      67.62,
+      2.0
+    ]
+  },
+  "prop-fence": {
+    "path": "art/mystery-egg/prop-fence.webp",
+    "kind": "webp",
+    "w": 40,
+    "h": 80
+  },
+  "bg-moustache-light-day": {
+    "path": "art/mystery-egg/bg-moustache-light-day.webp",
+    "kind": "webp",
+    "w": 1280,
+    "h": 800
+  }
+}

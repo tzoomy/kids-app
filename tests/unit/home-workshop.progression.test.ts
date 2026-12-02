@@ -1,6 +1,6 @@
 // Workshop level progression per profile (docs/specs/home-workshop.md AC-13, AC-14, AC-16 unit half). Pure logic, no Phaser.
 import { describe, expect, it } from 'vitest';
-import { PREVIEW_LEVELS } from '../../src/game/previewRoute';
+import { PREVIEW_LEVELS, WORKSHOP_PACK_SCENES } from '../../src/game/previewRoute';
 import {
   L1_SCENE,
   advanceAfterWin,
@@ -30,7 +30,7 @@ function memory(): { getItem(k: string): string | null; setItem(k: string, v: st
 
 describe('workshop level registry', () => {
   it('[AC-13] L1 plus every registered level, sorted ascending, no hardcoded 20', () => {
-    expect(workshopLevelScenes()).toEqual({ 1: L1_SCENE, ...PREVIEW_LEVELS });
+    expect(workshopLevelScenes()).toEqual({ 1: L1_SCENE, ...WORKSHOP_PACK_SCENES });
     expect(availableWorkshopLevels({ 20: 'A', 7: 'B', 1: L1_SCENE })).toEqual([1, 7, 20]);
     expect(workshopLevelScenes({ 7: 'S7' })).toEqual({ 1: L1_SCENE, 7: 'S7' });
   });
@@ -47,7 +47,8 @@ describe('workshop level registry', () => {
 
   it('[AC-13] workshopSceneFor maps a level to its scene, falling back to L1', () => {
     expect(workshopSceneFor(1)).toBe('MysteryEggBuildScene');
-    expect(workshopSceneFor(20)).toBe('WorkshopL20Scene');
+    expect(workshopSceneFor(4)).toBe('WorkshopL4Scene');
+    expect(workshopSceneFor(20, { 1: L1_SCENE, ...PREVIEW_LEVELS })).toBe('WorkshopL20Scene');
     expect(workshopSceneFor(7, { 1: L1_SCENE, 7: 'S7' })).toBe('S7');
     expect(workshopSceneFor(99)).toBe(L1_SCENE);
   });

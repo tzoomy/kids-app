@@ -13,11 +13,19 @@ const base: FailInput = {
 const plan = (over: Partial<FailInput>) => planFailure({ ...base, ...over });
 
 describe('workshop L20 failure feedback (no buzzer, ever)', () => {
-  it('[AC-07] the small bell stirred the friends but the chain failed: they fall asleep again, the capybara rings an imaginary bell, a yawn, and the Moustache gag', () => {
+  it('[AC-07] the small bell stirred the friends but the chain failed: they fall asleep again, the capybara rings an imaginary bell, and the Moustache gag (no yawn sound)', () => {
     const p = plan({ reason: 'wrong-string', cocoRang: true, oneBellFails: 1, config: { ramp: 'down-right', slots: [460, 620], scissors: 'B' } });
-    expect(p.feedback).toMatchObject({ kind: 'one-bell', capybara: 'ring', sfx: 'sfx-ws-yawn', voice: 'vo-fr-ws-l20-one-bell' });
+    expect(p.feedback).toMatchObject({ kind: 'one-bell', capybara: 'ring', sfx: null, voice: 'vo-fr-ws-l20-one-bell' });
     // Only Coco's small bell stirs anyone mid-chain (cosmetic): the morning bell rings only on the win, which has no failure feedback.
     expect(p.feedback.sleepersFallAsleep).toEqual(['moustache', 'bruno', 'cocopom']);
+  });
+
+  it('[AC-07] a one-bell failure never plays a sound (the yawn is muted, tablet feedback; no substitute yet), on either voice', () => {
+    for (const oneBellFails of [1, 2]) {
+      const p = plan({ reason: 'empty-hook', cocoRang: true, oneBellFails });
+      expect(p.feedback.sfx).toBeNull();
+      expect(p.feedback.voice).not.toBeNull();
+    }
   });
 
   it('[AC-07] the second one-bell failure says "Presque !" instead (alternating with the gag)', () => {
