@@ -2,7 +2,7 @@
 // DOM binder of the 3-second parent long-press (docs/specs/parent-longpress-gate.md): pointer events on a
 // real button, the progress element, and trailing-click suppression. Fake timers drive the clock.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attachLongPress } from '../../src/ui/longPress';
+import { attachLongPress, createHoldTimer } from '../../src/ui/longPress';
 
 type PointerInit = { pointerId?: number; isPrimary?: boolean; button?: number; clientX?: number; clientY?: number; timeStamp?: number };
 
@@ -39,6 +39,9 @@ function setup() {
   const progress = (): HTMLElement | null => button.querySelector('[data-testid="parent-gate-progress"]');
   return { button, onTap, onLongPress, detach, progress };
 }
+
+/** The hold commits on a follow-up turn after the 3 s timer (a queued release is classified first); fake timers run it 1 ms later. */
+const COMMIT_TURN_MS = 1;
 
 describe('attachLongPress (DOM binder)', () => {
   beforeEach(() => {
@@ -79,7 +82,7 @@ describe('attachLongPress (DOM binder)', () => {
     expect(onLongPress).not.toHaveBeenCalled();
     expect(progress()).not.toBeNull();
 
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1 + COMMIT_TURN_MS);
     expect(onLongPress).toHaveBeenCalledTimes(1);
     expect(progress()).toBeNull();
 
@@ -187,7 +190,7 @@ describe('attachLongPress (DOM binder)', () => {
 
     firePointer(button, 'pointerdown', { pointerId: 4 });
     expect(progress()).not.toBeNull();
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(3000 + COMMIT_TURN_MS);
     expect(onLongPress).toHaveBeenCalledTimes(1);
   });
 
@@ -255,7 +258,7 @@ describe('attachLongPress (DOM binder)', () => {
 
         firePointer(button, 'pointerdown', { pointerId: 4 });
         expect(progress()).not.toBeNull();
-        vi.advanceTimersByTime(3000);
+        vi.advanceTimersByTime(3000 + COMMIT_TURN_MS);
         expect(onLongPress).toHaveBeenCalledTimes(1);
       } finally {
         document.body.removeEventListener(endType, swallowBubble);
@@ -292,7 +295,7 @@ describe('attachLongPress (DOM binder)', () => {
   it('[AC-06] after a completed hold the trailing click does not open the multiplication gate', () => {
     const { button, onTap, onLongPress } = setup();
     firePointer(button, 'pointerdown');
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(3000 + COMMIT_TURN_MS);
     expect(onLongPress).toHaveBeenCalledTimes(1);
 
     firePointer(button, 'pointerup'); // the finger lifts after the hold completed
@@ -305,7 +308,7 @@ describe('attachLongPress (DOM binder)', () => {
   it('[AC-06] a completed hold does not break the next press: a fresh short tap still reaches onTap', () => {
     const { button, onTap } = setup();
     firePointer(button, 'pointerdown');
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(3000 + COMMIT_TURN_MS);
     firePointer(button, 'pointerup');
     fireClick(button);
     expect(onTap).not.toHaveBeenCalled();
@@ -341,6 +344,35 @@ describe('attachLongPress (DOM binder)', () => {
     fireClick(button);
     expect(onTap).toHaveBeenCalledTimes(1);
     expect(onLongPress).not.toHaveBeenCalled();
+  });
+
+  it('[AC-07] a stall of 3 s or more: the hold timer fires before the queued pointerup, which was a 120 ms tap by its own stamps -> classified as a tap, never completed', () => {
+    // A manual scheduler, so the test controls which task runs next: the 3 s task runs, the pointerup is handled, and only then
+    // would the follow-up turn run (a browser that was blocked for 3 s runs the due timer before the queued input event).
+    const tasks: Array<{ fn: () => void; ms: number; live: boolean }> = [];
+    const schedule = {
+      setTimeout: (fn: () => void, ms: number) => tasks.push({ fn, ms, live: true }) - 1,
+      clearTimeout: (h: unknown) => void (tasks[h as number]!.live = false),
+      setInterval: () => 9999,
+      clearInterval: () => undefined,
+    };
+    const onComplete = vi.fn();
+    const onCancel = vi.fn();
+    const timer = createHoldTimer({ onComplete, onCancel, schedule });
+    // Stamps on another epoch than the wall clock, so only stamp minus stamp can classify the release.
+    const down = 1_700_000_000_000;
+    timer.start(1, down);
+    const hold = tasks.find((t) => t.ms === 3000)!;
+    hold.live = false;
+    hold.fn(); // the 3 s timer task runs first
+    timer.cancel('release', down + 120); // then the queued pointerup
+    while (tasks.some((t) => t.live)) {
+      const t = tasks.find((x) => x.live)!;
+      t.live = false;
+      t.fn(); // any follow-up turn the hold scheduled
+    }
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledWith({ reason: 'release', heldMs: 120 });
   });
 
   it('[AC-07] the reverse: events stamped >= 500 ms apart are a cancelled hold even if the handlers ran back to back', () => {
@@ -423,7 +455,7 @@ describe('attachLongPress (DOM binder)', () => {
     firePointer(button, 'pointermove', { clientX: 100, clientY: 112 });
 
     expect(progress()).not.toBeNull();
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(2000 + COMMIT_TURN_MS);
     expect(onLongPress).toHaveBeenCalledTimes(1);
   });
 
@@ -446,7 +478,7 @@ describe('attachLongPress (DOM binder)', () => {
     firePointer(button, 'pointermove', { clientX: 105, clientY: 96 });
     vi.advanceTimersByTime(1000);
     firePointer(button, 'pointermove', { clientX: 94, clientY: 104 });
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000 + COMMIT_TURN_MS);
 
     expect(onLongPress).toHaveBeenCalledTimes(1);
   });
