@@ -67,8 +67,8 @@ describe('[AC-22] tapping Bip gives the goal hint', () => {
     for (const banned of ['failedRuns', 'hintRung', 'hintsGiven', 'runToken', 'planFailure']) expect(body, banned).not.toContain(banned);
   });
 
-  it('[AC-22] the L1 build scene wires its robot view the same way and speaks ROBOT_TAP_LINE_ID (not a ladder step)', () => {
-    expect(SCENES.l1).toMatch(/robotView\.on\('pointerdown',\s*\(pointer[^)]*\)\s*=>\s*this\.onRobotPress\(pointer\)\)/);
+  it('[AC-22] the L1 build scene gets its robot wiring from the generic scene (P2 T6: it extends WorkshopScene, drawRobot wires pointerdown) and overrides onRobotPress / onRobotTap: it speaks ROBOT_TAP_LINE_ID (not a ladder step)', () => {
+    expect(SCENES.l1).toMatch(/extends WorkshopScene</);
     expect(methodBody(SCENES.l1, 'onRobotPress')).toContain('this.onRobotTap()');
     const body = methodBody(SCENES.l1, 'onRobotTap');
     expect(body).toContain('this.speak(ROBOT_TAP_LINE_ID)');
@@ -79,15 +79,14 @@ describe('[AC-22] tapping Bip gives the goal hint', () => {
   it('[AC-22] mutation proof: the scans fail when the wiring or a body line is removed', () => {
     expect(SCENES.workshop.replace(/robotView\.on\('pointerdown'/, "robotView.on('pointerup'")).not.toMatch(/robotView\.on\('pointerdown',\s*\(pointer[^)]*\)\s*=>\s*this\.onRobotPress\(pointer\)\)/);
     expect(methodBody(SCENES.workshop, 'onRobotTap').replace('this.voiceEpoch.bump()', '')).not.toContain('this.voiceEpoch.bump()');
-    expect(methodBody(`${SCENES.workshop}`.replace('private onRobotTap', 'private onOther'), 'onRobotTap')).toBe('');
+    expect(methodBody(`${SCENES.workshop}`.replace('protected onRobotTap', 'protected onOther'), 'onRobotTap')).toBe('');
   });
 
-  it('[AC-22] a wiggle that is already running is not stacked (both scenes share one guarded wiggleRobot)', () => {
-    for (const [name, src] of Object.entries({ workshop: SCENES.workshop, l1: SCENES.l1 })) {
-      const body = methodBody(src, 'wiggleRobot');
-      expect(body, name).toContain('isPlaying()');
-      expect(body, name).toMatch(/angle:\s*\{\s*from:\s*-5,\s*to:\s*5\s*\}/);
-    }
+  it('[AC-22] a wiggle that is already running is not stacked (both scenes share the one guarded wiggleRobot of the generic scene; L1 inherits it)', () => {
+    const body = methodBody(SCENES.workshop, 'wiggleRobot');
+    expect(body).toContain('isPlaying()');
+    expect(body).toMatch(/angle:\s*\{\s*from:\s*-5,\s*to:\s*5\s*\}/);
+    expect(methodBody(SCENES.l1, 'wiggleRobot'), 'L1 has no second copy').toBe('');
     // Bip's placement tween uses the same guarded wiggle instead of its own tween.
     expect(methodBody(SCENES.workshop, 'bipPlace')).toContain('this.wiggleRobot()');
     expect(methodBody(SCENES.workshop, 'bipPlace')).not.toMatch(/targets:\s*this\.robotView/);
@@ -193,6 +192,6 @@ describe('[AC-22] a part under Bip wins the press (final review 2: a ramp droppe
     expect(press.replace('this.startDrag(', 'this.noDrag(')).not.toContain('this.startDrag(');
     expect(press.replace('robotPressAction(', 'noAction(')).not.toContain('robotPressAction(');
     expect(methodBody(SCENES.workshop, 'onRobotPress').replace('this.onPartDown(', 'this.noop(')).not.toContain('this.onPartDown(');
-    expect(methodBody(SCENES.workshop.replace('private onRobotPress', 'private other'), 'onRobotPress')).toBe('');
+    expect(methodBody(SCENES.workshop.replace('protected onRobotPress', 'protected other'), 'onRobotPress')).toBe('');
   });
 });

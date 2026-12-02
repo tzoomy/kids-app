@@ -78,3 +78,10 @@ Known limitations:
 - `evaluateRunSafe` duplicates the `evaluateFail` loop; a shared helper would remove the drift risk.
 - `GhostTarget.orientation` is treated as a variant name; the one-shot `flipHinted` pulse does not replay for a second flippable part.
 - A run-time error in the step loop or at run end is recovered (logged, back to `build`); a throw in other scene callbacks (input handlers, delayed calls) is still unguarded.
+
+## Engine P2 (L1 migration), branch `feat/workshop-engine-p2`
+
+- Done: L1 golden frozen from `Machine` (AC-23, 76 rows, sha256 pinned); free pose + angle in a Placement entry (AC-24); run-end options `endOnGoal`/`bounds`/`endEvents` with the goal-first tie (AC-25); `start.buildBefore` and sensor `mode: 'distance'` (AC-26, needed for bit-exact Machine rows); L1 hooks `l1-fail-plan`/`l1-intro`/`l1-win-finale`/`l1-info` + VO keys (AC-27); `MysteryEggBuildScene` as a thin `WorkshopScene` subclass with the existing rotate handle ported (AC-28); `Machine` retired.
+- L1-only seams in the base scene (additive, L20 unchanged): `startPhase`, `drawsSocketMarkers`, `cancelVoiceOnPlay`, `releaseDelayMs`, `onStep`, `markReady`, `growsHitTargets`, `onLevelWon` + `level-won` event (routing/progress stays with PR-H1).
+- Left for later: PR-R free rotation (replaces the L1 e2e-only handle); the drag/drop block could move out of `MysteryEggBuildScene.ts` (about 800 lines).
+

@@ -67,6 +67,7 @@ describe('[AC-07] VO registry', () => {
     expect(keys).toEqual(
       [
         'l1-goal', 'hint-goal', 'hint-glow-slot', 'hint-breathe', 'hint-look', 'hint-bip-helps', 'fail-almost',
+        'l1-story', 'l1-request', 'l1-cat', 'l1-success',
         'l20-story', 'l20-goal', 'l20-one-bell', 'l20-bonjour', 'l20-success', 'egg-piece', 'dominoes-gap', 'scissors-which',
       ].sort(),
     );
@@ -82,6 +83,10 @@ describe('[AC-07] VO registry', () => {
       'hint-look': { fr: 'vo-fr-robot-regarde' },
       'hint-bip-helps': { fr: 'vo-fr-robot-aide' },
       'fail-almost': { fr: 'vo-fr-presque' },
+      'l1-story': { fr: 'vo-fr-story' },
+      'l1-request': { fr: 'vo-fr-instruction' },
+      'l1-cat': { fr: 'vo-fr-cat-croissants' },
+      'l1-success': { fr: 'vo-fr-success' },
       'l20-story': { fr: 'vo-fr-ws-l20-story' },
       'l20-goal': { he: 'vo-he-ws-l20-goal' },
       'l20-one-bell': { fr: 'vo-fr-ws-l20-one-bell' },

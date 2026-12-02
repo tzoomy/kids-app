@@ -1,7 +1,6 @@
 // Global Mystery Egg physics config (workshop v5.1 §1.2b): timeScale 1.25 + the Phaser-plugin resolver pin for every Matter engine.
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { Machine, simulateRun, type MatterLib } from '../../src/games/mysteryEgg/machine';
 import { FLOOR, PIT_WALL, RIGHT_WALL, SHELF, TABLE } from '../../src/games/mysteryEgg/layout';
 import {
   MIN_CATCH_FLOOR,
@@ -12,8 +11,9 @@ import {
   scriptedTimerSteps,
   withResolverPin,
 } from '../../src/games/mysteryEgg/physicsConfig';
+import { L1Board, l1PlacementFor, simulateL1Run } from './helpers/l1Sim';
 
-const Matter = MatterModule as unknown as MatterLib & { Resolver: Record<string, number> };
+const Matter = MatterModule as unknown as { Engine: { create(): object }; Resolver: Record<string, number> };
 
 describe('mystery-egg physics config (v5.1 global speed rules)', () => {
   it('[AC-09] timeScale is 1.25 and the resolver pin is the Phaser plugin\'s values (not the library defaults)', () => {
@@ -47,10 +47,8 @@ describe('mystery-egg physics config (v5.1 global speed rules)', () => {
   });
 
   it('[AC-09] the mission 1.1 machine runs its engine at 1.25x and pins the resolver for every step', () => {
-    const engine = Matter.Engine.create() as unknown as { world: unknown; timing: { timeScale: number } };
-    const machine = new Machine(Matter, engine);
-    expect(engine.timing.timeScale).toBe(1.25);
-    machine.placeRamp();
+    const machine = new L1Board(l1PlacementFor({ rampPlaced: true }));
+    expect(machine.world.engine.timing.timeScale).toBe(1.25);
     machine.launch();
     const seen: number[] = [];
     const R = Matter.Resolver;
@@ -66,10 +64,10 @@ describe('mystery-egg physics config (v5.1 global speed rules)', () => {
   it('[AC-09] mission 1.1 still wins with the ramp and fails without, at 1.25x with the pin (25 jittered starts)', () => {
     for (let dx = -2; dx <= 2; dx++) {
       for (let dy = -2; dy <= 2; dy++) {
-        expect(simulateRun(Matter, { rampPlaced: true, ballOffset: { x: dx, y: dy } }).result, `offset ${dx},${dy}`).toEqual({ status: 'success' });
+        expect(simulateL1Run({ rampPlaced: true, ballOffset: { x: dx, y: dy } }).result, `offset ${dx},${dy}`).toEqual({ status: 'success' });
       }
     }
-    expect(simulateRun(Matter, { rampPlaced: false }).result.status).toBe('fail');
+    expect(simulateL1Run({ rampPlaced: false }).result.status).toBe('fail');
   });
 
   it('[AC-09] catch-floor audit: every static of the mission 1.1 board is at least 20 px thick (no tunnelling at 1.25x)', () => {
