@@ -37,7 +37,7 @@ describe('[AC-21] parseWorkshopVoiceManifest', () => {
 });
 
 describe('[AC-21] the real voice file', () => {
-  it('[AC-21] ships exactly the pinned 139 vo ids (he 40, fr 38, en 61), each kind vo with its lang matching the id and its file; all merged, none twice', () => {
+  it('[AC-21] ships exactly the pinned 159 vo ids (he 60, fr 38, en 61), each kind vo with its lang matching the id and its file; all merged, none twice', () => {
     expect(Object.keys(rawVoice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
     const voice = workshopVoiceManifest();
     expect(Object.keys(voice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
@@ -48,7 +48,7 @@ describe('[AC-21] the real voice file', () => {
       expect(existsSync(`public/${entry.path}`), `${id} -> public/${entry.path}`).toBe(true);
       langs[String(entry.lang)] = (langs[String(entry.lang)] ?? 0) + 1;
     }
-    expect(langs).toEqual({ he: 40, fr: 38, en: 61 });
+    expect(langs).toEqual({ he: 60, fr: 38, en: 61 });
     const merged = allAssetsManifest();
     for (const id of WORKSHOP_VOICE_IDS) expect(merged[id], id).toEqual(voice[id]);
     const keys = Object.keys(merged);
