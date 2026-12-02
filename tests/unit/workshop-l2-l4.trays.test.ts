@@ -80,6 +80,9 @@ describe('workshop L2-L4 trays', () => {
     // Every other level / part: the drop pose, unturned.
     expect(packBoardPose(2, 'ramp', 'S1', { x: 640, y: 380 })).toEqual({ x: 640, y: 380, angle: 0 });
     expect(methodBody(source, 'place')).toMatch(/this\.boardPose\(part\.def, socketId, \{ x, y \}\)/);
+    // A Play during Bip's slide finishes it at the same board pose (a standing plank stays standing).
+    expect(methodBody(source, 'finishBipSlide')).toMatch(/this\.boardPose\(slide\.part\.def, /);
+    expect(methodBody(source, 'finishBipSlide')).not.toMatch(/setAngle\(0\)/);
   });
 
   it('[AC-07] L4: the ramp is refused on P2 and P3 (they take the plank only); P1 takes both', () => {

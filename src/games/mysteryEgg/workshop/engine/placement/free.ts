@@ -6,7 +6,8 @@
 // `Placement` is keyed by socket id, so a free-mode def declares one `type: 'free'` socket per tray part copy; the drop takes the first
 // unoccupied one that accepts the part and the scene keeps the landing point per socket id (`freeAt`). The scene writes that point into the
 // Placement entry (`at`, plus `angle` when a subclass supplies one; `placedPartsOf` in sockets.ts, AC-29) and the world builds the part there.
-import { RAMP_POLY } from '../../../layout';
+import { basketFactory } from '../../parts/basket';
+import { rampFactory } from '../../parts/ramp';
 import { rectShape, rotatedRectShape, type Placed, type Point, type Shape } from '../../freePlacement/geometry';
 import { BOUNDS, type LegalityContext } from '../../freePlacement/legality';
 import { resolveFreeDrop } from '../../freePlacement/magnet';
@@ -51,7 +52,6 @@ export function fixturePlaced(f: Fixture): Placed[] {
 }
 
 type PartEntry = Extract<LevelDef['build'][number], { part: unknown }>['part'];
-const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 
 /**
  * The static solids the def's UNSOCKETED parts build, as legality shapes (the kid parts in sockets are `others`, not statics): a basket's
@@ -61,18 +61,14 @@ const num = (v: unknown, fallback: number): number => (typeof v === 'number' && 
 export function staticPartsPlaced(def: Pick<LevelDef, 'build'>): Placed[] {
   const parts = def.build.flatMap((b): PartEntry[] => ('part' in b && b.part.socket === undefined ? [b.part] : []));
   return parts.flatMap((p): Placed[] => {
-    const q = p.params as Record<string, unknown>;
+    // The factories' own schemas give the defaults (basket bottom / wall, the ramp polygon), so legality never drifts from the physics.
     if (p.kind === 'basket') {
-      const x0 = num(q.x0, 0);
-      const x1 = num(q.x1, 0);
-      const top = num(q.top, 0);
-      const bottom = num(q.bottom, 700);
-      const wall = num(q.wall, 12);
+      const { x0, x1, top, bottom, wall } = basketFactory.params.parse(p.params);
       return [box(x0 - wall, top, x0, bottom), box(x1, top, x1 + wall, bottom), box(x0 - wall, bottom - wall, x1 + wall, bottom)];
     }
     if (p.kind === 'ramp') {
-      const flip = q.flip === true;
-      return [{ shape: { kind: 'poly', points: RAMP_POLY.map((v) => ({ x: flip ? -v.x : v.x, y: v.y })) }, at: { x: num(q.x, 0), y: num(q.y, 0) } }];
+      const { x, y, polygon, flip } = rampFactory.params.parse(p.params);
+      return [{ shape: { kind: 'poly', points: polygon.map((v) => ({ x: flip ? -v.x : v.x, y: v.y })) }, at: { x, y } }];
     }
     return [];
   });

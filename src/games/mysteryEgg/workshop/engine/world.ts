@@ -159,8 +159,16 @@ export class WorkshopWorld {
     if (this.destroyed || this.run.state !== 'running') return false;
     const ctx = this.stepCtx;
     const { run } = this.def;
+    // A goal emitted by ANY event this step ends an endOnGoal run where it happened (see `ev`): phase a/c before the advance, the
+    // advance's collision callbacks after it (like phase g).
+    const goalAtStart = this.goalEmitted;
+    const newGoal = (): boolean => run.endOnGoal && !goalAtStart && this.goalEmitted;
     // (a) mechanisms
     for (const { handle } of this.handles) handle.mechanism?.(ctx);
+    if (newGoal()) {
+      this.finish();
+      return false;
+    }
     // (b) sensors in def order (see sensorPhase)
     if (this.sensorPhase()) {
       this.finish();
@@ -168,9 +176,8 @@ export class WorkshopWorld {
     }
     // (c) observers. A goal emitted by an observer event (the L4 basket) ends an endOnGoal run here, before the engine advance: the
     // sim's hook records the hit on this step (endStep = the goal step, as for a bell goal in phase b).
-    const goalBefore = this.goalEmitted;
     for (const { handle } of this.handles) handle.observe?.(ctx);
-    if (run.endOnGoal && !goalBefore && this.goalEmitted) {
+    if (newGoal()) {
       this.finish();
       return false;
     }
@@ -185,6 +192,11 @@ export class WorkshopWorld {
     }
     // (f)
     this.n++;
+    // A goal emitted by a collision callback during the advance (spring, catapult, seesaw onCollision) ends the run here.
+    if (newGoal()) {
+      this.finish();
+      return false;
+    }
     // (g)
     // endOnGoal: RunWatcher tests the goal first on the same advance, so a bell touch on the advance where bounds, rest or timeout also trip
     // is a win. The next step's phase b would see exactly this position and n, so it is checked here, before the other end checks.

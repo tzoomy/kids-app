@@ -989,7 +989,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.bipSlide = null;
     if (!slide?.tween.isPlaying()) return;
     slide.tween.stop();
-    slide.part.container.setPosition(slide.x, slide.y).setAngle(0).setScale(this.boardScaleX(slide.part), 1);
+    const pose = this.boardPose(slide.part.def, slide.part.socketId ?? '', { x: slide.x, y: slide.y });
+    slide.part.container.setPosition(pose.x, pose.y).setAngle(pose.angle).setScale(this.boardScaleX(slide.part), 1);
   }
 
   /** The pulsing circle where the chain first stopped; cosmetic. */

@@ -23,6 +23,8 @@ import { LEVELS } from './levels';
 import { packFailInputFor } from './levels/pack.hooks';
 import { PACK_LAYOUT, PACK_TRAYS, packBoardPose, type PackLevel } from './packLayout';
 import { VO_REGISTRY } from './voice/voRegistry';
+import { basketFactory } from './parts/basket';
+import { rampFactory } from './parts/ramp';
 import { WorkshopScene, type TrayPartDef, type WorkshopLayout } from './WorkshopScene';
 
 type Sleeper = 'moustache' | 'bruno';
@@ -175,12 +177,8 @@ export class WorkshopPackScene extends WorkshopScene {
 
   /** An unsocketed part: a basket (the paint pot, Bruno's basket) drawn with its prop art, or the fixed ramp (L3 ramp B). */
   private drawStaticPart(part: PartEntry): void {
-    const q = part.params as Record<string, number | boolean | undefined>;
     if (part.kind === 'basket') {
-      const x0 = Number(q.x0);
-      const x1 = Number(q.x1);
-      const top = Number(q.top);
-      const bottom = typeof q.bottom === 'number' ? q.bottom : 700;
+      const { x0, x1, top, bottom } = basketFactory.params.parse(part.params);
       const art = BASKET_ART[part.id] ?? 'prop-basket';
       const view = eggArt(this, art, (x0 + x1) / 2, (top + bottom) / 2).setDepth(8);
       const size = displaySize(art);
@@ -188,7 +186,8 @@ export class WorkshopPackScene extends WorkshopScene {
       return;
     }
     if (part.kind === 'ramp') {
-      eggArt(this, 'part-ramp', Number(q.x), Number(q.y)).setDepth(8).setScale(q.flip === true ? -1 : 1, 1);
+      const { x, y, flip } = rampFactory.params.parse(part.params);
+      eggArt(this, 'part-ramp', x, y).setDepth(8).setScale(flip ? -1 : 1, 1);
     }
   }
 

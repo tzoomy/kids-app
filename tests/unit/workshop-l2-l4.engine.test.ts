@@ -10,6 +10,9 @@ import { resolveFreeDropForDef, staticPartsPlaced, type FreeBoardDef } from '../
 import { plankFootFactory } from '../../src/games/mysteryEgg/workshop/parts/plank';
 import { rampFactory } from '../../src/games/mysteryEgg/workshop/parts/ramp';
 import { rectShape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
+import { z } from 'zod';
+import type { PartFactory } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
+import { usePartFactory } from './helpers/partFactoryGuard';
 
 const Matter = MatterModule as unknown as WorkshopMatter;
 const deps = { hooks: new Set<string>(), voKeys: new Set(['t-goal']), artIds: new Set<string>() };
@@ -159,5 +162,75 @@ describe('workshop L2-L4 engine seams', () => {
     expect(resolveFreeDropForDef(mixed, other, { x: 680, y: 400 }, none, [], [], magnet)).toEqual({ accepted: true, socketId: 'pf', x: 680, y: 400 });
     // No magnet options (the old call): never snaps.
     expect(resolveFreeDropForDef(def, RAMP, { x: 645, y: 382 }, none, [])).toEqual({ accepted: true, socketId: 'ramp-a', x: 645, y: 382 });
+  });
+
+  // Review finding: a goal emitted outside phase b / c (a mechanism in phase a, a collision callback during the engine advance) must also
+  // end an endOnGoal run, on its own step (phase a: before the advance, endStep = n; advance: after it, endStep = n + 1, as phase g).
+  const emitter = (when: 'mechanism' | 'collision'): PartFactory<{ x: number; y: number }> => ({
+    kind: 'zone',
+    params: z.object({ x: z.number(), y: z.number() }),
+    build(ctx, inst) {
+      const b = ctx.M.Bodies.rectangle(inst.params.x, inst.params.y, 400, 20, { isStatic: true });
+      b.label = inst.id;
+      ctx.M.Composite.add(ctx.world, b);
+      let fired = false;
+      return {
+        bodies: { main: b },
+        mechanism: (s) => {
+          if (when === 'mechanism' && s.running && s.n === 5 && !fired) {
+            fired = true;
+            s.emit('pop:pad');
+          }
+        },
+        onCollision: (s) => {
+          if (when === 'collision' && !fired) {
+            fired = true;
+            s.emit('pop:pad');
+          }
+        },
+      };
+    },
+  });
+  const popDef = (): LevelDef =>
+    parseLevelDef(
+      {
+        ...basketDef(true),
+        build: [{ fixture: { kind: 'floor' } }, { part: { kind: 'zone', id: 'pad', params: { x: 300, y: 600 } } }],
+        goal: { id: 'goal:pop', when: 'pop:*' },
+        winWhen: { all: ['goal:pop'] },
+      },
+      deps,
+    );
+
+  it('[AC-05] endOnGoal ends the run on a goal emitted by a mechanism (phase a), on that step', () => {
+    usePartFactory('zone', emitter('mechanism'));
+    const world = new WorkshopWorld(Matter, popDef(), {});
+    playOut(world);
+    const goal = world.events.find((e) => e.id === 'goal:pop');
+    expect(goal?.step).toBe(5);
+    expect(world.run.result).toBe('win');
+    expect(world.run.endStep).toBe(5);
+  });
+
+  it('[AC-05] endOnGoal ends the run on a goal emitted by a collision callback during the engine advance (endStep = that step + 1)', () => {
+    usePartFactory('zone', emitter('collision'));
+    const world = new WorkshopWorld(Matter, popDef(), {});
+    playOut(world);
+    const goal = world.events.find((e) => e.id === 'goal:pop');
+    expect(goal).toBeDefined();
+    expect(world.run.result).toBe('win');
+    expect(world.run.endStep).toBe((goal?.step ?? -2) + 1);
+  });
+
+  it('[AC-05] the static legality shapes follow the factories\' params (a fixed ramp\'s own polygon, flipped; the basket\'s defaults)', () => {
+    const tri = [{ x: -50, y: 0 }, { x: 50, y: 0 }, { x: 40, y: -30 }];
+    const shapes = staticPartsPlaced({
+      build: [
+        { part: { kind: 'ramp', id: 'r', params: { x: 500, y: 400, polygon: tri, flip: true } } },
+        { part: { kind: 'basket', id: 'b', params: { x0: 100, x1: 200, top: 600 } } },
+      ],
+    });
+    expect(shapes[0]).toEqual({ shape: { kind: 'poly', points: tri.map((v) => ({ x: -v.x, y: v.y })) }, at: { x: 500, y: 400 } });
+    expect(shapes).toHaveLength(4);
   });
 });
