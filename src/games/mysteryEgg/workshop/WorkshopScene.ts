@@ -18,7 +18,7 @@ import { playEggSfx, type EggSfx } from '../eggSound';
 import { RAMP_POLY } from '../layout';
 import { followOrientation } from '../orientation';
 import { loadProgress, type MysteryEggProgress } from '../progress';
-import { recordWorkshopWinAndSave } from '../workshopLevels';
+import { applyLevelWin } from './levelWin';
 import { eggSpeechRequest, gameSpeechRate } from '../speech';
 import type { EggPageRect, EggPhase, EggTarget } from '../types';
 import { drawHomeIcon, drawPlayIcon, makeButton, type EggButton } from '../ui';
@@ -1179,9 +1179,27 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   // ---------------------------------------------------------------- win
 
+  /** The mission a win of this level also records (L1: '1.1'); none by default. Read by `onLevelWon`. */
+  protected missionId(): string | null {
+    return null;
+  }
+
+  /**
+   * The win seam every level shares: the optional mission is recorded and the Workshop resume level moves to the next available level
+   * (docs/specs/home-workshop.md AC-15) in memory and is saved ONCE (`applyLevelWin`), then the scene announces it with `level-won`.
+   * `this.progress` becomes the in-memory result. Returns whether the mission was newly completed. A subclass that replaces `onWin` still
+   * calls this; one that only needs a mission overrides `missionId`.
+   */
+  protected onLevelWon(): boolean {
+    const won = applyLevelWin(window.localStorage, this.profileId, this.def.id, this.missionId());
+    this.progress = won.progress;
+    this.events.emit('level-won', { level: this.def.id });
+    return won.newlyCompleted;
+  }
+
   protected onWin(): void {
     this.phase = 'success';
-    this.progress = recordWorkshopWinAndSave(window.localStorage, this.profileId, this.def.id);
+    this.onLevelWon();
     const token = ++this.runToken;
     // The win screen has no Play: hidden (not just dimmed), so Continue cannot be confused with it and no second run starts.
     this.playBtn.setEnabled(false);

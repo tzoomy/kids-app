@@ -98,11 +98,10 @@ describe('[AC-28] the L1 scene runs on the engine', () => {
     expect(SCENE).not.toMatch(/\bmachine\./);
   });
 
-  it('[AC-28] the success seam: onLevelWon runs applyL1Win with the def id and emits level-won (behaviour: workshop-engine.l1-win.test.ts; routing stays goHub through the hub scene)', () => {
-    const won = methodBody(SCENE, 'onLevelWon');
-    expect(won).toContain('applyL1Win(window.localStorage, this.profileId, this.def.id)');
-    expect(won).toContain("this.events.emit('level-won', { level: this.def.id })");
-    expect(readFileSync('src/games/mysteryEgg/workshop/l1Win.ts', 'utf8')).toMatch(/L1_MISSION_ID = '1\.1'/);
+  it('[AC-28] the success seam: L1 calls the base onLevelWon from its onWin and only names mission 1.1 (behaviour: workshop-engine.level-win.test.ts; routing stays goHub through the hub scene)', () => {
+    expect(methodBody(SCENE, 'onWin')).toContain('this.onLevelWon()');
+    expect(methodBody(SCENE, 'missionId')).toContain('return MISSION_ID');
+    expect(SCENE).toMatch(/MISSION_ID = '1\.1'/);
     expect(methodBody(SCENE, 'goHub')).toContain('super.goHub()');
     expect(SCENE).toMatch(/getMysteryEggInfo\(\): MysteryEggInfo/);
     expect(SCENE).toMatch(/scene: 'MysteryEggBuildScene'/);

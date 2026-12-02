@@ -34,7 +34,6 @@ import { createPointerGuard } from './workshop/freePlacement/pointerGuard';
 import { restoreAfterRejection } from './workshop/freePlacement/restore';
 import { BOARD_WIDTH, displayScale, magnetRadiusBoard } from './workshop/freePlacement/scale';
 import { L1Rotate } from './workshop/l1Rotate';
-import { applyL1Win } from './workshop/l1Win';
 import { CAT_POS, CAT_SCALE, buildIntroLayer, drawHalo, drawL1Board, makeHintPointer, makeSlotGlow, playRejectCue } from './workshop/l1Views';
 import { celebrate, showSuccessPanel, wakeCat } from './workshop/l1Success';
 import { LEVELS } from './workshop/levels';
@@ -44,6 +43,8 @@ import { WorkshopScene, type PartView, type TrayPartDef, type WorkshopLayout } f
 
 /** Mission 1.1 is Workshop level L1 (the marker band and the attempt counter are per level number). */
 const LEVEL_NO = 1;
+/** Mission 1.1 is Workshop level L1. */
+const MISSION_ID = '1.1';
 const RAMP_STATE = 'down-right';
 /** The ball and the bell are decoys (they return to the tray); the ramp is the one part the child places. Manifest sizes: ball 64, ramp 240x140, bell 96x110; tray parts are drawn larger (big touch targets). */
 const PARTS: readonly TrayPartDef[] = [
@@ -667,7 +668,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
 
   // ---------------------------------------------------------------- success
 
-  /** The L1 win: progress is saved (`onLevelWon`), then the finale. The Play button stays (disabled) under the panel, as before. */
+  /** The L1 win: progress is saved (the base `onLevelWon`), then the finale. The Play button stays (disabled) under the panel, as before. */
   protected onWin(): void {
     this.recordAttempt(true);
     this.phase = 'success';
@@ -679,18 +680,9 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     this.playFinale(token);
   }
 
-  /**
-   * The seam where a won level is saved: mission 1.1 is recorded for the profile, then `advanceAfterWin(..., this.def.id)` moves the Workshop
-   * resume point to the next available level (L20 today; docs/specs/home-workshop.md AC-15), then the scene announces it with `level-won`.
-   * Returns whether the mission was newly completed. Routing stays as before: Continue goes `goHub()` through the hub scene.
-   */
-  protected onLevelWon(): boolean {
-    // Workshop level 1 won: the Workshop world now resumes at the next available level (docs/specs/home-workshop.md AC-15). Built on the
-    // in-memory result, so a blocked storage still shows the earned heart on the success panel.
-    const won = applyL1Win(window.localStorage, this.profileId, this.def.id);
-    this.progress = won.progress;
-    this.events.emit('level-won', { level: this.def.id });
-    return won.newlyCompleted;
+  /** Winning L1 also records mission 1.1; saving the progress and announcing the win are the base seam (one persist per win). */
+  protected missionId(): string | null {
+    return MISSION_ID;
   }
 
   /** The `l1-win-finale` script: the bell, the cat wakes, croissants and confetti, the cheer; the success panel at `panelAtMs`. */
