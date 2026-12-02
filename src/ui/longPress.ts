@@ -32,7 +32,7 @@ export interface HoldTimerOptions {
   tickMs?: number;
   /** 0..1; called with 0 on start, 1 on completion, 0 on cancel. */
   onProgress?: (fraction: number) => void;
-  /** Fires once, from a second timer task right after the one that marks the hold due at `durationMs` (so a release already queued is handled first). */
+  /** Fires once, from a second timer task right after the one that marks the hold due at `durationMs` (so a release already queued is handled first; a release stamped >= `durationMs` after the press commits at once, even before either timer ran). */
   onComplete: () => void;
   onCancel?: (info: { reason: HoldCancelReason; heldMs: number }) => void;
   now?: () => number;
@@ -74,8 +74,6 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
   let timeoutHandle: unknown = null;
   let commitHandle: unknown = null;
   let intervalHandle: unknown = null;
-  // The timeout has fired but the completion is not committed yet (it waits for the next timer task, so a release that is already queued runs first).
-  let due = false;
 
   const clearHandles = (): void => {
     if (timeoutHandle !== null) schedule.clearTimeout(timeoutHandle);
@@ -89,24 +87,24 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
   const fraction = (): number => Math.min(1, Math.max(0, (now() - startedAt) / durationMs));
 
   const commit = (): void => {
+    if (!holding) return; // a stale timer task after a cancel or an earlier commit
     clearHandles();
     holding = false;
-    due = false;
     pointerId = null;
     completed = true;
     options.onProgress?.(1);
     options.onComplete();
   };
 
-  // Progress and the moment a hold becomes due stay on the wall clock, but the completion is only committed on a follow-up task, and a
-  // release that is handled after the timeout fired (the page was stalled, the timer task ran before the queued pointerup) completes it
-  // only when its own stamp shows the press lasted `durationMs`. Otherwise the stamps decide: a short press is a plain tap.
+  // Progress stays on the wall clock, but a `release` is judged by its own event stamps, whether or not the
+  // timers already ran (a stalled page can handle the pointerup before OR after the late timer task): stamps >= `durationMs` apart
+  // always commit the long press, once (`commit` clears both timers). Below that the stamps classify it: a press under `tapMaxMs` is a
+  // plain tap, anything longer a cancelled hold. Only a release can confirm a full hold; every other cancel reason just cancels.
   const cancel = (reason: HoldCancelReason = 'cancel', eventStamp?: number): void => {
     if (!holding) return;
     const byEvents = eventStamp !== undefined && startStamp !== undefined ? eventStamp - startStamp : NaN;
-    if (due && reason === 'release' && byEvents >= durationMs) return commit();
+    if (reason === 'release' && byEvents >= durationMs) return commit();
     const heldMs = Number.isFinite(byEvents) && byEvents >= 0 ? byEvents : now() - startedAt;
-    due = false;
     clearHandles();
     holding = false;
     pointerId = null;
@@ -122,8 +120,7 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
         return false;
       }
       holding = true;
-      due = false;
-      completed = false;
+        completed = false;
       pointerId = id;
       startedAt = now();
       startStamp = eventStamp;
@@ -133,7 +130,7 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
       }, tickMs);
       timeoutHandle = schedule.setTimeout(() => {
         timeoutHandle = null;
-        due = true;
+        if (!holding) return;
         options.onProgress?.(1);
       }, durationMs);
       // Same deadline, created second: a separate, later timer task. Never commit from the timeout itself (see `cancel`).
