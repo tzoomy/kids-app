@@ -5,18 +5,36 @@ name: CI
 #     e2e specs mapped from the changed files (scripts/affected-e2e.mjs). Never the full e2e suite.
 #   - safe defaults: an unusable diff base runs the full unit suite (scripts/unit-tests-mode.mjs) and the
 #     smoke e2e set, each with a ::warning::; an unmapped changed path also selects the smoke set.
-#   - push to main: deploy follows build + related unit tests; e2e runs in a separate job that
+#   - draft PRs: test-and-build only; e2e is skipped (the `e2e` check is green) until ready_for_review.
+#   - e2e runs as 4 shards (e2e-shard) plus one `e2e` job that merges their reports and is the single
+#     check to require. Playwright retries once in CI and the merged report lists flaky tests.
+#   - push to main: deploy follows build + related unit tests; e2e runs in separate jobs that
 #     deploy does not wait for.
-#   - workflow_dispatch (manual): the full suite (all unit tests, all e2e, build, check:ac). No deploy.
+#   - workflow_dispatch (manual) and schedule (nightly): the full suite (all unit tests, all e2e, build,
+#     check:ac). No deploy.
 
 on:
   pull_request:
+    # ready_for_review: a draft skips e2e, so marking it ready must trigger the real run.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Nightly full suite at 01:00 UTC (about 03:00 Asia/Jerusalem in winter, 04:00 in summer).
+    # Scheduled runs use the workflow on the default branch (main).
+    - cron: '0 1 * * *'
+
+# A new push to a PR cancels that PR's older, still-running CI run. Only PR runs share a group:
+# push / workflow_dispatch / schedule runs get a unique group (github.run_id), so they are never
+# cancelled. Deliberately not `|| github.ref`: GitHub also cancels a *pending* run in the same group
+# even with cancel-in-progress false, which could drop a queued main-push deploy.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -39,7 +57,7 @@ jobs:
 
       - name: Resolve diff base
         id: base
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
@@ -50,12 +68,12 @@ jobs:
           echo "Diff base: ${BASE:-<none>}"
           echo "sha=$BASE" >> "$GITHUB_OUTPUT"
 
-      - name: Unit tests (full suite, manual run)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Unit tests (full suite, manual or nightly run)
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
         run: npm test
 
       - name: Unit tests (related to the change only)
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
@@ -86,30 +104,38 @@ jobs:
           path: dist/
           retention-days: 14
 
-  # Separate from test-and-build so a push to main deploys without waiting for (or being blocked by) e2e.
-  e2e:
+  # e2e is select -> e2e-shard (x4) -> e2e, all separate from test-and-build, so a push to main deploys
+  # without waiting for (or being blocked by) e2e.
+  select:
     runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.select.outputs.run }}
+      specs: ${{ steps.select.outputs.specs }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      # scripts/affected-e2e.mjs uses only Node built-ins: no npm ci needed.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
 
       - name: Select e2e specs
         id: select
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            echo "Manual run: full e2e suite."
+          if [ "$PR_DRAFT" = "true" ]; then
+            echo "Draft PR: e2e skipped until the PR is marked ready for review."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "specs=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            echo "Manual or nightly run: full e2e suite."
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "specs=" >> "$GITHUB_OUTPUT"
             exit 0
@@ -119,42 +145,129 @@ jobs:
           # smoke set with a ::warning:: and writes run=true. Never run=false for those cases.
           node scripts/affected-e2e.mjs --base "$BASE" --head HEAD --github-output
 
+  e2e-shard:
+    name: e2e shard ${{ matrix.shard }}/4
+    needs: select
+    if: needs.select.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Read Playwright version
         id: pw
-        if: steps.select.outputs.run == 'true'
         run: echo "version=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/@playwright/test/package.json','utf8')).version")" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
         id: pw-cache
-        if: steps.select.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ steps.pw.outputs.version }}
 
       - name: Install Playwright browsers and OS deps
-        if: steps.select.outputs.run == 'true' && steps.pw-cache.outputs.cache-hit != 'true'
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Install Playwright OS deps (browsers restored from cache)
-        if: steps.select.outputs.run == 'true' && steps.pw-cache.outputs.cache-hit == 'true'
+        if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      - name: End-to-end tests (full suite, manual run)
-        if: github.event_name == 'workflow_dispatch'
-        run: npm run test:e2e
-
-      - name: End-to-end tests (affected specs only; builds + previews internally)
-        if: github.event_name != 'workflow_dispatch' && steps.select.outputs.run == 'true'
+      - name: End-to-end tests (this shard; builds + previews internally)
         env:
-          E2E_SPECS: ${{ steps.select.outputs.specs }}
+          # Empty on manual/nightly runs = the full suite.
+          E2E_SPECS: ${{ needs.select.outputs.specs }}
+          SHARD: ${{ matrix.shard }}
+          # playwright.config.ts: list + blob reporters (blob-report/), merged by the `e2e` job.
+          PW_SHARDED: '1'
         run: |
-          echo "Running specs: $E2E_SPECS"
+          echo "Shard $SHARD/4 of specs: ${E2E_SPECS:-<full suite>}"
+          # A shard that gets zero tests of a small selection exits 0 (no --pass-with-no-tests, so a
+          # selection with no tests at all still fails).
           # shellcheck disable=SC2086
-          npx playwright test $E2E_SPECS
+          npx playwright test $E2E_SPECS --shard="$SHARD/4"
 
-      - name: Upload Playwright report
-        if: always() && steps.select.outputs.run == 'true'
+      - name: Upload blob report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ matrix.shard }}
+          path: docs/screenshots/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # The single e2e check to require. Green when e2e was not needed (draft PR or no affected specs);
+  # otherwise merges the shard reports (even after a failure) and fails unless every shard passed.
+  e2e:
+    name: e2e
+    needs: [select, e2e-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check spec selection
+        if: needs.select.result != 'success'
+        run: |
+          echo "::error::The select job did not succeed (${{ needs.select.result }})."
+          exit 1
+
+      - name: e2e skipped
+        if: needs.select.result == 'success' && needs.select.outputs.run != 'true'
+        run: echo "e2e skipped (no affected specs or draft PR)"
+
+      - uses: actions/checkout@v4
+        if: needs.select.outputs.run == 'true'
+
+      - uses: actions/setup-node@v4
+        if: needs.select.outputs.run == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        if: needs.select.outputs.run == 'true'
+        run: npm ci
+
+      - name: Download shard blob reports
+        if: needs.select.outputs.run == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Merge reports (HTML + JSON)
+        if: always() && needs.select.outputs.run == 'true'
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/results.json
+        run: |
+          if ! ls all-blob-reports/*.zip >/dev/null 2>&1; then
+            echo "::warning::No shard blob reports to merge."
+            exit 0
+          fi
+          npx playwright merge-reports --reporter=html,json all-blob-reports
+
+      - name: Upload merged Playwright report
+        if: always() && needs.select.outputs.run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -162,14 +275,16 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-      - name: Upload screenshots
-        if: always() && steps.select.outputs.run == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: docs/screenshots/
-          retention-days: 14
-          if-no-files-found: ignore
+      - name: Flaky test summary
+        if: always() && needs.select.outputs.run == 'true'
+        # Reports flaky tests (passed only on retry) as warnings and in the job summary; never fails.
+        run: node scripts/e2e-flaky-summary.mjs playwright-report/results.json
+
+      - name: Fail unless every shard passed
+        if: always() && needs.select.outputs.run == 'true' && needs.e2e-shard.result != 'success'
+        run: |
+          echo "::error::e2e shards result: ${{ needs.e2e-shard.result }}."
+          exit 1
 
   # Prepared for later: publishes dist/ to GitHub Pages after a push to main.
   # The owner (Maor) must first switch the repository's Pages source from
