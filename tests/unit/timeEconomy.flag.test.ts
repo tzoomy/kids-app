@@ -55,18 +55,30 @@ describe('e2e-only URL override', () => {
     expect(timeEconomyEnabled()).toBe(true);
   });
 
-  it('?timeEconomy=1 without e2e does nothing', () => {
+  it('?timeEconomy=1 without e2e does nothing (starting from off)', () => {
+    setTimeEconomyOverride(false);
     applyE2eTimeEconomyOverride('?timeEconomy=1');
     expect(timeEconomyEnabled()).toBe(false);
   });
 
-  it('?e2e=1 alone does nothing', () => {
-    applyE2eTimeEconomyOverride('?e2e=1');
+  it('?e2e=1&timeEconomy=0 forces the economy OFF even when it was forced on (stays meaningful after the build const flips)', () => {
+    setTimeEconomyOverride(true);
+    applyE2eTimeEconomyOverride('?e2e=1&timeEconomy=0');
     expect(timeEconomyEnabled()).toBe(false);
   });
 
-  it('?e2e=1&timeEconomy=0 does nothing', () => {
-    applyE2eTimeEconomyOverride('?e2e=1&timeEconomy=0');
+  it('?timeEconomy=0 without e2e does nothing (starting from on)', () => {
+    setTimeEconomyOverride(true);
+    applyE2eTimeEconomyOverride('?timeEconomy=0');
+    expect(timeEconomyEnabled()).toBe(true);
+  });
+
+  it('?e2e=1 alone neither forces on nor off', () => {
+    setTimeEconomyOverride(true);
+    applyE2eTimeEconomyOverride('?e2e=1');
+    expect(timeEconomyEnabled()).toBe(true);
+    setTimeEconomyOverride(false);
+    applyE2eTimeEconomyOverride('?e2e=1');
     expect(timeEconomyEnabled()).toBe(false);
   });
 });

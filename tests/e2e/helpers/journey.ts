@@ -280,15 +280,15 @@ export interface JourneyOptions {
   /** Seeds settings.timeEarning.enabled before the profile tap (default true: existing tests exercise the earning UI). */
   timeEarningEnabled?: boolean;
   /**
-   * Forces the build-time time-economy flag on for the run (`&timeEconomy=1`, e2e only). Default true so the existing
-   * earning/leisure specs keep exercising the economy; pass false to test the shipped (flag-off) behaviour.
+   * Forces the build-time time-economy flag for the run, e2e only: `&timeEconomy=1` (on, the default, so the existing
+   * earning/leisure specs keep exercising the economy) or `&timeEconomy=0` (explicitly off, for the flag-off spec).
    */
   timeEconomy?: boolean;
 }
 
-/** App URL (relative to baseURL) with the e2e hooks on; `timeEconomy` (default true) appends the e2e-only override that turns the economy on. */
+/** App URL (relative to baseURL) with the e2e hooks on; `timeEconomy` (default true) appends the e2e-only override: `timeEconomy=1` forces the economy on, `timeEconomy=0` forces it off. */
 export function e2eUrl(timeEconomy = true): string {
-  return timeEconomy ? './?e2e=1&timeEconomy=1' : './?e2e=1';
+  return timeEconomy ? './?e2e=1&timeEconomy=1' : './?e2e=1&timeEconomy=0';
 }
 
 /** Resolves with the first recorded spoken line matching the predicate (polling the speech log). */

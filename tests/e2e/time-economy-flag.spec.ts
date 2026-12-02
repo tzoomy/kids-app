@@ -1,7 +1,8 @@
 // Time economy flag (docs/plans/time-economy-flag.md). The economy is paused by a build-time flag (src/config/features.ts), so the
 // shipped build has no balance chip, no countdown, no time-up screen and no low-balance warning, even when the parent setting
-// "time earning" is on. `?e2e=1&timeEconomy=1` is the e2e-only override that turns the economy back on (every other spec uses it).
-// These tests run WITHOUT the override (except the last one, which proves it works). Real taps; hooks only seed or read state.
+// "time earning" is on. `?e2e=1&timeEconomy=1` is the e2e-only override that turns the economy on (every other spec uses it) and
+// `?e2e=1&timeEconomy=0` forces it off explicitly, so these tests stay meaningful after the build const is flipped to true.
+// These tests use `timeEconomy=0` (except the last one, which proves `timeEconomy=1` works). Real taps; hooks only seed or read state.
 import { test, expect } from '@playwright/test';
 import {
   e2eUrl,

@@ -18,8 +18,15 @@ export function setTimeEconomyOverride(v: boolean | null): void {
   override = v;
 }
 
-/** E2E-only: `?e2e=1&timeEconomy=1` turns the economy on for a test run; anything else is a no-op. */
+/**
+ * E2E-only (ignored unless `e2e=1` is present): `?e2e=1&timeEconomy=1` forces the economy on and
+ * `?e2e=1&timeEconomy=0` forces it off, so the flag-off e2e stays meaningful if the build const is flipped to `true`.
+ * Anything else is a no-op.
+ */
 export function applyE2eTimeEconomyOverride(search: string): void {
   const params = new URLSearchParams(search);
-  if (params.get('e2e') === '1' && params.get('timeEconomy') === '1') setTimeEconomyOverride(true);
+  if (params.get('e2e') !== '1') return;
+  const v = params.get('timeEconomy');
+  if (v === '1') setTimeEconomyOverride(true);
+  else if (v === '0') setTimeEconomyOverride(false);
 }
