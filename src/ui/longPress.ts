@@ -14,6 +14,14 @@ const CLICK_SUPPRESS_MS = 300;
 export const LATE_RELEASE_WINDOW_MS = 300;
 const DEFAULT_TICK_MS = 50;
 
+/**
+ * A usable event start stamp. `0` (synthetic events, some old WebViews) and anything non-finite mean "no stamp": the delta to a
+ * release is then unusable and the release fails closed (a tap), never a completion.
+ */
+function usableStartStamp(stamp: number | undefined): number | undefined {
+  return stamp !== undefined && Number.isFinite(stamp) && stamp > 0 ? stamp : undefined;
+}
+
 export type HoldCancelReason =
   | 'release'
   | 'pointercancel'
@@ -134,7 +142,7 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
       completed = false;
       pointerId = id;
       startedAt = now();
-      startStamp = eventStamp;
+      startStamp = usableStartStamp(eventStamp);
       options.onProgress?.(0);
       intervalHandle = schedule.setInterval(() => {
         if (holding) options.onProgress?.(fraction());
@@ -158,15 +166,22 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
   };
 }
 
+/**
+ * What a late release says about a press that had already committed: `tap` (stamped under `tapMaxMs`, or no usable delta) must show
+ * what a tap shows; `cancelled` (`tapMaxMs` <= delta < `durationMs`) is a cancelled hold, which opens nothing: the long press is undone.
+ */
+export type LongPressOutcome = 'tap' | 'cancelled';
+export type LongPressRevoke = (outcome: LongPressOutcome) => void;
+
 export interface LongPressOptions {
   /** A short tap, or a keyboard / assistive click: opens the multiplication gate. */
   onTap: () => void;
   /**
    * A continuous hold of `durationMs`. May return a revoke function: if the release of that same press turns out to be stamped under
-   * `durationMs` after it (it was a short tap whose pointerup was still queued behind a stall), `revoke` is called once, within
-   * `LATE_RELEASE_WINDOW_MS` of the commit, and must undo the long press (and show what a tap shows).
+   * `durationMs` after it (its pointerup was still queued behind a stall), `revoke(outcome)` is called once, within
+   * `LATE_RELEASE_WINDOW_MS` of the commit, and must undo the long press: a `tap` outcome shows what a tap shows, `cancelled` just leaves.
    */
-  onLongPress: () => void | (() => void);
+  onLongPress: () => void | LongPressRevoke;
   durationMs?: number;
   tapMaxMs?: number;
   moveTolerancePx?: number;
@@ -188,8 +203,10 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
   let fillEl: HTMLElement | null = null;
   let detached = false;
   let pressStamp: number | undefined;
-  // Watches for the late release of a committed press. It owns its own window listeners and is NOT tied to the button's
-  // lifecycle: the settings screen replaces the chrome, so the button is removed (and `detach` runs) right after the commit.
+  // Watches for the late release of a committed press. It owns its own window listeners and is deliberately NOT tied to `detach`:
+  // the settings screen replaces the chrome (clearChrome / renderParentSettings only swap DOM, `releaseLongPress` is not called there),
+  // so `detach` only runs later, when a window pointerup / pointerdown / blur sees `!button.isConnected`. Do not clean the watch up from
+  // `detach`: it must outlive the button for its own 300 ms window.
   let stopLateWatch: (() => void) | null = null;
 
   const removeProgress = (): void => {
@@ -240,25 +257,31 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
     clearSuppressTimer();
   };
 
-  const watchLateRelease = (pointerId: number, startStamp: number | undefined, revoke: () => void): void => {
+  // The watch ends ONLY on (a) a pointerup / pointercancel of the original pointerId, (b) a pointerdown that reuses that id (a mouse is
+  // always pointer 1: the id no longer names the old press, so it ends WITHOUT a revoke), or (c) the expiry. A different pointer's
+  // events (palm, extra finger) never end it: its pointerdown may well be queued ahead of the original short release.
+  const watchLateRelease = (pointerId: number, startStamp: number | undefined, revoke: LongPressRevoke): void => {
     stopLateWatch?.();
     const onEnd = (e: PointerEvent): void => {
       if (e.pointerId !== pointerId) return;
       stopLateWatch?.();
       const delta = startStamp !== undefined ? e.timeStamp - startStamp : NaN;
-      // A usable delta >= durationMs is a real hold. Anything else (a short delta, or none) fails closed to the gate.
-      if (!(Number.isFinite(delta) && delta >= durationMs)) revoke();
+      if (!Number.isFinite(delta) || delta < 0) return revoke('tap'); // unusable: fail closed to the gate
+      if (delta >= durationMs) return; // a real hold: the settings stay
+      revoke(delta < tapMaxMs ? 'tap' : 'cancelled');
     };
-    const onNewPress = (): void => stopLateWatch?.();
+    const onSameIdPress = (e: PointerEvent): void => {
+      if (e.pointerId === pointerId) stopLateWatch?.();
+    };
     const expiry = setTimeout(() => stopLateWatch?.(), LATE_RELEASE_WINDOW_MS);
     window.addEventListener('pointerup', onEnd, true);
     window.addEventListener('pointercancel', onEnd, true);
-    window.addEventListener('pointerdown', onNewPress, true);
+    window.addEventListener('pointerdown', onSameIdPress, true);
     stopLateWatch = () => {
       clearTimeout(expiry);
       window.removeEventListener('pointerup', onEnd, true);
       window.removeEventListener('pointercancel', onEnd, true);
-      window.removeEventListener('pointerdown', onNewPress, true);
+      window.removeEventListener('pointerdown', onSameIdPress, true);
       stopLateWatch = null;
     };
   };
@@ -290,7 +313,6 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
   const onPointerDown = (e: PointerEvent): void => {
     if (e.button !== 0) return;
     clearSuppress();
-    stopLateWatch?.(); // a new press: the previous long press is no longer waiting for its release
     if (down.has(e.pointerId)) {
       // Stale entry (its pointerup went elsewhere): this is a fresh press of the same pointer.
       timer.cancel('cancel');
@@ -306,7 +328,7 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
     }
     down.add(e.pointerId);
     holdPointerId = e.pointerId;
-    pressStamp = e.timeStamp;
+    pressStamp = usableStartStamp(e.timeStamp);
     startX = e.clientX;
     startY = e.clientY;
     timer.start(e.pointerId, e.timeStamp);
@@ -427,6 +449,36 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
   }
 
   return detach;
+}
+
+export interface DirectSettingsRevokeOptions {
+  /** Leaves the parent area, restoring the screen the press started on. */
+  onDone: () => void;
+  /** Shows the multiplication gate; its cancel (and the settings it opens) must use the `onDone` it is given. */
+  showGate: (onDone: () => void) => void;
+}
+
+/**
+ * The revoke of a long press that opened the parent settings directly (main.ts `openParentSettingsDirect`), kept DOM-free so it is
+ * unit-testable. `done` is the `onDone` to hand to the settings and the gate: it records that the parent area was left. The revoke is
+ * one-shot and a no-op once `done` ran (a second finger hit Exit / Save before the original short release arrived). In-settings
+ * re-renders (reset balance, +5 minutes, credits back) pass `done` along without calling it, so they keep the revoke live.
+ * `tap` swaps the settings for the gate; `cancelled` (a hold released under `durationMs`) closes the parent area like a cancelled hold.
+ */
+export function createDirectSettingsRevoke(options: DirectSettingsRevokeOptions): { done: () => void; revoke: LongPressRevoke } {
+  let left = false;
+  let revoked = false;
+  const done = (): void => {
+    left = true;
+    options.onDone();
+  };
+  const revoke: LongPressRevoke = (outcome) => {
+    if (left || revoked) return;
+    revoked = true;
+    if (outcome === 'tap') options.showGate(done);
+    else done();
+  };
+  return { done, revoke };
 }
 
 // Screens that rebuild their chrome (resize, profile switch) drop the parent button without keeping the

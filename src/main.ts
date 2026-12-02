@@ -24,6 +24,7 @@ import { collectParentLevelGames } from './ui/parentLevels';
 import { buildSkillMetaIndex } from './core/adaptive';
 import { applyProfileEdit, commitProfileEdit, resetProfileProgress } from './ui/parentProfileEdits';
 import { applyE2eTimeEconomyOverride } from './config/features';
+import { createDirectSettingsRevoke, type LongPressRevoke } from './ui/longPress';
 
 applyE2eTimeEconomyOverride(window.location.search); // e2e-only ?timeEconomy=1; must run before the Store/AppContext
 
@@ -96,15 +97,17 @@ function openParentGate(onDone: () => void): void {
 
 /**
  * The 3-second long-press path: straight to the parent settings, no multiplication question. Returns the revoke the long-press binder
- * calls if the release of that same press turns out to be a short tap (its pointerup was still queued behind a main-thread stall when
- * the timers committed): the settings are swapped for the multiplication gate, exactly what a tap shows. `onDone` is unchanged, so
- * both the gate's cancel and the settings' exit return to where the press started. The settings hold no state yet (they just opened),
- * so replacing the overlay has no side effects.
+ * calls if the release of that same press turns out to be stamped under 3 s (its pointerup was still queued behind a main-thread stall
+ * when the timers committed): `tap` swaps the settings for the multiplication gate (what a tap shows), `cancelled` closes them back to
+ * the screen the press started on (a cancelled hold opens nothing). The wrapped `done` is the onDone of the settings AND the gate, so the
+ * revoke knows if the parent area was already left (Exit / Save by another finger) and then does nothing; in-settings re-renders pass the
+ * same `done` along without calling it. The logic is `createDirectSettingsRevoke` (unit-tested); this function only wires it.
  */
-function openParentSettingsDirect(onDone: () => void): () => void {
+function openParentSettingsDirect(onDone: () => void): LongPressRevoke {
+  const { done, revoke } = createDirectSettingsRevoke({ onDone, showGate: openParentGate });
   setAppScreen('parent');
-  openParentSettings(onDone);
-  return () => openParentGate(onDone);
+  openParentSettings(done);
+  return revoke;
 }
 
 const skillIndex = buildSkillMetaIndex(collectParentLevelGames(context.content as unknown as Record<string, unknown>));
