@@ -163,6 +163,8 @@ declare global {
       seedMysteryEggProgress: (seed: MysteryEggSeed) => void;
       /** Read-only snapshot of the active Mystery Egg scene (hub or mission); null when neither is active. Rectangles are page CSS px. */
       getMysteryEggInfo: () => MysteryEggInfo | WorkshopL20Info | null;
+      /** Emits the workshop door zone's `pointerdown` past input hit-testing (the guard under test, not a navigation shortcut); false when the workshop hub or its door is not there. ?e2e=1 only. */
+      emitGamesDoorPointerDown: () => boolean;
       /** Seeds the L1 ramp's snap-angle list (config only; null restores the fixed ramp). Fixture for the rotate handle, which no real level uses yet. */
       seedRotatableRamp: (angles: number[] | null) => void;
       /** Read-only: the first boot's PreloadScene gate (`idle` | `armed` | `started` | `cancelled`); null before the scene exists. */
@@ -588,6 +590,9 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
       }
       if (game.scene.isActive('MysteryEggScene')) return (game.scene.getScene('MysteryEggScene') as MysteryEggScene).getMysteryEggInfo();
       return null;
+    },
+    emitGamesDoorPointerDown() {
+      return game.scene.isActive('MysteryEggScene') ? (game.scene.getScene('MysteryEggScene') as MysteryEggScene).emitDoorPointerDown() : false;
     },
     getOrchestraInfo() {
       const scene = game.scene.getScene('OrchestraScene') as OrchestraScene | null;

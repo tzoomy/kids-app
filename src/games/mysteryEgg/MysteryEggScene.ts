@@ -103,6 +103,7 @@ export class MysteryEggScene extends Phaser.Scene {
   private pieceFlights: string[] = [];
   private doorState = new HomeDoorState();
   private doorArt: Phaser.GameObjects.Container | null = null;
+  private doorZone: Phaser.GameObjects.Zone | null = null;
   private doorOpening = false;
   /** One wiggle per target: a new tap stops the running one and restores the rest angle (no stacking). */
   private readonly wiggles = new WiggleGuard<Phaser.GameObjects.Container>((t) => t.setAngle(0));
@@ -135,6 +136,7 @@ export class MysteryEggScene extends Phaser.Scene {
     this.pieceFlights = [];
     this.doorState = new HomeDoorState();
     this.doorArt = null;
+    this.doorZone = null;
     this.doorOpening = false;
     this.wiggles.clear();
     // The previous scene's DOM chrome must not stay on top while the art loads; the home chrome (parent button, balance chip)
@@ -212,6 +214,14 @@ export class MysteryEggScene extends Phaser.Scene {
     const hit = doorHitRect();
     const zone = this.add.zone(hit.x, hit.y, hit.w, hit.h).setDepth(30).setInteractive({ useHandCursor: true });
     zone.on('pointerdown', () => this.onDoorTap());
+    this.doorZone = zone;
+  }
+
+  /** ?e2e=1 only: emits the door zone's `pointerdown`, past input hit-testing (the intro overlay covers the zone), so the tap guard itself is exercised. False when the zone does not exist yet. */
+  emitDoorPointerDown(): boolean {
+    if (!this.doorZone) return false;
+    this.doorZone.emit('pointerdown');
+    return true;
   }
 
   private drawDoor(): void {

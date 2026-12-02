@@ -157,11 +157,22 @@ test.describe('home-workshop', () => {
     skipIfNotLandscape(testInfo);
     await enterHomeByTap(page, 'profile-a');
     const intro = await waitHub(page, (i) => i.ready && i.phase === 'intro' && !!i.rects.gamesDoor, 'the intro never started');
-    const c = centre(intro.rects.gamesDoor!);
-    await page.mouse.click(c.x, c.y);
+    // The slide overlay (depth 2000) covers the door zone (depth 30), so a real tap never reaches the door's own guard.
+    // Drive the zone's `pointerdown` directly (the e2e hook emits it) so `doorTapAllowed` is what keeps the door shut.
+    const emitted = await page.evaluate(() => (window as unknown as { __testHooks__?: { emitGamesDoorPointerDown?: () => boolean } }).__testHooks__?.emitGamesDoorPointerDown?.());
+    expect(emitted, 'the hook must reach the door zone').toBe(true);
     await page.waitForTimeout(800);
     expect(await getActiveScenes(page)).not.toContain('MapScene');
+    expect(await getActiveScenes(page)).toContain('MysteryEggScene');
+    const after = await hub(page);
+    expect(after?.phase).toBe('intro');
+    expect(after?.map?.door).toBe('closed');
+    // And a real tap on the overlay over the door still does nothing to the door.
+    const c = centre(intro.rects.gamesDoor!);
+    await page.mouse.click(c.x, c.y);
+    await page.waitForTimeout(400);
     expect((await hub(page))?.map?.door).toBe('closed');
+    expect(await getActiveScenes(page)).not.toContain('MapScene');
   });
 
   test('[AC-04] @single-orientation no unlock gate: a fresh age-2 profile opens the games room through the door', async ({ page }, testInfo) => {
