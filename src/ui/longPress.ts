@@ -120,7 +120,7 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
         return false;
       }
       holding = true;
-        completed = false;
+      completed = false;
       pointerId = id;
       startedAt = now();
       startStamp = eventStamp;
