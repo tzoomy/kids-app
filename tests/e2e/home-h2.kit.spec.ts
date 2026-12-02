@@ -50,7 +50,7 @@ function watchErrors(page: Page): string[] {
 }
 
 async function enterShadow(page: Page, profile: ProfileTestId = 'profile-a', timeEarningEnabled = false) {
-  await enterWorldByTap(page, profile, 'nature-lab', 'shadow-match', { timeEarningEnabled });
+  await enterWorldByTap(page, profile, 'nature-lab', 'shadow-match', { timeEarningEnabled, timeEconomy: timeEarningEnabled });
   return waitForShadowKit(page);
 }
 
@@ -119,7 +119,7 @@ test.describe('home-h2 kit: Bip and back', () => {
   test('[AC-11] full real-tap journey: profile -> workshop -> door -> games room -> Nature Lab -> Shadow Match -> tap Bip -> one correct tap -> kit back -> games room', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page);
-    await enterHomeByTap(page, 'profile-a', { timeEarningEnabled: false });
+    await enterHomeByTap(page, 'profile-a', { timeEarningEnabled: false, timeEconomy: false });
     await tapGamesDoor(page);
     await waitForScene(page, 'MapScene');
     await tapBuildingOnMap(page, 'nature-lab');
