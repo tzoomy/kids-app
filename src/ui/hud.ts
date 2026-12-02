@@ -1,6 +1,6 @@
 import { el, formatClock, clear } from './dom';
 import heStrings from '../content/i18n/he.json';
-import { attachLongPressInRoot, releaseLongPress } from './longPress';
+import { attachLongPressInRoot, releaseLongPress, type LongPressRevoke } from './longPress';
 
 export interface MapPin {
   id: string;
@@ -18,7 +18,7 @@ export interface MapChromeOptions {
   showTime?: boolean;
   onParent: () => void;
   /** A 3-second hold of the parent button opens the settings directly. Without it the button only taps. */
-  onParentLongPress?: () => void;
+  onParentLongPress?: () => void | LongPressRevoke;
   /** Omitted in the games room: the pill is not drawn. */
   onSwitchProfile?: () => void;
   /** Opens the Wardrobe (docs/specs/wardrobe.md). The button is hidden when it is not given. */
@@ -76,7 +76,7 @@ export interface HomeChromeOptions {
   showTime?: boolean;
   onParent: () => void;
   /** A 3-second hold of the parent button opens the settings directly. Without it the button only taps. */
-  onParentLongPress?: () => void;
+  onParentLongPress?: () => void | LongPressRevoke;
 }
 
 /** The workshop (home) chrome: the parent button and the balance chip only. */

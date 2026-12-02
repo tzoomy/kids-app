@@ -431,7 +431,7 @@ export function renderParentSettings(
       ask.type = 'button';
       ask.dataset.testid = 'parent-profile-reset-progress';
       ask.addEventListener('click', showConfirm);
-      box.replaceChildren(ask, el('p', 'shell-note', (timeEconomyEnabled() ? t.resetProgressHint : t.resetProgressHintNoTime).replace('{name}', name)));
+      box.replaceChildren(ask, el('p', 'shell-note', (isTimeEarningEnabled(state.settings) ? t.resetProgressHint : t.resetProgressHintNoTime).replace('{name}', name)));
     };
     const showConfirm = (): void => {
       const text = el('p', 'shell-profile-reset-confirm', t.resetProgressConfirm.replace('{name}', name));
