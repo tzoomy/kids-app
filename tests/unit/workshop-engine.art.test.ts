@@ -23,16 +23,29 @@ import {
   type AssetEntry,
   type AssetManifest,
 } from '../../src/games/mysteryEgg/assets';
+import { existsSync } from 'node:fs';
 import rawLibrary from '../../src/content/workshopLibraryAssets.json';
+import rawVoice from '../../src/content/workshopVoiceAssets.json';
+import { WORKSHOP_LIBRARY_IDS, WORKSHOP_VOICE_IDS } from './fixtures/workshopMedia';
 
 const webp = (id: string, extra: Partial<AssetEntry> = {}): AssetEntry => ({ path: `art/mystery-egg/${id}.webp`, kind: 'webp', w: 100, h: 60, ...extra });
 const sfx = (id: string): AssetEntry => ({ path: `audio/mystery-egg/${id}.ogg`, kind: 'sfx' });
 const vo = (id: string, lang: 'he' | 'fr' | 'en'): AssetEntry => ({ path: `audio/mystery-egg/${id}.ogg`, kind: 'vo', transcript: 'x', lang });
 
 describe('[AC-08] library manifest vocabulary', () => {
-  it('[AC-08] the library manifest ships empty at P1 and is merged into allAssetsManifest', () => {
-    expect(rawLibrary).toEqual({});
-    expect(workshopLibraryManifest()).toEqual({});
+  it('[AC-08] the shipped library is exactly the pinned 80 art ids, every one in the vocabulary, webp, with its file; all merged into allAssetsManifest', () => {
+    expect(Object.keys(rawLibrary).sort()).toEqual([...WORKSHOP_LIBRARY_IDS]);
+    const lib = workshopLibraryManifest();
+    expect(Object.keys(lib).sort()).toEqual([...WORKSHOP_LIBRARY_IDS]);
+    const prefixes = { bg: 0, char: 0, prop: 0 } as Record<string, number>;
+    for (const [id, entry] of Object.entries(lib)) {
+      expect(entry.kind, id).toBe('webp');
+      expect(existsSync(`public/${entry.path}`), `${id} -> public/${entry.path}`).toBe(true);
+      prefixes[id.split('-')[0]] = (prefixes[id.split('-')[0]] ?? 0) + 1;
+    }
+    expect(prefixes).toEqual({ bg: 31, char: 21, prop: 28 });
+    const merged = allAssetsManifest();
+    for (const id of WORKSHOP_LIBRARY_IDS) expect(merged[id], id).toEqual(lib[id]);
     expect(parseLibraryManifest({})).toEqual({});
   });
 
@@ -130,8 +143,15 @@ describe('[AC-08] the pinned manifests keep their exact id sets', () => {
     expect(WORKSHOP_ASSET_IDS).toHaveLength(50);
     expect([...FREE_PLACEMENT_ASSET_IDS]).toEqual(['shadow-ramp-float', 'fx-reject-halo', 'fx-reject-puff', 'sfx-ws-nope']);
     expect([...WORKSHOP_FEATURE_ICON_IDS]).toEqual(['ui-rotate-handle', 'ui-flip-handle']);
-    const want = [...MYSTERY_EGG_ASSET_IDS, ...WORKSHOP_ASSET_IDS, ...FREE_PLACEMENT_ASSET_IDS, ...WORKSHOP_FEATURE_ICON_IDS, ...HOME_GAMES_ROOM_ASSET_IDS].sort();
-    expect(Object.keys(allAssetsManifest()).sort()).toEqual(want);
+    // The six agreed lists plus the merged library art and voice files (pinned key by key in fixtures/workshopMedia.ts).
+    expect(WORKSHOP_LIBRARY_IDS).toHaveLength(80);
+    expect(WORKSHOP_VOICE_IDS).toHaveLength(107);
+    expect(Object.keys(rawVoice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
+    const want = [...MYSTERY_EGG_ASSET_IDS, ...WORKSHOP_ASSET_IDS, ...FREE_PLACEMENT_ASSET_IDS, ...WORKSHOP_FEATURE_ICON_IDS, ...HOME_GAMES_ROOM_ASSET_IDS, ...WORKSHOP_LIBRARY_IDS, ...WORKSHOP_VOICE_IDS].sort();
+    const merged = Object.keys(allAssetsManifest()).sort();
+    expect(merged).toEqual(want);
+    // No id is shipped twice (the merge would throw; the sorted list would repeat it).
+    expect(new Set(merged).size).toBe(merged.length);
   });
 });
 
@@ -144,23 +164,31 @@ describe('[AC-08] every bg-* id is 1x', () => {
     expect(isOneXArt('char-moustache-asleep')).toBe(false);
   });
 
-  it('[AC-08] isOneXArt agrees with ALL_ONE_X_ART_IDS for every current manifest id (behaviour unchanged)', () => {
-    for (const id of Object.keys(allAssetsManifest())) expect(isOneXArt(id), id).toBe(ALL_ONE_X_ART_IDS.includes(id));
+  it('[AC-08] isOneXArt agrees with ALL_ONE_X_ART_IDS plus the bg-* rule for every current manifest id (the library backgrounds are 1x, its chars and props 2x)', () => {
+    for (const id of Object.keys(allAssetsManifest())) expect(isOneXArt(id), id).toBe(ALL_ONE_X_ART_IDS.includes(id) || id.startsWith('bg-'));
+    const libBg = WORKSHOP_LIBRARY_IDS.filter((id) => id.startsWith('bg-'));
+    expect(libBg).toHaveLength(31);
+    for (const id of libBg) expect(isOneXArt(id), id).toBe(true);
+    for (const id of WORKSHOP_LIBRARY_IDS.filter((x) => !x.startsWith('bg-'))) expect(isOneXArt(id), id).toBe(false);
   });
 });
 
-describe('[AC-19] the real (empty) library changes no queue', () => {
-  // The pre-change logic of loadEggAssets, kept here as the reference: default = not shell and not Workshop; ids = exact.
+describe('[AC-19] the real library changes no default queue', () => {
+  // The pre-change logic of loadEggAssets, kept here as the reference: default = not shell, not Workshop and not the library (library art
+  // loads only when a scene lists its ids: the L2-L4 pack); ids = exact.
   const SHELL = new Set<string>(GAME_SHELL_ASSET_IDS);
   const WORKSHOP = new Set<string>(WORKSHOP_ASSET_IDS);
+  const LIBRARY = new Set<string>(WORKSHOP_LIBRARY_IDS);
   const before = (ids?: readonly string[]): string[] =>
     Object.entries(allAssetsManifest())
-      .filter(([id, e]) => e.kind !== 'vo' && e.kind !== 'sfx' && (ids ? ids.includes(id) : !SHELL.has(id) && !WORKSHOP.has(id)))
+      .filter(([id, e]) => e.kind !== 'vo' && e.kind !== 'sfx' && (ids ? ids.includes(id) : !SHELL.has(id) && !WORKSHOP.has(id) && !LIBRARY.has(id)))
       .map(([id]) => id);
   const skip = new Set<string>([...GAME_SHELL_ASSET_IDS, ...WORKSHOP_ASSET_IDS, ...Object.keys(workshopLibraryManifest())]);
 
-  it('[AC-19] the default queue is identical before and after', () => {
-    expect(planAssetLoads(allAssetsManifest(), skip)).toEqual(before());
+  it('[AC-19] the default queue is identical before and after, and holds no library id', () => {
+    const queue = planAssetLoads(allAssetsManifest(), skip);
+    expect(queue).toEqual(before());
+    expect(queue.filter((id) => WORKSHOP_LIBRARY_IDS.includes(id))).toEqual([]);
   });
 
   it('[AC-19] an ids queue (the L20 scene list shape) is identical before and after', () => {

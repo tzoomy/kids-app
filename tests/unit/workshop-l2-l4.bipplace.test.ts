@@ -1,0 +1,60 @@
+// Grok's nit (docs/specs/workshop-l2-l4.md AC-06): Bip's placement released the part (which drops its free pose) and then placed it at the
+// socket centre WITHOUT writing the pose back, so in free mode the Placement entry lost its `at`. The pure helper `notePlacedPose` writes
+// it in free mode only; the base scene's bipPlace calls it before place() (place() rebuilds the Placement through syncPlacement).
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
+import { notePlacedPose } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
+import { configFromPlacements, placedPartsOf } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
+import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
+
+const PATH = 'src/games/mysteryEgg/workshop/WorkshopScene.ts';
+const source = existsSync(PATH) ? readFileSync(PATH, 'utf8') : '';
+
+function blockAt(text: string, from: number): string {
+  const open = text.indexOf('{', from);
+  if (from < 0 || open < 0) return '';
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return text.slice(open, i + 1);
+  }
+  return '';
+}
+function methodBody(text: string, name: string): string {
+  const m = new RegExp(`\\n\\s*(?:(?:private|protected|public)\\s+)?${name}\\([^)]*\\)(?::\\s*[\\w<>|. ]+)?\\s*\\{`).exec(text);
+  return m ? blockAt(text, m.index) : '';
+}
+
+describe('Bip places a part in free mode (Grok nit)', () => {
+  const freeDef: LevelDef = LEVELS[1];
+
+  it('[AC-06] notePlacedPose writes the placed pose in free mode and leaves sockets mode alone', () => {
+    const freeAt = new Map<string, { x: number; y: number }>();
+    notePlacedPose('free', freeAt, 'ramp-slot', { x: 440, y: 430 });
+    expect(freeAt.get('ramp-slot')).toEqual({ x: 440, y: 430 });
+    const sockets = new Map<string, { x: number; y: number }>();
+    notePlacedPose('sockets', sockets, 'R1', { x: 200, y: 440 });
+    expect(sockets.size).toBe(0);
+  });
+
+  it('[AC-06] after Bip\'s placement the Placement entry carries the pose (and the angle the scene supplies)', () => {
+    const freeAt = new Map<string, { x: number; y: number }>();
+    // What bipPlace does: the release dropped any old pose, then the pose of the socket Bip chose is noted before the part is placed.
+    freeAt.delete('ramp-slot');
+    notePlacedPose(freeDef.placement.mode, freeAt, 'ramp-slot', { x: 440, y: 430 });
+    const placed = placedPartsOf(freeDef, [{ kind: 'ramp', socketId: 'ramp-slot', flipped: false }], freeAt, () => 0);
+    expect(configFromPlacements(placed)).toEqual({ 'ramp-slot': { part: 'ramp', at: { x: 440, y: 430 }, angle: 0 } });
+  });
+
+  it('[AC-06] the base scene\'s bipPlace notes the pose after the release and before place()', () => {
+    const bip = methodBody(source, 'bipPlace');
+    expect(bip).not.toBe('');
+    const release = bip.indexOf('this.release(part)');
+    const note = bip.search(/notePlacedPose\(this\.def\.placement\.mode, this\.freeAt, socket\.id, \{ x, y \}\)/);
+    const place = bip.indexOf('this.place(part, socket.id');
+    expect(release).toBeGreaterThanOrEqual(0);
+    expect(note).toBeGreaterThan(release);
+    expect(place).toBeGreaterThan(note);
+  });
+});

@@ -1,14 +1,15 @@
 // Workshop level progression per profile (docs/specs/home-workshop.md AC-13..AC-16). Pure TS, no Phaser.
 // The Workshop world opens the level the child resumes at: the next AVAILABLE level after the last won one. Availability
-// comes from the level->scene map (Workshop L1 plus PREVIEW_LEVELS), so a level pack only adds a line there.
-import { PREVIEW_LEVELS } from '../../game/previewRoute';
+// comes from the level->scene map (Workshop L1 plus WORKSHOP_PACK_SCENES), so a level pack only adds a line there. L20 keeps its
+// `?level=20` preview route but is not a progression level until levels 5-19 exist (docs/specs/workshop-l2-l4.md).
+import { WORKSHOP_PACK_SCENES } from '../../game/previewRoute';
 import type { StorageDriver } from '../../core/storage/store';
 import { loadProgress, saveProgress, type MysteryEggProgress } from './progress';
 
 export const L1_SCENE = 'MysteryEggBuildScene';
 
-/** level number -> scene key: Workshop level 1 plus every registered level scene. */
-export function workshopLevelScenes(levelScenes: Readonly<Record<number, string>> = PREVIEW_LEVELS): Record<number, string> {
+/** level number -> scene key: Workshop level 1 plus every progression level scene. */
+export function workshopLevelScenes(levelScenes: Readonly<Record<number, string>> = WORKSHOP_PACK_SCENES): Record<number, string> {
   return { 1: L1_SCENE, ...levelScenes };
 }
 
