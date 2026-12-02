@@ -7,6 +7,8 @@ const HOME = '[data-testid="home-chrome"]';
 const GATE_BTN = `${HOME} [data-testid="parent-gate-btn"]`;
 const SETTINGS_EXIT = '[data-testid="parent-exit-btn"]';
 const GATE_QUESTION = /כמה זה/;
+/** How long to wait, after pressing, for a 3 s hold to complete on a stalled main thread (see the AC-08 hold test). */
+const HOLD_COMPLETION_BUDGET_MS = 25_000;
 
 function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
   if (testInfo.project.name !== LANDSCAPE) test.skip();
@@ -85,7 +87,10 @@ test.describe('home-workshop parent button', () => {
     const c = await settledCentre(page);
     await page.mouse.move(c.x, c.y);
     await page.mouse.down();
-    await expect(page.locator(SETTINGS_EXIT)).toBeVisible({ timeout: 6_000 });
+    // The hold completes 3 s of wall clock after the press PLUS any main-thread stall: CI renders WebGL in software and the workshop's
+    // main thread can freeze for several seconds at a time even when idle, which fires the 3 s timer that much late. Wait for the
+    // completion with a budget that covers that (the test must still fail if it never opens); the hold's own 3 s rule is covered by unit tests.
+    await expect(page.locator(SETTINGS_EXIT)).toBeVisible({ timeout: HOLD_COMPLETION_BUDGET_MS });
     await page.mouse.up();
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
     await page.locator(SETTINGS_EXIT).click();

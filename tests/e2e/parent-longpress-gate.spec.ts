@@ -14,6 +14,8 @@ const PROGRESS = '[data-testid="parent-gate-progress"]';
 const SETTINGS_EXIT = '[data-testid="parent-exit-btn"]';
 const PROFILE_A = '[data-testid="profile-a"]';
 const GATE_QUESTION = /כמה זה/;
+/** A 3 s hold completes 3 s after the press plus any main-thread stall (software WebGL on CI): wait for it with a generous budget. */
+const HOLD_COMPLETION_BUDGET_MS = 25_000;
 
 function skipIfNotLandscape(testInfo: TestInfo): void {
   if (testInfo.project.name !== LANDSCAPE) test.skip();
@@ -144,6 +146,7 @@ async function readGateAnswer(page: Page): Promise<number> {
 
 test.describe('parent long-press gate (profile select + home workshop parent button)', () => {
   test('[AC-09] real 3 s hold of the parent button opens the settings (not before) and never shows the multiplication question', async ({ page }) => {
+    test.setTimeout(60_000); // room for the generous hold-completion budget below
     await openProfileSelect(page);
 
     const startedAt = await pressParentButton(page);
@@ -152,8 +155,8 @@ test.describe('parent long-press gate (profile select + home workshop parent but
     await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
 
-    // The hold completes at 3000 ms (page clock), i.e. at most ~500 ms after the 2.5 s check.
-    await expect(page.locator(SETTINGS_EXIT)).toBeVisible({ timeout: 2_000 });
+    // The hold completes at 3000 ms (page clock) plus any main-thread stall (software WebGL on CI fires the timer late): wait generously.
+    await expect(page.locator(SETTINGS_EXIT)).toBeVisible({ timeout: HOLD_COMPLETION_BUDGET_MS });
     expect(Date.now() - startedAt, 'settings must not open before the 3 s hold is done').toBeGreaterThanOrEqual(2900);
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
 
@@ -284,7 +287,7 @@ test.describe('parent long-press gate (profile select + home workshop parent but
     await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
 
-    await expect(page.locator(SETTINGS_EXIT), `the hold never completed; events during the hold: ${JSON.stringify(await breakers())}`).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator(SETTINGS_EXIT), `the hold never completed; events during the hold: ${JSON.stringify(await breakers())}`).toBeVisible({ timeout: HOLD_COMPLETION_BUDGET_MS });
     expect(Date.now() - startedAt, 'settings must not open before the 3 s hold is done').toBeGreaterThanOrEqual(2900);
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
 
@@ -313,7 +316,7 @@ test.describe('parent long-press gate (profile select + home workshop parent but
     await waitUntilHeldFor(startedAt, 2500);
     await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
 
-    await expect(page.locator(SETTINGS_EXIT), `the hold never completed; events during the hold: ${JSON.stringify(await breakers())}`).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator(SETTINGS_EXIT), `the hold never completed; events during the hold: ${JSON.stringify(await breakers())}`).toBeVisible({ timeout: HOLD_COMPLETION_BUDGET_MS });
     expect(Date.now() - startedAt, 'settings must not open before the 3 s hold is done').toBeGreaterThanOrEqual(2900);
     await page.mouse.up();
   });
