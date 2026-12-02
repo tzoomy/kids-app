@@ -7,6 +7,8 @@ import {
   getBuildingHit,
   tapBuildingOnMap,
   tapGamesDoor,
+  tapRect,
+  waitForShadowKit,
   tapTestId,
   waitForScene,
   type PageRect,
@@ -102,7 +104,8 @@ test.describe('home-workshop', () => {
     await tapBuildingOnMap(page, 'nature-lab');
     await tapTestId(page, 'game-picker-shadow-match');
     await waitForScene(page, 'ShadowScene');
-    await page.locator('[data-testid="hud-back"]').click();
+    // Shadow Match is on the chrome kit (docs/specs/home-h2.md): back is its overlay button, read from the hook and tapped for real.
+    await tapRect(page, (await waitForShadowKit(page)).kit.back);
     await waitForScene(page, 'MapScene');
     await expect.poll(async () => (await getBuildingHit(page, 'nature-lab'))?.width ?? 0).toBeGreaterThan(0);
 

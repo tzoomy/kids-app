@@ -1,4 +1,5 @@
 import type { Rect as PageRect } from '../../testing/pageRect';
+import type { KitInfo } from '../../ui/chromeKitOverlay';
 
 /** Read-only snapshot of the active Shadow Match trial for e2e (`getShadowInfo`, ?e2e=1 only). Rectangles are page CSS px. */
 export interface ShadowInfo {
@@ -18,4 +19,6 @@ export interface ShadowInfo {
   ready: boolean;
   /** The trial was answered correctly; the reveal is playing (info stays readable until the next trial). */
   done: boolean;
+  /** The chrome kit's buttons (docs/specs/home-h2.md); null until Bip's art has loaded. */
+  kit: KitInfo | null;
 }

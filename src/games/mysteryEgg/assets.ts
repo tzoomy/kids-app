@@ -200,7 +200,7 @@ export function parseLibraryManifest(input: unknown): AssetManifest {
 }
 
 /** Voice id vocabulary: `vo-<he|fr|en>-<slug>`. */
-const VOICE_ID_RE = /^vo-(he|fr|en)-[a-z0-9-]+$/;
+export const VOICE_ID_RE = /^vo-(he|fr|en)-[a-z0-9-]+$/;
 
 /** Validates `workshopVoiceAssets.json`: every id matches the voice vocabulary, every entry passes `assetEntrySchema` and has kind `vo`. `{}` is valid. */
 export function parseWorkshopVoiceManifest(input: unknown): AssetManifest {

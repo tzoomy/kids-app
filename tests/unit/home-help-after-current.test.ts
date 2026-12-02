@@ -73,7 +73,7 @@ describe('homeGameHintRequest marks hud-help as afterCurrent', () => {
 });
 
 describe('AudioManager: hud-help during in-game VO', () => {
-  it('Shadow Match: help while the intro plays waits for the intro to end, then plays the hint; never two clips at once', async () => {
+  it('generic (the Shadow hint line; Shadow itself now uses tap-Bip help): help while the intro plays waits for the intro to end, then plays the hint; never two clips at once', async () => {
     const t = controlled();
     void t.manager.play(intro);
     await flush();
