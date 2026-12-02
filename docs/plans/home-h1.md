@@ -157,7 +157,7 @@
 - [ ] `[AC-04]` profile-b (age 2) fresh: the door opens the games room with no progress.
 - [ ] `[AC-03]` door tap during the intro does nothing (still `MysteryEggScene`, door closed).
 - [ ] `[AC-07]` hub `backBtn` → profile select; games room has no `switch-profile-btn`.
-- [ ] `[AC-08]` (parent spec, no hooks): profile → `home-chrome` visible → short press `parent-gate-btn` → multiplication gate → cancel → `home-chrome` back; tap → gate → correct answer → settings → exit → `home-chrome` back.
+- [ ] `[AC-08]` (parent spec, no hooks): profile → `home-chrome` visible → tap `parent-gate-btn` → multiplication gate → cancel → `home-chrome` back; tap again → gate → correct answer → settings → exit → `home-chrome` back.
 - [ ] `[AC-10]` `./?level=20` still boots `WorkshopL20Scene` without the profile screen (the existing preview-route spec covers the hash and launchQueue).
 - [ ] Run both new specs `--workers=2` → PASS; `npm run check:ac` → PASS with Pass 1; commit, push.
 
