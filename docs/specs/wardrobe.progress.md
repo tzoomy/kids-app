@@ -81,6 +81,6 @@ GREEN session (2026-11-14), implementation:
 - Item buttons are DOM (`wardrobe-item-<id>`, `data-locked`, `data-worn`), 88 px, wrapping along the bottom edge (max 40% of the height, scrolls beyond that).
 - The unlock toast is `wardrobe-unlock-toast` with `data-items`; it removes itself after 3 s.
 - Offline (AC-10): `public/art/wardrobe/*.svg` must be in the service-worker precache; check this first if AC-10 fails.
-- `hud.ts` still maps to the parent-longpress gate spec plus smoke only (an existing test pins that).
+- `hud.ts` still maps to the parent gate spec (then `parent-longpress-gate`, now `parent-gate`) plus smoke only (an existing test pins that).
 - `hair-bow` and `crown` cannot be earned in real play until Art Studio has a game; tests use the world id `art-studio` through unit tests and seeds only.
 - Executor verification (2026-11-14): `tsc --noEmit` clean; `npm run check:ac` 128/128; related unit tests 174 passed; wardrobe e2e on private port 4311: 10 passed, 6 skipped (portrait @single-orientation).

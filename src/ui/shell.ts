@@ -1,7 +1,6 @@
 import { el } from './dom';
 import { renderProfileSelect, type ProfileSelectEntry } from './profileSelect';
 import { renderCredits } from './credits';
-import type { LongPressRevoke } from './longPress';
 import type { CreditItem } from '../content/credits';
 import { renderParentGate, renderParentSettings, type ParentSettingsCallbacks, type ParentSettingsView } from './parent';
 import {
@@ -101,10 +100,9 @@ export class AppShell {
     entries: ProfileSelectEntry[],
     onPick: (id: string) => void,
     onParent: () => void,
-    onParentLongPress?: () => void | LongPressRevoke,
   ): void {
     this.clearChrome();
-    renderProfileSelect(this.overlayRoot, entries, onPick, onParent, onParentLongPress);
+    renderProfileSelect(this.overlayRoot, entries, onPick, onParent);
   }
 
   showParentGate(onSuccess: () => void, onCancel: () => void): void {
@@ -144,7 +142,7 @@ export class AppShell {
 
   /**
    * Repositions the map's world pins (they follow the canvas rect) without rebuilding the rest of the map chrome, so a resize never
-   * replaces the parent button under a finger that is holding it (docs/specs/parent-longpress-gate.md AC-15).
+   * replaces the top-bar buttons under a finger.
    */
   updateMapPins(opts: Pick<MapChromeOptions, 'pins' | 'canvas' | 'gameWidth' | 'gameHeight'>): void {
     renderMapPins(this.chromeRoot, opts);
