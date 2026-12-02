@@ -27,7 +27,7 @@ Approved by Maor on 2026-11-11. Bot names, the QA role, and Grok Build as a thir
 | Claude (קלאודיה; Claude Code) | Logic, wiring, test handles and hooks, and tests-first work (Vitest and Playwright) on a dedicated branch; may launch sub-agents within the task. Cross-reviews ג'מה's PRs with Claude Code (full review). |
 | Gemini expert (ג'מה; `agy`) | Art, SVG, animation, voice line design, and visual code. Cross-reviews קלאודיה's PRs and the screenshots with `agy` (full review) against the spec and the visual bar in `GEMINI.md`. |
 | QA (טסטרית) | QA engineer: runs live acceptance-criteria checks and the harness on the deployed app. Never fixes product code or pushes to `main`. Findings go to the team lead. |
-| GitHub Actions | CI on PRs: affected tests only, plus a smoke set (journey+hud) for shared code; full suite via `workflow_dispatch`; docs-only changes skip CI. Unit tests, AC coverage check, build, Playwright journeys, screenshots as an artifact. |
+| GitHub Actions | CI on PRs: affected tests only, plus a smoke set (journey+hud) for shared code; e2e in 4 shards behind one `e2e` check, skipped on draft PRs; full suite via `workflow_dispatch` and nightly; docs-only changes skip CI. Unit tests, AC coverage check, build, Playwright journeys (one retry in CI, flaky tests reported), merged Playwright report and screenshots as artifacts. |
 | Maor | Approves specs, decides product questions, new games, force-push, and disagreements, runs the functional tablet check, reports feedback from use at home, and sets the conversion ratio, caps, and world order. |
 
 Branch rules:
@@ -130,9 +130,18 @@ CI (`.github/workflows/ci.yml`) runs only what the change affects. PRs that touc
   - the parent screen (`src/ui/parent.ts`) and build info files map to `buildInfo.spec.ts` (parent also selects smoke).
   - A unit test (`tests/unit/affectedE2e.test.ts`) fails if a `tests/e2e/*.spec.ts` is not reachable from the map, so add every new spec to `GAME_RULES` (or the smoke set).
   - Try it locally: `node scripts/affected-e2e.mjs --base origin/main`, or `node scripts/affected-e2e.mjs --files src/games/sorting/sortingLogic.ts`.
-- **Push to `main`:** `test-and-build` (related unit tests, check:ac, build) gates `deploy`. The affected-e2e job is separate and does not block deploy.
+- **E2E jobs:** `select` (the selection above) → `e2e-shard` (a 4-way matrix, `npx playwright test <specs> --shard=N/4`, `fail-fast: false`) → `e2e`. The **`e2e` job is the single check to require**: it merges the shards' blob reports, publishes the report and flaky summary, and fails unless every shard passed. When e2e is not needed (draft PR, or no affected specs) it prints "e2e skipped (no affected specs or draft PR)" and is green. A shard that gets no tests from a small selection passes.
+- **Draft PRs:** only `test-and-build` runs (unit tests, check:ac, build); e2e is skipped. Marking the PR ready for review (`ready_for_review`) triggers the real e2e run.
+- **Retries and failures:** in CI Playwright retries a failed test once (`retries: 1`) and stops after 10 failures (`maxFailures: 10`); locally both are off. A test that fails and then passes on the retry is **flaky**: the run stays green but the test is reported, never hidden.
+- **Reading the results:** open the run's **`e2e`** job. Its summary shows the final counts (passed, failed, flaky, skipped) and a table of flaky tests (`file:line`, project, title), or "No flaky tests"; each flaky test is also a `::warning::` annotation on the run. The merged HTML report (traces of failed tests included) is the **`playwright-report`** artifact (14 days): download it and open `index.html`, or run `npx playwright show-report <folder>`. Each shard also uploads `screenshots-<N>`. Fix or report a flaky test instead of relying on the retry.
+- **Cancelled runs:** a new push to a PR cancels that PR's older CI run that is still running. Runs on `main`, manual and nightly runs are never cancelled or superseded (each gets its own concurrency group), so a queued deploy is never dropped.
+- **Push to `main`:** `test-and-build` (related unit tests, check:ac, build) gates `deploy`. The e2e jobs are separate and do not block deploy.
 - **Playwright browsers** are cached (`~/.cache/ms-playwright`, keyed by OS and the installed `@playwright/test` version); on a cache hit only `playwright install-deps chromium` runs.
-- **Full suite:** Actions tab → CI → "Run workflow" (`workflow_dispatch`: all unit tests, all e2e, build, check:ac; never deploys), or locally `npm test` and `npm run test:e2e`. Run it before a ready-for-merge gate when a PR touches shared code.
+- **Full suite:** Actions tab → CI → "Run workflow" (`workflow_dispatch`: all unit tests, all e2e, build, check:ac; never deploys), or locally `npm test` and `npm run test:e2e`. Run it before a ready-for-merge gate when a PR touches shared code. The same full suite runs **nightly at 01:00 UTC** (about 03:00 Israel time in winter, 04:00 in summer) on `main` (`schedule`); it never deploys, and flaky tests are reported there but do not fail the run.
+
+#### CI changelog
+
+- **2026-12-02:** one retry and `maxFailures: 10` in CI with a flaky-test summary (`scripts/e2e-flaky-summary.mjs`) and a merged HTML report; e2e split into 4 shards behind a single `e2e` check; draft PRs skip e2e until `ready_for_review`; superseded PR runs are cancelled; nightly full suite at 01:00 UTC.
 
 ## 6. Merge
 
