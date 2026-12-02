@@ -53,7 +53,7 @@ import { bloomFlowers, dropIntoBed, hopToward, shakeBed, switchRule } from './so
 import { SORTING_LINE_TEXT, rtlIsolate } from './sortingVoice';
 import { taskInstructionLang, type TaskLang, type TaskTrack } from '../../core/audio/taskInstruction';
 import type { SortingInfo, SortRule } from './types';
-import { homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 export type { SortingInfo, SortingBedInfo, SortingCurrentItem, SortRule, SortAttribute, FlowerColor, FlowerShape, FlowerSize, PageRect } from './types';
 
@@ -283,7 +283,7 @@ export class SortingScene extends Phaser.Scene {
     this.session.reportInteraction();
     this.helpOpen = true;
     const text = SORTING_LINE_TEXT['sorting.help.he'];
-    void this.say(homeGameHintRequest('sorting', 'he', { lineId: 'sorting.help.he', lang: 'he', text }), HE_LINE_MAX_MS);
+    void this.say(homeGameHintRequest('sorting', homeGameHintLang(this.context.languageSetting()), { lineId: 'sorting.help.he', lang: 'he', text }), HE_LINE_MAX_MS);
     this.context.shell.showHelp(text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();

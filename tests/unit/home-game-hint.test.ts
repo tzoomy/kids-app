@@ -1,12 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SpeechRequest } from '../../src/core/audio/types';
-import { homeGameHintId, homeGameHintRequest } from '../../src/games/homeGameHint';
+import { homeGameHintId, homeGameHintLang, homeGameHintRequest } from '../../src/games/homeGameHint';
 
 const picnicFallback: SpeechRequest = {
   lineId: 'picnic.help.he',
   lang: 'he',
   text: 'תני לכל חבר ברכבת את מה שחסר לו, וסופרים ביחד.',
 };
+
+describe('homeGameHintLang', () => {
+  it('maps a locked English or French profile to that language, and both to Hebrew', () => {
+    expect(homeGameHintLang('en')).toBe('en');
+    expect(homeGameHintLang('fr')).toBe('fr');
+    expect(homeGameHintLang('both')).toBe('he');
+  });
+});
 
 describe('homeGameHintRequest', () => {
   it('chooses the Puck hint clip when that vo id is in the voice manifest', () => {
@@ -24,15 +32,28 @@ describe('homeGameHintRequest', () => {
     expect(req.lineId).toBe('picnic.help.he');
   });
 
-  it('falls back when the requested language has no hint even if Hebrew does', () => {
+  it('gives a French or English profile the old help line, not the Hebrew Puck clip', () => {
+    const frFallback: SpeechRequest = { lineId: 'picnic.help.he', lang: 'he', text: picnicFallback.text };
     const enFallback: SpeechRequest = { lineId: 'he.balloon.help', lang: 'en', text: 'Tap the balloon.' };
-    expect(homeGameHintRequest('balloon', 'en', enFallback)).toEqual(enFallback);
+    expect(homeGameHintRequest('picnic', homeGameHintLang('fr'), frFallback)).toEqual(frFallback);
+    expect(homeGameHintRequest('picnic', homeGameHintLang('fr'), frFallback).lineId).not.toBe('vo-he-game-picnic-hint');
+    expect(homeGameHintRequest('balloon', homeGameHintLang('en'), enFallback)).toEqual(enFallback);
+    expect(homeGameHintRequest('balloon', homeGameHintLang('en'), enFallback).lineId).not.toBe('vo-he-game-balloon-hint');
+  });
+
+  it('still chooses the Hebrew Puck hint for the default both setting', () => {
+    const req = homeGameHintRequest('picnic', homeGameHintLang('both'), picnicFallback);
+    expect(req.lineId).toBe('vo-he-game-picnic-hint');
+    expect(req.lang).toBe('he');
     expect(homeGameHintRequest('balloon', 'he', { lineId: 'he.balloon.help', lang: 'he', text: 'x' }).lineId).toBe(
       'vo-he-game-balloon-hint',
     );
   });
-});
 
+  it('falls back when the requested language has no hint even if Hebrew does', () => {
+    const enFallback: SpeechRequest = { lineId: 'he.balloon.help', lang: 'en', text: 'Tap the balloon.' };
+    expect(homeGameHintRequest('balloon', 'en', enFallback)).toEqual(enFallback);
+  });
 
   it('resolves every shipped Hebrew Puck hint slug in the voice manifest', () => {
     const slugs = [
@@ -50,6 +71,7 @@ describe('homeGameHintRequest', () => {
       expect(req.lineId).not.toBe(fallback.lineId);
     }
   });
+});
 
 describe('homeGameHintRequest with a missing manifest entry (mocked)', () => {
   it('returns the fallback when the Hebrew hint id is not in the manifest', async () => {

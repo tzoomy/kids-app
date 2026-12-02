@@ -63,12 +63,14 @@ import {
 } from './picnicArt';
 import { PICNIC_LINE_TEXT } from './picnicVoice';
 import type { PicnicInfo } from './types';
-import { homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 export type { PicnicInfo, PicnicPassengerInfo, PicnicTask, PageRect } from './types';
 
 /** Longest wait for a Hebrew guidance line before the game moves on (device TTS can hang without a voice). */
 const HE_LINE_MAX_MS = 3600;
+/** Long enough for the Puck picnic hint (~3.9 s); HE_LINE_MAX_MS is shorter than that clip. */
+const HINT_LINE_MAX_MS = 8000;
 /** Longest wait for one English or French token. */
 const WORD_LINE_MAX_MS = 1600;
 const ROUND_END_HOLD_MS = 700;
@@ -294,7 +296,7 @@ export class PicnicScene extends Phaser.Scene {
   private showHelp(): void {
     this.session.reportInteraction();
     this.helpOpen = true;
-    void this.say(homeGameHintRequest('picnic', HELP_LINE.lang, { ...HELP_LINE, text: PICNIC_LINE_TEXT[HELP_LINE.lineId] ?? '' }), HE_LINE_MAX_MS);
+    void this.say(homeGameHintRequest('picnic', homeGameHintLang(this.context.languageSetting()), { ...HELP_LINE, text: PICNIC_LINE_TEXT[HELP_LINE.lineId] ?? '' }), HINT_LINE_MAX_MS);
     this.context.shell.showHelp(PICNIC_LINE_TEXT[HELP_LINE.lineId] ?? '', () => {
       this.helpOpen = false;
       this.session.reportInteraction();

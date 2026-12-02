@@ -45,7 +45,7 @@ import {
   type NumberBridgePlan,
 } from './bridgeRound';
 import type { NumberBridgeInfo } from './numberBridgeTypes';
-import { homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: NumberBridgeContent | null = null;
 function content(): NumberBridgeContent {
@@ -484,7 +484,7 @@ export class NumberBridgeScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('number-bridge', 'he', { lineId: 'bridge.help.he', lang: 'he', text: content().helpTextHe }));
+    void this.speak(homeGameHintRequest('number-bridge', homeGameHintLang(this.context.languageSetting()), { lineId: 'bridge.help.he', lang: 'he', text: content().helpTextHe }));
     this.context.shell.showHelp(content().helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();

@@ -333,7 +333,7 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     await page.locator('[data-testid="hud-help"]').click();
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     expect((await getBalloonInfo(page))?.tries).toBe(1);
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-balloon-hint', 8_000);
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.help', 8_000);
     expect((await getSpokenLines(page, help.index)).some(isRetry)).toBe(false);
     await closeHelpCard(page);
     await waitForSpokenLine(page, isRetry, 10_000, help.index);
@@ -366,7 +366,7 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     const intro = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.intro', 8_000);
     await page.locator('[data-testid="hud-help"]').click();
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
-    await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-balloon-hint', 8_000, intro.index + 1);
+    await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.help', 8_000, intro.index + 1);
     await closeHelpCard(page);
     const again = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.intro', 10_000, intro.index + 1);
     await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.en`, 10_000, again.index + 1);
@@ -392,7 +392,7 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     // Wait for the pop-in to finish while help is open so rises.then runs under helpOpen.
     const info = await waitForBalloonReady(page);
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-balloon-hint', 8_000);
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.help', 8_000);
     const spokenWhileOpen = await getSpokenLines(page);
     expect(spokenWhileOpen.some((l) => l.lineId === 'he.balloon.intro')).toBe(false);
     expect(spokenWhileOpen.some((l) => l.lineId === `balloon.${info.targetItemId}.en`)).toBe(false);
@@ -419,7 +419,7 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     await page.mouse.click(helpBox.x + helpBox.width / 2, helpBox.y + helpBox.height / 2);
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     expect((await getBalloonInfo(page))?.tries).toBe(1);
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-balloon-hint', 8_000);
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.help', 8_000);
     // Keep the card open past the wobble delay, so the retry falls due while help is up.
     await page.waitForTimeout(1_000);
     expect((await getSpokenLines(page, help.index)).some(isRetry)).toBe(false);

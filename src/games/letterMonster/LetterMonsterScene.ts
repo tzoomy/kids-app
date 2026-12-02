@@ -37,7 +37,7 @@ import {
   type MonsterPlan,
 } from './monsterRound';
 import type { LetterMonsterInfo } from './letterMonsterTypes';
-import { homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: LetterMonsterContent | null = null;
 function content(): LetterMonsterContent {
@@ -473,7 +473,7 @@ export class LetterMonsterScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('letter-monster', 'he', { lineId: 'monster.help.he', lang: 'he', text: content().helpTextHe }));
+    void this.speak(homeGameHintRequest('letter-monster', homeGameHintLang(this.context.languageSetting()), { lineId: 'monster.help.he', lang: 'he', text: content().helpTextHe }));
     this.context.shell.showHelp(content().helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
