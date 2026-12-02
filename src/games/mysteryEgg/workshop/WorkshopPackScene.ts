@@ -357,8 +357,7 @@ export class WorkshopPackScene extends WorkshopScene {
     btn.container.setDepth(1000);
     this.tweens.add({ targets: btn.container, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.continueBtn = btn;
-    this.buttons.set('continueBtn', btn);
-    btn.fitHit(this.touchMin);
+    this.registerControl('continueBtn', btn);
   }
 
   // ---------------------------------------------------------------- e2e read hook

@@ -434,6 +434,15 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     this.onRobotTap();
   }
 
+  /** The same hand-over for Play (its grown hit can lie over a part): the pad pick drags the part, Play stays silent. */
+  protected pressYieldsToPart(pointer: Phaser.Input.Pointer): boolean {
+    const part = this.partUnder(pointer);
+    const action = robotPressAction({ phase: this.phase, dragging: this.dragging !== null, partUnderId: part?.def.id ?? null });
+    if (action !== 'drag' || !part) return false;
+    if (this.pointerGuard.start(pointer.id)) this.startDrag(part, this.worldPoint(pointer));
+    return true;
+  }
+
   private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
     // A press on any interactive object (the buttons, the bunny, Bip) is that object's: Bip's own handler drags a part lying over him.
     if (this.phase !== 'build' || this.dragging || over.length > 0) return;
@@ -672,7 +681,8 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
 
   /** The L1 win: progress is saved (the base `onLevelWon`), then the finale. The Play button stays (disabled) under the panel, as before. */
   protected onWin(): void {
-    // Cut an in-flight Bip goal hint so it cannot overlap the bell / cat cheer (this override does not call super.onWin).
+    // This override does not call super.onWin: drop a queued part-name, then cut an in-flight Bip goal hint so it cannot overlap the bell / cat cheer.
+    this.partNames.drop();
     this.cancelVoice();
     this.recordAttempt(true);
     this.phase = 'success';
@@ -729,7 +739,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     btn.container.setDepth(1000);
     this.tweens.add({ targets: btn.container, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.continueBtn = btn;
-    this.buttons.set('continueBtn', btn);
+    this.registerControl('continueBtn', btn);
   }
 
   // ---------------------------------------------------------------- leaving

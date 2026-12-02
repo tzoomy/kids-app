@@ -138,3 +138,46 @@ describe('AudioManager: hud-help during in-game VO', () => {
     expect(t.log).toEqual(['start vo-he-game-balloon-hint', 'cut vo-he-game-balloon-hint']);
   });
 });
+
+describe('AudioManager: shouldStart and afterCurrent compose on the same playQueued path', () => {
+  const name: SpeechRequest = { lineId: 'vo-fr-part-plank', lang: 'fr', text: 'plank' };
+  const helpOf = () => homeGameHintRequest('balloon', 'he', { lineId: 'he.balloon.help', lang: 'he', text: 'x' });
+
+  it('a dropped part-name (shouldStart false) does not start when the current line ends, and a later afterCurrent help still plays', async () => {
+    const t = controlled();
+    let allowName = true;
+    void t.manager.play(intro);
+    await flush();
+    const nameDone = t.manager.playQueued(name, undefined, () => allowName);
+    const helpDone = t.manager.play(helpOf());
+    await flush();
+    expect(t.log).toEqual(['start shadow.intro']);
+    allowName = false; // partName.drop(): the name must not start; help is a later playQueued with no shouldStart
+    t.finish();
+    await flush();
+    await expect(nameDone).resolves.toBe(false);
+    expect(t.log).toEqual(['start shadow.intro', 'end shadow.intro', 'start vo-he-game-balloon-hint']);
+    t.finish();
+    await expect(helpDone).resolves.toBe(true);
+    expect(t.maxActive).toBe(1);
+    expect(t.log).not.toContain('start vo-fr-part-plank');
+  });
+
+  it('an earlier afterCurrent help still plays after the current line, and a later shouldStart-false part-name never starts', async () => {
+    const t = controlled();
+    void t.manager.play(intro);
+    await flush();
+    const helpDone = t.manager.play(helpOf());
+    const nameDone = t.manager.playQueued(name, undefined, () => false);
+    await flush();
+    t.finish();
+    await flush();
+    expect(t.log).toEqual(['start shadow.intro', 'end shadow.intro', 'start vo-he-game-balloon-hint']);
+    t.finish();
+    await flush();
+    await expect(helpDone).resolves.toBe(true);
+    await expect(nameDone).resolves.toBe(false);
+    expect(t.log).not.toContain('start vo-fr-part-plank');
+    expect(t.maxActive).toBe(1);
+  });
+});

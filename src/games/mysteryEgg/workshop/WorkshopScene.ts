@@ -37,9 +37,9 @@ import { STEP_MS, WorkshopWorld } from './engine/world';
 import { rectShape, type Placed } from './freePlacement/geometry';
 import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
-import { hitSide, minHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
+import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
-import { hudButtonSize } from './l20Hud';
+import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement } from './l20Hud';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -94,6 +94,8 @@ export interface WorkshopLayout {
   play: ButtonSpot;
   home: ButtonSpot;
   robot: { x: number; y: number };
+  /** Where Bip's invisible hit may sit (board px); default the whole board. L20 / pack keep it left of the lever cord (`BIP_HIT_BOUNDS`). */
+  robotHitBounds?: { x0: number; y0: number; x1: number; y1: number };
 }
 
 export interface LastDrop {
@@ -170,6 +172,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected readonly parts = new Map<string, PartView>();
   private readonly markers = new Map<string, MarkerView>();
   protected readonly buttons = new Map<EggTarget, EggButton>();
+  /** Bip's hit centre relative to his art (board px): only the invisible hit is nudged on screen, never the art. */
+  private robotHitOffset = { x: 0, y: 0 };
   protected dragging: { part: PartView; dx: number; dy: number; startX: number; startY: number; moved: boolean } | null = null;
   protected lastDrop: LastDrop | null = null;
   protected playBtn!: EggButton;
@@ -374,7 +378,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       rate: () => gameSpeechRate(this.speed.gameSpeed),
     });
     this.voice = voice;
-    this.partNames = createPartNameVoice({ setting: () => this.context.languageSetting(), now: () => Date.now(), speakQueued: (id) => this.speakQueued(id) });
+    this.partNames = createPartNameVoice({ setting: () => this.context.languageSetting(), now: () => Date.now(), speakQueued: (id, shouldStart) => this.speakQueued(id, shouldStart) });
     this.context.shell.clearChrome();
     followOrientation(this);
     fitBoard(this, this.boardColor());
@@ -401,6 +405,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       this.input.off('gameout', this.onPointerUp, this);
       this.trajectoryTimer?.remove(false);
       this.trajectoryTimer = null;
+      // Drop a queued part-name so it cannot start after we leave, then silence the voice.
+      this.partNames?.drop();
       // Ends the keyed chain (epoch bump) and silences the voice (stopAll).
       voice.cancel();
     });
@@ -573,21 +579,28 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     });
   }
 
-  /** Bip's tap target: the art grown invisibly to 48 CSS px at the live board scale (in the container's local px). */
+  /** Bip's tap target: the art grown invisibly to at least 72 CSS px at the live board scale (in the container's local px), kept on the board. */
   protected fitRobotHit(): void {
-    if (!this.growsHitTargets()) return;
     if (!this.robotView?.input?.hitArea) return;
     const art = displaySize('robot');
-    const size = robotHitSize(art.w, art.h, this.robotView.scaleX, this.touchMin);
+    const minWorld = minControlHitWorld(this.touchScale);
+    const size = robotHitSize(art.w, art.h, this.robotView.scaleX, minWorld);
     this.robotView.setSize(size.w, size.h);
     (this.robotView.input.hitArea as Phaser.Geom.Rectangle).setSize(size.w, size.h);
+    // Only the invisible hit is nudged inside the bounds (from Bip's nominal spot, so a resize restores it); his art never moves.
+    const sx = Math.abs(this.robotView.scaleX) || 1;
+    const sy = Math.abs(this.robotView.scaleY) || 1;
+    const { robot, robotHitBounds } = this.layout();
+    const at = clampCenteredBoxIn(robot.x, robot.y, size.w * sx, size.h * sy, robotHitBounds ?? BOARD_BOX);
+    this.robotHitOffset = { x: at.x - robot.x, y: at.y - robot.y };
+    (this.robotView.input.hitArea as Phaser.Geom.Rectangle).setTo(this.robotHitOffset.x / sx, this.robotHitOffset.y / sy, size.w, size.h);
   }
 
   /** Bip's tap rectangle in page px (the read hook), once he can be tapped. */
   private robotRect(): EggPageRect | null {
     if (!this.robotReady || !this.robotView?.visible) return null;
     const v = this.robotView;
-    return boardRectToPage(this, v.x, v.y, v.width * Math.abs(v.scaleX), v.height * Math.abs(v.scaleY));
+    return boardRectToPage(this, v.x + this.robotHitOffset.x, v.y + this.robotHitOffset.y, v.width * Math.abs(v.scaleX), v.height * Math.abs(v.scaleY));
   }
 
   /** A short +-5 degree wiggle of Bip; one already running is left alone (taps and Bip's placement never stack tweens). */
@@ -597,7 +610,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   private drawTrayAndButtons(): void {
-    const { tray, play, home } = this.layout();
+    const { tray, play } = this.layout();
     panel(this, tray.x, tray.y, tray.w, tray.h).setDepth(20);
     this.partDefs = this.partViews();
     for (const item of this.def.tray) {
@@ -608,10 +621,12 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn = makeButton(this, play.x, play.y, play.w, play.h, drawPlayIcon, () => this.onPlay());
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.buttons.set('playBtn', this.playBtn);
+    this.registerControl('playBtn', this.playBtn);
+    // Play's grown 72 CSS px hit can reach into the board's free area at small scales: a press that lands on a part is that part's.
+    this.playBtn.setTapGuard((pointer) => this.pressYieldsToPart(pointer));
     // The in-level home button (docs/specs/workshop-features.md AC-19): a 58 CSS px disc with a hit of at least 72 CSS px, re-fitted by refreshTouch.
-    const hud = hudButtonSize(this.touchScale);
-    const back = makeButton(this, home.x, home.y, hud.disc, hud.disc, drawHomeIcon, () => this.goBack(), 0);
+    const hud = hudHomePlacement(this.touchScale);
+    const back = makeButton(this, hud.x, hud.y, hud.disc, hud.disc, drawHomeIcon, () => this.goBack(), 0);
     back.container.setDepth(700);
     this.buttons.set('backBtn', back);
   }
@@ -665,19 +680,32 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.touchScale = s;
     this.touchMin = minHitWorld(s);
     for (const part of this.parts.values()) this.applyHit(part, this.partScale(part));
-    if (this.growsHitTargets()) for (const b of this.buttons.values()) b.fitHit(this.touchMin);
+    this.fitControlButtons();
     this.fitHomeButton();
     this.fitRobotHit();
     this.refreshLevelTouch();
   }
 
-  /** The in-level home button at the live board scale (AC-19): the disc is redrawn at 58 CSS px, the invisible hit is at least 72 CSS px. */
+  /** Registers Play / Continue (any in-level control except home) and fits its hit now, so it is 72 CSS px from its first frame. */
+  protected registerControl(key: EggTarget, b: EggButton): void {
+    this.buttons.set(key, b);
+    b.fitHit(minControlHitWorld(this.touchScale), BOARD_BOX);
+  }
+
+  /** Play / Continue: invisible hit at least 72 CSS px, its centre nudged so the hit stays fully on the board. The art stays where it is drawn. */
+  private fitControlButtons(): void {
+    const minWorld = minControlHitWorld(this.touchScale);
+    for (const [key, b] of this.buttons) if (key !== 'backBtn') b.fitHit(minWorld, BOARD_BOX);
+  }
+
+  /** The in-level home button at the live board scale (AC-19): 58 CSS px disc, >= 72 CSS px hit fully on the board. */
   private fitHomeButton(): void {
     const back = this.buttons.get('backBtn');
     if (!back) return;
-    const { disc, hit } = hudButtonSize(this.touchScale);
-    back.setArtSize(disc, disc);
-    back.fitHit(hit);
+    const home = hudHomePlacement(this.touchScale);
+    back.setArtSize(home.disc, home.disc);
+    back.fitHit(home.hit);
+    back.container.setPosition(home.x, home.y);
   }
 
   /**
@@ -693,6 +721,19 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       return;
     }
     this.onRobotTap();
+  }
+
+  /**
+   * A press on Play whose grown 72 CSS px hit overlaps a part (the same rule as Bip): the part wins, picked up through `onPartDown`,
+   * and Play stays silent. True when the press was handed to a part.
+   */
+  protected pressYieldsToPart(pointer: Phaser.Input.Pointer): boolean {
+    const p = this.worldPoint(pointer);
+    const id = this.partIdAt(p.x, p.y);
+    if (!robotTapYieldsToPart(id, this.phase === 'build' && !this.dragging)) return false;
+    const part = id === null ? undefined : this.parts.get(id);
+    if (part) this.onPartDown(part, pointer);
+    return true;
   }
 
   /** The part under a press: overlapping hit areas (placed dominoes are 40 px apart) resolve to the nearest CENTRE. */
@@ -730,10 +771,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   /** A manifest voice line queued behind the current clip and the lines queued before it (AudioManager.playQueued): it never cuts or overlaps a line, and an interrupt (Play, a tap on Bip, leaving) drops it. */
-  protected speakQueued(lineId: string): Promise<boolean> {
+  protected speakQueued(lineId: string, shouldStart?: () => boolean): Promise<boolean> {
     const request = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
     if (!request) return Promise.resolve(false);
-    return this.context.audio.playQueued(request).catch(() => false);
+    return this.context.audio.playQueued(request, undefined, shouldStart).catch(() => false);
   }
 
   /** The intro (def.vo.intro; never cut by a drag; Play and a tap on Bip cut it, so does leaving). */
@@ -1088,6 +1129,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private onPlay(): void {
     if (this.phase !== 'build' || this.dragging || !this.alive) return;
     this.cutIntro();
+    // A queued part-name must not start (and then get cut) after Play; drop it before the voice interrupt.
+    this.partNames.drop();
     // Ends the keyed intro chain (epoch bump) and silences the voice (stopAll).
     if (this.cancelVoiceOnPlay()) this.voice.cancel();
     this.hideBreakPoint();
@@ -1246,7 +1289,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   protected onWin(): void {
-    // Cut an in-flight Bip goal hint so it cannot overlap the bell / town-wake / finale VO.
+    // Drop a queued part-name so it cannot start after the hint ends, then cut an in-flight Bip goal hint so it cannot overlap the bell / town-wake / finale VO.
+    this.partNames.drop();
     this.cancelVoice();
     this.phase = 'success';
     this.onLevelWon();
@@ -1279,7 +1323,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected buttonRects(): Partial<Record<EggTarget, EggPageRect>> {
     const rects: Partial<Record<EggTarget, EggPageRect>> = {};
     for (const [target, b] of this.buttons) {
-      if (b.ready && b.container.visible) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.hitWidth, b.hitHeight);
+      if (b.ready && b.container.visible) rects[target] = boardRectToPage(this, b.container.x + b.hitOffsetX, b.container.y + b.hitOffsetY, b.hitWidth, b.hitHeight);
     }
     const robot = this.robotRect();
     if (robot) rects.robot = robot;

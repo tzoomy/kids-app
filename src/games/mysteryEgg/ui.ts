@@ -13,8 +13,16 @@ export interface EggButton {
   /** The tappable size, board px: the art size, grown by `fitHit` (invisible; the art keeps its size). */
   readonly hitWidth: number;
   readonly hitHeight: number;
-  /** Grows the hit area to at least `minWorld` board px per side (the 48 CSS px touch minimum at the current board scale). */
-  fitHit(minWorld: number): void;
+  /** Where the hit's centre sits relative to the container (board px): 0 unless `fitHit` clamped it. The art never moves for it. */
+  readonly hitOffsetX: number;
+  readonly hitOffsetY: number;
+  /**
+   * Grows the hit area to at least `minWorld` board px per side (the touch minimum at the current board scale). With `bounds`
+   * (board px) the hit's centre is nudged so the whole hit stays inside them; only the invisible hit moves, the art stays put.
+   */
+  fitHit(minWorld: number, bounds?: { x0: number; y0: number; x1: number; y1: number }): void;
+  /** A guard run on every press before the tap: returning true means the press belongs to something else (a part under the hit) and the tap is skipped. */
+  setTapGuard(guard: ((pointer: Phaser.Input.Pointer) => boolean) | null): void;
   /** Redraws the art at `w` x `h` board px (the HUD disc follows the live board scale); the hit stays at least the art. */
   setArtSize(w: number, h: number): void;
   /**
@@ -113,14 +121,19 @@ export function makeButton(
   container.setInteractive({ useHandCursor: true });
   let hitW = width;
   let hitH = height;
+  let offX = 0;
+  let offY = 0;
+  let hitBounds: { x0: number; y0: number; x1: number; y1: number } | undefined;
+  let guard: ((pointer: Phaser.Input.Pointer) => boolean) | null = null;
   let enabled = true;
   let ready = false;
   // 'update' follows the input plugin's pre-update, which is what adds the new object to the hit-test list.
   scene.events.once(Phaser.Scenes.Events.UPDATE, () => {
     ready = true;
   });
-  container.on('pointerdown', () => {
+  container.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
     if (!enabled) return;
+    if (guard?.(pointer)) return;
     scene.tweens.add({ targets: container, scaleX: 0.92, scaleY: 0.92, duration: 70, yoyo: true });
     onTap();
   });
@@ -138,12 +151,38 @@ export function makeButton(
     get hitHeight() {
       return hitH;
     },
-    fitHit(minWorld: number) {
+    get hitOffsetX() {
+      return offX;
+    },
+    get hitOffsetY() {
+      return offY;
+    },
+    fitHit(minWorld: number, bounds?: { x0: number; y0: number; x1: number; y1: number }) {
       hitW = Math.max(width, minWorld);
       hitH = Math.max(height, minWorld);
+      if (bounds) hitBounds = bounds;
+      offX = 0;
+      offY = 0;
+      if (hitBounds) {
+        // Nudge the hit centre (not the container) so the whole hit stays inside the bounds; a hit larger than them is centred.
+        const lo = (a: number, b: number, size: number): number => (b - a >= size ? a + size / 2 : (a + b) / 2);
+        const hi = (a: number, b: number, size: number): number => (b - a >= size ? b - size / 2 : (a + b) / 2);
+        const cx = Math.min(hi(hitBounds.x0, hitBounds.x1, hitW), Math.max(lo(hitBounds.x0, hitBounds.x1, hitW), container.x));
+        const cy = Math.min(hi(hitBounds.y0, hitBounds.y1, hitH), Math.max(lo(hitBounds.y0, hitBounds.y1, hitH), container.y));
+        offX = cx - container.x;
+        offY = cy - container.y;
+      }
       container.setSize(hitW, hitH);
-      // Resize the existing hit area in place (a removeInteractive + setInteractive in one frame loses the interactive).
-      if (container.input?.hitArea) (container.input.hitArea as Phaser.Geom.Rectangle).setSize(hitW, hitH);
+      // Resize the existing hit area in place (a removeInteractive + setInteractive in one frame loses the interactive). The rectangle's
+      // x/y is the offset of the hit's centre from the container's centre (a container's hit test is centred on its display origin).
+      if (container.input?.hitArea) {
+        const sx = Math.abs(container.scaleX) || 1;
+        const sy = Math.abs(container.scaleY) || 1;
+        (container.input.hitArea as Phaser.Geom.Rectangle).setTo(offX / sx, offY / sy, hitW, hitH);
+      }
+    },
+    setTapGuard(next: ((pointer: Phaser.Input.Pointer) => boolean) | null) {
+      guard = next;
     },
     setArtSize(w: number, h: number) {
       width = w;

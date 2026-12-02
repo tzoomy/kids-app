@@ -32,20 +32,29 @@ export interface PartNameVoiceDeps {
   /** The profile's language setting, read at each pickup (a parent change applies at the next one). */
   setting: () => LanguageSetting;
   now: () => number;
-  /** Plays a manifest voice id after the current clip (AudioManager.playQueued); settles when it ended or was dropped. */
-  speakQueued: (assetId: string) => Promise<unknown>;
+  /**
+   * Plays a manifest voice id after the current clip (AudioManager.playQueued); settles when it ended or was dropped.
+   * `shouldStart` is checked at the moment the clip would start: return false to drop it without playing (Play, win, shutdown).
+   */
+  speakQueued: (assetId: string, shouldStart?: () => boolean) => Promise<unknown>;
   manifest?: AssetManifest;
 }
 
 export interface PartNameVoice {
   /** A child picked `partId` (of `kind`) up: requests its name and returns the id, or null when nothing is said. */
   onPickup(partId: string, kind: string): string | null;
+  /**
+   * Drops a queued name so it will not start (Play, a win, or leaving the scene). A name that already started is left to the
+   * caller's `stopAll` / `voice.cancel()`. The next pickup can speak again.
+   */
+  drop(): void;
 }
 
 export function createPartNameVoice(deps: PartNameVoiceDeps): PartNameVoice {
   const lastSaid = new Map<string, number>();
   let spoken = 0;
   let pending = false;
+  let generation = 0;
   return {
     onPickup(partId, kind) {
       // One name at a time: names never pile up in the queue behind a long line.
@@ -58,13 +67,18 @@ export function createPartNameVoice(deps: PartNameVoiceDeps): PartNameVoice {
       spoken++;
       lastSaid.set(partId, now);
       pending = true;
+      const token = generation;
       void deps
-        .speakQueued(id)
+        .speakQueued(id, () => token === generation)
         .catch(() => undefined)
         .then(() => {
-          pending = false;
+          if (token === generation) pending = false;
         });
       return id;
+    },
+    drop() {
+      generation++;
+      pending = false;
     },
   };
 }

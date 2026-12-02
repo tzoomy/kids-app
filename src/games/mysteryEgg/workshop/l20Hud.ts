@@ -1,6 +1,7 @@
 // Workshop L20 HUD layout (world px, 1280x800): where the buttons, the tray and the robot sit, and the in-level home button's size. Pure
 // data, no Phaser, so a unit test can check the buttons against the machine's geometry (tests/unit/workshop-l20.hud.test.ts). Spec:
 // docs/specs/workshop-l20.md (AC-18), docs/specs/workshop-features.md (AC-19).
+import { minControlHitWorld } from './engine/placement/touch';
 
 export interface Box {
   x0: number;
@@ -36,8 +37,29 @@ export const HUD_DISC_CSS = 58;
 export const HUD_HIT_CSS = 72;
 /** A safety margin so rounding in the page-rect conversion never lands the hit under 72 CSS px. */
 const HUD_HIT_MARGIN_CSS = 0.5;
-/** The smallest supported board scale (portrait 800 wide = 0.625); the home spot covers the hit at this scale. */
-const MIN_SUPPORTED_SCALE = 800 / BOARD.width;
+/**
+ * Live CSS px per board px of the 1280x800 workshop board in a window.
+ * Landscape: the board is FIT into the window. Portrait: the game is 800x1280 (FIT into the window) and the board is
+ * letterboxed in that game (`fitBoard` zoom 800/1280). This matches the live `touchScale` from `boardRectToPage`
+ * (e.g. 768x1024 → 0.5, 820x1180 → 0.576), which `boardFitScale` alone does not.
+ */
+export function workshopBoardScale(viewport: { width: number; height: number }): number {
+  if (viewport.width >= viewport.height) return boardFitScale(viewport);
+  const gameFit = Math.min(viewport.width / 800, viewport.height / 1280);
+  const boardInGame = Math.min(800 / BOARD.width, 1280 / BOARD.height);
+  return gameFit * boardInGame;
+}
+
+export const HUD_VIEWPORTS = [
+  { width: 1280, height: 800 },
+  { width: 1180, height: 820 },
+  { width: 820, height: 1180 },
+  { width: 768, height: 1024 },
+  { width: 800, height: 1280 },
+] as const;
+
+/** The smallest supported live board scale (768x1024 portrait = 0.5); the home keep-out covers the hit at this scale. */
+const MIN_SUPPORTED_SCALE = workshopBoardScale({ width: 768, height: 1024 });
 
 /** The home disc and its hit, board px, for a board scale `cssPerWorld` (CSS px per board px; a broken scale reads as 1). */
 export function hudButtonSize(cssPerWorld: number): { disc: number; hit: number } {
@@ -46,11 +68,55 @@ export function hudButtonSize(cssPerWorld: number): { disc: number; hit: number 
   return { disc, hit: Math.max(disc, Math.ceil((HUD_HIT_CSS + HUD_HIT_MARGIN_CSS) / s)) };
 }
 
+const BOARD_BOUNDS = { width: BOARD.width, height: BOARD.height } as const;
+/** The whole 1280x800 board as a box: in-level control hits are clamped inside it (the letterboxed canvas edge). */
+export const BOARD_BOX: Box = { x0: 0, y0: 0, x1: BOARD.width, y1: BOARD.height };
+
+/** Nudges a centred box so it stays fully inside `bounds` (a box larger than the bounds is centred in them). */
+export function clampCenteredBoxIn(x: number, y: number, w: number, h: number, bounds: Box): { x: number; y: number } {
+  const axis = (v: number, lo: number, hi: number, size: number): number => (hi - lo >= size ? Math.min(hi - size / 2, Math.max(lo + size / 2, v)) : (lo + hi) / 2);
+  return { x: axis(x, bounds.x0, bounds.x1, w), y: axis(y, bounds.y0, bounds.y1, h) };
+}
+
+/** Nudges a centred box so it stays fully inside the 1280x800 board (so the hit is fully on the letterboxed canvas). */
+export function clampCenteredBox(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  bounds: { width: number; height: number } = BOARD_BOUNDS,
+): { x: number; y: number } {
+  const hx = Math.min(Math.max(0, w / 2), bounds.width / 2);
+  const hy = Math.min(Math.max(0, h / 2), bounds.height / 2);
+  return {
+    x: Math.min(bounds.width - hx, Math.max(hx, x)),
+    y: Math.min(bounds.height - hy, Math.max(hy, y)),
+  };
+}
+
+/** The nominal home-disc centre (board px); the live placement may nudge it so the 72 CSS px hit stays on the board. */
+export const HOME_BUTTON_CENTER = { x: 1218, y: 68 } as const;
+
+/** The home disc, its hit (board px) and a centre clamped so the hit is fully on the board, at the live scale. */
+export function hudHomePlacement(cssPerWorld: number): { disc: number; hit: number; x: number; y: number } {
+  const { disc, hit } = hudButtonSize(cssPerWorld);
+  const at = clampCenteredBox(HOME_BUTTON_CENTER.x, HOME_BUTTON_CENTER.y, hit, hit);
+  return { disc, hit, x: at.x, y: at.y };
+}
+
 export const PLAY_BUTTON: ButtonSpot = { x: 955, y: 750, w: 210, h: 100 };
-/** The home button's centre; `w`/`h` are its largest hit (the smallest supported board scale), used as the free-placement keep-out. */
-const HOME_HIT_MAX = hudButtonSize(MIN_SUPPORTED_SCALE).hit;
-export const HOME_BUTTON: ButtonSpot = { x: 1218, y: 68, w: HOME_HIT_MAX, h: HOME_HIT_MAX };
+/** The home button's keep-out: the largest hit (smallest supported board scale), already clamped on the board. */
+const HOME_AT_MIN = hudHomePlacement(MIN_SUPPORTED_SCALE);
+export const HOME_BUTTON: ButtonSpot = { x: HOME_AT_MIN.x, y: HOME_AT_MIN.y, w: HOME_AT_MIN.hit, h: HOME_AT_MIN.hit };
 export const TRAY_PANEL: Box = { x0: 230, y0: 704, x1: 830, y1: 796 };
 export const ROBOT_POS = { x: 1190, y: 748 } as const;
-/** Bip (scale 0.55) and the box his tap target stays inside (the art is 77 x 99 world px, grown to 48 CSS px at small board scales). */
-export const ROBOT_BOX: Box = { x0: ROBOT_POS.x - 55, y0: ROBOT_POS.y - 50, x1: ROBOT_POS.x + 55, y1: ROBOT_POS.y + 50 };
+/**
+ * Where Bip's 72 CSS px hit may sit (board px) on the L20 and pack boards: the whole board, but kept left of the lever cord's end P0
+ * (1238, 688) and its leg (at most x 1230 down to y 655), so a tap on the cord never fires Bip. Only the invisible hit is nudged to
+ * fit; Bip's art stays at `ROBOT_POS`.
+ */
+export const BIP_HIT_BOUNDS: Box = { x0: 0, y0: 0, x1: 1224, y1: BOARD.height };
+/** The largest Bip hit (smallest supported board scale), already inside `BIP_HIT_BOUNDS`: every live hit is inside this box. */
+const BIP_HIT_AT_MIN = minControlHitWorld(MIN_SUPPORTED_SCALE);
+const BIP_AT_MIN = clampCenteredBoxIn(ROBOT_POS.x, ROBOT_POS.y, BIP_HIT_AT_MIN, BIP_HIT_AT_MIN, BIP_HIT_BOUNDS);
+export const ROBOT_BOX: Box = { x0: BIP_AT_MIN.x - BIP_HIT_AT_MIN / 2, y0: BIP_AT_MIN.y - BIP_HIT_AT_MIN / 2, x1: BIP_AT_MIN.x + BIP_HIT_AT_MIN / 2, y1: BIP_AT_MIN.y + BIP_HIT_AT_MIN / 2 };

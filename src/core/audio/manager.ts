@@ -10,8 +10,11 @@ import type { SpeechObserver } from './speechLog';
  * through to the next provider (so a late static-file failure can never make device
  * TTS speak over a newer line).
  *
- * play() interrupts (the new line takes the floor). playQueued() waits for the current clip, and for the clips queued
- * before it, to END and then plays; any interrupting play() or stopAll() drops the queued lines (they resolve false).
+ * play() interrupts (the new line takes the floor). A request with `afterCurrent` (hud-help) is handed to playQueued instead.
+ * playQueued() waits for the current clip, and for the clips queued before it, to END and then plays; any interrupting
+ * play() or stopAll() drops the queued lines (they resolve false). `shouldStart`, when provided, is checked at that
+ * moment: a false result drops the line without starting it (a queued part-name after Play). The two compose: a dropped
+ * shouldStart line does not start, and does not prevent a later afterCurrent help on the same queue from starting.
  * Either way at most one clip plays at a time.
  */
 export class AudioManager {
@@ -55,9 +58,11 @@ export class AudioManager {
    * Plays after the current clip and any lines queued before it have ended; dropped (false) if an interrupt comes first.
    * `onStart` runs at the moment the clip is actually requested (e.g. to show its speech cue then, not while it waits).
    */
-  playQueued(request: SpeechRequest, onStart?: () => void): Promise<boolean> {
+  playQueued(request: SpeechRequest, onStart?: () => void, shouldStart?: () => boolean): Promise<boolean> {
     const epoch = this.epoch;
-    return this.track(this.tail.then(() => (epoch === this.epoch ? this.run(request, onStart) : false)));
+    return this.track(
+      this.tail.then(() => (epoch === this.epoch && (shouldStart?.() ?? true) ? this.run(request, onStart) : false)),
+    );
   }
 
   private track(result: Promise<boolean>): Promise<boolean> {

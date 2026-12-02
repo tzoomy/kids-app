@@ -103,6 +103,44 @@ async function expectWhichStringAtFailBeat(page: Page): Promise<void> {
   expect(bell).toBeGreaterThan(which);
 }
 
+/** [AC-18] Bip's hit is >= 72 CSS px and clears the lever (swing, post, stops), its cord, every part, socket, button and the bunny, at the current viewport. */
+async function expectBipClearsMachine(page: Page): Promise<void> {
+  const i = await openL20(page);
+  const ear = i.rects.robot as Rect;
+  expect(Math.min(ear.width, ear.height)).toBeGreaterThanOrEqual(72);
+  const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  for (const [name, r] of Object.entries(i.rects)) {
+    if (name === 'robot' || !r) continue;
+    expect(overlap(ear, r as Rect), `robot vs ${name}`).toBe(false);
+  }
+  // World -> page: the board is a uniform scale plus an offset (letterboxed in portrait), read off two sockets.
+  const a = i.sockets.find((s) => s.id === 'R1')!;
+  const b = i.sockets.find((s) => s.id === 'string-A')!;
+  const k = (centre(b.rect).x - centre(a.rect).x) / (b.x - a.x);
+  const toPage = (p: { x: number; y: number }) => ({ x: centre(a.rect).x + (p.x - a.x) * k, y: centre(a.rect).y + (p.y - a.y) * k });
+  const hits = (p: { x: number; y: number }): boolean => p.x >= ear.x && p.x <= ear.x + ear.width && p.y >= ear.y && p.y <= ear.y + ear.height;
+  const segment = (p: { x: number; y: number }, q: { x: number; y: number }): boolean => {
+    for (let t = 0; t <= 100; t++) if (hits(toPage({ x: p.x + ((q.x - p.x) * t) / 100, y: p.y + ((q.y - p.y) * t) / 100 }))) return true;
+    return false;
+  };
+  // The lever: pivot (1125,548), arms 80 long; the right arm swings from 11 deg down to 19 deg up, the left arm mirrors it. Stops and post as in lever.ts.
+  const pivot = { x: 1125, y: 548 };
+  const rad = (d: number): number => (d * Math.PI) / 180;
+  const P0 = { x: 1238, y: 688 };
+  for (let d = 11; d >= -19; d -= 1) {
+    const tip = { x: pivot.x + 80 * Math.cos(rad(d)), y: pivot.y + 80 * Math.sin(rad(d)) };
+    expect(segment(pivot, tip), `right arm at ${d} deg`).toBe(false);
+    expect(segment(pivot, { x: pivot.x - (tip.x - pivot.x), y: pivot.y - (tip.y - pivot.y) }), `left arm at ${d} deg`).toBe(false);
+    expect(segment(tip, P0), `cord leg at ${d} deg`).toBe(false);
+  }
+  const tip = { x: pivot.x + 80 * Math.cos(rad(11)), y: pivot.y + 80 * Math.sin(rad(11)) };
+  const stop = [tip.x - 11, tip.y + 5, tip.x + 11, tip.y + 15];
+  for (const c of [{ x: stop[0], y: stop[1] }, { x: stop[2], y: stop[1] }, { x: stop[0], y: stop[3] }, { x: stop[2], y: stop[3] }]) expect(hits(toPage(c)), 'right stop corner').toBe(false);
+  // The cord: P0 -> P1 -> P2 -> the scissors handle.
+  const cord = [P0, { x: 1244, y: 72 }, { x: 896, y: 72 }, { x: 880, y: 98 }];
+  for (let n = 0; n < cord.length - 1; n++) expect(segment(cord[n], cord[n + 1]), `cord segment ${n}`).toBe(false);
+}
+
 test.describe('workshop L20', () => {
   test.setTimeout(90_000);
 
@@ -193,41 +231,8 @@ test.describe('workshop L20', () => {
     await page.mouse.up();
   });
 
-  test('[AC-18] the Bip tap target clears the lever (plank swing, post, stops), its cord, every part, socket, button and the bunny, and stays a 48 CSS px target (both orientations)', async ({ page }) => {
-    const i = await openL20(page);
-    const ear = i.rects.robot as Rect;
-    expect(Math.min(ear.width, ear.height)).toBeGreaterThanOrEqual(48);
-    const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-    for (const [name, r] of Object.entries(i.rects)) {
-      if (name === 'robot' || !r) continue;
-      expect(overlap(ear, r as Rect), `robot vs ${name}`).toBe(false);
-    }
-    // World -> page: the board is a uniform scale plus an offset (letterboxed in portrait), read off two sockets.
-    const a = i.sockets.find((s) => s.id === 'R1')!;
-    const b = i.sockets.find((s) => s.id === 'string-A')!;
-    const k = (centre(b.rect).x - centre(a.rect).x) / (b.x - a.x);
-    const toPage = (p: { x: number; y: number }) => ({ x: centre(a.rect).x + (p.x - a.x) * k, y: centre(a.rect).y + (p.y - a.y) * k });
-    const hits = (p: { x: number; y: number }): boolean => p.x >= ear.x && p.x <= ear.x + ear.width && p.y >= ear.y && p.y <= ear.y + ear.height;
-    const segment = (p: { x: number; y: number }, q: { x: number; y: number }): boolean => {
-      for (let t = 0; t <= 100; t++) if (hits(toPage({ x: p.x + ((q.x - p.x) * t) / 100, y: p.y + ((q.y - p.y) * t) / 100 }))) return true;
-      return false;
-    };
-    // The lever: pivot (1125,548), arms 80 long; the right arm swings from 11 deg down to 19 deg up, the left arm mirrors it. Stops and post as in lever.ts.
-    const pivot = { x: 1125, y: 548 };
-    const rad = (d: number): number => (d * Math.PI) / 180;
-    const P0 = { x: 1238, y: 688 };
-    for (let d = 11; d >= -19; d -= 1) {
-      const tip = { x: pivot.x + 80 * Math.cos(rad(d)), y: pivot.y + 80 * Math.sin(rad(d)) };
-      expect(segment(pivot, tip), `right arm at ${d} deg`).toBe(false);
-      expect(segment(pivot, { x: pivot.x - (tip.x - pivot.x), y: pivot.y - (tip.y - pivot.y) }), `left arm at ${d} deg`).toBe(false);
-      expect(segment(tip, P0), `cord leg at ${d} deg`).toBe(false);
-    }
-    const tip = { x: pivot.x + 80 * Math.cos(rad(11)), y: pivot.y + 80 * Math.sin(rad(11)) };
-    const stop = [tip.x - 11, tip.y + 5, tip.x + 11, tip.y + 15];
-    for (const c of [{ x: stop[0], y: stop[1] }, { x: stop[2], y: stop[1] }, { x: stop[0], y: stop[3] }, { x: stop[2], y: stop[3] }]) expect(hits(toPage(c)), 'right stop corner').toBe(false);
-    // The cord: P0 -> P1 -> P2 -> the scissors handle.
-    const cord = [P0, { x: 1244, y: 72 }, { x: 896, y: 72 }, { x: 880, y: 98 }];
-    for (let n = 0; n < cord.length - 1; n++) expect(segment(cord[n], cord[n + 1]), `cord segment ${n}`).toBe(false);
+  test('[AC-18] the Bip tap target clears the lever (plank swing, post, stops), its cord, every part, socket, button and the bunny, and stays a 72 CSS px target (both orientations)', async ({ page }) => {
+    await expectBipClearsMachine(page);
   });
 
   test('[AC-22] @single-orientation a real tap on Bip plays the Hebrew goal hint at any time (in the intro and after a part drag); there is no ear button; it is not a ladder step', async ({ page }, testInfo) => {
@@ -235,7 +240,7 @@ test.describe('workshop L20', () => {
     const start = await openL20(page);
     expect(start.rects, 'no ear button rect').not.toHaveProperty('earBtn');
     const robot = start.rects.robot as Rect;
-    expect(Math.min(robot.width, robot.height)).toBeGreaterThanOrEqual(48);
+    expect(Math.min(robot.width, robot.height)).toBeGreaterThanOrEqual(72);
 
     let since = (await getSpokenLines(page)).length;
     await tapRect(page, robot);
@@ -398,7 +403,7 @@ test.describe('workshop L20', () => {
     i = await waitInfo(page, (x) => Boolean(x.rects.continueBtn), 'Continue never appeared', 20_000);
     expect(i.rects.playBtn).toBeUndefined();
     expect(i.rects.continueBtn).toBeTruthy();
-    expect(Math.min((i.rects.continueBtn as Rect).width, (i.rects.continueBtn as Rect).height)).toBeGreaterThanOrEqual(48);
+    expect(Math.min((i.rects.continueBtn as Rect).width, (i.rects.continueBtn as Rect).height)).toBeGreaterThanOrEqual(72);
     // Persisted once: the profile's save holds the egg piece.
     const saved = await page.evaluate(() => Object.entries(window.localStorage).filter(([k]) => k.startsWith('kids-app-mystery-egg:')).map(([, v]) => JSON.parse(v)));
     expect(saved.some((s) => s.eggPiece === true)).toBe(true);
@@ -765,5 +770,14 @@ test.describe('workshop L20', () => {
     const later = (await info(page))!.parts.find((p) => p.id === 'ramp')!;
     expect(later.x).toBe(ramp.x);
     expect(later.y).toBe(ramp.y);
+  });
+});
+
+// In-level controls at 768x1024 (workshop-features AC-19): the 72 CSS px Bip hit (nudged inside the board) still clears the lever and cord.
+test.describe('workshop L20: Bip hit clearance at 768x1024', () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+  test('[AC-18] @single-orientation at 768x1024 the Bip tap target (72 CSS px) clears the lever (plank swing, post, stops), its cord, every part, socket, button and the bunny', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    await expectBipClearsMachine(page);
   });
 });
