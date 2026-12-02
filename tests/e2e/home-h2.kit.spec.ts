@@ -28,6 +28,9 @@ const VIEWPORTS = [
   { width: 1180, height: 820 },
   { width: 820, height: 1180 },
   { width: 768, height: 1024 },
+  // The phone windows of the portrait top-bar spec: the kit keeps its 96 CSS px there too.
+  { width: 360, height: 800 },
+  { width: 412, height: 915 },
 ];
 
 function landscapeOnly(testInfo: TestInfo): void {

@@ -10,6 +10,9 @@ const VIEWPORTS: ReadonlyArray<[number, number]> = [
   [1180, 820],
   [820, 1180],
   [768, 1024],
+  // The phone windows the portrait top-bar spec uses.
+  [360, 800],
+  [412, 915],
 ];
 
 const box = (s: KitSpot) => ({ left: s.x - s.size / 2, right: s.x + s.size / 2, top: s.y - s.size / 2, bottom: s.y + s.size / 2 });

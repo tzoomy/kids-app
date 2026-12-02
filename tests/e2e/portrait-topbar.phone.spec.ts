@@ -56,7 +56,7 @@ const GAMES: readonly GameEntry[] = [
   { gameId: 'who-is-hiding', worldId: 'nature-lab', name: 'Who Is Hiding' },
   { gameId: 'animal-restaurant', worldId: 'language-house', name: 'Animal Restaurant' },
   { gameId: 'balloon-pop', worldId: 'number-garden', name: 'Balloon Pop' },
-  { gameId: 'shadow-match', worldId: 'nature-lab', name: 'Shadow Match' },
+  // Shadow Match is on the chrome kit (docs/specs/home-h2.md): no top-bar back/help any more; its phone layout is pinned in home-h2.kit.spec.ts.
   { gameId: 'kitchen-orchestra', worldId: 'language-house', name: 'Kitchen Orchestra' },
 ];
 
