@@ -387,7 +387,7 @@ test.describe('workshop L20', () => {
     expect(i.eggPiece).toBe(true);
     expect(i.eggLevel).toBe(5);
     expect(i.capybara === 'cheer' || i.capybara === 'idle').toBe(true);
-    // The chorus starts once the finale sounds have ended (about 3.2 s after the bell, after the piece landed: AC-25).
+    // The chorus starts once the finale sounds have ended (about 3.3 s after the bell, after the piece landed: AC-25).
     await expect.poll(async () => spoken(page), { timeout: 20_000 }).toContain('vo-fr-ws-l20-bonjour');
     // [AC-26] ONE bravo (the shared Hebrew bravo); the old French success line and the egg-piece line are gone.
     await expect.poll(async () => spoken(page), { timeout: 20_000 }).toContain('vo-he-win-bravo');
@@ -450,7 +450,7 @@ test.describe('workshop L20', () => {
     await page.waitForFunction(() => (window as unknown as { __finale: { continue?: number } }).__finale.continue !== undefined, null, { timeout: 60_000 });
     const at = await page.evaluate(() => (window as unknown as { __finale: Record<string, number> }).__finale);
     const i = (await info(page))!;
-    // [AC-24] the run ends on the bell step: the win and the wake follow the bell at once (measured ~0.03 s / ~0.9 s; bound 2.5 s).
+    // [AC-24] the run ends on the bell step: the win and the wake follow the bell at once (measured 0 s / about 0.9 s at 1180x820; bound 2.5 s).
     expect(i.run).toMatchObject({ result: 'win', reason: 'goal', endStep: i.events.find((e) => e.id === 'goal:morning')!.step });
     expect(at.win - at.bell).toBeLessThanOrEqual(1_000);
     expect(at.awake - at.bell).toBeLessThanOrEqual(2_500);
