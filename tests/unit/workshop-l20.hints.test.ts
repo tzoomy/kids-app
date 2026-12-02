@@ -123,7 +123,7 @@ describe('workshop L20 hint ladder', () => {
   it('[AC-09] every other order is unchanged: the failure line first, then the dominoes-gap hint or the goal hint; ladder rungs 4-6 speak their own line after it', () => {
     expect(plan({ failedRuns: 1, reason: 'lever-not-hit', cocoRang: true, oneBellFails: 1, dominoRowStopped: true }).voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-he-ws-dominoes-gap']);
     expect(plan({ failedRuns: 2, reason: 'empty-hook', cocoRang: true, oneBellFails: 1 }).voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-he-ws-l20-goal']);
-    expect(plan({ failedRuns: 5, reason: 'wrong-string', cocoRang: true, oneBellFails: 1, config: { ramp: 'down-right', slots: [460, 620], scissors: 'B' } }).voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-fr-robot-regarde']);
+    expect(plan({ failedRuns: 5, reason: 'wrong-string', cocoRang: true, oneBellFails: 1, config: { ramp: 'down-right', slots: [460, 620], scissors: 'B' } }).voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-he-hint-look']);
     expect(plan({ failedRuns: 6, reason: 'wrong-string', cocoRang: true, oneBellFails: 1, config: { ramp: 'down-right', slots: [460, 620], scissors: 'B' } }).voices).toEqual(['vo-fr-ws-l20-one-bell', 'vo-fr-robot-aide']);
   });
 });

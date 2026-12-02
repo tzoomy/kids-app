@@ -104,17 +104,38 @@ function engineRow(row: WorldRow): WorldRow {
   return { ...row, run: { state: world.run.state, result, reason, endStep } as WorldRow['run'], events: world.events.map((e) => ({ ...e })), samples };
 }
 
+/**
+ * A golden win row cut at its goal step: the events up to it, the samples before it, and the run ending there (AC-24, `run.endOnGoal`).
+ * A goal rung in the step's last phase (g) ends the run inside the step that reaches `goalStep`, so the engine has no sample AT the
+ * goal step; one rung in phase b of the next step does. The sample at exactly the goal step is compared when the engine has it.
+ */
+function goldenUntilGoal(row: WorldRow, goalStep: number, now: WorldRow): WorldRow {
+  const engineHasGoalSample = now.samples?.some((s) => s.step === goalStep) ?? false;
+  return {
+    ...row,
+    run: { ...row.run, endStep: goalStep },
+    events: row.events.filter((e) => e.step <= goalStep),
+    samples: row.samples?.filter((s) => s.step < goalStep || (s.step === goalStep && engineHasGoalSample)),
+  };
+}
+
 describe('workshop engine: L20 as a LevelDef', () => {
-  it('[AC-03] WorkshopWorld(l20) equals the fc03542 golden', () => {
+  // docs/specs/workshop-l20.md AC-24: L20 ends a winning run on the goal step (`run.endOnGoal`), so the town wakes on the morning bell.
+  // The physics is unchanged: a win row equals the golden up to and including the goal step (events, samples) and ends there; a fail
+  // row (no goal) equals the golden in full.
+  it('[AC-03] [AC-24] WorkshopWorld(l20) equals the fc03542 golden (a win row up to its goal step, where it now ends)', () => {
     expect(golden.recordedAt).toBe('fc03542');
     expect(golden.world.length).toBe(11 + SEEDED.length * 5);
     for (const row of golden.world) {
       const now = engineRow(row);
-      expect(now.events, `${row.name} events`).toEqual(row.events);
-      expect(now.run, `${row.name} run`).toEqual(row.run);
-      if (!row.samples) continue;
-      expect(now.samples?.length, `${row.name} sample count`).toBe(row.samples.length);
-      row.samples.forEach((s, i) => {
+      const goal = row.events.find((e) => e.id === l20Def.goal.id);
+      const want = goal ? goldenUntilGoal(row, goal.step, now) : row;
+      if (goal) expect(row.run.result, `${row.name} golden result`).toBe('win');
+      expect(now.events, `${row.name} events`).toEqual(want.events);
+      expect(now.run, `${row.name} run`).toEqual(want.run);
+      if (!want.samples) continue;
+      expect(now.samples?.length, `${row.name} sample count`).toBe(want.samples.length);
+      want.samples.forEach((s, i) => {
         const got = now.samples?.[i];
         expect(got?.step, `${row.name} sample ${i} step`).toBe(s.step);
         expect(Object.keys(got?.bodies ?? {}).sort(), `${row.name} step ${s.step} bodies`).toEqual(Object.keys(s.bodies).sort());

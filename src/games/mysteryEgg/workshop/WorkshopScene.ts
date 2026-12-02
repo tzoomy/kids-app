@@ -39,9 +39,11 @@ import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
+import { hudButtonSize } from './l20Hud';
 import { RotateHandleView } from './rotateHandleView';
-import { createVoiceChainPlayer, playChain, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
+import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
+import { createPartNameVoice, type PartNameVoice } from './voice/partName';
 import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
 import { isSnapMagnet } from '../../../core/storage/schema';
 
@@ -200,6 +202,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private readonly voiceEpoch = new VoiceEpoch();
   /** The def's keyed lines (intro, ear) through the shared VO registry; made per create(), cancelled by Play, a tap on Bip and SHUTDOWN. */
   private voice!: VoiceChainPlayer;
+  /** Part names on pickup (docs/specs/workshop-features.md AC-21): made per create(), queued behind the current line. */
+  protected partNames!: PartNameVoice;
   /** Touch targets (AC-18): CSS px per world px of the letterboxed board, and the 48 CSS px minimum hit side in world px. */
   protected touchScale = 1;
   protected touchMin = minHitWorld(1);
@@ -370,6 +374,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       rate: () => gameSpeechRate(this.speed.gameSpeed),
     });
     this.voice = voice;
+    this.partNames = createPartNameVoice({ setting: () => this.context.languageSetting(), now: () => Date.now(), speakQueued: (id) => this.speakQueued(id) });
     this.context.shell.clearChrome();
     followOrientation(this);
     fitBoard(this, this.boardColor());
@@ -604,7 +609,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.buttons.set('playBtn', this.playBtn);
-    const back = makeButton(this, home.x, home.y, home.w, home.h, drawHomeIcon, () => this.goBack());
+    // The in-level home button (docs/specs/workshop-features.md AC-19): a 58 CSS px disc with a hit of at least 72 CSS px, re-fitted by refreshTouch.
+    const hud = hudButtonSize(this.touchScale);
+    const back = makeButton(this, home.x, home.y, hud.disc, hud.disc, drawHomeIcon, () => this.goBack(), 0);
     back.container.setDepth(700);
     this.buttons.set('backBtn', back);
   }
@@ -659,8 +666,18 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.touchMin = minHitWorld(s);
     for (const part of this.parts.values()) this.applyHit(part, this.partScale(part));
     if (this.growsHitTargets()) for (const b of this.buttons.values()) b.fitHit(this.touchMin);
+    this.fitHomeButton();
     this.fitRobotHit();
     this.refreshLevelTouch();
+  }
+
+  /** The in-level home button at the live board scale (AC-19): the disc is redrawn at 58 CSS px, the invisible hit is at least 72 CSS px. */
+  private fitHomeButton(): void {
+    const back = this.buttons.get('backBtn');
+    if (!back) return;
+    const { disc, hit } = hudButtonSize(this.touchScale);
+    back.setArtSize(disc, disc);
+    back.fitHit(hit);
   }
 
   /**
@@ -712,6 +729,13 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return done;
   }
 
+  /** A manifest voice line queued behind the current clip and the lines queued before it (AudioManager.playQueued): it never cuts or overlaps a line, and an interrupt (Play, a tap on Bip, leaving) drops it. */
+  protected speakQueued(lineId: string): Promise<boolean> {
+    const request = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
+    if (!request) return Promise.resolve(false);
+    return this.context.audio.playQueued(request).catch(() => false);
+  }
+
   /** The intro (def.vo.intro; never cut by a drag; Play and a tap on Bip cut it, so does leaving). */
   protected startIntro(): void {
     void this.voice
@@ -749,15 +773,12 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return playChain(ids, (id) => this.speak(id), () => this.alive && token === this.runToken && sameEpoch());
   }
 
-  /** The finale's lines (manifest ids), each `voiceGapMs` after the previous clip ends; stops when the scene restarts or leaves. */
-  protected async playFinaleVoices(finale: WinFinaleHook, token: number): Promise<void> {
-    for (let i = 0; i < finale.voices.length; i++) {
-      if (i > 0) {
-        await delay(finale.voiceGapMs);
-        if (!this.alive || token !== this.runToken) return;
-      }
-      await this.speak(finale.voices[i]);
-    }
+  /**
+   * The finale's lines (manifest ids) through the one finale queue: after `leadInMs` (the level's finale sounds), each line
+   * `voiceGapMs` after the previous clip ended; stops when the scene restarts or leaves.
+   */
+  protected playFinaleVoices(finale: WinFinaleHook, token: number, leadInMs = 0): Promise<void> {
+    return playFinaleQueue(finale.voices, { leadInMs, gapMs: finale.voiceGapMs }, (id) => this.speak(id), delay, () => this.alive && token === this.runToken);
   }
 
   // ---------------------------------------------------------------- dragging
@@ -771,6 +792,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.hideBreakPoint();
     const p = this.worldPoint(pointer);
     part = this.partAt(p.x, p.y, part);
+    this.partNames.onPickup(part.def.id, part.def.kind);
     if (part.socketId && this.isFlippable(part)) this.flipOwnerId = part.def.id;
     this.dragging = { part, dx: part.container.x - p.x, dy: part.container.y - p.y, startX: p.x, startY: p.y, moved: false };
     part.container.setDepth(400);
@@ -1255,6 +1277,12 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const robot = this.robotRect();
     if (robot) rects.robot = robot;
     return rects;
+  }
+
+  /** Page rect of the DRAWN home disc (the hook's `drawnRects.backBtn`; `rects.backBtn` is its hit). Reads only. */
+  protected drawnRects(): { backBtn?: EggPageRect } {
+    const back = this.buttons.get('backBtn');
+    return back?.ready && back.container.visible ? { backBtn: boardRectToPage(this, back.container.x, back.container.y, back.width, back.height) } : {};
   }
 
   /** Every tray part: its view, its page rectangle (hit area) and whether it waits at home in the tray. */

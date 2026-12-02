@@ -20,7 +20,7 @@ import type { WorkshopBody } from './engine/matter';
 import type { WorldEvent } from './engine/partTypes';
 import type { SocketDef } from './engine/placement/sockets';
 import type { WorkshopWorld } from './engine/world';
-import { BELL_FRIENDS, type FailInput, type FailPlan, type L20InfoHook, type L20WinFinale } from './levels/l20.hooks';
+import { BELL_FRIENDS, finaleTimeline, type FailInput, type FailPlan, type L20InfoHook, type L20WinFinale } from './levels/l20.hooks';
 import { LEVELS } from './levels';
 import { configFromPlacement, placementFrom } from './levels/l20';
 import { drawContinueIcon } from './l20Icons';
@@ -632,20 +632,22 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
     const saved = recordEggPieceAndSave(window.localStorage, this.profileId);
     this.progress = saved.progress;
 
+    // The run ended on the morning-bell step (endOnGoal), so this is the bell: sounds first, then the voice (finaleTimeline, AC-24/AC-25).
+    const t = finaleTimeline(finale, SLEEPERS.length);
     // Everyone wakes, staggered; the town crossfades to morning; confetti; the capybara cheers.
-    SLEEPERS.forEach((s, i) => this.sleepers.get(s.id)?.wakeUp(i * finale.wakeStaggerMs));
+    SLEEPERS.forEach((s, i) => this.sleepers.get(s.id)?.wakeUp(t.wakeAtMs[i], finale.wakePopMs));
     this.crossfadeToMorning();
     playEggSfx('sfx-ws-town-wake');
     this.confetti();
     this.capybaraPose('cheer', finale.cheerMs);
     this.robot.cheer();
     this.time.delayedCall(finale.glowNestAtMs, () => this.glowNest());
-    this.time.delayedCall(finale.eggPieceAtMs, () => {
-      if (this.alive && token === this.runToken) this.flyEggPiece();
+    this.time.delayedCall(t.eggPiece.flyAtMs, () => {
+      if (this.alive && token === this.runToken) this.flyEggPiece(finale.eggFlightMs);
     });
 
-    // Voice: the chorus, then Lumi's bravo (as the piece flies), then Bip's optional line when it lands.
-    const voices = this.playFinaleVoices(finale, token);
+    // Voice: ONE queue (the chorus, then the bravo), starting once every finale sound has ended; no sound starts under a line.
+    const voices = this.playFinaleVoices(finale, token, t.voiceStartMs);
     this.cancelContinue?.();
     this.cancelContinue = showContinueAfterVoice(voices, () => {
       this.cancelContinue = null;
@@ -669,8 +671,8 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
     this.tweens.add({ targets: this.nest, angle: { from: -4, to: 4 }, duration: 160, yoyo: true, repeat: 5, onComplete: () => this.nest.setAngle(0) });
   }
 
-  /** `ws-egg-piece` flies from the morning bell to the nest: an arc, 720 degrees of spin, scale 1.2 -> 0.6, 1.1 s. */
-  private flyEggPiece(): void {
+  /** `ws-egg-piece` flies from the morning bell to the nest: an arc, 720 degrees of spin, scale 1.2 -> 0.6, `ms` long; `sfx-success` as it lands. */
+  private flyEggPiece(ms: number): void {
     const piece = eggArt(this, 'ws-egg-piece', MORNING_BELL.x, MORNING_BELL.y).setDepth(900).setScale(1.2);
     const from = { x: MORNING_BELL.x, y: MORNING_BELL.y };
     const to = { x: EGG_NEST.x, y: EGG_NEST.y };
@@ -678,7 +680,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
     this.tweens.add({
       targets: t,
       v: 1,
-      duration: 1100,
+      duration: ms,
       ease: 'Sine.easeInOut',
       onUpdate: () => {
         piece.setPosition(from.x + (to.x - from.x) * t.v, from.y + (to.y - from.y) * t.v - Math.sin(Math.PI * t.v) * 120);
@@ -801,6 +803,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
       eggPieceInNest: this.eggPieceInNest,
       partsInTrayCount: parts.filter((p) => p.inTray).length,
       rects,
+      drawnRects: this.drawnRects(),
     };
   }
 }

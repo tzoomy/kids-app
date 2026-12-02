@@ -160,9 +160,9 @@ describe('mystery-egg single voice (AudioManager queue)', () => {
     expect(t.log).toEqual(['start a', 'cut a']);
   });
 
-  it('[AC-21] the cat wakes: the success line queues behind the cat line, every other line interrupts', () => {
-    expect(voicePlayMode('vo-fr-success')).toBe('queue');
-    for (const id of ['vo-fr-cat-croissants', 'vo-fr-instruction', 'vo-fr-story', 'vo-fr-presque', 'vo-he-robot-help-1', 'vo-he-robot-help-2']) {
+  it('[AC-21] the cat wakes: the bravo line (the shared Hebrew bravo since 2026-12-02) queues behind the cat line, every other line interrupts', () => {
+    expect(voicePlayMode('vo-he-win-bravo')).toBe('queue');
+    for (const id of ['vo-fr-success', 'vo-fr-cat-croissants', 'vo-fr-instruction', 'vo-fr-story', 'vo-fr-presque', 'vo-he-robot-help-1', 'vo-he-robot-help-2']) {
       expect(voicePlayMode(id)).toBe('interrupt');
     }
   });

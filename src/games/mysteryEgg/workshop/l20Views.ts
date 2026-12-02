@@ -122,7 +122,7 @@ export class SleeperView {
   }
 
   /** The win: a squash-stretch pop (0.9 -> 1.1 -> 1), asleep -> awake at the peak, then a wave of +-8 degrees, 3 cycles. */
-  wakeUp(delayMs: number): void {
+  wakeUp(delayMs: number, popMs: number): void {
     this.stopBreathing();
     this.scene.time.delayedCall(delayMs, () => {
       if (!this.alive()) return;
@@ -130,7 +130,7 @@ export class SleeperView {
       this.scene.tweens.add({
         targets: this.container,
         scale: 1.1,
-        duration: 150,
+        duration: popMs,
         ease: 'Sine.easeOut',
         onUpdate: (tween) => {
           if (tween.progress > 0.9) this.swap('awake');

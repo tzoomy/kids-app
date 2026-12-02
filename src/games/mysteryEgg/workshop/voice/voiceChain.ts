@@ -17,6 +17,26 @@ export async function playChain(ids: readonly string[], speak: (id: string) => P
 }
 
 /**
+ * The finale queue (docs/specs/workshop-l20.md AC-25): waits `leadInMs` (the finale's sounds), then plays `ids` one at a time, each
+ * `gapMs` after the previous clip settled, so two lines never overlap. `stillCurrent` is checked after every wait: once it is false
+ * (Continue, a restart, leaving the scene) nothing more is requested. A failing clip does not stop the queue.
+ */
+export async function playFinaleQueue(
+  ids: readonly string[],
+  opts: { leadInMs: number; gapMs: number },
+  speak: (id: string) => Promise<unknown>,
+  wait: (ms: number) => Promise<void>,
+  stillCurrent: () => boolean,
+): Promise<void> {
+  if (opts.leadInMs > 0) await wait(opts.leadInMs);
+  for (let i = 0; i < ids.length; i++) {
+    if (i > 0 && opts.gapMs > 0) await wait(opts.gapMs);
+    if (!stillCurrent()) return;
+    await speak(ids[i]).catch(() => undefined);
+  }
+}
+
+/**
  * A counter that cancels voice chains. A chain captures it when it starts; `bump()` (a tap on Bip, the old ear button) makes every earlier capture stale,
  * so a chain whose clip was just cut asks for nothing more. It is separate from the scene's run token, which Play flows and the
  * feedback timer use.

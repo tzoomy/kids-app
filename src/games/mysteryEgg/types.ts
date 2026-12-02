@@ -134,6 +134,8 @@ export interface MysteryEggInfo {
   ballAtStart: boolean;
   partsInTray: PartKind[];
   rects: Partial<Record<EggTarget, EggPageRect>>;
+  /** In-level Workshop scenes: page rect of the DRAWN home disc (`rects.backBtn` is its larger invisible hit; workshop-features AC-20). */
+  drawnRects?: { backBtn?: EggPageRect };
   /** Present on the map scene only. */
   map?: MapInfo;
 }
@@ -201,6 +203,8 @@ export interface WorkshopL20Info {
   eggPieceInNest: boolean;
   partsInTrayCount: number;
   rects: Partial<Record<EggTarget, EggPageRect>>;
+  /** In-level Workshop scenes: page rect of the DRAWN home disc (`rects.backBtn` is its larger invisible hit; workshop-features AC-20). */
+  drawnRects?: { backBtn?: EggPageRect };
 }
 
 /** Read-only snapshot of a Workshop pack level scene, L2-L4 (`getMysteryEggInfo()` while `WorkshopL2Scene`..`WorkshopL4Scene` is active; docs/specs/workshop-l2-l4.md). Rectangles are page CSS px. */
@@ -234,6 +238,8 @@ export interface WorkshopLevelInfo {
   snapMagnet: boolean;
   flipHandle: { visible: boolean; rect: EggPageRect | null; artInUse: boolean };
   rects: Partial<Record<EggTarget, EggPageRect>>;
+  /** In-level Workshop scenes: page rect of the DRAWN home disc (`rects.backBtn` is its larger invisible hit; workshop-features AC-20). */
+  drawnRects?: { backBtn?: EggPageRect };
 }
 
 /** Seed for `seedMysteryEggProgress`: a v1 save (mission ids) or a v2 save (all fields optional; repaired on write). */

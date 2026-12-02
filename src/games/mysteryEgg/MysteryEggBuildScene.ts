@@ -32,6 +32,7 @@ import { createLevelMarkers, type LevelMarkers } from './workshop/freePlacement/
 import { alwaysShowMarkers } from './workshop/freePlacement/markerSetting';
 import { createPointerGuard } from './workshop/freePlacement/pointerGuard';
 import { restoreAfterRejection } from './workshop/freePlacement/restore';
+import { HOME_BUTTON } from './workshop/l20Hud';
 import { BOARD_WIDTH, displayScale, magnetRadiusBoard } from './workshop/freePlacement/scale';
 import { L1Rotate } from './workshop/l1Rotate';
 import { CAT_POS, CAT_SCALE, buildIntroLayer, drawHalo, drawL1Board, makeHintPointer, makeSlotGlow, playRejectCue } from './workshop/l1Views';
@@ -56,8 +57,8 @@ const BALL_SCALE = BALL_ART_SCALE;
 const BELL_SCALE = (BELL.radius * 2 + 8) / displaySize('part-bell').w;
 const ROBOT_POS = { x: 1170, y: 660 } as const;
 const PLAY_POS = { x: 955, y: 725, w: 210, h: 120 } as const;
-const HOME_POS = { x: 1218, y: 68, w: 96, h: 96 } as const;
-const LAYOUT: WorkshopLayout = { tray: TRAY, play: PLAY_POS, home: HOME_POS, robot: ROBOT_POS };
+// The in-level home button: the shared Workshop spot (its disc and hit are sized from the live board scale, workshop-features AC-19).
+const LAYOUT: WorkshopLayout = { tray: TRAY, play: PLAY_POS, home: HOME_BUTTON, robot: ROBOT_POS };
 /** A failed run: the ball goes back to the shelf and Play comes back after this long. */
 const RESET_AFTER_FAIL_MS = 350;
 
@@ -445,6 +446,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   }
 
   private startDrag(part: PartView, p: Phaser.Math.Vector2): void {
+    this.partNames.onPickup(part.def.id, part.def.kind);
     const isRamp = part.def.kind === 'ramp';
     this.dragOrigin = isRamp && this.rampPose ? { ...this.rampPose, slotId: part.socketId } : null;
     this.dragging = { part, dx: part.container.x - p.x, dy: part.container.y - p.y, startX: p.x, startY: p.y, moved: true };
@@ -791,6 +793,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
       ballAtStart: this.phase !== 'playing' && ballStart,
       partsInTray: inTray,
       rects,
+      drawnRects: this.drawnRects(),
     };
   }
 }

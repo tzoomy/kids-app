@@ -387,9 +387,10 @@ test.describe('workshop L20', () => {
     expect(i.eggPiece).toBe(true);
     expect(i.eggLevel).toBe(5);
     expect(i.capybara === 'cheer' || i.capybara === 'idle').toBe(true);
-    const lines = await spoken(page);
-    expect(lines).toContain('vo-fr-ws-l20-bonjour');
-    await expect.poll(async () => spoken(page), { timeout: 20_000 }).toContain('vo-fr-ws-l20-success');
+    // The chorus starts once the finale sounds have ended (about 3.3 s after the bell, after the piece landed: AC-25).
+    await expect.poll(async () => spoken(page), { timeout: 20_000 }).toContain('vo-fr-ws-l20-bonjour');
+    // [AC-26] ONE bravo (the shared Hebrew bravo); the old French success line and the egg-piece line are gone.
+    await expect.poll(async () => spoken(page), { timeout: 20_000 }).toContain('vo-he-win-bravo');
     // [AC-19] the win screen: the tray Play button is gone (hidden, not just dimmed) and nothing can start another run.
     i = (await info(page))!;
     expect(i.phase).toBe('success');
@@ -401,6 +402,76 @@ test.describe('workshop L20', () => {
     // Persisted once: the profile's save holds the egg piece.
     const saved = await page.evaluate(() => Object.entries(window.localStorage).filter(([k]) => k.startsWith('kids-app-mystery-egg:')).map(([, v]) => JSON.parse(v)));
     expect(saved.some((s) => s.eggPiece === true)).toBe(true);
+  });
+
+  test('[AC-24] [AC-25] [AC-26] the win lands on the morning bell: the town is awake within 2.5 s of the bell, every finale sound has ended before the first line, and the chorus and ONE bravo never overlap', async ({ page }) => {
+    // Passive spy on the real audio elements (it never changes playback): every sfx and voice clip's start and end, page time.
+    await page.addInitScript(() => {
+      const clips: { src: string; start: number; end: number | null }[] = [];
+      (window as unknown as { __clips: typeof clips }).__clips = clips;
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+        const src = (this.currentSrc || this.src || '').split('/').pop() ?? '';
+        if (src.startsWith('vo-') || src.startsWith('sfx-')) {
+          const rec = { src: src.replace(/\.[a-z0-9]+(\?.*)?$/, ''), start: performance.now(), end: null as number | null };
+          clips.push(rec);
+          const done = (): void => {
+            if (rec.end === null) rec.end = performance.now();
+          };
+          this.addEventListener('ended', done);
+          this.addEventListener('pause', done);
+        }
+        // eslint-disable-next-line prefer-rest-params
+        return play.apply(this, arguments as unknown as []);
+      };
+    });
+    await openL20(page);
+    await placeSolution(page);
+    // Read-only watcher, every frame: when the morning bell rang, the win (phase), every friend awake, Continue.
+    await page.evaluate(() => {
+      const hooks = (window as unknown as { __testHooks__: { getMysteryEggInfo: () => WorkshopL20Info } }).__testHooks__;
+      const at: Record<string, number> = {};
+      (window as unknown as { __finale: typeof at }).__finale = at;
+      const tick = (): void => {
+        const i = hooks.getMysteryEggInfo();
+        const now = performance.now();
+        if (i) {
+          if (at.bell === undefined && i.events.some((e) => e.id.startsWith('bell:morning:'))) at.bell = now;
+          if (at.win === undefined && i.phase === 'success') at.win = now;
+          if (at.awake === undefined && Object.values(i.sleepers).every((s) => s.state === 'awake')) at.awake = now;
+          if (at.continue === undefined && i.rects.continueBtn) at.continue = now;
+        }
+        if (at.continue === undefined) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    const before = (await getSpokenLines(page)).length;
+    await tapPlay(page);
+    await page.waitForFunction(() => (window as unknown as { __finale: { continue?: number } }).__finale.continue !== undefined, null, { timeout: 60_000 });
+    const at = await page.evaluate(() => (window as unknown as { __finale: Record<string, number> }).__finale);
+    const i = (await info(page))!;
+    // [AC-24] the run ends on the bell step: the win and the wake follow the bell at once (measured 0 s / about 0.9 s at 1180x820; bound 2.5 s).
+    expect(i.run).toMatchObject({ result: 'win', reason: 'goal', endStep: i.events.find((e) => e.id === 'goal:morning')!.step });
+    expect(at.win - at.bell).toBeLessThanOrEqual(1_000);
+    expect(at.awake - at.bell).toBeLessThanOrEqual(2_500);
+    // [AC-26] the finale's lines: the chorus, then ONE bravo.
+    const finale = (await getSpokenLines(page)).slice(before).map((l) => l.lineId);
+    expect(finale).toEqual(['vo-fr-ws-l20-bonjour', 'vo-he-win-bravo']);
+    // [AC-25] the clips: no sound is playing when a line starts, no sound starts under a line, and the two lines never overlap.
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __clips: { src: string; end: number | null }[] }).__clips.find((c) => c.src === 'vo-he-win-bravo')?.end ?? null), { timeout: 15_000 }).not.toBeNull();
+    const clips = (await page.evaluate(() => (window as unknown as { __clips: { src: string; start: number; end: number | null }[] }).__clips)).filter((c) => c.start >= at.bell - 50);
+    const lines = clips.filter((c) => c.src.startsWith('vo-'));
+    expect(lines.map((c) => c.src)).toEqual(['vo-fr-ws-l20-bonjour', 'vo-he-win-bravo']);
+    expect(lines[1].start).toBeGreaterThanOrEqual(lines[0].end!);
+    const townWake = clips.find((c) => c.src === 'sfx-ws-town-wake');
+    expect(townWake, JSON.stringify(clips.map((c) => c.src))).toBeDefined();
+    // (A clip's `ended` event can arrive a few tens of ms after its last sample: 100 ms of slack, far below the 2.4 s sound.)
+    for (const line of lines) {
+      for (const sfx of clips.filter((c) => c.src.startsWith('sfx-'))) {
+        const under = sfx.start < line.end! && (sfx.end ?? Infinity) > line.start + 100;
+        expect(under, `${sfx.src} [${Math.round(sfx.start - at.bell)}, ${Math.round((sfx.end ?? NaN) - at.bell)}] plays under ${line.src} [${Math.round(line.start - at.bell)}, ${Math.round(line.end! - at.bell)}] (ms after the bell)`).toBe(false);
+      }
+    }
   });
 
   test('[AC-02] @single-orientation scissors on B (the wrong string): the lever trips, the lantern string is cut and the lantern drops, no goal, the "wrong string" marker sits on string B', async ({ page }, testInfo) => {
@@ -627,7 +698,7 @@ test.describe('workshop L20', () => {
     expect(i.trajectory!.last.y).toBeGreaterThan(600);
     expect(Math.abs(i.trajectory!.last.x - 200)).toBeLessThan(42);
     const emptyLast = i.trajectory!.last;
-    expect(await spoken(page)).not.toContain('vo-fr-robot-regarde');
+    expect(await spoken(page)).not.toContain('vo-he-hint-look');
     // [AC-17] placing the ramp in R1 by a real drag changes the path: its last point moves right (into the cup).
     i = await dragPartToSocket(page, 'ramp', 'R1');
     i = await waitInfo(page, (x) => x.trajectory?.visible === true && x.trajectory.last.x > 280, 'the trajectory never followed the ramp', 10_000);
@@ -635,7 +706,7 @@ test.describe('workshop L20', () => {
     // Dragging the ramp off puts the empty-board path back.
     await drag(page, centre(i.rects.partRamp as Rect), { x: 640, y: 600 });
     i = await waitInfo(page, (x) => x.config.ramp === 'none' && x.trajectory?.visible === true && Math.abs(x.trajectory.last.x - 200) < 42, 'the trajectory never went back to the empty board', 10_000);
-    // [AC-13] 5th failure: the ghost of the ramp (down-right) in R1, "Regarde ici !"; the trajectory stays on; nothing is placed for her.
+    // [AC-13] 5th failure: the ghost of the ramp (down-right) in R1, the look line (vo-he-hint-look); the trajectory stays on; nothing is placed for her.
     // [AC-15] touching the board hides the marker (a tap on a tray part is enough).
     await tapRect(page, i.rects.partDomino1 as Rect);
     await waitInfo(page, (x) => x.breakPoint === null, 'the marker stayed after a touch');
@@ -643,7 +714,7 @@ test.describe('workshop L20', () => {
     expect(i.hintRung).toBe(5);
     expect(i.ghost).toEqual({ part: 'ramp', socketId: 'R1', orientation: 'down-right' });
     expect(i.breakPoint).toMatchObject({ kind: 'ramp' });
-    await expect.poll(async () => spoken(page), { timeout: 15_000 }).toContain('vo-fr-robot-regarde');
+    await expect.poll(async () => spoken(page), { timeout: 15_000 }).toContain('vo-he-hint-look');
     i = await waitInfo(page, (x) => x.phase === 'build' && x.trajectory?.visible === true, 'the trajectory did not come back after the run', 15_000);
     expect(i.ghost).not.toBeNull();
     expect(i.bipPlaced).toEqual([]);
