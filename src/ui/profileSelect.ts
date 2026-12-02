@@ -22,7 +22,7 @@ export function renderProfileSelect(
   onPick: (profileId: string) => void,
   onParent: () => void,
   /** A 3-second hold of the parent button opens the settings directly. Without it the button only taps. */
-  onParentLongPress?: () => void,
+  onParentLongPress?: () => void | (() => void),
 ): void {
   releaseLongPress(root); // the previous render's parent button (if any) is about to disappear
   const screen = el('div', 'shell-fullscreen');

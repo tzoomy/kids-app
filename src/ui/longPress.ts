@@ -7,6 +7,11 @@ export const TAP_MAX_MS = 500;
 export const MOVE_TOLERANCE_PX = 12;
 /** How long the click that trails a cancelled or completed hold stays suppressed after the pointer is released. */
 const CLICK_SUPPRESS_MS = 300;
+/**
+ * After a committed long press, how long a release of that pointer is still judged by its stamps. A release stamped under
+ * `durationMs` after the press means the commit was a stall artefact (the pointerup was still queued): the long press is revoked.
+ */
+export const LATE_RELEASE_WINDOW_MS = 300;
 const DEFAULT_TICK_MS = 50;
 
 export type HoldCancelReason =
@@ -30,9 +35,13 @@ export interface HoldTimerOptions {
   durationMs?: number;
   /** Progress resolution. */
   tickMs?: number;
-  /** 0..1; called with 0 on start, 1 on completion, 0 on cancel. */
+  /** 0..1; called with 0 on start, 1 only when the hold commits, 0 on cancel. */
   onProgress?: (fraction: number) => void;
-  /** Fires once, from a second timer task right after the one that marks the hold due at `durationMs` (so a release already queued is handled first; a release stamped >= `durationMs` after the press commits at once, even before either timer ran). */
+  /**
+   * Fires once, from a second timer task created right after the one at `durationMs` (best-effort ordering only: it does not guarantee
+   * that a release still queued in the browser is handled first; `attachLongPress` rolls such a case back). A release stamped
+   * >= `durationMs` after the press commits at once, even before either timer ran.
+   */
   onComplete: () => void;
   onCancel?: (info: { reason: HoldCancelReason; heldMs: number }) => void;
   now?: () => number;
@@ -96,15 +105,17 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
     options.onComplete();
   };
 
-  // Progress stays on the wall clock, but a `release` is judged by its own event stamps, whether or not the
-  // timers already ran (a stalled page can handle the pointerup before OR after the late timer task): stamps >= `durationMs` apart
-  // always commit the long press, once (`commit` clears both timers). Below that the stamps classify it: a press under `tapMaxMs` is a
-  // plain tap, anything longer a cancelled hold. Only a release can confirm a full hold; every other cancel reason just cancels.
+  // Progress stays on the wall clock, but a `release` is judged only by its own event stamps (never by `now()`: after a stall the
+  // wall-clock gap is always large), whether or not the timers already ran: stamps >= `durationMs` apart always commit the long
+  // press, once (`commit` clears both timers). Below that the stamps classify it: a press under `tapMaxMs` is a plain tap,
+  // anything longer a cancelled hold. A release with an unusable delta (missing, NaN, negative) fails closed as a tap (heldMs 0),
+  // never a completion. Only a release can confirm a full hold; every other cancel reason just cancels.
   const cancel = (reason: HoldCancelReason = 'cancel', eventStamp?: number): void => {
     if (!holding) return;
     const byEvents = eventStamp !== undefined && startStamp !== undefined ? eventStamp - startStamp : NaN;
-    if (reason === 'release' && byEvents >= durationMs) return commit();
-    const heldMs = Number.isFinite(byEvents) && byEvents >= 0 ? byEvents : now() - startedAt;
+    const usable = Number.isFinite(byEvents) && byEvents >= 0;
+    if (reason === 'release' && usable && byEvents >= durationMs) return commit();
+    const heldMs = usable ? byEvents : reason === 'release' ? 0 : now() - startedAt;
     clearHandles();
     holding = false;
     pointerId = null;
@@ -128,12 +139,12 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
       intervalHandle = schedule.setInterval(() => {
         if (holding) options.onProgress?.(fraction());
       }, tickMs);
+      // The hold is "due" here, but nothing commits from this task.
       timeoutHandle = schedule.setTimeout(() => {
         timeoutHandle = null;
-        if (!holding) return;
-        options.onProgress?.(1);
       }, durationMs);
-      // Same deadline, created second: a separate, later timer task. Never commit from the timeout itself (see `cancel`).
+      // Same deadline, created second: a separate, later timer task that commits. Only a best-effort ordering (see `onComplete`):
+      // the real guard against a release still queued behind a stall is the rollback in `attachLongPress`.
       commitHandle = schedule.setTimeout(commit, durationMs);
       return true;
     },
@@ -150,8 +161,12 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
 export interface LongPressOptions {
   /** A short tap, or a keyboard / assistive click: opens the multiplication gate. */
   onTap: () => void;
-  /** A continuous hold of `durationMs`. */
-  onLongPress: () => void;
+  /**
+   * A continuous hold of `durationMs`. May return a revoke function: if the release of that same press turns out to be stamped under
+   * `durationMs` after it (it was a short tap whose pointerup was still queued behind a stall), `revoke` is called once, within
+   * `LATE_RELEASE_WINDOW_MS` of the commit, and must undo the long press (and show what a tap shows).
+   */
+  onLongPress: () => void | (() => void);
   durationMs?: number;
   tapMaxMs?: number;
   moveTolerancePx?: number;
@@ -160,6 +175,7 @@ export interface LongPressOptions {
 /** Binds the long-press to a button. It owns the button's `click` listener. Returns a detach function. */
 export function attachLongPress(button: HTMLElement, options: LongPressOptions): () => void {
   const tapMaxMs = options.tapMaxMs ?? TAP_MAX_MS;
+  const durationMs = options.durationMs ?? HOLD_DURATION_MS;
   const tolerance = options.moveTolerancePx ?? MOVE_TOLERANCE_PX;
 
   const down = new Set<number>();
@@ -171,6 +187,10 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
   let progressEl: HTMLElement | null = null;
   let fillEl: HTMLElement | null = null;
   let detached = false;
+  let pressStamp: number | undefined;
+  // Watches for the late release of a committed press. It owns its own window listeners and is NOT tied to the button's
+  // lifecycle: the settings screen replaces the chrome, so the button is removed (and `detach` runs) right after the commit.
+  let stopLateWatch: (() => void) | null = null;
 
   const removeProgress = (): void => {
     progressEl?.remove();
@@ -220,6 +240,29 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
     clearSuppressTimer();
   };
 
+  const watchLateRelease = (pointerId: number, startStamp: number | undefined, revoke: () => void): void => {
+    stopLateWatch?.();
+    const onEnd = (e: PointerEvent): void => {
+      if (e.pointerId !== pointerId) return;
+      stopLateWatch?.();
+      const delta = startStamp !== undefined ? e.timeStamp - startStamp : NaN;
+      // A usable delta >= durationMs is a real hold. Anything else (a short delta, or none) fails closed to the gate.
+      if (!(Number.isFinite(delta) && delta >= durationMs)) revoke();
+    };
+    const onNewPress = (): void => stopLateWatch?.();
+    const expiry = setTimeout(() => stopLateWatch?.(), LATE_RELEASE_WINDOW_MS);
+    window.addEventListener('pointerup', onEnd, true);
+    window.addEventListener('pointercancel', onEnd, true);
+    window.addEventListener('pointerdown', onNewPress, true);
+    stopLateWatch = () => {
+      clearTimeout(expiry);
+      window.removeEventListener('pointerup', onEnd, true);
+      window.removeEventListener('pointercancel', onEnd, true);
+      window.removeEventListener('pointerdown', onNewPress, true);
+      stopLateWatch = null;
+    };
+  };
+
   const timer = createHoldTimer({
     durationMs: options.durationMs,
     onProgress: (fraction) => {
@@ -232,7 +275,9 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
       if (!button.isConnected) return detach(); // never open the parent settings from a button that is gone
       removeProgress();
       suppress(); // the click that follows the release must not open the multiplication gate
-      options.onLongPress();
+      const pointerId = holdPointerId;
+      const revoke = options.onLongPress();
+      if (typeof revoke === 'function' && pointerId !== null) watchLateRelease(pointerId, pressStamp, revoke);
     },
     onCancel: ({ reason, heldMs }) => {
       removeProgress();
@@ -245,6 +290,7 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
   const onPointerDown = (e: PointerEvent): void => {
     if (e.button !== 0) return;
     clearSuppress();
+    stopLateWatch?.(); // a new press: the previous long press is no longer waiting for its release
     if (down.has(e.pointerId)) {
       // Stale entry (its pointerup went elsewhere): this is a fresh press of the same pointer.
       timer.cancel('cancel');
@@ -260,6 +306,7 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
     }
     down.add(e.pointerId);
     holdPointerId = e.pointerId;
+    pressStamp = e.timeStamp;
     startX = e.clientX;
     startY = e.clientY;
     timer.start(e.pointerId, e.timeStamp);
@@ -286,6 +333,7 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
     if (e.pointerId === holdPointerId) {
       timer.cancel('release', e.timeStamp); // the tap is classified from the events' own stamps, not the handlers' wall-clock times
       holdPointerId = null;
+      stopLateWatch?.(); // this release itself committed the press (stamped >= durationMs): nothing is left to watch
     }
     // Another finger is still down: the click (if any) comes only after the last one lifts.
     if (down.size === 0) armSuppressExpiry();

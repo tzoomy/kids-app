@@ -100,7 +100,7 @@ export class AppShell {
     entries: ProfileSelectEntry[],
     onPick: (id: string) => void,
     onParent: () => void,
-    onParentLongPress?: () => void,
+    onParentLongPress?: () => void | (() => void),
   ): void {
     this.clearChrome();
     renderProfileSelect(this.overlayRoot, entries, onPick, onParent, onParentLongPress);

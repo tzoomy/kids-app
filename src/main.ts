@@ -94,10 +94,17 @@ function openParentGate(onDone: () => void): void {
   );
 }
 
-/** The 3-second long-press path: straight to the parent settings, no multiplication question. */
-function openParentSettingsDirect(onDone: () => void): void {
+/**
+ * The 3-second long-press path: straight to the parent settings, no multiplication question. Returns the revoke the long-press binder
+ * calls if the release of that same press turns out to be a short tap (its pointerup was still queued behind a main-thread stall when
+ * the timers committed): the settings are swapped for the multiplication gate, exactly what a tap shows. `onDone` is unchanged, so
+ * both the gate's cancel and the settings' exit return to where the press started. The settings hold no state yet (they just opened),
+ * so replacing the overlay has no side effects.
+ */
+function openParentSettingsDirect(onDone: () => void): () => void {
   setAppScreen('parent');
   openParentSettings(onDone);
+  return () => openParentGate(onDone);
 }
 
 const skillIndex = buildSkillMetaIndex(collectParentLevelGames(context.content as unknown as Record<string, unknown>));
@@ -185,7 +192,7 @@ function showProfileSelectScreen(): void {
     entries,
     (id) => pickProfile(id),
     () => openParentGate(() => showProfileSelectScreen()),
-    () => openParentSettingsDirect(() => showProfileSelectScreen()),
+    () => openParentSettingsDirect(() => showProfileSelectScreen()), // returns the revoke
   );
   welcomeOnce();
 }
