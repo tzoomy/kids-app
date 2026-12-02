@@ -1,9 +1,15 @@
 // PR-H1 (docs/specs/home-workshop.md AC-15, AC-16): the Workshop world resumes at the next available level per profile.
 // Real taps and real pointer drags only; hooks read state (getMysteryEggInfo, getActiveScenes).
 import { test, expect, type Page } from '@playwright/test';
+import { availableWorkshopLevels, nextAvailableLevel, workshopLevelScenes } from '../../src/games/mysteryEgg/workshopLevels';
 import { enterHomeByTap, getActiveScenes, waitForScene, type PageRect } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
+
+// The level the Workshop resumes at after a win of level 1, and its scene: from the same registry production uses (L1 plus
+// PREVIEW_LEVELS), so a level pack that registers level 2+ moves these with it. Never a hardcoded number.
+const NEXT_LEVEL = nextAvailableLevel(1, availableWorkshopLevels());
+const NEXT_SCENE = workshopLevelScenes()[NEXT_LEVEL];
 
 function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
   if (testInfo.project.name !== LANDSCAPE) test.skip();
@@ -82,8 +88,9 @@ async function hubReady(page: Page): Promise<Info> {
 }
 
 test.describe('home-workshop progression', () => {
-  test('[AC-15] [AC-16] @single-orientation finish L1 -> Continue -> hub -> the Workshop opens L20; same after a reload; the ?level=20 preview opens L20 and leaves every stored resume point as it was', async ({ page }, testInfo) => {
+  test('[AC-15] [AC-16] @single-orientation finish L1 -> Continue -> hub -> the Workshop opens the next registered level; same after a reload; the ?level=<next> preview opens it and leaves every stored resume point as it was', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
+    test.skip(NEXT_LEVEL === 1, 'no level beyond L1 is registered');
     test.setTimeout(180_000);
     await enterHomeByTap(page, 'profile-a');
     const first = await hubReady(page);
@@ -102,15 +109,15 @@ test.describe('home-workshop progression', () => {
 
     // Back at the hub: the resume point is the next level; the Workshop opens it.
     const after = await hubReady(page);
-    expect(after.map?.workshopLevel).toBe(20);
-    await openWorkshopByTap(page, 'WorkshopL20Scene');
+    expect(after.map?.workshopLevel).toBe(NEXT_LEVEL);
+    await openWorkshopByTap(page, NEXT_SCENE);
     expect(await getActiveScenes(page)).not.toContain('MysteryEggBuildScene');
 
-    // Reload, pick the profile: still level 20.
+    // Reload, pick the profile: still the next level.
     await enterHomeByTap(page, 'profile-a');
     const reloaded = await hubReady(page);
-    expect(reloaded.map?.workshopLevel).toBe(20);
-    await openWorkshopByTap(page, 'WorkshopL20Scene');
+    expect(reloaded.map?.workshopLevel).toBe(NEXT_LEVEL);
+    await openWorkshopByTap(page, NEXT_SCENE);
 
     // The preview route still opens L20 (with the age-5 profile, not necessarily this one) and leaves every profile's stored resume
     // point as it was. That a WIN of a non-resume level never moves it is AC-16's unit half (winning L20 by taps is out of e2e reach).
@@ -123,9 +130,9 @@ test.describe('home-workshop progression', () => {
         ),
       );
     const beforePreview = await resumePoints();
-    expect(Object.values(beforePreview)).toContain(20);
-    await page.goto('./?level=20&e2e=1');
-    await waitForScene(page, 'WorkshopL20Scene');
+    expect(Object.values(beforePreview)).toContain(NEXT_LEVEL);
+    await page.goto(`./?level=${NEXT_LEVEL}&e2e=1`);
+    await waitForScene(page, NEXT_SCENE);
     await page.waitForTimeout(1500);
     expect(await resumePoints()).toEqual(beforePreview);
   });

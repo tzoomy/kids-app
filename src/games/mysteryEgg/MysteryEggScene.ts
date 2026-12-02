@@ -103,6 +103,7 @@ export class MysteryEggScene extends Phaser.Scene {
   private pieceFlights: string[] = [];
   private doorState = new HomeDoorState();
   private doorArt: Phaser.GameObjects.Container | null = null;
+  private doorZone: Phaser.GameObjects.Zone | null = null;
   private doorOpening = false;
   /** One wiggle per target: a new tap stops the running one and restores the rest angle (no stacking). */
   private readonly wiggles = new WiggleGuard<Phaser.GameObjects.Container>((t) => t.setAngle(0));
@@ -135,16 +136,12 @@ export class MysteryEggScene extends Phaser.Scene {
     this.pieceFlights = [];
     this.doorState = new HomeDoorState();
     this.doorArt = null;
+    this.doorZone = null;
     this.doorOpening = false;
     this.wiggles.clear();
-    // Home chrome: the parent button (and the balance chip); the previous scene's DOM chrome must not stay on top.
-    const context = this.context;
-    context.shell.setHomeChrome({
-      balanceSec: context.store.getProfileState(this.profileId, new Date(context.nowMs())).balanceSec,
-      showTime: context.isTimeEarningEnabled(),
-      onParent: () => context.onRequestParent?.(),
-      onParentLongPress: () => context.onRequestParentSettings?.(),
-    });
+    // The previous scene's DOM chrome must not stay on top while the art loads; the home chrome (parent button, balance chip)
+    // mounts only once the art is decoded and the map is built (`mountHomeChrome`), so a decode stall cannot swallow a press.
+    this.context.shell.clearChrome();
     followOrientation(this);
     fitBoard(this, '#fdeee0');
     this.scale.on('resize', this.onResize, this);
@@ -164,9 +161,21 @@ export class MysteryEggScene extends Phaser.Scene {
         this.build();
         this.ready = true;
         window.__GAME_READY__ = true;
+        this.mountHomeChrome();
       },
       [...mapArtIds(), ...HOME_DOOR_ART_IDS],
     );
+  }
+
+  /** The workshop's top bar: the parent button (short press = gate, 3 s hold = settings) and the balance chip while time earning is on. */
+  private mountHomeChrome(): void {
+    const context = this.context;
+    context.shell.setHomeChrome({
+      balanceSec: context.store.getProfileState(this.profileId, new Date(context.nowMs())).balanceSec,
+      showTime: context.isTimeEarningEnabled(),
+      onParent: () => context.onRequestParent?.(),
+      onParentLongPress: () => context.onRequestParentSettings?.(),
+    });
   }
 
   // ---------------------------------------------------------------- building the map
@@ -205,6 +214,18 @@ export class MysteryEggScene extends Phaser.Scene {
     const hit = doorHitRect();
     const zone = this.add.zone(hit.x, hit.y, hit.w, hit.h).setDepth(30).setInteractive({ useHandCursor: true });
     zone.on('pointerdown', () => this.onDoorTap());
+    this.doorZone = zone;
+  }
+
+  /**
+   * ?e2e=1 only: emits the door zone's `pointerdown` past input hit-testing (the intro overlay covers the zone), so the real
+   * tap guard in `onDoorTap` is what is exercised. It never navigates: in phase `map` (where a tap would open the door) it
+   * does nothing and returns false, as it does when the zone does not exist yet (docs/PROCESS.md section 4).
+   */
+  emitDoorPointerDown(): boolean {
+    if (!this.doorZone || this.phase === 'map') return false;
+    this.doorZone.emit('pointerdown');
+    return true;
   }
 
   private drawDoor(): void {
