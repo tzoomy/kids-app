@@ -16,13 +16,13 @@ Branch `feat/workshop-l2-l4` (clone `/workspace/wt-workshop-l2l4`), base main `8
 - [x] T9 e2e (AC-10..AC-14), incl. reload resume after every win (lead request)
 - [x] Lead request: chain L1 → L2 → L3 → L4, L20 preview-only (home-workshop Mechanic 8 / AC-13 / AC-15)
 - [x] Docs: authoring guide §11, PENDING-DECISIONS, engine spec AC-08/AC-21 wording
-- [ ] Merge origin/main (7a3eda3), full local checks
-- [ ] Whole-branch review (opus), fixes
+- [x] Merge origin/main (7a3eda3), full local checks
+- [x] Whole-branch review (opus), fixes (findings 2, 4, 5, 7, 8, 9 fixed; 1 flagged to the owner; 3, 6 noted)
 - [ ] Push, CI green on the head, PR body, `gh pr ready 136`
 
 ## Next step
 
-Merge origin/main (no rebase), then tsc, full vitest, build, check:ac, affected e2e (`--workers=2`).
+Push, watch CI on the exact head, update the PR #136 body, `gh pr ready 136` only when green.
 
 ## Gotchas
 
