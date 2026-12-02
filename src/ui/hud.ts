@@ -125,6 +125,10 @@ export interface RestaurantChromeOptions {
   dailyCapSec: number;
   /** False while time earning is paused: no balance chip and no earned-today progress. Defaults to true. */
   showTime?: boolean;
+  /** False when the chrome kit draws the back button (docs/specs/home-h2.md). Defaults to true. */
+  backButton?: boolean;
+  /** False in a game migrated to tap-Bip help: no `hud-help` button. Defaults to true. */
+  helpButton?: boolean;
   onBack: () => void;
   onHelp: () => void;
 }
@@ -146,10 +150,12 @@ export class RestaurantHud {
     clear(root);
     // `shell-hud-bar` scopes the phone-portrait single-row layout (shell.css) to the game HUD, not the map or art-studio bars.
     const bar = el('div', 'shell-top-bar shell-hud-bar');
-    const backBtn = el('button', 'shell-pill', '⬅️');
-    backBtn.dataset.testid = 'hud-back';
-    backBtn.addEventListener('click', opts.onBack);
-    bar.appendChild(backBtn);
+    if (opts.backButton !== false) {
+      const backBtn = el('button', 'shell-pill', '⬅️');
+      backBtn.dataset.testid = 'hud-back';
+      backBtn.addEventListener('click', opts.onBack);
+      bar.appendChild(backBtn);
+    }
 
     const progress = el('div', 'shell-progress');
     this.fill = el('div');
@@ -164,10 +170,12 @@ export class RestaurantHud {
     this.balance = el('span', 'shell-pill');
     this.balance.dataset.testid = 'leisure-balance';
     if (opts.showTime !== false) right.appendChild(this.balance);
-    const helpBtn = el('button', 'shell-pill', `❓ ${heStrings.restaurant.helpButton}`);
-    helpBtn.dataset.testid = 'hud-help';
-    helpBtn.addEventListener('click', opts.onHelp);
-    right.appendChild(helpBtn);
+    if (opts.helpButton !== false) {
+      const helpBtn = el('button', 'shell-pill', `❓ ${heStrings.restaurant.helpButton}`);
+      helpBtn.dataset.testid = 'hud-help';
+      helpBtn.addEventListener('click', opts.onHelp);
+      right.appendChild(helpBtn);
+    }
     bar.appendChild(right);
     root.appendChild(bar);
     this.update(opts);

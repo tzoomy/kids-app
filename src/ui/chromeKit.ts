@@ -1,6 +1,7 @@
 // Shared Workshop-format chrome kit (docs/specs/home-h2.md): a back button and Bip (tap for help) in the Workshop's corners.
 // This file holds the Phaser-free parts: placement, the guarded wiggle and the help playback. The overlay is `mountChromeKit`.
 import type { SpeechRequest } from '../core/audio/types';
+import type { RestaurantChromeOptions } from './hud';
 
 /** Minimum CSS px of a kit tap target (back and Bip). */
 export const KIT_BUTTON_CSS_PX = 96;
@@ -92,4 +93,13 @@ export async function bipHelp(d: BipHelpDeps): Promise<void> {
   } catch {
     // A clip that cannot play leaves the wiggle only.
   }
+}
+
+/**
+ * The DOM top bar of a migrated game, built from the existing `RestaurantHud`: the star pill, and the balance chip only while
+ * time earning is on (`isTimeEarningEnabled()`). No back (the overlay draws it), no help (Bip), and the kit has no parent pill.
+ */
+export function kitHudOptions(v: Pick<RestaurantChromeOptions, 'starCount' | 'balanceSec' | 'earnedTodaySec' | 'dailyCapSec'> & { timeEarningEnabled: boolean }): RestaurantChromeOptions {
+  const { timeEarningEnabled, ...values } = v;
+  return { ...values, showTime: timeEarningEnabled, backButton: false, helpButton: false, onBack: () => {}, onHelp: () => {} };
 }
