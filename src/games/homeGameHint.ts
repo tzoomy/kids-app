@@ -39,6 +39,8 @@ export function homeGameHintId(game: HomeGameHintSlug, lang: SpeechLang): string
  * If that clip is missing, returns `fallback` unchanged (the existing help line, which may then
  * play from the audio manifest or as device TTS).
  * Rate is left unset so home-game help stays at the recorded pace (not the Mystery Egg 1.2x in-game rate).
+ * Either request is marked `afterCurrent`: a help tap while an in-game line is playing waits for that line to end
+ * instead of cutting or overlapping it (AudioManager.play -> playQueued); with nothing playing it starts at once.
  */
 
 /**
@@ -57,6 +59,6 @@ export function homeGameHintRequest(
 ): SpeechRequest {
   const lineId = homeGameHintId(game, lang);
   const entry = allAssetsManifest()[lineId];
-  if (!entry || entry.kind !== 'vo' || entry.lang !== lang || !entry.transcript) return fallback;
-  return { lineId, lang: entry.lang, text: entry.transcript };
+  if (!entry || entry.kind !== 'vo' || entry.lang !== lang || !entry.transcript) return { ...fallback, afterCurrent: true };
+  return { lineId, lang: entry.lang, text: entry.transcript, afterCurrent: true };
 }

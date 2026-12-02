@@ -23,21 +23,21 @@ describe('homeGameHintRequest', () => {
     expect(req.lang).toBe('he');
     expect(req.text.length).toBeGreaterThan(0);
     expect(req.lineId).toBe(homeGameHintId('picnic', 'he'));
-    expect(req).not.toEqual(picnicFallback);
+    expect(req.afterCurrent).toBe(true);
   });
 
   it('falls back to the existing help line when the hint clip is absent', () => {
     const req = homeGameHintRequest('picnic', 'fr', picnicFallback);
-    expect(req).toEqual(picnicFallback);
+    expect(req).toEqual({ ...picnicFallback, afterCurrent: true });
     expect(req.lineId).toBe('picnic.help.he');
   });
 
   it('gives a French or English profile the old help line, not the Hebrew Puck clip', () => {
     const frFallback: SpeechRequest = { lineId: 'picnic.help.he', lang: 'he', text: picnicFallback.text };
     const enFallback: SpeechRequest = { lineId: 'he.balloon.help', lang: 'en', text: 'Tap the balloon.' };
-    expect(homeGameHintRequest('picnic', homeGameHintLang('fr'), frFallback)).toEqual(frFallback);
+    expect(homeGameHintRequest('picnic', homeGameHintLang('fr'), frFallback)).toEqual({ ...frFallback, afterCurrent: true });
     expect(homeGameHintRequest('picnic', homeGameHintLang('fr'), frFallback).lineId).not.toBe('vo-he-game-picnic-hint');
-    expect(homeGameHintRequest('balloon', homeGameHintLang('en'), enFallback)).toEqual(enFallback);
+    expect(homeGameHintRequest('balloon', homeGameHintLang('en'), enFallback)).toEqual({ ...enFallback, afterCurrent: true });
     expect(homeGameHintRequest('balloon', homeGameHintLang('en'), enFallback).lineId).not.toBe('vo-he-game-balloon-hint');
   });
 
@@ -52,7 +52,7 @@ describe('homeGameHintRequest', () => {
 
   it('falls back when the requested language has no hint even if Hebrew does', () => {
     const enFallback: SpeechRequest = { lineId: 'he.balloon.help', lang: 'en', text: 'Tap the balloon.' };
-    expect(homeGameHintRequest('balloon', 'en', enFallback)).toEqual(enFallback);
+    expect(homeGameHintRequest('balloon', 'en', enFallback)).toEqual({ ...enFallback, afterCurrent: true });
   });
 
   it('resolves every shipped Hebrew Puck hint slug in the voice manifest', () => {
@@ -80,7 +80,7 @@ describe('homeGameHintRequest with a missing manifest entry (mocked)', () => {
       allAssetsManifest: () => ({}),
     }));
     const { homeGameHintRequest: isolated } = await import('../../src/games/homeGameHint');
-    expect(isolated('hiding', 'he', picnicFallback)).toEqual(picnicFallback);
+    expect(isolated('hiding', 'he', picnicFallback)).toEqual({ ...picnicFallback, afterCurrent: true });
     vi.doUnmock('../../src/games/mysteryEgg/assets');
     vi.resetModules();
   });

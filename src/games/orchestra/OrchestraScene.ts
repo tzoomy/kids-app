@@ -363,11 +363,11 @@ export class OrchestraScene extends Phaser.Scene {
         // Before the first backwards pattern of a visit, a Hebrew line explains the new rule.
         this.reverseIntroPending = false;
         await this.context.audio.play({ lineId: 'orchestra.reverse.he', lang: 'he', text: reverse.introHe });
-        if (token !== this.trialToken || seq !== this.speakSeq) return;
+        if (token !== this.trialToken) return;
       }
       await this.context.audio.play(prompt);
       if (seq === this.speakSeq) this.session.reportListening(false);
-      if (token !== this.trialToken || seq !== this.speakSeq) return;
+      if (token !== this.trialToken) return;
     }
     const hold = noteHoldMs(speed);
     const gap = noteGapMs(speed);

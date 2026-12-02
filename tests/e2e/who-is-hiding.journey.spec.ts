@@ -216,7 +216,8 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
 
     await page.locator('[data-testid="hud-help"]').click();
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
-    const help = await waitForSpokenLine(page, isHelp, 10_000);
+    // Help tapped while the intro plays waits for the intro to end (no overlap), so allow for the intro's length.
+    const help = await waitForSpokenLine(page, isHelp, 30_000);
     expect(help.lang).toBe('he');
     expect(help.lineId).toBe('vo-he-game-hiding-hint');
   });

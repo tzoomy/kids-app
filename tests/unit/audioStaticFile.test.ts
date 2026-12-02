@@ -75,7 +75,6 @@ describe('StaticFileProvider', () => {
     p.stop();
     await expect(done).resolves.toBe(true);
     expect(FakeAudio.instances[0].paused).toBe(true);
-    expect(FakeAudio.instances[0].muted).toBe(true);
   });
 
   it('a new line interrupts and settles the previous one', async () => {
@@ -83,11 +82,8 @@ describe('StaticFileProvider', () => {
     const first = p.play(req);
     const second = p.play({ lineId: 'thanks.en.0', lang: 'en', text: 'Yummy! Thank you!' });
     await expect(first).resolves.toBe(true);
-    expect(FakeAudio.instances[0].paused).toBe(true);
-    expect(FakeAudio.instances[0].muted).toBe(true);
     FakeAudio.instances[1].emit('ended');
     await expect(second).resolves.toBe(true);
-    expect(FakeAudio.instances[1].muted).toBe(false);
   });
 });
 

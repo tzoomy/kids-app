@@ -11,6 +11,7 @@ import {
   tapTestId,
   tapWorldBuilding,
   waitForColouringReady,
+  waitForSpokenLine,
   waitForScene,
 } from './helpers/journey';
 
@@ -164,8 +165,9 @@ test.describe('leisure-colouring journeys', () => {
 
     const beforeHelp = await getSpokenLineCount(page);
     await tapTestId(page, 'hud-help');
-    const help = (await getSpokenLines(page, beforeHelp)).find((l) => l.lineId === 'vo-he-game-colouring-hint');
-    expect(help?.lang).toBe('he');
+    // Help tapped while the intro plays waits for the intro to end (no overlap), so wait for the hint request.
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-colouring-hint', 30_000, beforeHelp);
+    expect(help.lang).toBe('he');
 
     const beforeFill = await getSpokenLineCount(page);
     const info = await getColouringInfo(page);

@@ -46,9 +46,6 @@ export class StaticFileProvider implements AudioProvider {
     const settle = this.settleCurrent;
     this.current = null;
     this.settleCurrent = null;
-    // Mute as well as pause: a pause that lands late on a device must never be heard under the next line
-    // (MysteryEggVoiceProvider does the same; this is what lets hud-help cut in-game VO cleanly).
-    if (audio) audio.muted = true;
     audio?.pause();
     // An interrupted clip counts as handled: do not fall back to device TTS.
     settle?.(true);
