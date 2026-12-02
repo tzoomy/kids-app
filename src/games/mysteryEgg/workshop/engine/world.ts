@@ -54,6 +54,8 @@ export class WorkshopWorld {
   private readonly stepCtx: StepCtx;
   private n = 0;
   private restCount = 0;
+  /** Set when `def.goal.id` was emitted (by any event, see `ev`); `run.endOnGoal` ends the run on it. */
+  private goalEmitted = false;
   /** The start object's handle (kept from release()); `run.bounds` looks at its bodies only. */
   private startHandle: PartHandle | null = null;
   private destroyed = false;
@@ -164,8 +166,14 @@ export class WorkshopWorld {
       this.finish();
       return false;
     }
-    // (c) observers
+    // (c) observers. A goal emitted by an observer event (the L4 basket) ends an endOnGoal run here, before the engine advance: the
+    // sim's hook records the hit on this step (endStep = the goal step, as for a bell goal in phase b).
+    const goalBefore = this.goalEmitted;
     for (const { handle } of this.handles) handle.observe?.(ctx);
+    if (run.endOnGoal && !goalBefore && this.goalEmitted) {
+      this.finish();
+      return false;
+    }
     // (d) engine step
     this.advance();
     // (e) rest counting once n > restGraceSteps
@@ -205,13 +213,9 @@ export class WorkshopWorld {
       if (b) {
         s.hit = this.n;
         s.by = b.label;
-        const id = `bell:${s.id}:${b.label}`;
-        this.ev(id);
-        if (shouldEmitGoal(this.def.goal, id, this.events)) {
-          this.ev(this.def.goal.id);
-          // The run ends on this goal, but every sensor hit of this step is still recorded: the loop finishes first.
-          if (this.def.run.endOnGoal) ended = true;
-        }
+        // `ev` emits the goal right after a hit that matches goal.when (and whose requirements already happened).
+        // The run ends on this goal, but every sensor hit of this step is still recorded: the loop finishes first.
+        if (this.ev(`bell:${s.id}:${b.label}`) && this.def.run.endOnGoal) ended = true;
       }
     }
     return ended;
@@ -247,8 +251,16 @@ export class WorkshopWorld {
     return v + (this.jitter ? (this.rng() * 2 - 1) * this.jitter : 0);
   }
 
-  private ev(id: string): void {
+  /**
+   * Records an event. Any event (a bell hit, a basket catch, a part's own event) that matches `def.goal.when`, once every `goal.requires`
+   * already happened, is followed at once by `def.goal.id` (at most once). Returns true when this call emitted the goal.
+   */
+  private ev(id: string): boolean {
     this.events.push({ id, step: this.n });
+    if (this.goalEmitted || id === this.def.goal.id || !shouldEmitGoal(this.def.goal, id, this.events)) return false;
+    this.events.push({ id: this.def.goal.id, step: this.n });
+    this.goalEmitted = true;
+    return true;
   }
 
   /** Non-static bodies in Composite.allBodies order. */
@@ -312,6 +324,8 @@ export class WorkshopWorld {
     if (inst.socket !== undefined) {
       const put = this.placement[inst.socket];
       if (!put) return null;
+      // Several build parts may share a socket (L4 P1: the plank or the ramp); `socketPart` builds only the one the child put there.
+      if (inst.socketPart !== undefined && put.part !== inst.socketPart) return null;
       variant = put.variant;
       at = put.at;
       angle = put.angle;
