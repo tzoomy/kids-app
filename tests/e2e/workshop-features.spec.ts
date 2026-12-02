@@ -5,7 +5,8 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import type { MysteryEggInfo, WorkshopL20Info } from '../../src/games/mysteryEgg/types';
 import { DEFAULT_SETTINGS, STORAGE_KEY, defaultAppState, type LeisureSettings } from '../../src/core/storage/schema';
-import { enterMapByTap, getStableBox, tapTestId, waitForScene } from './helpers/journey';
+import { enterMapByTap, tapTestId, waitForScene } from './helpers/journey';
+import { openParentSettingsThroughGate } from './helpers/parentGate';
 
 const LANDSCAPE = 'landscape-1280x800';
 const SLOT = { x: 440, y: 430 };
@@ -244,22 +245,15 @@ test.describe('workshop-features: game speed', () => {
 
 // The parent switches behind the REAL parent gate: no ?e2e=1 (that bypass skips the gate); the stored settings are read from localStorage.
 test.describe('workshop-features: parent area', () => {
-  async function holdParentButton(page: Page): Promise<void> {
-    const box = await getStableBox(page, 'parent-gate-btn');
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await expect(page.locator('[data-testid="parent-exit-btn"]')).toBeVisible({ timeout: 6_000 });
-    await page.mouse.up();
-  }
   const stored = (page: Page): Promise<{ snapMagnet?: boolean; gameSpeed?: string }> =>
     page.evaluate((key) => (JSON.parse(window.localStorage.getItem(key) ?? '{}') as { settings?: { snapMagnet?: boolean; gameSpeed?: string } }).settings ?? {}, STORAGE_KEY);
 
-  test('[AC-02] [AC-05] @single-orientation the real parent hold: the magnet is on and the speed is normal by default; turning the magnet off and choosing fast persists across a reload', async ({ page }, testInfo) => {
+  test('[AC-02] [AC-05] @single-orientation the real parent gate (tap, then the multiplication answer): the magnet is on and the speed is normal by default; turning the magnet off and choosing fast persists across a reload', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
     await page.goto('./');
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
-    await holdParentButton(page);
+    await openParentSettingsThroughGate(page);
     const magnet = page.locator('[data-testid="parent-snap-magnet"]');
     await expect(magnet).toBeVisible();
     await expect(magnet).toBeChecked();
@@ -278,7 +272,7 @@ test.describe('workshop-features: parent area', () => {
     await page.reload();
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     expect(await stored(page)).toMatchObject({ snapMagnet: false, gameSpeed: 'fast' });
-    await holdParentButton(page);
+    await openParentSettingsThroughGate(page);
     await expect(page.locator('[data-testid="parent-snap-magnet"]')).not.toBeChecked();
     await expect(page.locator('[data-testid="parent-game-speed-fast"]')).toBeChecked();
   });

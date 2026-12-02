@@ -7,7 +7,6 @@ import { SkillSession, type GameLevelsMeta } from '../core/adaptive';
 import type { AudioManager, SfxPlayer } from '../core/audio';
 import { LearningSession, LeisureSession } from '../core/leisure';
 import type { AppShell } from '../ui/shell';
-import type { LongPressRevoke } from '../ui/longPress';
 import type {
   WorldsFile,
   AnimalRestaurantContent,
@@ -66,8 +65,6 @@ export class AppContext {
   currentProfileId: string | null = null;
   /** Set by main.ts; lets Phaser scenes ask the DOM shell to open the parent gate. */
   onRequestParent: (() => void) | null = null;
-  /** Set by main.ts; a 3-second hold of the map's parent button opens the parent settings directly. */
-  onRequestParentSettings: (() => void | LongPressRevoke) | null = null;
   /** Set by main.ts; lets Phaser scenes return to the profile-select screen. */
   onExitToProfileSelect: (() => void) | null = null;
 
