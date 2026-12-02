@@ -149,22 +149,6 @@ test.describe('home-h2 chip and unmigrated games', () => {
     await expect(page.locator('[data-testid="star-count"]')).toBeVisible();
   });
 
-  test('[AC-13] @single-orientation Shadow Match with time earning on shows the chip, clear of the kit buttons, and back still works (no parent pill)', async ({ page }, testInfo) => {
-    landscapeOnly(testInfo);
-    test.setTimeout(60_000);
-    const info = await enterShadow(page, 'profile-a', true);
-    await expect(page.locator('[data-testid="leisure-balance"]')).toBeVisible();
-    await expect(page.locator('[data-testid="parent-gate-btn"]')).toHaveCount(0);
-    for (const id of ['leisure-balance', 'star-count']) {
-      const box = await page.locator(`[data-testid="${id}"]`).boundingBox();
-      expect(box, id).not.toBeNull();
-      expect(overlaps(box!, info.kit.back), `${id} overlaps the kit back button`).toBe(false);
-      expect(overlaps(box!, info.kit.bip), `${id} overlaps Bip`).toBe(false);
-    }
-    await tapRect(page, info.kit.back);
-    await waitForScene(page, 'MapScene');
-  });
-
   test('[AC-12] @single-orientation an unmigrated game (Who\'s Hiding?) keeps hud-help and gets no kit', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
@@ -173,3 +157,26 @@ test.describe('home-h2 chip and unmigrated games', () => {
     await expect(page.locator('[data-testid="hud-back"]')).toBeVisible();
   });
 });
+
+// The chip row is inset from the letterboxed canvas, not the viewport: 820x1180 and 768x1024 letterbox the canvas horizontally.
+for (const vp of [{ width: 1280, height: 800 }, { width: 820, height: 1180 }, { width: 768, height: 1024 }]) {
+  test.describe(`home-h2 chip at ${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp });
+
+    test(`[AC-13] @single-orientation Shadow Match with time earning on shows the chip, clear of the kit buttons, and back still works (no parent pill) at ${vp.width}x${vp.height}`, async ({ page }, testInfo) => {
+      landscapeOnly(testInfo);
+      test.setTimeout(60_000);
+      const info = await enterShadow(page, 'profile-a', true);
+      await expect(page.locator('[data-testid="leisure-balance"]')).toBeVisible();
+      await expect(page.locator('[data-testid="parent-gate-btn"]')).toHaveCount(0);
+      for (const id of ['leisure-balance', 'star-count']) {
+        const box = await page.locator(`[data-testid="${id}"]`).boundingBox();
+        expect(box, id).not.toBeNull();
+        expect(overlaps(box!, info.kit.back), `${id} overlaps the kit back button`).toBe(false);
+        expect(overlaps(box!, info.kit.bip), `${id} overlaps Bip`).toBe(false);
+      }
+      await tapRect(page, info.kit.back);
+      await waitForScene(page, 'MapScene');
+    });
+  });
+}

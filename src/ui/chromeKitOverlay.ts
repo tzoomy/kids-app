@@ -10,6 +10,8 @@ import { gameRectToPageRect, type Rect as PageRect } from '../testing/pageRect';
 import { Wiggler, bipHelp, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
 
 const DEPTH = 700;
+/** The letterboxed canvas's left page offset, read by `.shell-top-bar.is-kit` (shell.css) so the DOM bar clears the back button. */
+export const KIT_CANVAS_LEFT_VAR = '--kit-canvas-left';
 const BIP_ART_FRACTION = 0.92;
 
 export interface ChromeKitOptions {
@@ -60,8 +62,13 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
   const lineId = gameHintLineId(opts.gameId);
   const text = allAssetsManifest()[lineId]?.transcript ?? '';
 
+  const syncCanvasInset = (): void => {
+    document.documentElement.style.setProperty(KIT_CANVAS_LEFT_VAR, `${Math.max(0, scene.game.canvas.getBoundingClientRect().left)}px`);
+  };
+
   const fit = (): void => {
     placement = sceneKitPlacement(scene);
+    syncCanvasInset();
     if (back) {
       back.container.setPosition(placement.back.x, placement.back.y);
       back.fitHit(placement.back.size);
@@ -75,6 +82,8 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
     robot.container.setSize(side, side);
     (robot.container.input?.hitArea as Phaser.Geom.Rectangle | undefined)?.setSize(side, side);
   };
+
+  syncCanvasInset();
 
   // The way out never waits for Bip's art.
   {
@@ -126,6 +135,7 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
       if (!alive) return;
       alive = false;
       scene.scale.off(Phaser.Scale.Events.RESIZE, onResize);
+      document.documentElement.style.removeProperty(KIT_CANVAS_LEFT_VAR);
       if (robot) scene.tweens.killTweensOf(robot.container);
     },
   };
