@@ -207,11 +207,14 @@ describe('parent long-press hold timer', () => {
     /** Manual scheduler: nothing runs until the test fires it, so the order of the timeout, the follow-up task and the release is explicit. */
     function manual() {
       const timeouts = new Map<number, () => void>();
+      /** Every task ever scheduled, cleared or not: a test can run one that was cleared, to prove a stale task is harmless. */
+      const everScheduled: Array<() => void> = [];
       let nextId = 1;
       const schedule = {
         setTimeout: (fn: () => void) => {
           const id = nextId++;
           timeouts.set(id, fn);
+          everScheduled.push(fn);
           return id;
         },
         clearTimeout: (h: unknown) => void timeouts.delete(h as number),
@@ -220,7 +223,9 @@ describe('parent long-press hold timer', () => {
       };
       const onComplete = vi.fn<() => void>();
       const onCancel = vi.fn<(info: { reason: HoldCancelReason; heldMs: number }) => void>();
-      const timer = createHoldTimer({ durationMs: 3000, onComplete, onCancel, now: () => 0, schedule });
+      const onProgress = vi.fn<(fraction: number) => void>();
+      const lastProgress = (): number => onProgress.mock.calls[onProgress.mock.calls.length - 1]?.[0] ?? Number.NaN;
+      const timer = createHoldTimer({ durationMs: 3000, onProgress, onComplete, onCancel, now: () => 0, schedule });
       /** Runs the oldest pending timeout (the hold timeout first, then the follow-up task it scheduled). */
       const fireNext = (): void => {
         const [id, fn] = [...timeouts.entries()][0] ?? [];
@@ -228,7 +233,7 @@ describe('parent long-press hold timer', () => {
         timeouts.delete(id);
         fn();
       };
-      return { timer, onComplete, onCancel, fireNext, pending: () => timeouts.size };
+      return { timer, onComplete, onCancel, fireNext, pending: () => timeouts.size, everScheduled, lastProgress };
     }
 
     it('[AC-04] the hold timeout alone does not complete: the completion is committed by a follow-up task', () => {
@@ -270,6 +275,72 @@ describe('parent long-press hold timer', () => {
       expect(timer.completed).toBe(true);
       expect(timer.isHolding).toBe(false);
       expect(pending()).toBe(0); // no second completion from the follow-up task
+    });
+
+    it('[AC-04] a release stamped >= 3 s after the press, handled BEFORE the timeout task ran, completes exactly once (the late-timer hole)', () => {
+      const { timer, onComplete, onCancel, lastProgress, everScheduled, pending } = manual();
+      timer.start(1, EPOCH);
+
+      timer.cancel('release', EPOCH + 3100); // the stalled timer tasks have not run yet
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(timer.completed).toBe(true);
+      expect(timer.isHolding).toBe(false);
+      expect(lastProgress()).toBe(1);
+      expect(pending()).toBe(0); // both timer tasks were cleared
+
+      for (const task of everScheduled) task(); // even if the timeout and the follow-up task still ran (second timer task included)
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(lastProgress()).toBe(1);
+    });
+
+    it('[AC-04] boundary by event stamps, timeout not run yet: 3000 ms completes, 2999 ms does not', () => {
+      const full = manual();
+      full.timer.start(1, EPOCH);
+      full.timer.cancel('release', EPOCH + 3000);
+      expect(full.onComplete).toHaveBeenCalledTimes(1);
+      expect(full.timer.completed).toBe(true);
+
+      const almost = manual();
+      almost.timer.start(1, EPOCH);
+      almost.timer.cancel('release', EPOCH + 2999);
+      expect(almost.onComplete).not.toHaveBeenCalled();
+      expect(almost.timer.completed).toBe(false);
+      expect(almost.onCancel).toHaveBeenCalledWith({ reason: 'release', heldMs: 2999 });
+    });
+
+    it.each([false, true])(
+      '[AC-07] release stamps decide the class whether or not the timeout fired (due=%s): 2.9 s is a cancelled hold, 120 ms is a tap',
+      (timeoutFired) => {
+        const held = manual();
+        held.timer.start(1, EPOCH);
+        if (timeoutFired) held.fireNext();
+        held.timer.cancel('release', EPOCH + 2900);
+        expect(held.onComplete).not.toHaveBeenCalled();
+        expect(held.timer.completed).toBe(false);
+        expect(held.onCancel).toHaveBeenCalledWith({ reason: 'release', heldMs: 2900 });
+        expect(held.pending()).toBe(0);
+
+        const tap = manual();
+        tap.timer.start(1, EPOCH);
+        if (timeoutFired) tap.fireNext();
+        tap.timer.cancel('release', EPOCH + 120);
+        expect(tap.onComplete).not.toHaveBeenCalled();
+        expect(tap.onCancel).toHaveBeenCalledWith({ reason: 'release', heldMs: 120 });
+      },
+    );
+
+    it('[AC-04] a timer task that runs after a committed release (both the timeout and the follow-up) never completes a second time', () => {
+      const { timer, onComplete, fireNext, everScheduled } = manual();
+      timer.start(1, EPOCH);
+      fireNext(); // the timeout ran, the follow-up has not
+      timer.cancel('release', EPOCH + 3200);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+
+      for (const task of everScheduled) task();
+      expect(onComplete).toHaveBeenCalledTimes(1);
     });
 
     it('[AC-02] a release without usable stamps while the timeout is due is not trusted as a full hold: it cancels', () => {

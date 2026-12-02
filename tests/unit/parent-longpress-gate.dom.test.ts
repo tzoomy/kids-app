@@ -405,6 +405,34 @@ describe('attachLongPress (DOM binder)', () => {
     expect(onTap).not.toHaveBeenCalled(); // the trailing click of a completed hold is suppressed
   });
 
+  it('[AC-07] a release stamped >= 3 s after the press, handled BEFORE the stalled hold timer ran, opens the settings once and swallows the click', () => {
+    const { button, onTap, onLongPress } = setup();
+    // The page stalled: by the wall clock only 800 ms passed and no hold timer task ran, but the browser stamped the release 3.1 s after the press.
+    firePointer(button, 'pointerdown', { timeStamp: STAMP_EPOCH });
+    vi.advanceTimersByTime(800);
+    firePointer(button, 'pointerup', { timeStamp: STAMP_EPOCH + 3100 });
+    expect(onLongPress).toHaveBeenCalledTimes(1);
+
+    fireClick(button);
+    expect(onTap).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(10_000); // the late timer tasks must not open it a second time
+    expect(onLongPress).toHaveBeenCalledTimes(1);
+    expect(onTap).not.toHaveBeenCalled();
+  });
+
+  it('[AC-07] the same stalled release stamped 2.9 s after the press never opens the settings (a cancelled hold, click swallowed)', () => {
+    const { button, onTap, onLongPress } = setup();
+    firePointer(button, 'pointerdown', { timeStamp: STAMP_EPOCH });
+    vi.advanceTimersByTime(800);
+    firePointer(button, 'pointerup', { timeStamp: STAMP_EPOCH + 2900 });
+    fireClick(button);
+    vi.advanceTimersByTime(10_000);
+
+    expect(onLongPress).not.toHaveBeenCalled();
+    expect(onTap).not.toHaveBeenCalled();
+  });
+
   it('[AC-07] the reverse: events stamped >= 500 ms apart are a cancelled hold even if the handlers ran back to back', () => {
     const { button, onTap } = setup();
     firePointer(button, 'pointerdown', { timeStamp: STAMP_EPOCH });
