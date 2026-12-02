@@ -21,6 +21,7 @@ import {
   tapTestId,
   tapWorldBuilding,
   waitForScene,
+  waitForShadowKit,
   waitForShadowReady,
   waitForSpokenLine,
   type ProfileTestId,
@@ -121,7 +122,9 @@ test.describe('shadow match: map journey', () => {
     for (let i = 0; i < 3; i++) await matchCorrectShadow(page);
     await expect.poll(() => readStarCount(page), { timeout: 10_000 }).toBe(3);
 
-    await page.locator('[data-testid="hud-back"]').click();
+    // Help is tap-Bip and back is the chrome kit's button (docs/specs/home-h2.md): real taps on the kit rectangles.
+    const kitInfo = await waitForShadowKit(page, 20_000);
+    await tapRect(page, kitInfo.kit.back);
     await waitForScene(page, 'MapScene');
     expect(await getActiveScenes(page)).not.toContain('ShadowScene');
   });
@@ -260,24 +263,6 @@ test.describe('shadow match: trials', () => {
   });
 });
 
-/** Tap the help overlay at a point that is not on the card itself (the card does not close on a card tap). */
-async function closeHelpCard(page: Page): Promise<void> {
-  const cardBox = await page.locator('[data-testid="help-card"]').boundingBox();
-  const overlayBox = await page.locator('[data-testid="help-card-close"]').boundingBox();
-  if (!cardBox || !overlayBox) throw new Error('help card or overlay not visible');
-  const inRect = (pt: { x: number; y: number }, r: { x: number; y: number; width: number; height: number }) =>
-    pt.x >= r.x && pt.x <= r.x + r.width && pt.y >= r.y && pt.y <= r.y + r.height;
-  const candidates = [
-    { x: overlayBox.x + 12, y: overlayBox.y + overlayBox.height - 12 },
-    { x: overlayBox.x + overlayBox.width - 12, y: overlayBox.y + overlayBox.height - 12 },
-    { x: overlayBox.x + 12, y: overlayBox.y + overlayBox.height / 2 },
-  ];
-  const tap = candidates.find((pt) => !inRect(pt, cardBox));
-  if (!tap) throw new Error('no free overlay tap point outside the card');
-  await page.mouse.click(tap.x, tap.y);
-  await expect(page.locator('[data-testid="help-card"]')).toHaveCount(0);
-}
-
 const isRetry = (l: SpokenLine): boolean => /^he\.retry\.[01]$/.test(l.lineId);
 
 test.describe('shadow match: hints and help', () => {
@@ -312,20 +297,6 @@ test.describe('shadow match: hints and help', () => {
     await waitForSpokenLine(page, isRetry, 10_000, before);
   });
 
-  test('[AC-18] @single-orientation help opened during the intro: the intro plays again once the card closes', async ({ page }) => {
-    landscapeOnly(test.info());
-    test.setTimeout(60_000);
-    await installE2eTts(page, 2500);
-    const info = await enter(page, 'profile-a', { lang: 'en' });
-    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.intro', 8_000);
-    await page.locator('[data-testid="hud-help"]').click();
-    await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
-    await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.help', 8_000, intro.index + 1);
-    await closeHelpCard(page);
-    const again = await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.intro', 10_000, intro.index + 1);
-    await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.sound.en`, 10_000, again.index + 1);
-  });
-
   test('[AC-18] @single-orientation age 2: the idle hint repeats while the child stays idle', async ({ page }) => {
     landscapeOnly(test.info());
     test.setTimeout(60_000);
@@ -339,21 +310,12 @@ test.describe('shadow match: hints and help', () => {
     expect((await getShadowInfo(page))?.hinted).toBe(true);
   });
 
-  test('[AC-18] @single-orientation a correct tap never starts the next trial behind the help card', async ({ page }) => {
-    landscapeOnly(test.info());
+  test('[AC-19] Shadow Match is on the chrome kit: no help button or card, no ear, no hud-back; Bip and the kit back button are there', async ({ page }) => {
     test.setTimeout(60_000);
-    const info = await enter(page, 'profile-b', { lang: 'en' });
-    await tapShadow(page, info.targetId);
-    await page.locator('[data-testid="hud-help"]').click();
-    await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
-    await expect.poll(() => readStarCount(page), { timeout: 8_000 }).toBe(1);
-    // Well past the reveal lines and follow-up: the answered trial is still on screen while the card is open.
-    await page.waitForTimeout(6_000);
-    const during = await getShadowInfo(page);
-    expect(during?.done).toBe(true);
-    expect(during?.targetId).toBe(info.targetId);
-    await closeHelpCard(page);
-    const next = await waitForShadowReady(page, 20_000);
-    expect(next.correctCount).toBe(1);
+    await enter(page, 'profile-a');
+    const info = await waitForShadowKit(page, 20_000);
+    for (const id of ['hud-help', 'help-card', 'help-card-close', 'hud-back']) await expect(page.locator(`[data-testid="${id}"]`)).toHaveCount(0);
+    expect(info.kit.bip.width).toBeGreaterThanOrEqual(95);
+    expect(info.kit.back.width).toBeGreaterThanOrEqual(95);
   });
 });

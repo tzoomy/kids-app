@@ -30,7 +30,7 @@ Dark silhouettes of the Nature Lab animals stand in the Who's Hiding? meadow. A 
 - **Correct tap:** the silhouette regains its colours (reveal), sparkles, a star flies to the HUD (star +1), the animal is happy and says "It's the cat!" / "C'est le chat !" (learning language), then "זה חתול!" (Hebrew). The other silhouettes fade. Every third win plays `he.praise.0`.
 - **Wrong tap:** the silhouette wobbles and stays dark; nothing is revealed. Age 2: retry clip (first wrong tap) and a hint (the right silhouette pulses and sparkles, the cue repeats). Age 5: the first wrong tap repeats the cue after the retry clip; later ones show the hint. Age 2 also gets the idle hint after 6 s. A wrong tap cancels a pending idle hint (no double hint). Mistakes never cost leisure.
 - **Names:** **Open decision for the owner:** on reveal, the name is spoken in the round's learning language and then in Hebrew (not EN + FR + HE in a row), on both tracks.
-- Tap only on both tracks. `hud-back` returns to the map.
+- Tap only on both tracks. **Help is tap-Bip** (PR-H2, `docs/specs/home-h2.md`): there is no `hud-help` button, help card or ear button; the chrome kit's Bip (bottom-right) wiggles and plays `vo-he-game-shadow-match-hint` in Hebrew once that clip is delivered (a missing clip: wiggle only). The kit's back button (top-left) returns to the games room (`MapScene`); `hud-back` is gone.
 
 ## Difficulty curve
 
@@ -58,9 +58,9 @@ Cue and reveal name follow the parent setting `settings.languages` (one language
 
 ## Player journey from the map
 
-Profile → Nature Lab building → picker card `game-picker-shadow-match` → play → `hud-back` → map. Who's Hiding? is the first card (`game-picker-who-is-hiding`).
+Profile → Nature Lab building → picker card `game-picker-shadow-match` → play → the kit's back button → games room (`MapScene`). Who's Hiding? is the first card (`game-picker-who-is-hiding`).
 
-- Hooks under `?e2e=1` (seed/read only): `seedShadowLevel(level)`, `getShadowInfo(): ShadowInfo | null` (page CSS px: `shadows[].{animalId,hit,silhouette}`, `targetId`, `speak`, `level`, `language`, `skillKey`, `promptText`, `tries`, `hinted`, `correctCount`, `ready`, `replay`), plus `seedLanguageSetting`, `seedBalanceSec`, `getSpokenLines`.
+- Hooks under `?e2e=1` (seed/read only): `seedShadowLevel(level)`, `getShadowInfo(): ShadowInfo | null` (page CSS px: `shadows[].{animalId,hit,silhouette}`, `targetId`, `speak`, `level`, `language`, `skillKey`, `promptText`, `tries`, `hinted`, `correctCount`, `ready`, `replay`), plus `seedLanguageSetting`, `seedBalanceSec`, `getSpokenLines`. `getShadowInfo().kit` (PR-H2: `ready`, `back`, `bip`, `bipWiggles`, `hintRequested`) reads the chrome kit.
 
 ## Acceptance criteria
 
@@ -83,7 +83,8 @@ Profile → Nature Lab building → picker card `game-picker-shadow-match` → p
 | AC-15 | Recorded Leda clips for the voice table, with matching text hashes | 2 | unit | @single-orientation | |
 | AC-16 | Layout: 2–6 silhouettes in both orientations, inside the screen, under the HUD, no overlap, clear of the speaker | 1 | unit | @single-orientation | |
 | AC-17 | Who's Hiding? is unchanged: same content, levels and skill key; Shadow Match has its own skill key and reuses the Who's Hiding? animals | 1 | unit | @single-orientation | |
-| AC-18 | Hints and help: an age-2 wrong tap during the intro or help still gets its retry line and hint once they end; the age-2 idle hint repeats while the child stays idle; a correct tap never starts the next trial behind the help card (it starts when the card closes) | 1 | e2e | @single-orientation | `getShadowInfo`, `getSpokenLines` |
+| AC-18 | Hints: an age-2 wrong tap during the intro still gets its retry line and hint once the intro ends; a speaker replay that cuts the intro short does not block later hints; the age-2 idle hint repeats while the child stays idle (the help card cases were removed with the help button, AC-19) | 1 | e2e | @single-orientation | `getShadowInfo`, `getSpokenLines` |
+| AC-19 | Chrome kit (PR-H2, `home-h2.md`): no `hud-help`, help card, ear button or `hud-back`; Bip and the kit back button are on screen at least 96 CSS px, back returns to the games room, Bip taps never reach a silhouette | 1 | e2e | both | `getShadowInfo` (`kit`) |
 
 ## Art, animation, and audio
 
@@ -99,7 +100,7 @@ Profile → Nature Lab building → picker card `game-picker-shadow-match` → p
 | `shadow.<id>.name.<lang>` | en / fr | `Find {name}!` / `Trouve {name} !` | name cue |
 | `shadow.<id>.reveal.<lang>` | en / fr | `It's {name}!` / `C'est {name} !` | reveal |
 | `he.shadow.<id>` | he | `זה {nameHe}!`; `זו {nameHe}!` for the feminine name (panda: `זו פנדה!`) | after the reveal line |
-| `he.shadow.intro` / `he.shadow.help` | he | `introHe` / `helpTextHe` | first trial / help |
+| `he.shadow.intro` (`he.shadow.help` is no longer played: help is tap-Bip) | he | `introHe` | first trial |
 | `he.retry.0/1`, `he.praise.0` | he | existing clips | wrong tap / every 3rd win |
 
 ### Pass 2
@@ -122,3 +123,4 @@ New animals or characters, animals without existing art, clue-only cues.
 
 - 2026-11-13 — created (Pass 1 built in the same PR under the continuous-development mode) — substantive
 - 2026-11-24 — Hebrew reveal agrees in gender: panda is spoken `זו פנדה!` (content `revealFrameFeminineHe` + `feminineHeIds`; other animals unchanged) — minor
+- 2026-12-02 — PR-H2 (`docs/specs/home-h2.md`): Shadow Match is the proof game of the shared chrome kit. Help is tap-Bip (no `hud-help`, help card or ear; `he.shadow.help` is no longer played), `hud-back` is replaced by the kit's back button, the layout reserves the kit corners, AC-18 loses its help-card cases, AC-19 added, `getShadowInfo().kit` read hook added — decided by the owner via the lead (2026-12-02 04:15), recorded without re-approval

@@ -20,6 +20,9 @@ export interface ChromeKitOptions {
   onBack: () => void;
   /** Runs on every tap on Bip before the help (the game's own bookkeeping, e.g. reporting an interaction). */
   onBipTap?: () => void;
+  /** The hint clip takes the floor / is done (delivered clips only): the game stops and later resumes its own speech. */
+  onHintStart?: () => void;
+  onHintEnd?: () => void;
 }
 
 export interface KitInfo {
@@ -89,6 +92,8 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
         isDelivered: isGameHintDelivered,
         audio: opts.audio,
         wiggle: () => void wiggler?.wiggle(),
+        onStart: opts.onHintStart,
+        onEnd: opts.onHintEnd,
         onRequested: (id) => {
           hintRequested = id;
         },

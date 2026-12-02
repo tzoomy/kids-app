@@ -19,7 +19,7 @@ function canvasCssWidth(vw: number, vh: number): { gameWidth: number; gameHeight
 }
 
 describe('[AC-01] kitPlacement', () => {
-  test.each(VIEWPORTS)('[AC-01] %ix%i: back top-left, Bip bottom-right, both >= 96 CSS px, inside, apart', (vw, vh) => {
+  for (const [vw, vh] of VIEWPORTS) test(`[AC-01] ${vw}x${vh}: back top-left, Bip bottom-right, both >= 96 CSS px, inside, apart`, () => {
     const view = canvasCssWidth(vw, vh);
     const css = view.canvasCssWidth / view.gameWidth; // CSS px per game px
     const { back, bip } = kitPlacement(view);
@@ -86,6 +86,29 @@ describe('[AC-03] bipHelp, delivered clip', () => {
     expect(wiggle).toHaveBeenCalledTimes(2);
     expect(play).toHaveBeenNthCalledWith(1, { lineId, lang: 'he', text: 'x' });
     expect(play.mock.calls[0]).toEqual(play.mock.calls[1]);
+  });
+});
+
+describe('[AC-03] bipHelp, the game is told when the hint takes the floor', () => {
+  test('[AC-03] onStart runs before the request and onEnd after it, also when playback rejects; neither runs for a missing clip', async () => {
+    const order: string[] = [];
+    const mk = (delivered: boolean, reject: boolean) => ({
+      lineId: 'vo-he-game-shadow-match-hint',
+      text: '',
+      isDelivered: () => delivered,
+      audio: { play: async () => { order.push('play'); if (reject) throw new Error('x'); } },
+      wiggle: () => order.push('wiggle'),
+      onStart: () => order.push('start'),
+      onEnd: () => order.push('end'),
+    });
+    await bipHelp(mk(true, false));
+    expect(order).toEqual(['wiggle', 'start', 'play', 'end']);
+    order.length = 0;
+    await bipHelp(mk(true, true));
+    expect(order).toEqual(['wiggle', 'start', 'play', 'end']);
+    order.length = 0;
+    await bipHelp(mk(false, false));
+    expect(order).toEqual(['wiggle']);
   });
 });
 

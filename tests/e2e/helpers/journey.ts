@@ -1203,3 +1203,23 @@ export async function placeCurrentAnimalCorrectly(page: Page, timeout = 12_000):
     await page.waitForTimeout(50);
   }
 }
+
+/** The chrome kit's read state in Shadow Match (docs/specs/home-h2.md): page CSS rectangles of back and Bip, wiggles, last hint request. */
+export interface ShadowKitInfo {
+  ready: boolean;
+  back: PageRect;
+  bip: PageRect;
+  bipWiggles: number;
+  hintRequested: string | null;
+}
+
+/** Waits until Shadow Match is ready and the kit's two buttons exist and can be tapped; returns the trial info with the kit. */
+export async function waitForShadowKit(page: Page, timeout = 20_000): Promise<ShadowInfo & { kit: ShadowKitInfo }> {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const info = (await getShadowInfo(page)) as (ShadowInfo & { kit?: ShadowKitInfo | null }) | null;
+    if (info && info.ready && info.kit?.ready) return info as ShadowInfo & { kit: ShadowKitInfo };
+    if (Date.now() > deadline) throw new Error(`the Shadow Match kit never became ready; last info: ${JSON.stringify(info)}`);
+    await page.waitForTimeout(50);
+  }
+}

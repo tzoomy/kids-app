@@ -393,6 +393,7 @@ describe('affected e2e selection', () => {
   it('mixed shared + game selects smoke plus the game specs, de-duplicated and sorted', () => {
     expect(selectAffectedE2e(['src/core/audio/manager.ts', 'src/games/hiding/HidingScene.ts', 'src/games/hiding/hidingRound.ts'])).toEqual([
       'tests/e2e/hiding.spec.ts',
+      'tests/e2e/home-h2.kit.spec.ts',
       'tests/e2e/hud.spec.ts',
       'tests/e2e/journey.spec.ts',
       // Shadow Match lives in src/games/hiding/, so hiding changes also select its journey.
@@ -402,8 +403,9 @@ describe('affected e2e selection', () => {
     ]);
   });
 
-  it('Shadow Match content and silhouette changes select only the Shadow Match journey', () => {
+  it('Shadow Match content and silhouette changes select only the Shadow Match journey and the chrome-kit spec', () => {
     expect(selectAffectedE2e(['src/content/games/shadow-match.json', 'src/anim/silhouette.ts'])).toEqual([
+      'tests/e2e/home-h2.kit.spec.ts',
       'tests/e2e/shadow-match.journey.spec.ts',
     ]);
   });

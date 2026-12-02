@@ -134,7 +134,13 @@ export const GAME_RULES = [
       /^src\/content\/games\/(shadow-match|who-is-hiding)\.json$/,
       /^tests\/unit\/shadow-match[^/]*$/,
     ],
-    specs: ['tests/e2e/shadow-match.journey.spec.ts'],
+    specs: ['tests/e2e/shadow-match.journey.spec.ts', 'tests/e2e/home-h2.kit.spec.ts'],
+  },
+  {
+    // The shared Workshop chrome kit (docs/specs/home-h2.md), proved on Shadow Match.
+    id: 'home-h2',
+    match: [/^src\/ui\/chromeKit(Overlay)?\.ts$/, /^src\/content\/gameHints\.ts$/, /^tests\/(unit|e2e)\/home-h2/],
+    specs: ['tests/e2e/home-h2.kit.spec.ts', 'tests/e2e/shadow-match.journey.spec.ts'],
   },
   {
     id: 'who-lives-here',

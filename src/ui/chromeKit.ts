@@ -79,6 +79,10 @@ export interface BipHelpDeps {
   wiggle: () => void;
   /** Called with the line id when an audio request is made (the e2e read hook). */
   onRequested?: (lineId: string) => void;
+  /** The hint is about to take the floor (only for a delivered clip): the game stops its own speech chain. */
+  onStart?: () => void;
+  /** The hint finished or could not play (always paired with `onStart`). */
+  onEnd?: () => void;
 }
 
 /**
@@ -89,10 +93,13 @@ export async function bipHelp(d: BipHelpDeps): Promise<void> {
   d.wiggle();
   if (!d.isDelivered(d.lineId)) return;
   try {
+    d.onStart?.();
     d.onRequested?.(d.lineId);
     await d.audio.play({ lineId: d.lineId, lang: 'he', text: d.text });
   } catch {
     // A clip that cannot play leaves the wiggle only.
+  } finally {
+    d.onEnd?.();
   }
 }
 
