@@ -4,9 +4,14 @@
 // CSS px in portrait: the hit size in WORLD px is computed from the live board scale and re-applied on resize. The art keeps its size;
 // only the invisible hit areas grow. Pure TS, no Phaser.
 
-/** The minimum touch target for a 5-year-old's finger, CSS px. */
+/** The minimum touch target for a 5-year-old's finger on parts, CSS px (grab pads, sockets, tray pieces). */
 export const MIN_TOUCH_CSS = 48;
-/** A safety margin so rounding in the page-rect conversion never lands under 48. */
+/**
+ * In-level *controls* (Play, Bip, home, rotate/flip handles, Continue): a hit of at least 72 CSS px, fully on screen.
+ * The home-screen chrome kit's 96 CSS px rule is separate. Visual art may stay smaller (home disc 58, handles 48).
+ */
+export const CONTROL_HIT_CSS = 72;
+/** A safety margin so rounding in the page-rect conversion never lands under the CSS minimum. */
 const MARGIN_CSS = 0.5;
 /** Board scales below this are treated as broken (a zero-size canvas while the page lays out) and clamped. */
 const MIN_SCALE = 0.2;
@@ -15,6 +20,12 @@ const MIN_SCALE = 0.2;
 export function minHitWorld(cssPerWorld: number): number {
   const s = Number.isFinite(cssPerWorld) && cssPerWorld > 0 ? Math.max(MIN_SCALE, cssPerWorld) : 1;
   return Math.ceil((MIN_TOUCH_CSS + MARGIN_CSS) / s);
+}
+
+/** The in-level control hit side in world px (72 CSS px plus the rounding margin) at the live board scale. */
+export function minControlHitWorld(cssPerWorld: number): number {
+  const s = Number.isFinite(cssPerWorld) && cssPerWorld > 0 ? Math.max(MIN_SCALE, cssPerWorld) : 1;
+  return Math.ceil((CONTROL_HIT_CSS + MARGIN_CSS) / s);
 }
 
 /** A hit side: the art, the part's own floor (board px) and the 48 CSS px minimum, whichever is largest. */

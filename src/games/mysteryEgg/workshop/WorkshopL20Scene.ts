@@ -742,8 +742,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
     btn.container.setDepth(1000);
     this.tweens.add({ targets: btn.container, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.continueBtn = btn;
-    this.buttons.set('continueBtn', btn);
-    btn.fitHit(this.touchMin);
+    this.registerControl('continueBtn', btn, 640, 640);
   }
 
   // ---------------------------------------------------------------- e2e read hook (the l20-info adapter)

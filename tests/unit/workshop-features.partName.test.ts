@@ -54,7 +54,7 @@ function setup(setting: LanguageSetting, manifest?: AssetManifest) {
   const voice = createPartNameVoice({
     setting: () => lang,
     now: () => Date.now(),
-    speakQueued: (id) => audio.playQueued(req(id)),
+    speakQueued: (id, shouldStart) => audio.playQueued(req(id), undefined, shouldStart),
     manifest,
   });
   return { ...t, audio, voice, setLang: (l: LanguageSetting) => (lang = l) };
@@ -154,5 +154,32 @@ describe('workshop-features part names on pickup', () => {
     const l1 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/MysteryEggBuildScene.ts'), 'utf8');
     const startDrag = l1.slice(l1.indexOf('private startDrag('), l1.indexOf('private startDrag(') + 900);
     expect(startDrag).toMatch(/this\.partNames\.onPickup\(part\.def\.id, part\.def\.kind\)/);
+  });
+
+  it('[AC-21] drop() on Play prevents a queued name from starting after the current line ends (the name is not played, then cut)', async () => {
+    vi.useFakeTimers();
+    const s = setup('fr');
+    void s.audio.play(req('vo-he-hint-look-long'));
+    await vi.advanceTimersByTimeAsync(400);
+    expect(s.voice.onPickup('plank', 'plank')).toBe('vo-fr-part-plank');
+    // Play arrives while the hint is still going: the queued name must be dropped, not started.
+    s.voice.drop();
+    s.audio.stopAll();
+    await vi.runAllTimersAsync();
+    expect(s.log.map((l) => l.id)).toEqual(['vo-he-hint-look-long']);
+    expect(s.log.some((l) => l.id.includes('part-'))).toBe(false);
+    // A later pickup can speak again.
+    expect(s.voice.onPickup('plank', 'plank')).toBe('vo-fr-part-plank');
+    await vi.runAllTimersAsync();
+    expect(s.log.map((l) => l.id)).toEqual(['vo-he-hint-look-long', 'vo-fr-part-plank']);
+  });
+
+  it('[AC-21] the scene drops the part-name queue on Play, on a win, and on shutdown', () => {
+    const base = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopScene.ts'), 'utf8');
+    const onPlay = base.slice(base.indexOf('private onPlay('), base.indexOf('private onPlay(') + 800);
+    expect(onPlay).toMatch(/this\.partNames\.drop\(\)/);
+    expect(onPlay.indexOf('this.partNames.drop()')).toBeLessThan(onPlay.indexOf('this.voice.cancel()'));
+    expect(base).toMatch(/protected onWin\(\): void \{[\s\S]*?this\.partNames\.drop\(\)/);
+    expect(base).toMatch(/this\.partNames\?\.drop\(\)[\s\S]*?voice\.cancel\(\)/);
   });
 });

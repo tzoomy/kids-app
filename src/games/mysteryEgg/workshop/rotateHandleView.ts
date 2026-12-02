@@ -1,5 +1,5 @@
 // The rotate / flip handle of a selected part: a round, high-contrast button with a code-drawn circular (rotate) or two-way (flip)
-// arrow, and an invisible hit area of at least 48 CSS px (the layout from `rotateLayout.ts` is applied by the scene on every resize).
+// arrow, and an invisible hit area of at least 72 CSS px (the drawn disc stays 48 CSS px; the layout from `rotateLayout.ts` is applied by the scene on every resize).
 // Tap = `onStep`; dragging it around the part = `onDrag` (live) then `onDragEnd`. Placeholder art: Gemini's `ui-rotate-handle` /
 // `ui-flip-handle` replace the drawing. Spec: docs/specs/workshop-features.md (AC-14, AC-15).
 import Phaser from 'phaser';
@@ -61,7 +61,7 @@ export class RotateHandleView {
     return this.container.visible;
   }
 
-  /** Shows the handle at `layout` (board px); the hit zone is the full layout square, the drawn disc a little smaller. */
+  /** Shows the handle at `layout` (board px); the hit zone is the full 72 CSS px square, the drawn disc stays `layout.art` (48 CSS px). */
   show(layout: HandleLayout): void {
     this.container.setPosition(layout.x, layout.y).setVisible(true);
     this.zone.setPosition(layout.x, layout.y).setSize(layout.w, layout.h).setActive(true);
@@ -69,8 +69,9 @@ export class RotateHandleView {
       this.zone.input.enabled = true;
       (this.zone.input.hitArea as Phaser.Geom.Rectangle).setTo(0, 0, layout.w, layout.h);
     }
-    if (Math.abs(layout.w - this.size) > 0.5) this.draw(layout.w);
-    this.showArt(layout.w);
+    const art = layout.art ?? layout.w;
+    if (Math.abs(art - this.size) > 0.5) this.draw(art);
+    this.showArt(art);
   }
 
   /** The delivered texture replaces the drawn disc while it is loaded; a missing or failed file leaves the code-drawn handle. */

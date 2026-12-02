@@ -63,11 +63,11 @@ describe('[AC-28] the L1 scene runs on the engine', () => {
     expect(SCENE).toContain('resetReadyFlag(window)');
   });
 
-  it('[AC-28] L1 opts out of the generic 48 CSS px growth of its buttons and Bip (its sizes are unchanged); the default keeps it', () => {
+  it('[AC-28] L1 opts out of the generic 48 CSS px growth of its parts (growsHitTargets is false); in-level controls still get the 72 CSS px floor', () => {
     expect(methodBody(BASE, 'growsHitTargets')).toContain('return true');
     expect(methodBody(SCENE, 'growsHitTargets')).toContain('return false');
-    expect(methodBody(BASE, 'fitRobotHit')).toContain('if (!this.growsHitTargets()) return');
-    expect(BASE).toMatch(/if \(this\.growsHitTargets\(\)\) for \(const b of this\.buttons\.values\(\)\) b\.fitHit\(this\.touchMin\)/);
+    expect(methodBody(BASE, 'fitRobotHit')).toContain('minControlHitWorld');
+    expect(BASE).toMatch(/fitControlButtons/);
   });
 
   it('[AC-28] the cat wakes synchronously without the strip: wakeCat hands the awake view over through a callback, not a later assignment', () => {

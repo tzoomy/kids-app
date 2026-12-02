@@ -12,6 +12,7 @@ import type { SpeechObserver } from './speechLog';
  *
  * play() interrupts (the new line takes the floor). playQueued() waits for the current clip, and for the clips queued
  * before it, to END and then plays; any interrupting play() or stopAll() drops the queued lines (they resolve false).
+ * `shouldStart`, when provided, is checked at that moment: a false result drops the line without starting it.
  * Either way at most one clip plays at a time.
  */
 export class AudioManager {
@@ -54,9 +55,11 @@ export class AudioManager {
    * Plays after the current clip and any lines queued before it have ended; dropped (false) if an interrupt comes first.
    * `onStart` runs at the moment the clip is actually requested (e.g. to show its speech cue then, not while it waits).
    */
-  playQueued(request: SpeechRequest, onStart?: () => void): Promise<boolean> {
+  playQueued(request: SpeechRequest, onStart?: () => void, shouldStart?: () => boolean): Promise<boolean> {
     const epoch = this.epoch;
-    return this.track(this.tail.then(() => (epoch === this.epoch ? this.run(request, onStart) : false)));
+    return this.track(
+      this.tail.then(() => (epoch === this.epoch && (shouldStart?.() ?? true) ? this.run(request, onStart) : false)),
+    );
   }
 
   private track(result: Promise<boolean>): Promise<boolean> {

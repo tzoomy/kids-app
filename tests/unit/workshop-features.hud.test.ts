@@ -4,16 +4,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { boardFitScale, buttonBox, HOME_BUTTON, HUD_DISC_CSS, HUD_HIT_CSS, hudButtonSize } from '../../src/games/mysteryEgg/workshop/l20Hud';
+import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, HOME_BUTTON_CENTER, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BUTTON, ROBOT_POS, workshopBoardScale } from '../../src/games/mysteryEgg/workshop/l20Hud';
 import { PACK_KEEP_OUTS } from '../../src/games/mysteryEgg/workshop/packLayout';
-import { HANDLE_MIN_CSS, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
+import { HANDLE_ART_CSS, HANDLE_MIN_CSS, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
+import { minControlHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 
-const VIEWPORTS = [
-  { width: 1280, height: 800 },
-  { width: 1180, height: 820 },
-  { width: 820, height: 1180 },
-  { width: 800, height: 1280 },
-];
+const VIEWPORTS = [...HUD_VIEWPORTS];
 const TABLET = { width: 1180, height: 820 };
 
 describe('workshop-features HUD: a smaller visible disc, a big invisible hit', () => {
@@ -21,6 +17,14 @@ describe('workshop-features HUD: a smaller visible disc, a big invisible hit', (
     expect(boardFitScale({ width: 1280, height: 800 })).toBe(1);
     expect(boardFitScale(TABLET)).toBeCloseTo(Math.min(1180 / 1280, 820 / 800), 10);
     expect(boardFitScale({ width: 820, height: 1180 })).toBeCloseTo(820 / 1280, 10);
+  });
+
+  it('[AC-19] workshopBoardScale matches the live portrait letterbox (game 800x1280 FIT, board zoom 0.625)', () => {
+    expect(workshopBoardScale({ width: 1280, height: 800 })).toBe(1);
+    expect(workshopBoardScale({ width: 1180, height: 820 })).toBeCloseTo(1180 / 1280, 10);
+    expect(workshopBoardScale({ width: 820, height: 1180 })).toBeCloseTo(Math.min(820 / 800, 1180 / 1280) * (800 / 1280), 10);
+    expect(workshopBoardScale({ width: 768, height: 1024 })).toBeCloseTo(0.5, 10);
+    expect(workshopBoardScale({ width: 800, height: 1280 })).toBeCloseTo(0.625, 10);
   });
 
   it('[AC-19] at the 1180x820 tablet the home disc is 56-60 CSS px and its hit at least 72 CSS px (the old button was 96 board px = 88.5 CSS)', () => {
@@ -35,9 +39,9 @@ describe('workshop-features HUD: a smaller visible disc, a big invisible hit', (
     expect(HUD_HIT_CSS).toBeGreaterThanOrEqual(72);
   });
 
-  it('[AC-19] the same CSS sizes hold at every supported viewport (landscape 1280x800 and 1180x820, portrait 820x1180 and 800x1280)', () => {
+  it('[AC-19] the same CSS sizes hold at every supported viewport, including 768x1024, using the live workshop board scale', () => {
     for (const v of VIEWPORTS) {
-      const s = boardFitScale(v);
+      const s = workshopBoardScale(v);
       const size = hudButtonSize(s);
       expect(size.disc * s, JSON.stringify(v)).toBeCloseTo(HUD_DISC_CSS, 5);
       expect(size.hit * s, JSON.stringify(v)).toBeGreaterThanOrEqual(HUD_HIT_CSS);
@@ -45,14 +49,32 @@ describe('workshop-features HUD: a smaller visible disc, a big invisible hit', (
     }
   });
 
+  it('[AC-19] clamp math: a centred hit that would run off the board is nudged fully inside; a 72 CSS px home hit at 768x1024 stays on screen', () => {
+    expect(clampCenteredBox(1218, 68, 73, 73)).toEqual({ x: 1218, y: 68 });
+    const s = workshopBoardScale({ width: 768, height: 1024 });
+    expect(s).toBeCloseTo(0.5, 10);
+    const place = hudHomePlacement(s);
+    expect(place.hit * s).toBeGreaterThanOrEqual(72);
+    expect(place.x - place.hit / 2).toBeGreaterThanOrEqual(0);
+    expect(place.x + place.hit / 2).toBeLessThanOrEqual(1280);
+    expect(place.y - place.hit / 2).toBeGreaterThanOrEqual(0);
+    expect(place.y + place.hit / 2).toBeLessThanOrEqual(800);
+    // The unclamped centre (1218, 68) would overflow the right by 5.25 CSS px and the top by 2.25 CSS px at this scale.
+    expect(place.x).toBeLessThan(HOME_BUTTON_CENTER.x);
+    expect(place.y).toBeGreaterThan(HOME_BUTTON_CENTER.y);
+    const onScreenW = Math.min(1280, place.x + place.hit / 2) - Math.max(0, place.x - place.hit / 2);
+    expect(onScreenW * s).toBeGreaterThanOrEqual(72);
+  });
+
   it('[AC-19] the home spot covers the largest hit (the smallest board scale), so the pack keep-out keeps parts out from under it', () => {
-    const largest = Math.max(...VIEWPORTS.map((v) => hudButtonSize(boardFitScale(v)).hit));
+    const largest = Math.max(...VIEWPORTS.map((v) => hudButtonSize(workshopBoardScale(v)).hit));
     expect(HOME_BUTTON.w).toBe(largest);
     expect(HOME_BUTTON.h).toBe(largest);
     const box = buttonBox(HOME_BUTTON);
     expect(box.x0).toBeGreaterThanOrEqual(0);
     expect(box.x1).toBeLessThanOrEqual(1280);
     expect(box.y0).toBeGreaterThanOrEqual(0);
+    expect(box.y1).toBeLessThanOrEqual(800);
     const keepOut = PACK_KEEP_OUTS[0];
     expect(keepOut.at).toEqual({ x: HOME_BUTTON.x, y: HOME_BUTTON.y });
     expect(keepOut.shape.kind).toBe('poly');
@@ -61,22 +83,75 @@ describe('workshop-features HUD: a smaller visible disc, a big invisible hit', (
     expect(Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y))).toBe(largest);
   });
 
-  it('[AC-19] the flip handle keeps its 48 CSS px layout (about 49 CSS px at the tablet)', () => {
-    const s = boardFitScale(TABLET);
+  it('[AC-19] the flip/rotate handle hit is at least 72 CSS px and the drawn disc stays 48 CSS px, clamped on the board', () => {
+    const s = workshopBoardScale(TABLET);
     const layout = handleLayout({ rotation: { mode: 'flip' }, placed: true, box: { minX: 100, minY: 100, maxX: 340, maxY: 240 }, cssPerBoard: s });
-    expect(HANDLE_MIN_CSS).toBe(48);
+    expect(HANDLE_MIN_CSS).toBe(72);
+    expect(HANDLE_ART_CSS).toBe(48);
     expect(layout).not.toBeNull();
-    expect(layout!.w * s).toBeGreaterThanOrEqual(48);
-    expect(layout!.w * s).toBeLessThan(50);
+    expect(layout!.w * s).toBeGreaterThanOrEqual(72);
+    expect(layout!.h * s).toBeGreaterThanOrEqual(72);
+    expect(layout!.art * s).toBeGreaterThanOrEqual(48);
+    expect(layout!.art * s).toBeLessThan(50);
+    expect(layout!.x - layout!.w / 2).toBeGreaterThanOrEqual(0);
+    expect(layout!.x + layout!.w / 2).toBeLessThanOrEqual(1280);
+    for (const v of VIEWPORTS) {
+      const vs = workshopBoardScale(v);
+      const h = handleLayout({ rotation: { mode: 'angles', snapAngles: [0, 90] }, placed: true, box: { minX: 1200, minY: 2, maxX: 1275, maxY: 40 }, cssPerBoard: vs })!;
+      expect(h.w * vs, JSON.stringify(v)).toBeGreaterThanOrEqual(72);
+      expect(h.x - h.w / 2).toBeGreaterThanOrEqual(0);
+      expect(h.y - h.h / 2).toBeGreaterThanOrEqual(0);
+      expect(h.x + h.w / 2).toBeLessThanOrEqual(1280);
+      expect(h.y + h.h / 2).toBeLessThanOrEqual(800);
+    }
   });
 
   it('[AC-19] every in-level Workshop scene sizes its home button through hudButtonSize (no 96 px MIN_TAP floor)', () => {
     const base = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopScene.ts'), 'utf8');
-    expect(base).toMatch(/hudButtonSize\(/);
-    expect(base).toMatch(/makeButton\(this, home\.x, home\.y, [^)]*drawHomeIcon, \(\) => this\.goBack\(\), 0\)/);
+    expect(base).toMatch(/hudHomePlacement\(/);
+    expect(base).toMatch(/makeButton\(this, hud\.x, hud\.y, [^)]*drawHomeIcon, \(\) => this\.goBack\(\), 0\)/);
     // L1 uses the shared spot (no 96 x 96 copy of its own).
     const l1 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/MysteryEggBuildScene.ts'), 'utf8');
     expect(l1).not.toMatch(/HOME_POS = \{[^}]*w: 96/);
     expect(l1).toMatch(/home: HOME_BUTTON/);
+  });
+
+  it('[AC-19] minControlHitWorld is at least 72 CSS px at every supported viewport', () => {
+    for (const v of VIEWPORTS) {
+      const s = workshopBoardScale(v);
+      const world = minControlHitWorld(s);
+      expect(world * s, JSON.stringify(v)).toBeGreaterThanOrEqual(72);
+    }
+  });
+
+  it('[AC-19] Play and Bip are clamped from their nominal centres, so a 768x1024 nudge is undone at 1280x800', () => {
+    const small = minControlHitWorld(0.5);
+    const playSmall = clampCenteredBox(PLAY_BUTTON.x, PLAY_BUTTON.y, Math.max(PLAY_BUTTON.w, small), Math.max(PLAY_BUTTON.h, small));
+    const bipSmall = clampCenteredBox(ROBOT_POS.x, ROBOT_POS.y, small, small);
+    expect(playSmall.y).toBe(800 - small / 2);
+    expect(bipSmall.y).toBe(800 - small / 2);
+    const full = minControlHitWorld(1);
+    const playFull = clampCenteredBox(PLAY_BUTTON.x, PLAY_BUTTON.y, Math.max(PLAY_BUTTON.w, full), Math.max(PLAY_BUTTON.h, full));
+    const bipFull = clampCenteredBox(ROBOT_POS.x, ROBOT_POS.y, full, full);
+    expect(playFull).toEqual({ x: PLAY_BUTTON.x, y: PLAY_BUTTON.y });
+    expect(bipFull).toEqual({ x: ROBOT_POS.x, y: ROBOT_POS.y });
+    // The two grown hits at the smallest scale stay on the board and do not overlap each other or the tray.
+    expect(playSmall.x + Math.max(PLAY_BUTTON.w, small) / 2).toBeLessThanOrEqual(bipSmall.x - small / 2);
+    expect(playSmall.y + Math.max(PLAY_BUTTON.h, small) / 2).toBeLessThanOrEqual(800);
+    expect(bipSmall.y + small / 2).toBeLessThanOrEqual(800);
+  });
+
+  it('[AC-19] Play and Bip and Continue are fitted from nominal centres with the 72 CSS px floor (not the live container position, not the 48 CSS part floor)', () => {
+    const base = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopScene.ts'), 'utf8');
+    expect(base).toMatch(/registerControl\(/);
+    expect(base).toMatch(/fitControlButton\(/);
+    expect(base).toMatch(/const home = this\.layout\(\)\.robot/);
+    expect(base).toMatch(/clampCenteredBox\(home\.x, home\.y,/);
+    const pack = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopPackScene.ts'), 'utf8');
+    const l20 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopL20Scene.ts'), 'utf8');
+    expect(pack).toMatch(/registerControl\('continueBtn', btn, 640, 400\)/);
+    expect(l20).toMatch(/registerControl\('continueBtn', btn, 640, 640\)/);
+    expect(pack).not.toMatch(/continueBtn[\s\S]*fitHit\(this\.touchMin\)/);
+    expect(l20).not.toMatch(/continueBtn[\s\S]*fitHit\(this\.touchMin\)/);
   });
 });

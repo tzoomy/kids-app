@@ -5,7 +5,7 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import type { MysteryEggInfo, WorkshopL20Info } from '../../src/games/mysteryEgg/types';
 import { DEFAULT_SETTINGS, STORAGE_KEY, defaultAppState, type LeisureSettings } from '../../src/core/storage/schema';
-import { enterMapByTap, tapTestId, waitForScene } from './helpers/journey';
+import { enterHomeByTap, getSpokenLines, enterMapByTap, tapTestId, waitForScene } from './helpers/journey';
 import { openParentSettingsThroughGate } from './helpers/parentGate';
 
 const LANDSCAPE = 'landscape-1280x800';
@@ -295,7 +295,7 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
     expect(r).toMatchObject({ visible: false, handle: null, angles: [0] });
   });
 
-  test('[AC-14] a rotatable ramp: hidden in the tray, a 48 px handle after placing (hint pulse once), tap steps and wraps, drag snaps, an illegal step is rejected with the cue', async ({ page }) => {
+  test('[AC-14] a rotatable ramp: hidden in the tray, a 72 px handle hit after placing (hint pulse once), tap steps and wraps, drag snaps, an illegal step is rejected with the cue', async ({ page }) => {
     test.setTimeout(180_000);
     await reachL1(page);
     await seedRampAngles(page, ANGLES);
@@ -304,7 +304,7 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
     await dragRampTo(page, { x: 640, y: 250 });
     await l1(page, (i) => Boolean(i.rotate?.visible), 'the handle never appeared after placing the rotatable ramp');
     r = await rotateInfo(page);
-    expect(Math.min(r.handle!.width, r.handle!.height), 'handle hit side in CSS px').toBeGreaterThanOrEqual(48);
+    expect(Math.min(r.handle!.width, r.handle!.height), 'handle hit side in CSS px').toBeGreaterThanOrEqual(72);
     expect(r.hintShown).toBe(true);
     expect(r.artInUse, "Gemini's ui-rotate-handle texture is drawn (not the code-drawn fallback)").toBe(true);
     // The hint is exactly 3 pulses (the handle breathes three times), once per visit.
@@ -371,7 +371,7 @@ test.describe('workshop-features: handle art fallback', () => {
     await l1(page, (i) => i.rotate?.visible === true, 'the handle never appeared without its texture');
     const r = await rotateInfo(page);
     expect(r.artInUse, 'the texture is missing: the code-drawn handle is used').toBe(false);
-    expect(Math.min(r.handle!.width, r.handle!.height)).toBeGreaterThanOrEqual(48);
+    expect(Math.min(r.handle!.width, r.handle!.height)).toBeGreaterThanOrEqual(72);
     await page.waitForTimeout(400);
     const h = centre((await rotateInfo(page)).handle!);
     await page.mouse.click(h.x, h.y);
@@ -431,7 +431,7 @@ test.describe('workshop-features: rotate drag leaving the canvas', () => {
 
 test.describe('workshop-features: L20 flip handle', () => {
   test.setTimeout(90_000);
-  test('[AC-15] the placed ramp shows a 48 px flip handle that flips it down-right / down-left; none for a ramp in the tray, the dominoes or the scissors', async ({ page }) => {
+  test('[AC-15] the placed ramp shows a 72 px flip-handle hit that flips it down-right / down-left; none for a ramp in the tray, the dominoes or the scissors', async ({ page }) => {
     await openL20(page);
     let i = await l20(page, (x) => Boolean(x.rects.partRamp), 'ramp');
     expect(i.flipHandle).toMatchObject({ visible: false, rect: null });
@@ -439,7 +439,7 @@ test.describe('workshop-features: L20 flip handle', () => {
     await dragPartToSocket(page, 'domino1', 'slot-460');
     await dragPartToSocket(page, 'scissors', 'string-A');
     i = await l20(page, (x) => x.flipHandle.visible, 'the flip handle never appeared');
-    expect(Math.min(i.flipHandle.rect!.width, i.flipHandle.rect!.height)).toBeGreaterThanOrEqual(48);
+    expect(Math.min(i.flipHandle.rect!.width, i.flipHandle.rect!.height)).toBeGreaterThanOrEqual(72);
     expect(i.config.ramp).toBe('down-right');
     // The handle sits on the corner of the ramp sprite's own bounds (not a fixed 240 x 140 box): its centre is the top-right corner of
     // the ramp's page rectangle, and the box follows the sprite when the ramp is flipped.
@@ -529,7 +529,22 @@ const activeScenesNow = (page: Page): Promise<string[]> =>
   page.evaluate(() => (window as unknown as { __testHooks__: { getActiveScenes: () => string[] } }).__testHooks__.getActiveScenes());
 
 /** The home button: its hit (rects.backBtn) is at least 72 CSS px, its drawn disc (drawnRects.backBtn) 56-60 CSS px, both on one centre. */
-function expectHudHome(hit: Rect | undefined, drawn: Rect | undefined, where: string): void {
+function onScreenSize(r: Rect, vp: { width: number; height: number }): { w: number; h: number } {
+  const x0 = Math.max(0, r.x);
+  const y0 = Math.max(0, r.y);
+  const x1 = Math.min(vp.width, r.x + r.width);
+  const y1 = Math.min(vp.height, r.y + r.height);
+  return { w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+}
+
+function expectHitOnScreen(hit: Rect | undefined, vp: { width: number; height: number }, where: string): void {
+  expect(hit, `${where}: missing hit`).toBeTruthy();
+  const on = onScreenSize(hit!, vp);
+  expect(Math.min(hit!.width, hit!.height), `${where} hit`).toBeGreaterThanOrEqual(72);
+  expect(Math.min(on.w, on.h), `${where} on-screen hit ${JSON.stringify(hit)} in ${JSON.stringify(vp)}`).toBeGreaterThanOrEqual(72);
+}
+
+function expectHudHome(hit: Rect | undefined, drawn: Rect | undefined, where: string, vp?: { width: number; height: number }): void {
   expect(hit, `${where}: rects.backBtn`).toBeTruthy();
   expect(drawn, `${where}: drawnRects.backBtn`).toBeTruthy();
   expect(Math.min(hit!.width, hit!.height), `${where} hit`).toBeGreaterThanOrEqual(72);
@@ -539,6 +554,7 @@ function expectHudHome(hit: Rect | undefined, drawn: Rect | undefined, where: st
   }
   expect(Math.abs(centre(hit!).x - centre(drawn!).x)).toBeLessThan(1);
   expect(Math.abs(centre(hit!).y - centre(drawn!).y)).toBeLessThan(1);
+  if (vp) expectHitOnScreen(hit, vp, `${where} home`);
 }
 
 /** A real tap inside the hit square but outside the drawn disc (its bottom-left corner, 4 CSS px in): the invisible hit works. */
@@ -578,5 +594,75 @@ test.describe('workshop-features: part names on pickup', () => {
     await drag(page, centre(placed.rects.partRamp as Rect), { x: centre(r1.rect).x, y: centre(r1.rect).y + 120 });
     await page.waitForTimeout(800);
     expect((await spokenIds()).filter((id) => /^vo-(en|fr|he)-part-/.test(id))).toEqual(['vo-en-part-ramp']);
+  });
+});
+
+// ------------------------------------------------------------------ in-level control hits fully on screen (AC-20) and part-name drop on Play (AC-21)
+function expectControlsOnScreen(i: WorkshopL20Info, vp: { width: number; height: number }, where: string): void {
+  expectHitOnScreen(i.rects.backBtn as Rect | undefined, vp, `${where} home`);
+  expectHitOnScreen(i.rects.playBtn as Rect | undefined, vp, `${where} Play`);
+  expectHitOnScreen(i.rects.robot as Rect | undefined, vp, `${where} Bip`);
+  expectHudHome(i.rects.backBtn as Rect | undefined, i.drawnRects?.backBtn as Rect | undefined, where, vp);
+}
+
+for (const vp of [
+  { width: 1280, height: 800 },
+  { width: 768, height: 1024 },
+]) {
+  test.describe(`workshop-features: in-level control hits at ${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp });
+
+    test(`[AC-20] @single-orientation L20 Play, Bip, home and the flip handle have a >= 72 CSS px hit fully on screen at ${vp.width}x${vp.height}`, async ({ page }, testInfo) => {
+      landscapeOnly(testInfo);
+      test.setTimeout(90_000);
+      const i = await openL20(page);
+      expectControlsOnScreen(i, vp, `L20 ${vp.width}x${vp.height}`);
+      await dragPartToSocket(page, 'ramp', 'R1');
+      const placed = await l20(page, (x) => x.flipHandle.visible && Boolean(x.flipHandle.rect), 'flip handle never appeared');
+      expectHitOnScreen(placed.flipHandle.rect!, vp, `L20 ${vp.width}x${vp.height} flip handle`);
+    });
+  });
+}
+
+test.describe('workshop-features: part-name queue dropped on Play', () => {
+  test('[AC-21] @single-orientation L4 fr: tap Bip, drag the plank within 0.4s, tap Play within 1.2s, and no part-name plays after Play', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(120_000);
+    await enterHomeByTap(page, 'profile-a');
+    await page.evaluate(() => {
+      const hooks = (window as unknown as { __testHooks__: { seedMysteryEggProgress: (s: { v: 2; workshopLevel: number }) => void; seedLanguageSetting: (lang: 'en' | 'fr' | 'both') => void } }).__testHooks__;
+      hooks.seedLanguageSetting('fr');
+      hooks.seedMysteryEggProgress({ v: 2, workshopLevel: 4 });
+    });
+    await enterHomeByTap(page, 'profile-a');
+    const deadline = Date.now() + 60_000;
+    let tapped = false;
+    type PackInfo = { scene?: string; ready?: boolean; phase?: string; rects: Record<string, Rect | undefined> };
+    for (;;) {
+      const i = await infoOf<PackInfo>(page);
+      if (i?.scene === 'WorkshopL4Scene' && i.ready && i.phase === 'build' && Boolean(i.rects['part-plank']) && Boolean(i.rects.playBtn) && Boolean(i.rects.robot)) break;
+      if (i?.scene === 'MysteryEggScene' && i.rects.skipBtn && (i.phase === 'intro' || i.phase === 'entry')) {
+        await page.mouse.click(centre(i.rects.skipBtn as Rect).x, centre(i.rects.skipBtn as Rect).y);
+      } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && !tapped && i.rects['world-workshop']) {
+        tapped = true;
+        await page.mouse.click(centre(i.rects['world-workshop'] as Rect).x, centre(i.rects['world-workshop'] as Rect).y);
+      }
+      if (Date.now() > deadline) throw new Error(`L4 never opened; last info: ${JSON.stringify(i)}`);
+      await page.waitForTimeout(100);
+    }
+    const ready = (await infoOf<PackInfo>(page))!;
+    await page.mouse.click(centre(ready.rects.robot as Rect).x, centre(ready.rects.robot as Rect).y);
+    await page.waitForTimeout(350);
+    const now = (await infoOf<PackInfo>(page))!;
+    const plank = now.rects['part-plank'] as Rect;
+    const p1 = now.rects['socket-P1'] as Rect | undefined;
+    const dest = p1 ? centre(p1) : { x: centre(plank).x + 80, y: centre(plank).y - 200 };
+    await drag(page, centre(plank), dest);
+    await page.waitForTimeout(200);
+    const beforePlay = await getSpokenLines(page);
+    await page.mouse.click(centre((await infoOf<PackInfo>(page))!.rects.playBtn as Rect).x, centre((await infoOf<PackInfo>(page))!.rects.playBtn as Rect).y);
+    await page.waitForTimeout(1500);
+    const after = await getSpokenLines(page, beforePlay.length);
+    expect(after.filter((l) => /^vo-(en|fr|he)-part-/.test(l.lineId)), `part-name after Play: ${JSON.stringify(after)}`).toEqual([]);
   });
 });
