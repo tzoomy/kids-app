@@ -1,0 +1,122 @@
+{
+  "vo-he-game-balloon-hint": {
+    "path": "audio/mystery-egg/vo-he-game-balloon-hint.ogg",
+    "kind": "vo",
+    "transcript": "הקשיבי איזה בלון מבקשים, ולחצי עליו כדי לפוצץ אותו.",
+    "lang": "he"
+  },
+  "vo-he-game-bubbles-hint": {
+    "path": "audio/mystery-egg/vo-he-game-bubbles-hint.ogg",
+    "kind": "vo",
+    "transcript": "בועות עפות למעלה! לחצי עליהן ופוצצי כמה שתרצי.",
+    "lang": "he"
+  },
+  "vo-he-game-colouring-hint": {
+    "path": "audio/mystery-egg/vo-he-game-colouring-hint.ogg",
+    "kind": "vo",
+    "transcript": "בחרי צבע, ואז לחצי על חלק בציור כדי לצבוע אותו.",
+    "lang": "he"
+  },
+  "vo-he-game-habitat-hint": {
+    "path": "audio/mystery-egg/vo-he-game-habitat-hint.ogg",
+    "kind": "vo",
+    "transcript": "כל חיה מחפשת את הבית שלה. חשבי איפה היא גרה, ולחצי על הבית הזה.",
+    "lang": "he"
+  },
+  "vo-he-game-hiding-hint": {
+    "path": "audio/mystery-egg/vo-he-game-hiding-hint.ogg",
+    "kind": "vo",
+    "transcript": "הקשיבי טוב למי מחפשים, והסתכלי איזה שיח מסתיר אותה. אחר כך לחצי עליו.",
+    "lang": "he"
+  },
+  "vo-he-game-letter-monster-hint": {
+    "path": "audio/mystery-egg/vo-he-game-letter-monster-hint.ogg",
+    "kind": "vo",
+    "transcript": "המפלצת רעבה! הקשיבי מה היא רוצה, ותני לה את האוכל המתאים.",
+    "lang": "he"
+  },
+  "vo-he-game-magic-magnet-hint": {
+    "path": "audio/mystery-egg/vo-he-game-magic-magnet-hint.ogg",
+    "kind": "vo",
+    "transcript": "נחשי אם החפץ יידבק למגנט, ואז גררי את המגנט ובדקי!",
+    "lang": "he"
+  },
+  "vo-he-game-number-bridge-hint": {
+    "path": "audio/mystery-egg/vo-he-game-number-bridge-hint.ogg",
+    "kind": "vo",
+    "transcript": "הארנב רוצה לעבור את הנחל. חשבי איזו אבן חסרה בגשר, ולחצי עליה.",
+    "lang": "he"
+  },
+  "vo-he-game-orchestra-hint": {
+    "path": "audio/mystery-egg/vo-he-game-orchestra-hint.ogg",
+    "kind": "vo",
+    "transcript": "הקשיבי טוב לשף, ואז נגני על הכלים באותו הסדר.",
+    "lang": "he"
+  },
+  "vo-he-game-picnic-hint": {
+    "path": "audio/mystery-egg/vo-he-game-picnic-hint.ogg",
+    "kind": "vo",
+    "transcript": "הקשיבי כמה צריך, וספרי בקול בזמן שאת נותנת.",
+    "lang": "he"
+  },
+  "vo-he-game-potion-lab-hint": {
+    "path": "audio/mystery-egg/vo-he-game-potion-lab-hint.ogg",
+    "kind": "vo",
+    "transcript": "הקשיבי איזה צבע מבקשים, ונסי לערבב שני צבעים כדי להכין אותו.",
+    "lang": "he"
+  },
+  "vo-he-game-restaurant-hint": {
+    "path": "audio/mystery-egg/vo-he-game-restaurant-hint.ogg",
+    "kind": "vo",
+    "transcript": "החיה רעבה! הקשיבי מה היא מבקשת, ובחרי את הצלחת המתאימה.",
+    "lang": "he"
+  },
+  "vo-he-game-seed-flower-hint": {
+    "path": "audio/mystery-egg/vo-he-game-seed-flower-hint.ogg",
+    "kind": "vo",
+    "transcript": "הפרח רוצה לגדול. חשבי מה הוא צריך קודם, ולחצי על זה.",
+    "lang": "he"
+  },
+  "vo-he-game-sink-float-hint": {
+    "path": "audio/mystery-egg/vo-he-game-sink-float-hint.ogg",
+    "kind": "vo",
+    "transcript": "נחשי אם החפץ יצוף או ישקע, ואז הפילי אותו למים ובדקי!",
+    "lang": "he"
+  },
+  "vo-he-game-sorting-hint": {
+    "path": "audio/mystery-egg/vo-he-game-sorting-hint.ogg",
+    "kind": "vo",
+    "transcript": "כל פרח הולך לערוגה שלו. הסתכלי על הצבע, הצורה או הגודל, ולחצי על הערוגה המתאימה.",
+    "lang": "he"
+  },
+  "vo-he-game-stickers-hint": {
+    "path": "audio/mystery-egg/vo-he-game-stickers-hint.ogg",
+    "kind": "vo",
+    "transcript": "בחרי מדבקה, שימי אותה על הלוח וגררי אותה לאן שתרצי. אפשר גם לצייר באצבע!",
+    "lang": "he"
+  },
+  "vo-he-game-travel-suitcase-hint": {
+    "path": "audio/mystery-egg/vo-he-game-travel-suitcase-hint.ogg",
+    "kind": "vo",
+    "transcript": "הקשיבי מה צריך לארוז, וגררי את החפץ הזה למזוודה.",
+    "lang": "he"
+  },
+  "vo-he-game-wardrobe-hint": {
+    "path": "audio/mystery-egg/vo-he-game-wardrobe-hint.ogg",
+    "kind": "vo",
+    "transcript": "לחצי על בגד כדי להלביש את הדובי, ולחצי עליו שוב כדי להוריד.",
+    "lang": "he"
+  },
+  "vo-he-game-word-train-hint": {
+    "path": "audio/mystery-egg/vo-he-game-word-train-hint.ogg",
+    "kind": "vo",
+    "transcript": "הקשיבי למילה, ושימי בכל קרון את האות המתאימה כדי לבנות אותה.",
+    "lang": "he"
+  },
+  "vo-he-game-shadow-match-hint": {
+    "path": "audio/mystery-egg/vo-he-game-shadow-match-hint.ogg",
+    "kind": "vo",
+    "transcript": "הסתכלי על הצל, ומצאי מי מתאים לו בדיוק.",
+    "lang": "he"
+  }
+}
