@@ -165,6 +165,7 @@ describe('profile page: language, French-higher, difficulty', () => {
   });
 
   it('Reset balance and +5 minutes call the same callbacks with the profile id', () => {
+    state.settings.timeEarning = { enabled: true }; // the balance controls need the economy on (flag forced on by the setup, parent setting on)
     mount('b');
     click('parent-profile-reset-balance');
     click('plus-five-b');
