@@ -646,5 +646,197 @@
     "kind": "vo",
     "transcript": "שק חול",
     "lang": "he"
+  },
+  "vo-he-part-lever": {
+    "path": "audio/mystery-egg/vo-he-part-lever.ogg",
+    "kind": "vo",
+    "transcript": "מנוף",
+    "lang": "he"
+  },
+  "vo-he-part-scissors": {
+    "path": "audio/mystery-egg/vo-he-part-scissors.ogg",
+    "kind": "vo",
+    "transcript": "מספריים",
+    "lang": "he"
+  },
+  "vo-he-part-pulley": {
+    "path": "audio/mystery-egg/vo-he-part-pulley.ogg",
+    "kind": "vo",
+    "transcript": "גלגלת",
+    "lang": "he"
+  },
+  "vo-he-part-basket": {
+    "path": "audio/mystery-egg/vo-he-part-basket.ogg",
+    "kind": "vo",
+    "transcript": "סל",
+    "lang": "he"
+  },
+  "vo-he-part-book": {
+    "path": "audio/mystery-egg/vo-he-part-book.ogg",
+    "kind": "vo",
+    "transcript": "ספר",
+    "lang": "he"
+  },
+  "vo-he-part-bird": {
+    "path": "audio/mystery-egg/vo-he-part-bird.ogg",
+    "kind": "vo",
+    "transcript": "ציפור",
+    "lang": "he"
+  },
+  "vo-he-part-fish": {
+    "path": "audio/mystery-egg/vo-he-part-fish.ogg",
+    "kind": "vo",
+    "transcript": "דג",
+    "lang": "he"
+  },
+  "vo-he-part-catapult": {
+    "path": "audio/mystery-egg/vo-he-part-catapult.ogg",
+    "kind": "vo",
+    "transcript": "קטפולטה",
+    "lang": "he"
+  },
+  "vo-fr-part-lever": {
+    "path": "audio/mystery-egg/vo-fr-part-lever.ogg",
+    "kind": "vo",
+    "transcript": "le levier",
+    "lang": "fr"
+  },
+  "vo-fr-part-scissors": {
+    "path": "audio/mystery-egg/vo-fr-part-scissors.ogg",
+    "kind": "vo",
+    "transcript": "les ciseaux",
+    "lang": "fr"
+  },
+  "vo-fr-part-pulley": {
+    "path": "audio/mystery-egg/vo-fr-part-pulley.ogg",
+    "kind": "vo",
+    "transcript": "la poulie",
+    "lang": "fr"
+  },
+  "vo-fr-part-basket": {
+    "path": "audio/mystery-egg/vo-fr-part-basket.ogg",
+    "kind": "vo",
+    "transcript": "le panier",
+    "lang": "fr"
+  },
+  "vo-fr-part-book": {
+    "path": "audio/mystery-egg/vo-fr-part-book.ogg",
+    "kind": "vo",
+    "transcript": "le livre",
+    "lang": "fr"
+  },
+  "vo-fr-part-bird": {
+    "path": "audio/mystery-egg/vo-fr-part-bird.ogg",
+    "kind": "vo",
+    "transcript": "l'oiseau",
+    "lang": "fr"
+  },
+  "vo-fr-part-fish": {
+    "path": "audio/mystery-egg/vo-fr-part-fish.ogg",
+    "kind": "vo",
+    "transcript": "le poisson",
+    "lang": "fr"
+  },
+  "vo-fr-part-catapult": {
+    "path": "audio/mystery-egg/vo-fr-part-catapult.ogg",
+    "kind": "vo",
+    "transcript": "la catapulte",
+    "lang": "fr"
+  },
+  "vo-en-part-ramp": {
+    "path": "audio/mystery-egg/vo-en-part-ramp.ogg",
+    "kind": "vo",
+    "transcript": "ramp",
+    "lang": "en"
+  },
+  "vo-en-part-cup": {
+    "path": "audio/mystery-egg/vo-en-part-cup.ogg",
+    "kind": "vo",
+    "transcript": "paint pot",
+    "lang": "en"
+  },
+  "vo-en-part-plank": {
+    "path": "audio/mystery-egg/vo-en-part-plank.ogg",
+    "kind": "vo",
+    "transcript": "plank",
+    "lang": "en"
+  },
+  "vo-en-part-domino": {
+    "path": "audio/mystery-egg/vo-en-part-domino.ogg",
+    "kind": "vo",
+    "transcript": "domino",
+    "lang": "en"
+  },
+  "vo-en-part-spring": {
+    "path": "audio/mystery-egg/vo-en-part-spring.ogg",
+    "kind": "vo",
+    "transcript": "spring",
+    "lang": "en"
+  },
+  "vo-en-part-balloon": {
+    "path": "audio/mystery-egg/vo-en-part-balloon.ogg",
+    "kind": "vo",
+    "transcript": "balloon",
+    "lang": "en"
+  },
+  "vo-en-part-seesaw": {
+    "path": "audio/mystery-egg/vo-en-part-seesaw.ogg",
+    "kind": "vo",
+    "transcript": "seesaw",
+    "lang": "en"
+  },
+  "vo-en-part-sandbag": {
+    "path": "audio/mystery-egg/vo-en-part-sandbag.ogg",
+    "kind": "vo",
+    "transcript": "sandbag",
+    "lang": "en"
+  },
+  "vo-en-part-lever": {
+    "path": "audio/mystery-egg/vo-en-part-lever.ogg",
+    "kind": "vo",
+    "transcript": "lever",
+    "lang": "en"
+  },
+  "vo-en-part-scissors": {
+    "path": "audio/mystery-egg/vo-en-part-scissors.ogg",
+    "kind": "vo",
+    "transcript": "scissors",
+    "lang": "en"
+  },
+  "vo-en-part-pulley": {
+    "path": "audio/mystery-egg/vo-en-part-pulley.ogg",
+    "kind": "vo",
+    "transcript": "pulley",
+    "lang": "en"
+  },
+  "vo-en-part-basket": {
+    "path": "audio/mystery-egg/vo-en-part-basket.ogg",
+    "kind": "vo",
+    "transcript": "basket",
+    "lang": "en"
+  },
+  "vo-en-part-book": {
+    "path": "audio/mystery-egg/vo-en-part-book.ogg",
+    "kind": "vo",
+    "transcript": "book",
+    "lang": "en"
+  },
+  "vo-en-part-bird": {
+    "path": "audio/mystery-egg/vo-en-part-bird.ogg",
+    "kind": "vo",
+    "transcript": "bird",
+    "lang": "en"
+  },
+  "vo-en-part-fish": {
+    "path": "audio/mystery-egg/vo-en-part-fish.ogg",
+    "kind": "vo",
+    "transcript": "fish",
+    "lang": "en"
+  },
+  "vo-en-part-catapult": {
+    "path": "audio/mystery-egg/vo-en-part-catapult.ogg",
+    "kind": "vo",
+    "transcript": "catapult",
+    "lang": "en"
   }
 }
