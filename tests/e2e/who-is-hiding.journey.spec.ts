@@ -319,13 +319,16 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     await expect.poll(async () => hinted(page), { timeout: 2000 }).toBe(true);
 
     // Fresh visit for the help-line delay (the idle hint runs only once per request).
+    // Wait for a NEW request after this visit's intro — spoken lines from the first
+    // visit stay in the hook log, so waitForRequest() without `since` returns immediately
+    // while the recorded Hebrew intro (10–12 s) is still playing and the 14 s
+    // isListening poll can expire before that intro and the new request end.
+    const afterFirstVisit = (await getSpokenLines(page)).at(-1)?.index ?? 0;
     await page.locator('[data-testid="hud-back"]').click();
-    // The first visit's lines stay in the log: wait for THIS visit's request (after its ~12 s recorded intro clip), so the
-    // listening budget below starts from the new request and not from the old one.
-    const secondVisitFrom = (await getSpokenLines(page)).length;
     await enterNatureLabFromMap(page);
     await waitForRoundReady(page);
-    await waitForRequest(page, secondVisitFrom);
+    const introAgain = await waitForSpokenLine(page, isIntro, 15_000, afterFirstVisit + 1);
+    await waitForRequest(page, introAgain.index + 1);
     await expect.poll(async () => isListening(page), { timeout: SPOKEN_LINE_MAX_MS }).toBe(false);
     expect(await hinted(page)).toBe(false);
 

@@ -13,6 +13,8 @@ import { sceneArtKey } from '../../anim/artRegistry';
 import { applySilhouette } from '../../anim/silhouette';
 import { heLine } from '../../content/voiceLines';
 import { setAppScreen } from '../../pwa';
+import { createHintFloor, kitHudOptions } from '../../ui/chromeKit';
+import { mountChromeKit, sceneKitPlacement, type ChromeKitHandle } from '../../ui/chromeKitOverlay';
 import { TrialTracker, nextRoundLanguage } from '../restaurant/trialTracker';
 import { crossedWholeMinute, shouldPraise, shouldSayRetry } from '../restaurant/voiceRules';
 import type { Lang } from '../templates/choiceServe';
@@ -21,7 +23,6 @@ import { gameRectToPageRect, type Rect as PageRect } from '../../testing/pageRec
 import { buildShadowRound, isCorrectShadow, type ShadowRoundSpec } from './shadowRound';
 import { computeShadowLayout, type ShadowLayout, type ShadowSlot } from './shadowLayout';
 import type { ShadowInfo } from './shadowTypes';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 interface ShadowView {
   animal: HidingAnimal;
@@ -49,7 +50,6 @@ const FOLLOWUP_MAX_WAIT_MS = 3500;
 const OUTLINE = 0x3b2a22;
 const DEPTH = { background: -10, ui: 200, zone: 100, flying: 300 } as const;
 const INTRO_LINE_ID = 'he.shadow.intro';
-const HELP_LINE_ID = 'he.shadow.help';
 
 /**
  * Shadow Match (Nature Lab): the silhouette variant of Who's Hiding?. Same animals, round builder,
@@ -74,12 +74,12 @@ export class ShadowScene extends Phaser.Scene {
   private visibilityHandler?: () => void;
   private roundToken = 0;
   private lastTargetId = '';
-  private helpOpen = false;
+  private kit?: ChromeKitHandle;
   private introPending = true;
   private introPlaying = false;
-  private helpPlaying = false;
-  /** A trial was answered while the help card was open; the next one starts when it closes. */
-  private advancePending = false;
+  /** Bip's hint clip is playing (delivered clips only): idle hints wait. */
+  private hintPlaying = false;
+  private readonly hintFloor = createHintFloor({ onDuck: () => this.onBipHintStart(), onResume: () => this.onBipHintEnd() });
   private correctCount = 0;
   private lastBalanceSec = 0;
   private earnedPending = false;
@@ -106,11 +106,9 @@ export class ShadowScene extends Phaser.Scene {
     this.replayButton = undefined;
     this.ready = false;
     this.hinted = false;
-    this.helpOpen = false;
     this.introPending = true;
     this.introPlaying = false;
-    this.helpPlaying = false;
-    this.advancePending = false;
+    this.hintPlaying = false;
     this.correctCount = 0;
     this.earnedPending = false;
     this.speakSeq = 0;
@@ -139,6 +137,16 @@ export class ShadowScene extends Phaser.Scene {
     this.paintBackground();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.buildHud();
+    this.kit = mountChromeKit(this, {
+      gameId: 'shadow-match',
+      audio: this.context.audio,
+      onBack: () => this.goBack(),
+      onBipTap: () => this.session.reportInteraction(),
+      onHintStart: () => this.hintFloor.start(),
+      onHintEnd: () => this.hintFloor.end(),
+      // Only between pop-in and the answer: never over the reveal or the pop-in intro.
+      hintAllowed: () => !!this.round && !this.round.done && this.ready,
+    });
     this.lastBalanceSec = this.profileState().balanceSec;
     this.startRound();
     window.__GAME_READY__ = true;
@@ -151,6 +159,8 @@ export class ShadowScene extends Phaser.Scene {
     this.hintTimer = undefined;
     this.retryTimer = undefined;
     this.round = null;
+    this.kit?.destroy();
+    this.kit = undefined;
     this.clearShadows();
     if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);
     this.context.audio.stopAll();
@@ -180,15 +190,15 @@ export class ShadowScene extends Phaser.Scene {
   private buildHud(): void {
     const state = this.profileState();
     const settings = this.context.store.getState().settings;
-    this.context.shell.setRestaurantChrome({
-      starCount: state.stars,
-      balanceSec: state.balanceSec,
-      earnedTodaySec: state.earnedTodaySec,
-      dailyCapSec: settings.dailyEarnCapMinutes * 60,
-      showTime: this.context.isTimeEarningEnabled(),
-      onBack: () => this.goBack(),
-      onHelp: () => this.showHelp(),
-    });
+    this.context.shell.setRestaurantChrome(
+      kitHudOptions({
+        starCount: state.stars,
+        balanceSec: state.balanceSec,
+        earnedTodaySec: state.earnedTodaySec,
+        dailyCapSec: settings.dailyEarnCapMinutes * 60,
+        timeEarningEnabled: this.context.isTimeEarningEnabled(),
+      }),
+    );
   }
 
   private updateHud(): void {
@@ -219,44 +229,28 @@ export class ShadowScene extends Phaser.Scene {
     );
   }
 
-  private showHelp(): void {
-    this.session.reportInteraction();
-    this.helpOpen = true;
+  /** Bip's delivered hint clip takes the floor: the game's own speech chain stops (a missing clip never gets here). */
+  private onBipHintStart(): void {
     this.hintTimer?.remove();
-    // Help cut the intro short: play it again when the card closes.
+    // A pending wrong-tap retry or hint defers itself while the clip plays (`hintPlaying`).
+    // The hint cut the intro short: it plays again after the hint, like the cue.
     if (this.introPlaying) this.introPending = true;
-    const content = this.context.content.shadow;
-    const seq = ++this.speakSeq;
+    this.speakSeq++;
     this.introPlaying = false;
-    this.helpPlaying = true;
+    this.hintPlaying = true;
     this.session.reportListening(true);
-    void this.context.audio.play(homeGameHintRequest('shadow-match', homeGameHintLang(this.context.languageSetting()), { lineId: HELP_LINE_ID, lang: 'he', text: content.helpTextHe })).finally(() => {
-      if (seq !== this.speakSeq) return;
-      this.helpPlaying = false;
-      this.session.reportListening(false);
-      if (!this.helpOpen) this.scheduleIdleHint();
-    });
-    const { x, y, radius } = this.layout?.replay ?? { x: 0, y: 0, radius: 0 };
-    this.context.shell.showHelp(
-      content.helpTextHe,
-      () => {
-        this.helpOpen = false;
-        this.helpPlaying = false;
-        this.session.reportInteraction();
-        if (this.advancePending) {
-          this.advancePending = false;
-          this.startRound();
-          return;
-        }
-        this.scheduleIdleHint();
-        if (this.round && !this.round.done && this.ready) {
-          const intro = this.introPending ? { lineId: INTRO_LINE_ID, lang: 'he' as const, text: this.context.content.shadow.introHe } : undefined;
-          this.introPending = false;
-          void this.speakPrompt(intro);
-        }
-      },
-      this.layout ? this.toPageRect(x - radius, y - radius, radius * 2, radius * 2) : undefined,
-    );
+  }
+
+  /** The last hint clip is over: the game's own speech comes back (the intro when it was cut, then the cue), as after the old help card. */
+  private onBipHintEnd(): void {
+    this.hintPlaying = false;
+    this.session.reportListening(false);
+    if (this.round && !this.round.done && this.ready) {
+      const intro = this.introPending ? { lineId: INTRO_LINE_ID, lang: 'he' as const, text: this.context.content.shadow.introHe } : undefined;
+      this.introPending = false;
+      void this.speakPrompt(intro);
+    }
+    this.scheduleIdleHint();
   }
 
   // ---------------------------------------------------------------- round
@@ -297,7 +291,7 @@ export class ShadowScene extends Phaser.Scene {
       skillKey: this.skills.key(language),
     };
 
-    this.layout = computeShadowLayout(this.scale.width, this.scale.height, spec.choices.length);
+    this.layout = computeShadowLayout(this.scale.width, this.scale.height, spec.choices.length, sceneKitPlacement(this));
     this.buildReplayButton();
     const pops = spec.choices.map((animal, i) => this.buildShadow(animal, this.layout.slots[i], i));
     this.context.shell.setPromptBubble(spec.promptText, () => this.replay());
@@ -305,8 +299,6 @@ export class ShadowScene extends Phaser.Scene {
     void Promise.all(pops).then(() => {
       if (token !== this.roundToken || !this.round || this.round.done) return;
       this.ready = true;
-      // Help opened during the pop-in: keep the intro for when the card closes.
-      if (this.helpOpen) return;
       const intro = this.introPending ? { lineId: INTRO_LINE_ID, lang: 'he' as const, text: content.introHe } : undefined;
       this.introPending = false;
       void this.speakPrompt(intro);
@@ -368,7 +360,7 @@ export class ShadowScene extends Phaser.Scene {
 
   /** A voluntary replay (speaker or prompt bubble): not a hint, never touches the tracker. */
   private replay(): void {
-    if (!this.round || this.round.done || !this.ready || this.helpOpen) return;
+    if (!this.round || this.round.done || !this.ready) return;
     this.session.reportInteraction();
     // A voluntary replay restarts the age-2 idle clock instead of letting a pending hint talk over it.
     this.hintTimer?.remove();
@@ -382,7 +374,7 @@ export class ShadowScene extends Phaser.Scene {
   private repeatCue(retry?: SpeechRequest): void {
     const round = this.round;
     if (!round || round.done) return;
-    if (this.helpOpen || this.introPlaying || this.helpPlaying) {
+    if (this.introPlaying || this.hintPlaying) {
       this.retryTimer?.remove();
       this.retryTimer = this.time.delayedCall(HINT_DEFER_POLL_MS, () => this.repeatCue(retry));
       return;
@@ -392,7 +384,7 @@ export class ShadowScene extends Phaser.Scene {
 
   /** Speaks the cue (device TTS for EN/FR), optionally after one Hebrew line. A newer call supersedes an older one. */
   private async speakPrompt(before?: SpeechRequest): Promise<void> {
-    if (!this.round || this.helpOpen) return;
+    if (!this.round) return;
     const seq = ++this.speakSeq;
     const round = this.round;
     // A newer call supersedes an interrupted intro, so the flag never sticks (it would block every hint).
@@ -439,6 +431,7 @@ export class ShadowScene extends Phaser.Scene {
       correctCount: this.correctCount,
       ready: this.ready,
       done: round.done,
+      kit: this.kit?.info() ?? null,
     };
   }
 
@@ -447,7 +440,7 @@ export class ShadowScene extends Phaser.Scene {
   private scheduleIdleHint(): void {
     if (this.ageConfig.hintMode !== 'demonstrate') return;
     if (!this.round || this.round.done || !this.ready) return;
-    if (this.helpOpen || this.introPlaying || this.helpPlaying) return;
+    if (this.introPlaying || this.hintPlaying) return;
     this.hintTimer?.remove();
     this.hintTimer = this.time.delayedCall(this.ageConfig.hintDelayMs, () => this.giveHint());
   }
@@ -457,7 +450,7 @@ export class ShadowScene extends Phaser.Scene {
     if (!round || round.done) return;
     // Do not talk over the intro or the help; look again shortly, so a wrong tap during them still gets
     // its retry line and hint. (retryTimer, not hintTimer: the intro's end restarts the idle clock.)
-    if (this.helpOpen || this.introPlaying || this.helpPlaying) {
+    if (this.introPlaying || this.hintPlaying) {
       this.retryTimer?.remove();
       this.retryTimer = this.time.delayedCall(HINT_DEFER_POLL_MS, () => this.giveHint(before));
       return;
@@ -560,24 +553,19 @@ export class ShadowScene extends Phaser.Scene {
     await Promise.race([view.character.talk(name), wait(this, REVEAL_MAX_WAIT_MS)]);
     if (!alive()) return;
     // Then the Hebrew name (pending owner decision: learning language + Hebrew, not all three); never over the help line.
-    if (!this.helpOpen) await Promise.race([this.context.audio.play({ lineId: round.revealLineIdHe, lang: 'he', text: round.revealTextHe }), wait(this, REVEAL_MAX_WAIT_MS)]);
+    await Promise.race([this.context.audio.play({ lineId: round.revealLineIdHe, lang: 'he', text: round.revealTextHe }), wait(this, REVEAL_MAX_WAIT_MS)]);
     if (!alive()) return;
     await this.afterReveal(alive);
     if (!alive()) return;
 
     this.session.reportCelebrating(false);
-    // Never start the next trial behind the help card: it starts when the card closes.
-    if (this.helpOpen) {
-      this.advancePending = true;
-      return;
-    }
     this.startRound();
   }
 
   /** Optional Hebrew follow-up: praise every 3rd win, else the leisure-earned line. */
   private async afterReveal(alive: () => boolean): Promise<void> {
     const praise = shouldPraise(this.correctCount);
-    if ((!praise && !this.earnedPending) || this.helpOpen || !alive()) return;
+    if ((!praise && !this.earnedPending) || !alive()) return;
     const line = praise ? heLine('praise.0') : heLine('leisure.earned');
     if (!praise) this.earnedPending = false;
     await Promise.race([this.context.audio.play(line), wait(this, FOLLOWUP_MAX_WAIT_MS)]);
