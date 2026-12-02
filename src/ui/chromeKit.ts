@@ -38,7 +38,8 @@ export function kitPlacement(v: { gameWidth: number; gameHeight: number; canvasC
 }
 
 export interface WiggleHost {
-  tweens: { add(config: Record<string, unknown>): { isPlaying(): boolean } };
+  // Structural over Phaser's TweenManager (config is Phaser's own type there).
+  tweens: { add(config: never): { isPlaying(): boolean } };
 }
 
 /** A short +-5 degree wiggle (the Workshop's `wiggleRobot`); one already running is left alone, so taps never stack tweens. */
@@ -55,7 +56,7 @@ export class Wiggler {
   wiggle(): boolean {
     if (this.tween?.isPlaying()) return false;
     this.count++;
-    this.tween = this.host.tweens.add({
+    this.tween = (this.host.tweens as { add(config: unknown): { isPlaying(): boolean } }).add({
       targets: this.target,
       angle: { from: -5, to: 5 },
       duration: 90,
