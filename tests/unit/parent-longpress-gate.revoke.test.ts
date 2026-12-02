@@ -70,4 +70,22 @@ describe('createDirectSettingsRevoke', () => {
     done();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
+
+  it('[AC-07] an in-settings re-render that only closes over done (never calls it) leaves a later revoke live: the gate shows once', () => {
+    const { done, onDone, revoke, showGate } = setup();
+    // Like main.ts reset balance / reset progress / +5 minutes / credits: re-render the settings with the same done passed through.
+    const rerenders: Array<() => void> = [];
+    const rerenderSettings = (onExit: () => void): void => {
+      rerenders.push(onExit);
+    };
+    rerenderSettings(done);
+    rerenderSettings(done);
+
+    revoke('tap');
+
+    expect(showGate).toHaveBeenCalledTimes(1);
+    expect(showGate).toHaveBeenCalledWith(done);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(rerenders).toEqual([done, done]);
+  });
 });

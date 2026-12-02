@@ -565,22 +565,39 @@ describe('attachLongPress (DOM binder)', () => {
       expect(revoke).toHaveBeenCalledTimes(1);
     });
 
-    it('[AC-07] a new press that REUSES the pointerId (a mouse is always 1) ends the old watch without revoking: the id no longer names the old press', () => {
+    // A mouse is one pointerId for every button, so a same-id pointerdown queued ahead of the original short release (a right-click
+    // chord, or a stall flushing the queue) is part of the original gesture: those +100 / +220 stamps are < 3 s after the OLD press.
+    // It must not end the watch or drop the queued release.
+    it('[AC-07] a same-id pointerdown on the button (mouse right button) does not end the watch: the original +220 pointerup revokes once with tap', () => {
       const { button, revoke } = committedHold();
 
-      // Stamps chosen so the new release is < 3 s after the OLD press: only an ended watch can keep it quiet.
-      firePointer(button, 'pointerdown', { pointerId: 1, timeStamp: STAMP_EPOCH + 100 });
+      firePointer(button, 'pointerdown', { pointerId: 1, button: 2, timeStamp: STAMP_EPOCH + 100 });
+      expect(revoke).not.toHaveBeenCalled();
       firePointer(button, 'pointerup', { pointerId: 1, timeStamp: STAMP_EPOCH + 220 });
       vi.advanceTimersByTime(10_000);
 
-      expect(revoke).not.toHaveBeenCalled();
+      expect(revoke).toHaveBeenCalledTimes(1);
+      expect(revoke).toHaveBeenCalledWith('tap');
     });
 
-    it('[AC-07] the same-id replacement also ends the watch when the new press lands off the button (window level)', () => {
+    it('[AC-07] a same-id pointerdown off the button (window level) does not end the watch either: the original +220 pointerup revokes once with tap', () => {
       const { revoke } = committedHold();
 
       firePointer(document.body, 'pointerdown', { pointerId: 1, timeStamp: STAMP_EPOCH + 100 });
+      expect(revoke).not.toHaveBeenCalled();
       firePointer(document.body, 'pointerup', { pointerId: 1, timeStamp: STAMP_EPOCH + 220 });
+      vi.advanceTimersByTime(10_000);
+
+      expect(revoke).toHaveBeenCalledTimes(1);
+      expect(revoke).toHaveBeenCalledWith('tap');
+    });
+
+    it('[AC-07] a real new click of the same pointer inside the window is stamped >= 3 s after the old press: it does not revoke', () => {
+      const { revoke } = committedHold();
+
+      firePointer(document.body, 'pointerdown', { pointerId: 1, timeStamp: STAMP_EPOCH + 3150 });
+      firePointer(document.body, 'pointerup', { pointerId: 1, timeStamp: STAMP_EPOCH + 3250 });
+      vi.advanceTimersByTime(10_000);
 
       expect(revoke).not.toHaveBeenCalled();
     });
