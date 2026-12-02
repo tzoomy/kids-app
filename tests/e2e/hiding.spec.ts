@@ -35,7 +35,7 @@ async function waitForGameReady(page: Page): Promise<void> {
 }
 
 async function enterProfile(page: Page): Promise<void> {
-  await page.goto('/?e2e=1');
+  await page.goto('/?e2e=1&timeEconomy=1');
   await seedTimeEarningEnabled(page, true);
   await page.locator('[data-testid="profile-a"]').click();
   await waitForGameReady(page);

@@ -68,7 +68,7 @@ describe('affected e2e selection', () => {
   });
 
   it('the parent screen (shows the build info line, hosts the Workshop markers switch) selects buildInfo, the parent-profile spec, the free-placement spec and smoke', () => {
-    expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual(['tests/e2e/buildInfo.spec.ts', ...SMOKE, 'tests/e2e/parent-profile.spec.ts', 'tests/e2e/workshop-features.spec.ts', 'tests/e2e/workshop-free-placement.spec.ts']);
+    expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual(['tests/e2e/buildInfo.spec.ts', ...SMOKE, 'tests/e2e/parent-profile.spec.ts', 'tests/e2e/time-economy-flag.spec.ts', 'tests/e2e/workshop-features.spec.ts', 'tests/e2e/workshop-free-placement.spec.ts']);
   });
 
   it('the settings schema (shared runtime code) still selects the smoke set, and also the free-placement spec that reads its new field', () => {
@@ -76,6 +76,7 @@ describe('affected e2e selection', () => {
     for (const s of SMOKE) expect(picked).toContain(s);
     expect(picked).toContain('tests/e2e/workshop-free-placement.spec.ts');
     expect(picked).toContain('tests/e2e/workshop-features.spec.ts');
+    expect(picked).toContain('tests/e2e/time-economy-flag.spec.ts'); // the gate lives in the schema
   });
 
   it('[AC-02] the launch race files (main.ts, PreloadScene) and the workshop-features tests select the workshop-features spec', () => {
@@ -448,6 +449,11 @@ describe('affected e2e selection', () => {
     for (const f of ['tests/unit/parent-longpress-gate.timer.test.ts', 'tests/unit/parent-longpress-gate.dom.test.ts']) {
       expect(selectAffectedE2e([f]), f).toEqual(['tests/e2e/parent-longpress-gate.spec.ts']);
     }
+  });
+
+  it('the time-economy flag config selects its flag-off spec plus smoke; its unit tests select only the spec', () => {
+    expect(selectAffectedE2e(['src/config/features.ts'])).toEqual([...SMOKE, 'tests/e2e/time-economy-flag.spec.ts'].sort());
+    expect(selectAffectedE2e(['tests/unit/timeEconomy.flagOff.test.ts'])).toEqual(['tests/e2e/time-economy-flag.spec.ts']);
   });
 
   it('a changed spec file selects that spec only', () => {
