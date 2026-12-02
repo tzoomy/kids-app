@@ -40,7 +40,7 @@ import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rot
 import { hitSide, minHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
 import { RotateHandleView } from './rotateHandleView';
-import { createVoiceChainPlayer, playChain, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
+import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
 import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
 import { isSnapMagnet } from '../../../core/storage/schema';
@@ -749,15 +749,12 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return playChain(ids, (id) => this.speak(id), () => this.alive && token === this.runToken && sameEpoch());
   }
 
-  /** The finale's lines (manifest ids), each `voiceGapMs` after the previous clip ends; stops when the scene restarts or leaves. */
-  protected async playFinaleVoices(finale: WinFinaleHook, token: number): Promise<void> {
-    for (let i = 0; i < finale.voices.length; i++) {
-      if (i > 0) {
-        await delay(finale.voiceGapMs);
-        if (!this.alive || token !== this.runToken) return;
-      }
-      await this.speak(finale.voices[i]);
-    }
+  /**
+   * The finale's lines (manifest ids) through the one finale queue: after `leadInMs` (the level's finale sounds), each line
+   * `voiceGapMs` after the previous clip ended; stops when the scene restarts or leaves.
+   */
+  protected playFinaleVoices(finale: WinFinaleHook, token: number, leadInMs = 0): Promise<void> {
+    return playFinaleQueue(finale.voices, { leadInMs, gapMs: finale.voiceGapMs }, (id) => this.speak(id), delay, () => this.alive && token === this.runToken);
   }
 
   // ---------------------------------------------------------------- dragging

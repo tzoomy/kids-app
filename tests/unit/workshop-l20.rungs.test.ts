@@ -98,19 +98,19 @@ describe('workshop L20 ladder: what each failure plans', () => {
     expect(p.trajectorySfx).toBe('sfx-robot-beep-1');
     expect(p.ghost).toBeNull();
     expect(p.bip).toBeNull();
-    expect(p.voices).not.toContain('vo-fr-robot-regarde');
+    expect(p.voices).not.toContain('vo-he-hint-look');
     expect(p.voices).not.toContain('vo-fr-robot-aide');
     expect(p.voices).not.toContain('vo-he-robot-help-2');
   });
 
-  it('[AC-13] 5th failure: the ghost of the next part, "Regarde ici !", the trajectory stays on, Bip places nothing', () => {
+  it('[AC-13] 5th failure: the ghost of the next part, the look line (vo-he-hint-look), the trajectory stays on, Bip places nothing', () => {
     const p = plan(5);
     expect(p.rung).toBe(5);
     expect(p.trajectory).toBe(true);
     expect(p.trajectorySfx).toBeNull();
     expect(p.ghost).toEqual({ partId: 'ramp', kind: 'ramp', socketId: 'R1', orientation: 'down-right', fromSocketId: null });
     expect(p.bip).toBeNull();
-    expect(p.voices).toContain('vo-fr-robot-regarde');
+    expect(p.voices).toContain('vo-he-hint-look');
     expect(p.voices).not.toContain('vo-fr-robot-aide');
   });
 
@@ -124,12 +124,12 @@ describe('workshop L20 ladder: what each failure plans', () => {
       expect(p.bipSfx).toBe('sfx-robot-beep-1');
       expect(p.trajectorySfx).toBeNull();
       expect(p.voices).toContain('vo-fr-robot-aide');
-      expect(p.voices).not.toContain('vo-fr-robot-regarde');
+      expect(p.voices).not.toContain('vo-he-hint-look');
     }
   });
 
-  it('[AC-17] the "Regarde ici !" line is never used twice in a row across the ladder (4th beep only, 5th speaks it)', () => {
-    const lines = [4, 5, 6].map((n) => plan(n).voices.filter((v) => v === 'vo-fr-robot-regarde').length);
+  it('[AC-17] the look line (vo-he-hint-look) is never used twice in a row across the ladder (4th beep only, 5th speaks it)', () => {
+    const lines = [4, 5, 6].map((n) => plan(n).voices.filter((v) => v === 'vo-he-hint-look').length);
     expect(lines).toEqual([0, 1, 0]);
   });
 
@@ -150,7 +150,7 @@ describe('workshop L20 ladder: what each failure plans', () => {
       const p = plan(n, { config: solved });
       expect(p.ghost).toBeNull();
       expect(p.bip).toBeNull();
-      expect(p.voices).not.toContain('vo-fr-robot-regarde');
+      expect(p.voices).not.toContain('vo-he-hint-look');
       expect(p.voices).not.toContain('vo-fr-robot-aide');
     }
   });

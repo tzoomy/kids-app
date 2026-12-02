@@ -104,6 +104,9 @@ export const l20Def: LevelDef = levelDef.parse({
     restGraceSteps: L20_SETTLE_STEPS,
     timeoutSteps: L20_TIMEOUT_STEPS,
     jitterDefault: 0,
+    // The win lands on the morning bell (tablet feedback 2026-12-02): the run ends on the goal step, so the town wakes with the bell
+    // instead of after 1 s of rest. Every other run still ends on rest or the timeout (no bounds, no end events: reasons unchanged).
+    endOnGoal: true,
   },
   build: [
     // 1-4 floor, walls, ceiling.
@@ -246,7 +249,8 @@ export const l20Def: LevelDef = levelDef.parse({
   vo: {
     intro: ['l20-story', 'l20-goal'],
     ear: 'l20-goal',
-    win: ['l20-bonjour', 'l20-success', 'egg-piece'],
+    // The chorus, then ONE bravo: the shared Hebrew bravo (docs/specs/workshop-l2-l4.md `win-bravo-he`), as in L2-L4.
+    win: ['l20-bonjour', 'win-bravo-he'],
     // No per-reason defaults: the `l20-fail-plan` hook decides every failure line (which-string first, one-bell / fail-almost, breathe).
     failByReason: {},
   },

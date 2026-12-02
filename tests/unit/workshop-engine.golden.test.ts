@@ -104,13 +104,18 @@ function engineRow(row: WorldRow): WorldRow {
   return { ...row, run: { state: world.run.state, result, reason, endStep } as WorldRow['run'], events: world.events.map((e) => ({ ...e })), samples };
 }
 
-/** A golden win row cut at its goal step: the events up to it, the samples up to it, and the run ending there (AC-24, `run.endOnGoal`). */
-function goldenUntilGoal(row: WorldRow, goalStep: number): WorldRow {
+/**
+ * A golden win row cut at its goal step: the events up to it, the samples before it, and the run ending there (AC-24, `run.endOnGoal`).
+ * A goal rung in the step's last phase (g) ends the run inside the step that reaches `goalStep`, so the engine has no sample AT the
+ * goal step; one rung in phase b of the next step does. The sample at exactly the goal step is compared when the engine has it.
+ */
+function goldenUntilGoal(row: WorldRow, goalStep: number, now: WorldRow): WorldRow {
+  const engineHasGoalSample = now.samples?.some((s) => s.step === goalStep) ?? false;
   return {
     ...row,
     run: { ...row.run, endStep: goalStep },
     events: row.events.filter((e) => e.step <= goalStep),
-    samples: row.samples?.filter((s) => s.step <= goalStep),
+    samples: row.samples?.filter((s) => s.step < goalStep || (s.step === goalStep && engineHasGoalSample)),
   };
 }
 
@@ -124,7 +129,7 @@ describe('workshop engine: L20 as a LevelDef', () => {
     for (const row of golden.world) {
       const now = engineRow(row);
       const goal = row.events.find((e) => e.id === l20Def.goal.id);
-      const want = goal ? goldenUntilGoal(row, goal.step) : row;
+      const want = goal ? goldenUntilGoal(row, goal.step, now) : row;
       if (goal) expect(row.run.result, `${row.name} golden result`).toBe('win');
       expect(now.events, `${row.name} events`).toEqual(want.events);
       expect(now.run, `${row.name} run`).toEqual(want.run);

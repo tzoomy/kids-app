@@ -698,7 +698,7 @@ test.describe('workshop L20', () => {
     expect(i.trajectory!.last.y).toBeGreaterThan(600);
     expect(Math.abs(i.trajectory!.last.x - 200)).toBeLessThan(42);
     const emptyLast = i.trajectory!.last;
-    expect(await spoken(page)).not.toContain('vo-fr-robot-regarde');
+    expect(await spoken(page)).not.toContain('vo-he-hint-look');
     // [AC-17] placing the ramp in R1 by a real drag changes the path: its last point moves right (into the cup).
     i = await dragPartToSocket(page, 'ramp', 'R1');
     i = await waitInfo(page, (x) => x.trajectory?.visible === true && x.trajectory.last.x > 280, 'the trajectory never followed the ramp', 10_000);
@@ -706,7 +706,7 @@ test.describe('workshop L20', () => {
     // Dragging the ramp off puts the empty-board path back.
     await drag(page, centre(i.rects.partRamp as Rect), { x: 640, y: 600 });
     i = await waitInfo(page, (x) => x.config.ramp === 'none' && x.trajectory?.visible === true && Math.abs(x.trajectory.last.x - 200) < 42, 'the trajectory never went back to the empty board', 10_000);
-    // [AC-13] 5th failure: the ghost of the ramp (down-right) in R1, "Regarde ici !"; the trajectory stays on; nothing is placed for her.
+    // [AC-13] 5th failure: the ghost of the ramp (down-right) in R1, the look line (vo-he-hint-look); the trajectory stays on; nothing is placed for her.
     // [AC-15] touching the board hides the marker (a tap on a tray part is enough).
     await tapRect(page, i.rects.partDomino1 as Rect);
     await waitInfo(page, (x) => x.breakPoint === null, 'the marker stayed after a touch');
@@ -714,7 +714,7 @@ test.describe('workshop L20', () => {
     expect(i.hintRung).toBe(5);
     expect(i.ghost).toEqual({ part: 'ramp', socketId: 'R1', orientation: 'down-right' });
     expect(i.breakPoint).toMatchObject({ kind: 'ramp' });
-    await expect.poll(async () => spoken(page), { timeout: 15_000 }).toContain('vo-fr-robot-regarde');
+    await expect.poll(async () => spoken(page), { timeout: 15_000 }).toContain('vo-he-hint-look');
     i = await waitInfo(page, (x) => x.phase === 'build' && x.trajectory?.visible === true, 'the trajectory did not come back after the run', 15_000);
     expect(i.ghost).not.toBeNull();
     expect(i.bipPlaced).toEqual([]);

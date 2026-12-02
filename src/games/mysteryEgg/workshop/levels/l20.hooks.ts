@@ -6,7 +6,7 @@ import { lookup, register } from '../engine/hooks/registry';
 import type { FailPlanHook, WinFinaleHook } from '../engine/hooks/sceneHooks';
 import { nextNeeded as engineNextNeeded, partsFromPlacement, rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type NextNeeded as EngineNextNeeded, type PartState } from '../engine/hints';
 import type { EggSfx } from '../../eggSound';
-import type { L20Config, L20PartKind, SleeperId } from './l20.constants';
+import { SLEEPERS, type L20Config, type L20PartKind, type SleeperId } from './l20.constants';
 import { l20Def, placementFrom } from './l20';
 
 export type { PartState };
@@ -154,31 +154,73 @@ export function planFailure(input: FailInput): FailPlan {
   };
 }
 
-export const RUNG_GHOST_LINE = 'vo-fr-robot-regarde';
+/** Step 5 (ghost): the shared Hebrew "look here" (`hint-look-he`, as in L2-L4; docs/specs/workshop-l20.md AC-26). */
+export const RUNG_GHOST_LINE = 'vo-he-hint-look';
 export const RUNG_BIP_LINE = 'vo-fr-robot-aide';
 
 /** The hook module the L20 def names (`hooks.failPlan`). */
 export const l20FailPlan: FailPlanHook<FailInput, FailPlan> = { planFailure };
 
+/** The sounds of the finale and how long each file plays (ms, the Ogg duration rounded up; pinned by tests/unit/workshop-l20.finale.test.ts). */
+export type FinaleSfx = 'sfx-ws-bell-morning' | 'sfx-ws-town-wake' | 'sfx-pop' | 'sfx-success';
+
 /**
- * The L20 finale's script (`hooks.onWin`; WorkshopL20Scene.playFinale draws it): the chorus, Lumi's bravo as the piece flies, then Bip's
- * line when it lands (the manifest ids of def.vo.win, 300 ms apart); the town wakes 150 ms apart, the nest glows at 600 ms, the egg
- * piece flies at 1.5 s, the capybara cheers for 1.8 s.
+ * The L20 finale's script (`hooks.onWin`; WorkshopL20Scene.playFinale draws it; docs/specs/workshop-l20.md AC-24/AC-25). The run ends on
+ * the morning-bell step, so t = 0 is the bell: the town wakes 150 ms apart (a 150 ms pop each), the town-wake sound and the confetti pop
+ * start at once, the nest glows at 600 ms, the egg piece flies at 300 ms and lands 1.1 s later with `sfx-success`, the capybara cheers for
+ * 1.8 s. The voice (the manifest ids of def.vo.win: the chorus, then ONE bravo) starts only once every one of those sounds has ended.
  */
 export interface L20WinFinale extends WinFinaleHook {
   wakeStaggerMs: number;
+  wakePopMs: number;
   glowNestAtMs: number;
   eggPieceAtMs: number;
+  eggFlightMs: number;
   cheerMs: number;
+  sfxMs: Record<FinaleSfx, number>;
 }
 export const l20WinFinale: L20WinFinale = {
-  voices: ['vo-fr-ws-l20-bonjour', 'vo-fr-ws-l20-success', 'vo-he-ws-egg-piece'],
+  voices: ['vo-fr-ws-l20-bonjour', 'vo-he-win-bravo'],
   voiceGapMs: 300,
   wakeStaggerMs: 150,
+  wakePopMs: 150,
   glowNestAtMs: 600,
-  eggPieceAtMs: 1500,
+  eggPieceAtMs: 300,
+  eggFlightMs: 1100,
   cheerMs: 1800,
+  sfxMs: { 'sfx-ws-bell-morning': 1925, 'sfx-ws-town-wake': 2374, 'sfx-pop': 150, 'sfx-success': 1600 },
 };
+
+export interface FinaleTimeline {
+  /** When each friend (SLEEPERS order) starts waking, ms after the bell. */
+  wakeAtMs: readonly number[];
+  /** Every friend shows awake by then (the last start + its pop). */
+  awakeByMs: number;
+  eggPiece: { flyAtMs: number; landAtMs: number };
+  /** Every finale sound: the morning bell (rung by the world at t = 0), the town wake, the confetti pop, the success when the piece lands. */
+  sfx: ReadonlyArray<{ id: FinaleSfx; atMs: number; ms: number }>;
+  /** The first voice line: every sound above has ended, plus the voice gap. */
+  voiceStartMs: number;
+}
+
+/** The finale's schedule (pure): t = 0 is the morning bell (the winning run ends on that step). */
+export function finaleTimeline(f: L20WinFinale, sleepers = SLEEPERS.length): FinaleTimeline {
+  const wakeAtMs = Array.from({ length: sleepers }, (_, i) => i * f.wakeStaggerMs);
+  const landAtMs = f.eggPieceAtMs + f.eggFlightMs;
+  const sfx: FinaleTimeline['sfx'] = [
+    { id: 'sfx-ws-bell-morning', atMs: 0, ms: f.sfxMs['sfx-ws-bell-morning'] },
+    { id: 'sfx-ws-town-wake', atMs: 0, ms: f.sfxMs['sfx-ws-town-wake'] },
+    { id: 'sfx-pop', atMs: 0, ms: f.sfxMs['sfx-pop'] },
+    { id: 'sfx-success', atMs: landAtMs, ms: f.sfxMs['sfx-success'] },
+  ];
+  return {
+    wakeAtMs,
+    awakeByMs: Math.max(...wakeAtMs) + f.wakePopMs,
+    eggPiece: { flyAtMs: f.eggPieceAtMs, landAtMs },
+    sfx,
+    voiceStartMs: Math.max(...sfx.map((s) => s.atMs + s.ms)) + f.voiceGapMs,
+  };
+}
 
 /** The `l20-info` read-hook adapter's fixed parts (`hooks.info`; WorkshopL20Scene.getWorkshopL20Info assembles the snapshot). */
 export const l20Info = {

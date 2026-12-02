@@ -33,10 +33,10 @@ export function eggSpeechRequest(lineId: string, kind: SpeechKind, speed?: GameS
 export type VoicePlayMode = 'interrupt' | 'queue';
 
 /**
- * How a line takes the floor. Every line interrupts the current clip (a child's tap or a new event wins), except the
- * success line: it fires while the cat's own line (`vo-fr-cat-croissants`, 6 s) is still playing, so it waits for it to end
- * instead of cutting it. The AudioManager guarantees that two clips never play at once either way.
+ * How a line takes the floor. Every line interrupts the current clip (a child's tap or a new event wins), except L1's Bravo line
+ * (the shared Workshop bravo `vo-he-win-bravo` since 2026-12-02): it fires while the cat's own line (`vo-fr-cat-croissants`, 6 s) is
+ * still playing, so it waits for it to end instead of cutting it. The AudioManager guarantees that two clips never play at once either way.
  */
 export function voicePlayMode(lineId: string): VoicePlayMode {
-  return lineId === 'vo-fr-success' ? 'queue' : 'interrupt';
+  return lineId === 'vo-he-win-bravo' ? 'queue' : 'interrupt';
 }

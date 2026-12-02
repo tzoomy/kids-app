@@ -41,19 +41,20 @@ export const l1Intro: IntroHook = { story: 'vo-fr-story', request: 'vo-fr-instru
 
 /**
  * The L1 finale (`hooks.onWin`), today's `onSuccess` timings: the bell rings at once and `sfx-success` follows at 600 ms, the cat's cheer line
- * starts at the win, the success panel opens at 2200 ms and Lumi's bravo plays on it (Continue appears when it ends).
+ * starts at the win, the success panel opens at 2200 ms and Bip's bravo plays on it (Continue appears when it ends). The bravo is the shared
+ * Hebrew `win-bravo-he` (docs/specs/workshop-l2-l4.md), as in L2-L4 and L20 (tablet feedback 2026-12-02).
  */
 export interface L1WinFinale extends WinFinaleHook {
   cheerLine: 'vo-fr-cat-croissants';
-  bravoLine: 'vo-fr-success';
+  bravoLine: 'vo-he-win-bravo';
   panelAtMs: number;
   bellSfxMs: number;
 }
 export const l1WinFinale: L1WinFinale = {
-  voices: ['vo-fr-cat-croissants', 'vo-fr-success'],
+  voices: ['vo-fr-cat-croissants', 'vo-he-win-bravo'],
   voiceGapMs: 0,
   cheerLine: 'vo-fr-cat-croissants',
-  bravoLine: 'vo-fr-success',
+  bravoLine: 'vo-he-win-bravo',
   panelAtMs: 2200,
   bellSfxMs: 600,
 };
