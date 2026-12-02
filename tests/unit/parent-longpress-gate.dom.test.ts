@@ -533,15 +533,94 @@ describe('attachLongPress (DOM binder)', () => {
       expect(revoke).toHaveBeenCalledTimes(1);
     });
 
-    it('[AC-07] a new press clears the watcher: the release of the new press never revokes the old long press', () => {
+    it('[AC-07] a different pointer\'s pointerdown inside the window does not end the watch: the original 120 ms pointerup still revokes once', () => {
       const { button, revoke } = committedHold();
 
-      // Stamps chosen so the new release is < 3 s after the OLD press: only a cleared watcher can keep it quiet.
-      firePointer(button, 'pointerdown', { timeStamp: STAMP_EPOCH + 100 });
-      firePointer(button, 'pointerup', { timeStamp: STAMP_EPOCH + 220 });
+      firePointer(document.body, 'pointerdown', { pointerId: 2, isPrimary: false, timeStamp: STAMP_EPOCH + 100 }); // palm / extra finger, queued ahead
+      expect(revoke).not.toHaveBeenCalled();
+      firePointer(button, 'pointerup', { pointerId: 1, timeStamp: STAMP_EPOCH + 120 });
+
+      expect(revoke).toHaveBeenCalledTimes(1);
+      expect(revoke).toHaveBeenCalledWith('tap');
+    });
+
+    it('[AC-07] a second finger lands on the button, then the original short pointerup: revoke -> gate', () => {
+      const { button, revoke } = committedHold();
+
+      firePointer(button, 'pointerdown', { pointerId: 2, isPrimary: false, timeStamp: STAMP_EPOCH + 90 });
+      firePointer(button, 'pointerup', { pointerId: 1, timeStamp: STAMP_EPOCH + 120 });
+
+      expect(revoke).toHaveBeenCalledTimes(1);
+      expect(revoke).toHaveBeenCalledWith('tap');
+    });
+
+    it('[AC-07] a different pointer\'s pointerup and pointercancel neither revoke nor end the watch', () => {
+      const { button, revoke } = committedHold();
+
+      firePointer(document.body, 'pointerup', { pointerId: 2, timeStamp: STAMP_EPOCH + 110 });
+      firePointer(document.body, 'pointercancel', { pointerId: 3, timeStamp: STAMP_EPOCH + 115 });
+      expect(revoke).not.toHaveBeenCalled();
+
+      firePointer(button, 'pointercancel', { pointerId: 1, timeStamp: STAMP_EPOCH + 120 });
+      expect(revoke).toHaveBeenCalledTimes(1);
+    });
+
+    it('[AC-07] a new press that REUSES the pointerId (a mouse is always 1) ends the old watch without revoking: the id no longer names the old press', () => {
+      const { button, revoke } = committedHold();
+
+      // Stamps chosen so the new release is < 3 s after the OLD press: only an ended watch can keep it quiet.
+      firePointer(button, 'pointerdown', { pointerId: 1, timeStamp: STAMP_EPOCH + 100 });
+      firePointer(button, 'pointerup', { pointerId: 1, timeStamp: STAMP_EPOCH + 220 });
       vi.advanceTimersByTime(10_000);
 
       expect(revoke).not.toHaveBeenCalled();
+    });
+
+    it('[AC-07] the same-id replacement also ends the watch when the new press lands off the button (window level)', () => {
+      const { revoke } = committedHold();
+
+      firePointer(document.body, 'pointerdown', { pointerId: 1, timeStamp: STAMP_EPOCH + 100 });
+      firePointer(document.body, 'pointerup', { pointerId: 1, timeStamp: STAMP_EPOCH + 220 });
+
+      expect(revoke).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [120, 'tap'],
+      [499, 'tap'],
+      [500, 'cancelled'],
+      [1200, 'cancelled'],
+      [2999, 'cancelled'],
+    ])('[AC-07] a late release stamped %i ms after the press revokes with outcome %s', (delta, outcome) => {
+      const { button, revoke } = committedHold();
+
+      firePointer(button, 'pointerup', { timeStamp: STAMP_EPOCH + delta });
+
+      expect(revoke).toHaveBeenCalledTimes(1);
+      expect(revoke).toHaveBeenCalledWith(outcome);
+    });
+
+    it.each([
+      ['a negative stamp delta', STAMP_EPOCH - 10],
+      ['a NaN stamp', Number.NaN],
+    ])('[AC-07] an unusable delta (%s) revokes with outcome tap', (_name, stamp) => {
+      const { button, revoke } = committedHold();
+      firePointer(button, 'pointerup', { timeStamp: stamp });
+      expect(revoke).toHaveBeenCalledWith('tap');
+    });
+
+    it('[AC-07] a start stamp of 0 (synthetic event, old WebView) is not a usable stamp: a committed press released at stamp 3500 revokes as a tap', () => {
+      const ctx = setup();
+      const hold = holdBackHoldTimers();
+      firePointer(ctx.button, 'pointerdown', { timeStamp: 0 });
+      hold.runNext();
+      hold.runNext();
+      expect(ctx.onLongPress).toHaveBeenCalledTimes(1);
+
+      firePointer(ctx.button, 'pointerup', { timeStamp: 3500 });
+
+      expect(ctx.revoke).toHaveBeenCalledTimes(1);
+      expect(ctx.revoke).toHaveBeenCalledWith('tap');
     });
 
     it('[AC-07] a release stamped >= 3 s that committed the hold itself arms no watcher: nothing revokes afterwards', () => {
@@ -569,6 +648,19 @@ describe('attachLongPress (DOM binder)', () => {
 
       expect(() => firePointer(button, 'pointerup', { timeStamp: STAMP_EPOCH + 120 })).not.toThrow();
     });
+  });
+
+  it('[AC-07] a start stamp of 0 is missing, not a real time: a release stamped 3500 does NOT commit, it is a tap (click goes through)', () => {
+    const { button, onTap, onLongPress } = setup();
+    firePointer(button, 'pointerdown', { timeStamp: 0 });
+    vi.advanceTimersByTime(800);
+    firePointer(button, 'pointerup', { timeStamp: 3500 });
+    fireClick(button);
+
+    expect(onLongPress).not.toHaveBeenCalled();
+    expect(onTap).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10_000);
+    expect(onLongPress).not.toHaveBeenCalled();
   });
 
   it('[AC-07] the same stalled release stamped 2.9 s after the press never opens the settings (a cancelled hold, click swallowed)', () => {

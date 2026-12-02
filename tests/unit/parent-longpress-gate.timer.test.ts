@@ -331,6 +331,21 @@ describe('parent long-press hold timer', () => {
       }
     });
 
+    it('[AC-02] a start stamp of 0 is missing: a release stamped 3500 is a tap (heldMs 0), never a completion', () => {
+      for (const timeoutFired of [false, true]) {
+        const { timer, onComplete, onCancel, fireNext, pending } = manual();
+        timer.start(1, 0);
+        if (timeoutFired) fireNext();
+
+        timer.cancel('release', 3500);
+
+        expect(onCancel).toHaveBeenCalledWith({ reason: 'release', heldMs: 0 });
+        expect(onComplete).not.toHaveBeenCalled();
+        expect(timer.completed).toBe(false);
+        expect(pending()).toBe(0);
+      }
+    });
+
     it('[AC-04] boundary by event stamps, timeout not run yet: 3000 ms completes, 2999 ms does not', () => {
       const full = manual();
       full.timer.start(1, EPOCH);
