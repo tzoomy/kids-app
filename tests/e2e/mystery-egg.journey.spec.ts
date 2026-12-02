@@ -469,13 +469,19 @@ test.describe('mystery-egg success Continue timing', () => {
     await expect.poll(bravo, { timeout: 30_000, intervals: [25], message: 'the Bravo clip never started' }).not.toBeNull();
     // While the line plays there is no Continue button to skip it.
     expect((await info(page))?.rects.continueBtn).toBeUndefined();
-    // Bravo is ~1.31 s at 1.2x; 500 ms after the start is mid-clip.
-    await page.waitForTimeout(500);
-    expect((await bravo())?.end).toBeNull();
-    expect((await info(page))?.rects.continueBtn).toBeUndefined();
-    // It ends, and Continue follows within moments (margin 250 ms, 3 s of slack for polling).
+    // No fixed wait inside the clip: it lasts only ~1.3-1.5 s at 1.2x, so any fixed window can land after it ended. Sample the button
+    // against the clip's own state instead: read the button FIRST, the clip's end AFTER; a button seen while the clip had still not
+    // ended afterwards was shown under the line.
+    for (;;) {
+      const continueShown = Boolean((await info(page))?.rects.continueBtn);
+      const ended = (await bravo())?.end != null;
+      expect(continueShown && !ended, 'Continue showed while the Bravo line was still playing').toBe(false);
+      if (ended || continueShown) break;
+      await page.waitForTimeout(25);
+    }
+    // It ends, and Continue follows within moments (margin 250 ms, bounded at 2 s).
     await expect.poll(async () => (await bravo())?.end ?? null, { timeout: 15_000, message: 'the Bravo clip never ended' }).not.toBeNull();
-    await waitInfo(page, (i) => Boolean(i.rects.continueBtn), 'Continue never appeared after the Bravo line', 3_000);
+    await waitInfo(page, (i) => Boolean(i.rects.continueBtn), 'Continue never appeared after the Bravo line', 2_000);
   });
 
   test.describe('without the voice files', () => {
