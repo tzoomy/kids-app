@@ -272,6 +272,8 @@ export class HabitatScene extends Phaser.Scene {
     this.context.shell.showHelp(this.content.helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
+      // Drop a hint still waiting behind in-game VO, or stop the help line if it already started.
+      this.context.audio.stopAll();
     });
   }
 

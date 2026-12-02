@@ -114,7 +114,7 @@ describe('AudioManager: hud-help during in-game VO', () => {
     expect(t.log.filter((l) => l === 'start he.shadow.help').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('closing the card (stopAll) drops a help clip that is still waiting', async () => {
+  it('closing the card (stopAll) drops a help clip that is still waiting, and it never starts after the interrupted line would have ended', async () => {
     const t = controlled();
     void t.manager.play(intro);
     await flush();
@@ -122,6 +122,19 @@ describe('AudioManager: hud-help during in-game VO', () => {
     t.manager.stopAll();
     await flush();
     await expect(help).resolves.toBe(false);
+    t.finish();
+    await flush();
     expect(t.log).not.toContain('start vo-he-game-shadow-match-hint');
+  });
+
+  it('closing the card (stopAll) while the help line is already playing cuts it', async () => {
+    const t = controlled();
+    const help = t.manager.play(homeGameHintRequest('balloon', 'he', { lineId: 'he.balloon.help', lang: 'he', text: 'x' }));
+    await flush();
+    expect(t.log).toEqual(['start vo-he-game-balloon-hint']);
+    t.manager.stopAll();
+    await flush();
+    await expect(help).resolves.toBe(true);
+    expect(t.log).toEqual(['start vo-he-game-balloon-hint', 'cut vo-he-game-balloon-hint']);
   });
 });

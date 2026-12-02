@@ -300,6 +300,8 @@ export class PicnicScene extends Phaser.Scene {
     this.context.shell.showHelp(PICNIC_LINE_TEXT[HELP_LINE.lineId] ?? '', () => {
       this.helpOpen = false;
       this.session.reportInteraction();
+      // Drop a hint still waiting behind in-game VO, or stop the help line if it already started.
+      this.context.audio.stopAll();
     });
   }
 

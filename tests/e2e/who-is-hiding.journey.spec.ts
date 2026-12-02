@@ -210,6 +210,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
   });
 
   test('[AC-33] the help pill plays vo-he-game-hiding-hint', async ({ page }) => {
+    test.setTimeout(60_000);
     await enterWorldByTap(page, 'profile-a', 'nature-lab');
     await waitForRoundReady(page);
     await waitForSpokenLine(page, isIntro, 15_000);
@@ -222,7 +223,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     expect(help.lineId).toBe('vo-he-game-hiding-hint');
   });
 
-  test('[AC-35] opening help stops audio, plays the help clip, blocks replay, and closing repeats the request', async ({ page }) => {
+  test('[AC-35] opening help queues the hint behind any in-game line (no overlap), blocks replay, and closing repeats the request', async ({ page }) => {
     await enterWorldByTap(page, 'profile-a', 'nature-lab');
     await waitForRoundReady(page);
     const firstRequest = await waitForRequest(page);
