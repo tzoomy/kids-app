@@ -75,15 +75,22 @@ describe('[AC-27] L1 hook modules and the def that names them', () => {
 
   it('[AC-27] intro, finale and info carry the L1 scene values', () => {
     expect(l1Intro).toEqual({ story: 'vo-fr-story', request: 'vo-fr-instruction' });
-    expect(l1WinFinale).toMatchObject({ cheerLine: 'vo-fr-cat-croissants', bravoLine: 'vo-fr-success', panelAtMs: 2200, bellSfxMs: 600 });
-    expect(l1WinFinale.voices).toEqual(['vo-fr-cat-croissants', 'vo-fr-success']);
+    // The bravo on the success panel is the shared Hebrew bravo (workshop-l2-l4 `win-bravo-he`; tablet feedback 2026-12-02).
+    expect(l1WinFinale).toMatchObject({ cheerLine: 'vo-fr-cat-croissants', bravoLine: 'vo-he-win-bravo', panelAtMs: 2200, bellSfxMs: 600 });
+    expect(l1WinFinale.voices).toEqual(['vo-fr-cat-croissants', 'vo-he-win-bravo']);
     expect(l1Info).toEqual({ scene: 'MysteryEggBuildScene', level: 1, missionId: '1.1', partTargets: { ball: 'partBall', ramp: 'partRamp', bell: 'partBell' } });
   });
 });
 
 describe('[AC-27] L1 VO keys', () => {
   it('[AC-27] the def names registered keys that map to the L1 manifest voices', () => {
-    expect(l1Def.vo).toEqual({ intro: ['l1-story', 'l1-request'], ear: 'l1-goal', win: ['l1-cat', 'l1-success'], failByReason: {} });
+    expect(l1Def.vo).toEqual({ intro: ['l1-story', 'l1-request'], ear: 'l1-goal', win: ['l1-cat', 'win-bravo-he'], failByReason: {} });
+    expect(VO_REGISTRY.lines.get('win-bravo-he')?.slots.he).toEqual({ assetId: 'vo-he-win-bravo' });
+    expect(l1WinFinale.voices).toEqual(l1Def.vo.win.map((k) => {
+      const line = VO_REGISTRY.lines.get(k)!;
+      const slot = line.slots[line.lang];
+      return slot && 'assetId' in slot ? slot.assetId : null;
+    }));
     const manifest = allAssetsManifest();
     const ids: Record<string, string> = { 'l1-story': 'vo-fr-story', 'l1-request': 'vo-fr-instruction', 'l1-cat': 'vo-fr-cat-croissants', 'l1-success': 'vo-fr-success' };
     for (const [key, id] of Object.entries(ids)) {

@@ -93,7 +93,7 @@ ids: `moustache` (baker cat), `bruno` (postman bear), `plume` (goose teacher), `
 | `sfx-ws-yawn` | ≈ 1 s, a cute yawn chorus | friends wake and fall asleep again (failure); **muted on fail since 2026-12-02** (tablet feedback: a horse neigh), replacement pending | none |
 | `sfx-ws-snore` | ≈ 1.2 s, soft, loopable | ambient while asleep (low volume, stops on the win) | none |
 | `sfx-pop` (**reuse**) | — | a part snaps; confetti | existing |
-| `sfx-success` (**reuse**) | — | 0.6 s after the second bell | existing |
+| `sfx-success` (**reuse**) | — | the egg piece lands in the nest (1.4 s after the morning bell; since 2026-12-02 every finale sound ends before the first voice line, see `workshop-l20.md` Win finale) | existing |
 
 No buzzer or "wrong" sound (v4 §1.8): the failure is told through the sleepers, the capybara mime and the hint voice (the yawn sfx is muted since 2026-12-02).
 
@@ -109,13 +109,13 @@ Proposed lines. The French lines follow v4 §1.6 (gags and story in French); the
 | `vo-he-ws-scissors-which` | he | Bip | hint when the lever tripped but there was no goal (empty hook, wrong string) | « איזה חוט מחזיק את השק? את החוט הזה המספריים גוזרים, אחרי שהידית סוגרת אותם. » (v5.1) | **new**, reused by L13/L15 |
 | `vo-he-robot-help-2` (**reuse**) | he | Bip | rung 3, the glowing socket (ramp) | « שימי את הרמפה במקום שזוהר. » | existing |
 | `vo-he-robot-breathe` (**reuse**) | he | Bip | after 3 failed runs | « קחי נשימה, תחשבי, ותנסי שוב! » | existing |
-| `vo-fr-robot-regarde` (**reuse**) | fr | Bip | break-point marker shown | « Regarde ici ! » | existing |
+| `vo-fr-robot-regarde` (**reuse**) | fr | Bip | not played by L20 since 2026-12-02 (the step-5 ghost says the shared `vo-he-hint-look`) | « Regarde ici ! » | existing |
 | `vo-fr-robot-aide` (**reuse**) | fr | Bip | rung 5 (Bip places one part; allowed in L20) | « Je t'aide un peu ! » | existing |
 | `vo-fr-presque` (**reuse**) | fr | Lumi | failure with exactly one bell rung | « Presque ! » | existing |
 | `vo-fr-ws-l20-one-bell` | fr | **Moustache** (Algieba voice; name-free line) | failure, one bell only (gag) | « Mmm… encore une cloche… Zzz… » | **new** |
-| `vo-fr-ws-l20-bonjour` | fr | everyone (chorus: **one layered clip**) | the win, as the windows wake (v4 §L20 reaction) | « Bonjour, Ville des Surprises ! » | **new** (the text is from the v4 spec) |
-| `vo-fr-ws-l20-success` | fr | Lumi | after the chorus, as the egg piece flies | « Bravo ! Tu as réveillé toute la ville ! » | **new** (`vo-fr-success` names Moustache, so it can't be reused) |
-| `vo-he-ws-egg-piece` | he | **Bip** | the piece lands in the nest (optional) | « חתיכה חדשה לקן של הביצה! » | **new, optional** |
+| `vo-fr-ws-l20-bonjour` | fr | everyone (chorus: **one layered clip**) | the win: the first finale line, once the finale sounds have ended (about 3.3 s after the bell, since 2026-12-02) | « Bonjour, Ville des Surprises ! » | **new** (the text is from the v4 spec) |
+| `vo-fr-ws-l20-success` | fr | Lumi | **not played since 2026-12-02** (the finale's one bravo is the shared `vo-he-win-bravo`, 300 ms after the chorus); the file stays | « Bravo ! Tu as réveillé toute la ville ! » | **new** (`vo-fr-success` names Moustache, so it can't be reused) |
+| `vo-he-ws-egg-piece` | he | **Bip** | **not played since 2026-12-02** (optional line dropped so the finale queue stays two lines); the file stays | « חתיכה חדשה לקן של הביצה! » | **new, optional** |
 
 Hebrew check: בואי / שימי / קחי / תחשבי / תנסי are feminine singular; the others are impersonal.
 

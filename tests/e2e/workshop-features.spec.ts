@@ -523,3 +523,42 @@ test.describe('workshop-features: hash launches keep the right scene and profile
     expect(await activeScenes(page)).not.toContain('MapScene');
   });
 });
+
+// ------------------------------------------------------------------ in-level HUD size (AC-20; lead decision 2026-12-02)
+const activeScenesNow = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (window as unknown as { __testHooks__: { getActiveScenes: () => string[] } }).__testHooks__.getActiveScenes());
+
+/** The home button: its hit (rects.backBtn) is at least 72 CSS px, its drawn disc (drawnRects.backBtn) 56-60 CSS px, both on one centre. */
+function expectHudHome(hit: Rect | undefined, drawn: Rect | undefined, where: string): void {
+  expect(hit, `${where}: rects.backBtn`).toBeTruthy();
+  expect(drawn, `${where}: drawnRects.backBtn`).toBeTruthy();
+  expect(Math.min(hit!.width, hit!.height), `${where} hit`).toBeGreaterThanOrEqual(72);
+  for (const side of [drawn!.width, drawn!.height]) {
+    expect(side, `${where} drawn`).toBeGreaterThanOrEqual(56);
+    expect(side, `${where} drawn`).toBeLessThanOrEqual(60);
+  }
+  expect(Math.abs(centre(hit!).x - centre(drawn!).x)).toBeLessThan(1);
+  expect(Math.abs(centre(hit!).y - centre(drawn!).y)).toBeLessThan(1);
+}
+
+/** A real tap inside the hit square but outside the drawn disc (its bottom-left corner, 4 CSS px in): the invisible hit works. */
+async function tapHitCorner(page: Page, hit: Rect): Promise<void> {
+  await page.mouse.click(hit.x + 4, hit.y + hit.height - 4);
+}
+
+test.describe('workshop-features: in-level HUD size', () => {
+  test('[AC-20] L20: the home button draws a 56-60 CSS px disc with an invisible hit of at least 72 CSS px, and a tap in the hit corner (off the disc) leaves the level', async ({ page }) => {
+    const i = await openL20(page);
+    expectHudHome(i.rects.backBtn as Rect | undefined, i.drawnRects?.backBtn as Rect | undefined, 'L20');
+    await tapHitCorner(page, i.rects.backBtn as Rect);
+    await expect.poll(() => activeScenesNow(page), { timeout: 15_000 }).toContain('MysteryEggScene');
+  });
+
+  test('[AC-20] L1 (reached through the map): the same home button sizes, and a tap in the hit corner (off the disc) leaves the level', async ({ page }) => {
+    test.setTimeout(90_000);
+    const i = await reachL1(page);
+    expectHudHome(i.rects.backBtn as Rect | undefined, i.drawnRects?.backBtn as Rect | undefined, 'L1');
+    await tapHitCorner(page, i.rects.backBtn as Rect);
+    await expect.poll(async () => (await infoOf<MysteryEggInfo>(page))?.scene, { timeout: 15_000 }).toBe('MysteryEggScene');
+  });
+});

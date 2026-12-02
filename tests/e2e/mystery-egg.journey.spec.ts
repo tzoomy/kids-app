@@ -147,10 +147,10 @@ test.describe('mystery-egg', () => {
     const afterWin = await waitInfo(page, (i) => i.featherInNest && Boolean(i.rects.continueBtn), 'the success view never finished');
     expect(afterWin.heartsLit).toEqual([0]);
     expect(afterWin.eggLevel).toBe(1);
-    // The success line queues behind the cat line (AC-21), so it is requested once the cat line has played out.
+    // The Bravo line (the shared Hebrew bravo `vo-he-win-bravo` since 2026-12-02) queues behind the cat line (AC-21), so it is requested once the cat line has played out.
     await expect
       .poll(async () => (await getSpokenLines(page)).map((s) => s.lineId), { timeout: 20_000 })
-      .toEqual(expect.arrayContaining(['vo-fr-cat-croissants', 'vo-fr-success']));
+      .toEqual(expect.arrayContaining(['vo-fr-cat-croissants', 'vo-he-win-bravo']));
 
     // Back to the hub: 1 lit heart, the brighter egg, the feather in the nest.
     await tap(page, 'continueBtn');
@@ -200,16 +200,16 @@ test.describe('mystery-egg', () => {
     await playToSuccess(page);
     await expect
       .poll(async () => (await getSpokenLines(page)).map((s) => s.lineId), { timeout: 30_000 })
-      .toEqual(expect.arrayContaining(['vo-fr-cat-croissants', 'vo-fr-success']));
+      .toEqual(expect.arrayContaining(['vo-fr-cat-croissants', 'vo-he-win-bravo']));
     const lines = await getSpokenLines(page);
     const cat = lines.find((s) => s.lineId === 'vo-fr-cat-croissants');
-    const success = lines.find((s) => s.lineId === 'vo-fr-success');
+    const success = lines.find((s) => s.lineId === 'vo-he-win-bravo');
     expect(cat && success && cat.index < success.index).toBe(true);
     // In-game speech is requested at 1.2x.
     for (const l of lines.filter((x) => !x.lineId.startsWith('vo-shell-'))) expect(l.rate, l.lineId).toBe(1.2);
     // The clips themselves: let the success line finish, then no two voice clips overlapped and the cat clip was not cut.
     await expect
-      .poll(() => page.evaluate(() => (window as unknown as { __voiceClips: { src: string; end: number | null }[] }).__voiceClips.find((c) => c.src.startsWith('vo-fr-success'))?.end ?? null), { timeout: 30_000 })
+      .poll(() => page.evaluate(() => (window as unknown as { __voiceClips: { src: string; end: number | null }[] }).__voiceClips.find((c) => c.src.startsWith('vo-he-win-bravo'))?.end ?? null), { timeout: 30_000 })
       .not.toBeNull();
     const clips = await page.evaluate(() => (window as unknown as { __voiceClips: { src: string; start: number; end: number | null; how: string }[] }).__voiceClips);
     // (A cut clip's `pause` event is dispatched a few tens of ms after the next clip's play(): 250 ms of slack, far below any real overlap.)
@@ -449,7 +449,7 @@ test.describe('mystery-egg success Continue timing', () => {
       const play = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
         const src = (this.currentSrc || this.src || '').split('/').pop() ?? '';
-        if (src.startsWith('vo-fr-success')) {
+        if (src.startsWith('vo-he-win-bravo')) {
           const rec = { src, start: performance.now(), end: null as number | null };
           clips.push(rec);
           const done = () => {
@@ -488,7 +488,7 @@ test.describe('mystery-egg success Continue timing', () => {
       await playToSuccess(page);
       // The panel shows ~3.3 s after the win and the placeholder path adds 0.7 s: well under the 8 s cap.
       await waitInfo(page, (i) => Boolean(i.rects.continueBtn), 'Continue never appeared with the voice files missing', 7_000);
-      const bravo = (await getSpokenLines(page)).find((l) => l.lineId === 'vo-fr-success');
+      const bravo = (await getSpokenLines(page)).find((l) => l.lineId === 'vo-he-win-bravo');
       expect(bravo?.source).toBe('chime');
     });
   });
