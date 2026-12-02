@@ -10,11 +10,11 @@ import he from '../../src/content/i18n/he.json';
 
 const t = he.parent;
 
-function render(openProfileId?: string): { root: HTMLElement; state: AppState; onSave: ReturnType<typeof vi.fn> } {
+function render(openProfileId?: string, storedBit = true): { root: HTMLElement; state: AppState; onSave: ReturnType<typeof vi.fn> } {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
   const state = defaultAppState();
-  state.settings.timeEarning = { enabled: true };
+  state.settings.timeEarning = { enabled: storedBit };
   state.settings.learnMinutes = 7;
   state.settings.leisureMinutes = 9;
   state.settings.dailyEarnCapMinutes = 33;
@@ -112,5 +112,21 @@ describe('parent area with the time economy on (flag on)', () => {
     learn.value = '12';
     (byId(root, 'parent-save-btn') as HTMLButtonElement).click();
     expect(onSave.mock.calls[0][0].learnMinutes).toBe(12);
+  });
+});
+
+describe('parent area with the flag on but the stored parent setting off (one predicate)', () => {
+  beforeEach(() => setTimeEconomyOverride(true));
+
+  it('the profile card and the profile page both hide the balance, readout, reset-balance and +5', () => {
+    const { root, state } = render(undefined, false);
+    expect(root.textContent).not.toContain(t.balance);
+    const page = render(state.profiles[0].id, false).root;
+    expect(page.textContent).not.toContain(t.participationTotal);
+    expect(page.textContent).not.toContain(t.balance);
+    expect(page.textContent).not.toContain(t.earnedToday);
+    expect(byId(page, 'parent-profile-reset-balance')).toBeNull();
+    expect(page.querySelector('[data-testid^="plus-five-"]')).toBeNull();
+    expect(page.textContent).toContain('⭐');
   });
 });

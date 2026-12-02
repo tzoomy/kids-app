@@ -382,7 +382,7 @@ export function renderParentSettings(
         el(
           'div',
           'shell-note',
-          timeEconomyEnabled()
+          isTimeEarningEnabled(state.settings)
             ? `${t.participationTotal}: ${formatClock(data.activeSec)} · ${t.balance}: ${formatClock(data.balanceSec)} · ${t.earnedToday}: ${formatClock(data.earnedTodaySec)} · ${stars}`
             : stars,
         ),
@@ -400,7 +400,7 @@ export function renderParentSettings(
       commit();
       callbacks.onPlusFive(profileId);
     });
-    if (timeEconomyEnabled()) {
+    if (isTimeEarningEnabled(state.settings)) {
       const actionRow = el('div', 'shell-row shell-profile-actions');
       actionRow.appendChild(resetBtn);
       actionRow.appendChild(plusBtn);

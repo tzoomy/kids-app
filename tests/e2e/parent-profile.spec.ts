@@ -3,7 +3,7 @@
 // Real taps from the profile screen; `?e2e=1` only skips the multiplication gate. Skills are seeded and read through
 // localStorage (state only, no game actions, no scene navigation).
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
-import { enterWorldByTap, waitForLetterMonsterReady } from './helpers/journey';
+import { enterWorldByTap, seedTimeEarningEnabled, waitForLetterMonsterReady } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
 
@@ -22,6 +22,7 @@ const REST_FR = 'language-house.animal-restaurant.fr';
 
 async function openSettingsFromProfileSelect(page: Page): Promise<void> {
   await page.goto('./?e2e=1&timeEconomy=1');
+  await seedTimeEarningEnabled(page, true); // the balance controls on the profile page need the stored parent setting on (reloads once)
   await expect(page.locator(id('profile-a'))).toBeVisible();
   await page.locator(id('parent-gate-btn')).click();
   await expect(page.locator(id('parent-exit-btn'))).toBeVisible();
@@ -180,6 +181,7 @@ test.describe('parent profile page', () => {
 
   test('[AC-12] Reset progress asks twice, clears only this child\'s skills and keeps her settings, balance and the other child', async ({ page }) => {
     await page.goto('./?e2e=1&timeEconomy=1');
+    await seedTimeEarningEnabled(page, true); // +5 minutes needs the stored parent setting on (reloads once)
     await expect(page.locator(id('profile-a'))).toBeVisible();
     await seedSkills(page, 'a', { [LM_EN]: 2, [REST_FR]: 4 });
     await seedSkills(page, 'b', { [LM_EN]: 6, [REST_FR]: 4 });

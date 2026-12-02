@@ -476,9 +476,16 @@ export const GAME_RULES = [
   },
   {
     // The build-time time-economy flag (src/config/features.ts): the flag-off spec runs with the economy paused, and the config
-    // folder also selects the smoke set (ALSO_SMOKE) because the flag changes what every screen shows.
+    // folder also selects the smoke set (ALSO_SMOKE) because the flag changes what every screen shows. The parent screen and the
+    // settings schema read the flag (parent time UI, the gate), so they select the flag spec too.
     id: 'time-economy-flag',
-    match: [/^src\/config\//, /^tests\/unit\/timeEconomy[^/]*$/, /^tests\/setup\/timeEconomyOn\.ts$/],
+    match: [
+      /^src\/config\//,
+      /^src\/ui\/parent\.ts$/,
+      /^src\/core\/storage\/schema\.ts$/,
+      /^tests\/unit\/timeEconomy[^/]*$/,
+      /^tests\/setup\/timeEconomyOn\.ts$/,
+    ],
     specs: ['tests/e2e/time-economy-flag.spec.ts'],
   },
   {
