@@ -217,7 +217,7 @@ deleted at the end: l20World.ts, l20Level.ts, l20Trajectory.ts, l20BreakPoint.ts
 - [ ] PR body gets a **Deviations from design.md** section: dominoRow `insertAt` (L20 order is not ascending x), `staticWood` friction (Matter `setStatic` forces 1), no `settings` field in `LevelDef`, physicsConfig refactor already shipped, goldens at `fc03542`, plus the Task 7b QA fix.
 - [ ] superpowers:verification-before-completion: run every command of the local list and read the output; record the golden comparison (sim50 rows and trajectories) for the PR body.
 - [ ] superpowers:requesting-code-review: a code-review subagent on the whole diff vs `fc03542`; fix valid findings test-first; list them in the PR body.
-- [ ] Watch CI (waits under 10 minutes). If e2e fails once, `gh run rerun --failed` once, then investigate (the parent-hold flake is known). `gh pr ready` only when everything is done and CI is green. Do not merge.
+- [ ] Watch CI (waits under 10 minutes). If e2e fails once, `gh run rerun --failed` once, then investigate. `gh pr ready` only when everything is done and CI is green. Do not merge.
 
 ---
 

@@ -320,9 +320,12 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
 
     // Fresh visit for the help-line delay (the idle hint runs only once per request).
     await page.locator('[data-testid="hud-back"]').click();
+    // The first visit's lines stay in the log: wait for THIS visit's request (after its ~12 s recorded intro clip), so the
+    // listening budget below starts from the new request and not from the old one.
+    const secondVisitFrom = (await getSpokenLines(page)).length;
     await enterNatureLabFromMap(page);
     await waitForRoundReady(page);
-    await waitForRequest(page);
+    await waitForRequest(page, secondVisitFrom);
     await expect.poll(async () => isListening(page), { timeout: SPOKEN_LINE_MAX_MS }).toBe(false);
     expect(await hinted(page)).toBe(false);
 

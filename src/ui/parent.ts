@@ -61,13 +61,6 @@ export interface ParentProfileEdit {
   difficulty: DifficultyPreference;
 }
 
-/** Phaser also listens for presses on window: keep presses on the settings screens from tapping the map underneath. */
-function blockPressThrough(screen: HTMLElement): void {
-  for (const type of ['pointerdown', 'mousedown', 'touchstart'] as const) {
-    screen.addEventListener(type, (event) => event.stopPropagation());
-  }
-}
-
 export interface ParentSettingsCallbacks {
   onSave: (next: AppState['settings'], profileEdits: ParentProfileEdit[]) => void;
   /** Called after every change on a profile page (and on Back), so a child's edits are persisted without the main Save. */
@@ -143,7 +136,6 @@ export function renderParentSettings(
 
   function renderMain(): void {
     const screen = el('div', 'shell-fullscreen');
-    blockPressThrough(screen);
     const card = el('div', 'shell-card');
     card.appendChild(el('h2', undefined, `⚙️ ${t.settingsTitle}`));
     const body = el('div', 'shell-card-body');
@@ -304,7 +296,6 @@ export function renderParentSettings(
     };
 
     const screen = el('div', 'shell-fullscreen');
-    blockPressThrough(screen);
     const card = el('div', 'shell-card shell-profile-page');
     card.dataset.testid = 'parent-profile-page';
     screen.dataset.testid = `parent-profile-page-${profileId}`;

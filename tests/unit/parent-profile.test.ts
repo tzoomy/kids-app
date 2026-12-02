@@ -4,6 +4,7 @@ vi.mock('@/pwa', () => ({ pwaNeedsRefresh: () => false, applyPwaUpdate: async ()
 
 import { renderParentSettings, type ParentProfileEdit, type ParentSettingsCallbacks } from '@/ui/parent';
 import { defaultAppState, type AppState } from '@/core/storage/schema';
+import { AppShell } from '@/ui/shell';
 
 let root: HTMLElement;
 let state: AppState;
@@ -96,12 +97,14 @@ describe('main parent settings screen', () => {
 });
 
 describe('press-through', () => {
-  it('presses on the main screen and on a profile page never reach window listeners (Phaser map underneath)', () => {
+  it('presses on the main screen and on a profile page, mounted by the shell, never reach window listeners (Phaser map underneath)', () => {
     const seen: string[] = [];
-    const types = ['pointerdown', 'mousedown', 'touchstart'];
+    // The events Phaser listens for on window (src/ui/pressGuard.ts).
+    const types = ['mousedown', 'mouseup', 'touchstart', 'touchend'];
     const listener = (e: Event): void => void seen.push(e.type);
     for (const t of types) window.addEventListener(t, listener);
     mount();
+    new AppShell(root).showParentSettings(state, cb);
     for (const t of types) must('parent-open-profile-a').dispatchEvent(new Event(t, { bubbles: true }));
     click('parent-open-profile-b');
     for (const t of types) must('parent-profile-back').dispatchEvent(new Event(t, { bubbles: true }));
