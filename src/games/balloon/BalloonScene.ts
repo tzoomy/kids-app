@@ -33,6 +33,7 @@ import {
   type FloatBalloon,
   type FloatingConfig,
 } from './balloonFloat';
+import { homeGameHintRequest } from '../homeGameHint';
 
 interface BalloonView {
   choice: BalloonChoice;
@@ -268,7 +269,7 @@ export class BalloonScene extends Phaser.Scene {
     this.introPlaying = false;
     this.helpPlaying = true;
     this.session.reportListening(true);
-    void this.context.audio.play({ lineId: HELP_LINE_ID, lang: 'he', text: content.helpTextHe }).finally(() => {
+    void this.context.audio.play(homeGameHintRequest('balloon', 'he', { lineId: HELP_LINE_ID, lang: 'he', text: content.helpTextHe })).finally(() => {
       if (seq !== this.speakSeq) return;
       this.helpPlaying = false;
       this.session.reportListening(false);

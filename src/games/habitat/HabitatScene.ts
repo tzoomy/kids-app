@@ -38,6 +38,7 @@ import { buildHabitatRound, chooseFirstAnimal, levelLevers, type HabitatLevers, 
 import { computeHabitatLayout, type HabitatHomeLayout, type HabitatLayout, type LayoutRect } from './habitatLayout';
 import { HABITAT_HE_TEXT, askHeLineId, askLines, correctLines, helpLine, wrongLines, type SpeechLine } from './habitatVoice';
 import type { HabitatInfo } from './types';
+import { homeGameHintRequest } from '../homeGameHint';
 
 export type { HabitatInfo, HabitatHomeInfo, HabitatCurrentAnimal } from './types';
 
@@ -266,9 +267,9 @@ export class HabitatScene extends Phaser.Scene {
   private showHelp(): void {
     this.session.reportInteraction();
     this.helpOpen = true;
-    const line = helpLine(this.content.helpTextHe);
+    const line = homeGameHintRequest('habitat', 'he', helpLine(this.content.helpTextHe));
     void this.say(line, HE_LINE_MAX_MS);
-    this.context.shell.showHelp(line.text, () => {
+    this.context.shell.showHelp(this.content.helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
     });

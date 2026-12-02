@@ -124,7 +124,7 @@ Profile → tap the Number Garden building → tap the `game-picker-balloon-pop`
 | `balloon.digit-<n>.<lang>` | en / fr | `Pop the number {name}!` / `Éclate le chiffre {name} !` | digit request |
 | `balloon.popped.<lang>.<i>` | en / fr | `content.popped[lang][i]` | correct pop |
 | `he.balloon.intro` | he | `content.introHe` | first trial of a visit |
-| `he.balloon.help` | he | `content.helpTextHe` | help button |
+| `he.balloon.help` | he | `content.helpTextHe` | help button fallback (hud-help plays `vo-he-game-balloon-hint` when present) |
 | `he.retry.0` / `he.retry.1` | he | existing clips | first wrong tap of a trial |
 | `he.praise.0` | he | existing clip | every 3rd win |
 

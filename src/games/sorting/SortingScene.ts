@@ -53,6 +53,7 @@ import { bloomFlowers, dropIntoBed, hopToward, shakeBed, switchRule } from './so
 import { SORTING_LINE_TEXT, rtlIsolate } from './sortingVoice';
 import { taskInstructionLang, type TaskLang, type TaskTrack } from '../../core/audio/taskInstruction';
 import type { SortingInfo, SortRule } from './types';
+import { homeGameHintRequest } from '../homeGameHint';
 
 export type { SortingInfo, SortingBedInfo, SortingCurrentItem, SortRule, SortAttribute, FlowerColor, FlowerShape, FlowerSize, PageRect } from './types';
 
@@ -282,7 +283,7 @@ export class SortingScene extends Phaser.Scene {
     this.session.reportInteraction();
     this.helpOpen = true;
     const text = SORTING_LINE_TEXT['sorting.help.he'];
-    void this.say({ lineId: 'sorting.help.he', lang: 'he' }, HE_LINE_MAX_MS);
+    void this.say(homeGameHintRequest('sorting', 'he', { lineId: 'sorting.help.he', lang: 'he', text }), HE_LINE_MAX_MS);
     this.context.shell.showHelp(text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
@@ -294,12 +295,12 @@ export class SortingScene extends Phaser.Scene {
   // -------------------------------------------------------------------------------------------
 
   /** Requests one line; resolves when it ends or after `maxMs`, whichever comes first. Never blocks forever. */
-  private say(line: LineRequest, maxMs: number): Promise<void> {
+  private say(line: LineRequest & { text?: string }, maxMs: number): Promise<void> {
     const seq = ++this.speakSeq;
     this.speaking = true;
     this.linePlaying = true;
     this.session.reportListening(true);
-    const text = SORTING_LINE_TEXT[line.lineId] ?? '';
+    const text = line.text || (SORTING_LINE_TEXT[line.lineId] ?? '');
     const played = this.context.audio.play({ lineId: line.lineId, lang: line.lang, text });
     const done = () => {
       if (seq === this.speakSeq) {

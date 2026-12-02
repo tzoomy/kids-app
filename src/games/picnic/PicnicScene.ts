@@ -63,6 +63,7 @@ import {
 } from './picnicArt';
 import { PICNIC_LINE_TEXT } from './picnicVoice';
 import type { PicnicInfo } from './types';
+import { homeGameHintRequest } from '../homeGameHint';
 
 export type { PicnicInfo, PicnicPassengerInfo, PicnicTask, PageRect } from './types';
 
@@ -293,7 +294,7 @@ export class PicnicScene extends Phaser.Scene {
   private showHelp(): void {
     this.session.reportInteraction();
     this.helpOpen = true;
-    void this.say(HELP_LINE, HE_LINE_MAX_MS);
+    void this.say(homeGameHintRequest('picnic', HELP_LINE.lang, { ...HELP_LINE, text: PICNIC_LINE_TEXT[HELP_LINE.lineId] ?? '' }), HE_LINE_MAX_MS);
     this.context.shell.showHelp(PICNIC_LINE_TEXT[HELP_LINE.lineId] ?? '', () => {
       this.helpOpen = false;
       this.session.reportInteraction();
@@ -305,12 +306,12 @@ export class PicnicScene extends Phaser.Scene {
   // -------------------------------------------------------------------------------------------
 
   /** Requests one line; resolves when it ends or after `maxMs`, whichever comes first. Never blocks forever. */
-  private say(line: LineRequest, maxMs: number): Promise<void> {
+  private say(line: LineRequest & { text?: string }, maxMs: number): Promise<void> {
     const seq = ++this.speakSeq;
     this.speaking = true;
     this.linePlaying = true;
     this.session.reportListening(true);
-    const text = PICNIC_LINE_TEXT[line.lineId] ?? '';
+    const text = 'text' in line && line.text ? line.text : (PICNIC_LINE_TEXT[line.lineId] ?? '');
     const played = this.context.audio.play({ lineId: line.lineId, lang: line.lang, text });
     const done = () => {
       if (seq === this.speakSeq) {

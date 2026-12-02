@@ -408,6 +408,18 @@ export const GAME_RULES = [
     specs: ['tests/e2e/magic-magnet.journey.spec.ts', 'tests/e2e/science-world.map.spec.ts'],
   },
   {
+    id: 'home-game-hints',
+    match: [
+      /^src\/games\/homeGameHint\.ts$/,
+      /^tests\/unit\/home-game-hint[^/]*$/,
+    ],
+    specs: [
+      'tests/e2e/home-game-hints.spec.ts',
+      'tests/e2e/picnic-train.journey.spec.ts',
+      'tests/e2e/balloon-pop.journey.spec.ts',
+    ],
+  },
+  {
     id: 'balloon-pop',
     match: [
       /^src\/games\/balloon\//,
