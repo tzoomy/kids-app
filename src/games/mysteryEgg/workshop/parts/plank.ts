@@ -15,7 +15,8 @@ import type { WorkshopBody } from '../engine/matter';
 const lean = z.enum(['R', 'L']).default('R');
 const deg = z.number().min(0).max(90).default(0);
 const plankAtParams = z.object({ x: z.number(), y: z.number(), deg, lean, len: z.number().positive().default(180), thickness: z.number().positive().default(20) });
-const plankFootParams = z.object({ x: z.number(), y: z.number().default(700), deg, lean, len: z.number().positive().default(240), thickness: z.number().positive().default(20) });
+// A foot plank stands by default (90°: the L4 lesson until PR-R adds the angle handle); a snap variant or `deg` sets another angle.
+const plankFootParams = z.object({ x: z.number(), y: z.number().default(700), deg: z.number().min(0).max(90).default(90), lean, len: z.number().positive().default(240), thickness: z.number().positive().default(20) });
 const plankHingeParams = z.object({ x: z.number(), y: z.number(), deg, lean, len: z.number().positive().default(180), thickness: z.number().positive().default(20) });
 export type PlankAtParams = z.infer<typeof plankAtParams>;
 export type PlankFootParams = z.infer<typeof plankFootParams>;

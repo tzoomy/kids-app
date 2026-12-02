@@ -1,4 +1,5 @@
 // VO manifest wiring: `src/content/workshopVoiceAssets.json` is merged into the manifest after the library. Spec: docs/specs/workshop-engine.md (AC-21).
+import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   allAssetsManifest,
@@ -8,6 +9,7 @@ import {
   type AssetEntry,
 } from '../../src/games/mysteryEgg/assets';
 import rawVoice from '../../src/content/workshopVoiceAssets.json';
+import { WORKSHOP_VOICE_IDS } from './fixtures/workshopMedia';
 
 const vo = (id: string, lang: 'he' | 'fr' | 'en' = 'he', extra: Partial<AssetEntry> = {}): AssetEntry => ({
   path: `audio/mystery-egg/${id}.ogg`,
@@ -35,12 +37,25 @@ describe('[AC-21] parseWorkshopVoiceManifest', () => {
 });
 
 describe('[AC-21] the real voice file', () => {
-  it('[AC-21] ships as {} and leaves the merged id set unchanged', () => {
-    expect(rawVoice).toEqual({});
-    expect(workshopVoiceManifest()).toEqual({});
-    const merged = Object.keys(allAssetsManifest());
-    expect(new Set(merged).size).toBe(merged.length);
-    expect(merged.some((id) => id === 'vo-he-ws-test')).toBe(false);
+  it('[AC-21] ships exactly the pinned 107 vo ids (he 32, fr 30, en 45), each kind vo with its lang matching the id and its file; all merged, none twice', () => {
+    expect(Object.keys(rawVoice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
+    const voice = workshopVoiceManifest();
+    expect(Object.keys(voice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
+    const langs: Record<string, number> = {};
+    for (const [id, entry] of Object.entries(voice)) {
+      expect(entry.kind, id).toBe('vo');
+      expect(id.startsWith(`vo-${String(entry.lang)}-`), `${id} is lang ${String(entry.lang)}`).toBe(true);
+      expect(existsSync(`public/${entry.path}`), `${id} -> public/${entry.path}`).toBe(true);
+      langs[String(entry.lang)] = (langs[String(entry.lang)] ?? 0) + 1;
+    }
+    expect(langs).toEqual({ he: 32, fr: 30, en: 45 });
+    const merged = allAssetsManifest();
+    for (const id of WORKSHOP_VOICE_IDS) expect(merged[id], id).toEqual(voice[id]);
+    const keys = Object.keys(merged);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.some((id) => id === 'vo-he-ws-test')).toBe(false);
+    // The pack's lines are among them (docs/specs/workshop-l2-l4.md).
+    for (const id of ['vo-he-ws-l02-hint', 'vo-he-ws-l03-hint', 'vo-he-ws-l04-hint', 'vo-fr-ws-l02-farine', 'vo-fr-ws-l03-debout', 'vo-fr-ws-l04-colis', 'vo-he-hint-look', 'vo-he-win-bravo']) expect(WORKSHOP_VOICE_IDS, id).toContain(id);
   });
 });
 

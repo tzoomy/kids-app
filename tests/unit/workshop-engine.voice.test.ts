@@ -69,6 +69,8 @@ describe('[AC-07] VO registry', () => {
         'l1-goal', 'hint-goal', 'hint-glow-slot', 'hint-breathe', 'hint-look', 'hint-bip-helps', 'fail-almost',
         'l1-story', 'l1-request', 'l1-cat', 'l1-success',
         'l20-story', 'l20-goal', 'l20-one-bell', 'l20-bonjour', 'l20-success', 'egg-piece', 'dominoes-gap', 'scissors-which',
+        // Pack L2-L4 (docs/specs/workshop-l2-l4.md)
+        'l2-hint', 'l3-hint', 'l4-hint', 'l2-farine', 'l3-debout', 'l4-colis', 'hint-look-he', 'win-bravo-he',
       ].sort(),
     );
     expect(keys.some((k) => k.startsWith('part-'))).toBe(false);
@@ -95,6 +97,14 @@ describe('[AC-07] VO registry', () => {
       'egg-piece': { he: 'vo-he-ws-egg-piece' },
       'dominoes-gap': { he: 'vo-he-ws-dominoes-gap' },
       'scissors-which': { he: 'vo-he-ws-scissors-which' },
+      'l2-hint': { he: 'vo-he-ws-l02-hint' },
+      'l3-hint': { he: 'vo-he-ws-l03-hint' },
+      'l4-hint': { he: 'vo-he-ws-l04-hint' },
+      'l2-farine': { fr: 'vo-fr-ws-l02-farine' },
+      'l3-debout': { fr: 'vo-fr-ws-l03-debout' },
+      'l4-colis': { fr: 'vo-fr-ws-l04-colis' },
+      'hint-look-he': { he: 'vo-he-hint-look' },
+      'win-bravo-he': { he: 'vo-he-win-bravo' },
     };
     expect(VO_LINES.map((l) => l.key).sort()).toEqual(Object.keys(table).sort());
     for (const l of VO_LINES) {

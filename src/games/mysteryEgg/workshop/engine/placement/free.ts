@@ -6,6 +6,8 @@
 // `Placement` is keyed by socket id, so a free-mode def declares one `type: 'free'` socket per tray part copy; the drop takes the first
 // unoccupied one that accepts the part and the scene keeps the landing point per socket id (`freeAt`). The scene writes that point into the
 // Placement entry (`at`, plus `angle` when a subclass supplies one; `placedPartsOf` in sockets.ts, AC-29) and the world builds the part there.
+import { basketFactory } from '../../parts/basket';
+import { rampFactory } from '../../parts/ramp';
 import { rectShape, rotatedRectShape, type Placed, type Point, type Shape } from '../../freePlacement/geometry';
 import { BOUNDS, type LegalityContext } from '../../freePlacement/legality';
 import { resolveFreeDrop } from '../../freePlacement/magnet';
@@ -49,6 +51,35 @@ export function fixturePlaced(f: Fixture): Placed[] {
   }
 }
 
+type PartEntry = Extract<LevelDef['build'][number], { part: unknown }>['part'];
+
+/**
+ * The static solids the def's UNSOCKETED parts build, as legality shapes (the kid parts in sockets are `others`, not statics): a basket's
+ * two walls and floor (parts/basket.ts) and a fixed ramp's polygon (parts/ramp.ts, mirrored with `flip`). Mirrors the factories' unjittered
+ * pose; other kinds add nothing (dynamic, or not used by a free level yet).
+ */
+export function staticPartsPlaced(def: Pick<LevelDef, 'build'>): Placed[] {
+  const parts = def.build.flatMap((b): PartEntry[] => ('part' in b && b.part.socket === undefined ? [b.part] : []));
+  return parts.flatMap((p): Placed[] => {
+    // The factories' own schemas give the defaults (basket bottom / wall, the ramp polygon), so legality never drifts from the physics.
+    if (p.kind === 'basket') {
+      const { x0, x1, top, bottom, wall } = basketFactory.params.parse(p.params);
+      return [box(x0 - wall, top, x0, bottom), box(x1, top, x1 + wall, bottom), box(x0 - wall, bottom - wall, x1 + wall, bottom)];
+    }
+    if (p.kind === 'ramp') {
+      const { x, y, polygon, flip } = rampFactory.params.parse(p.params);
+      return [{ shape: { kind: 'poly', points: polygon.map((v) => ({ x: flip ? -v.x : v.x, y: v.y })) }, at: { x, y } }];
+    }
+    return [];
+  });
+}
+
+/** The soft magnet onto the def's typed (non-`free`) sockets: the radius in board px, and the parent's snap switch. */
+export interface FreeMagnet {
+  radiusBoard: number;
+  magnet: boolean;
+}
+
 /** The def's `free` sockets, in declaration order: the ids a free drop can be registered under. */
 export function freeSocketsOf(def: FreeBoardDef): SocketDef[] {
   return def.placement.sockets.filter((s) => s.type === 'free');
@@ -72,6 +103,7 @@ export function resolveFreeDropForDef(
   occupied: ReadonlySet<string>,
   others: readonly Placed[],
   keepOuts: readonly Placed[] = [],
+  magnet?: FreeMagnet,
 ): SocketDrop {
   const accepting = freeSocketsOf(def).filter((s) => s.accepts.includes(part.kind));
   if (accepting.length === 0) return { accepted: false, reason: 'wrong-part' };
@@ -79,14 +111,26 @@ export function resolveFreeDropForDef(
   if (!target) return { accepted: false, reason: 'occupied' };
   const ctx: LegalityContext = {
     part: part.shape,
-    fixtures: def.build.flatMap((b) => ('fixture' in b ? fixturePlaced(b.fixture) : [])),
+    fixtures: [...def.build.flatMap((b) => ('fixture' in b ? fixturePlaced(b.fixture) : [])), ...staticPartsPlaced(def)],
     sensors: def.sensors.map((s) => ({ x: s.at.x, y: s.at.y, r: s.r })),
     keepOuts,
     others,
     bounds: BOUNDS,
   };
-  // No slots: the free resolver reduces to "stays where dropped if legal, else returns" (the magnet and its radius are unused).
-  const result = resolveFreeDrop(part.kind as PartKind, at, [], occupied, 0, ctx);
+  // The typed sockets are the hint slots (L2 S1/S2, L3 A/C): with `magnet`, a release within its radius snaps to the nearest one
+  // (Voronoi; it must accept the part, be free and be legal), registered under that socket. Without `magnet` there are no slots.
+  const slots = magnet ? def.placement.sockets.filter((s) => s.type !== 'free').map((s) => ({ id: s.id, x: s.at.x, y: s.at.y, accepts: s.accepts as PartKind[] })) : [];
+  const result = resolveFreeDrop(part.kind as PartKind, at, slots, occupied, magnet?.radiusBoard ?? 0, ctx, { magnet: magnet?.magnet ?? false });
+  if (result.kind === 'snap') return { accepted: true, socketId: result.slotId, x: result.x, y: result.y };
   if (result.kind !== 'free') return { accepted: false, reason: 'too-far' };
   return { accepted: true, socketId: target.id, x: result.x, y: result.y };
+}
+
+/**
+ * Notes where a part was put in free mode (the scene's `freeAt`, socket id -> pose), so `placedPartsOf` writes it as the Placement
+ * entry's `at` (its angle comes from the scene's `placedAngle`). Sockets mode keeps no pose. Used by Bip's placement (Grok nit: the
+ * release had deleted the pose and the placement never wrote it back; docs/specs/workshop-l2-l4.md AC-06).
+ */
+export function notePlacedPose(mode: LevelDef['placement']['mode'], freeAt: Map<string, Point>, socketId: string, at: Point): void {
+  if (mode === 'free') freeAt.set(socketId, { x: at.x, y: at.y });
 }

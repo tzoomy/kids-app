@@ -578,7 +578,7 @@ test.describe('workshop L20', () => {
     expect(i.leverTripped).toBe(true);
     expect(i.scissorsClosed).toBe(false);
     expect(i.breakPoint).toMatchObject({ kind: 'empty-hook', x: 860, y: 110 });
-    expect(i.feedback).toMatchObject({ kind: 'one-bell', capybara: 'ring', sfx: 'sfx-ws-yawn' });
+    expect(i.feedback).toMatchObject({ kind: 'one-bell', capybara: 'ring', sfx: null });
     expect(i.feedback?.sleepersFallAsleep).toEqual(['moustache', 'bruno', 'cocopom']);
     // The hint starts at the fail beat (while the phase is still 'feedback'), and the one-bell line chains after it.
     await expectWhichStringAtFailBeat(page);

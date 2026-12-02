@@ -42,6 +42,8 @@ export type EggTarget =
   | 'partDomino2'
   | 'partScissors'
   | `socket-${string}`
+  /** A Workshop pack level's tray part by id (`part-ramp1`, `part-plank`, ...). */
+  | `part-${string}`
   | 'gamesDoor';
 
 /** Per world, on the map (read hook). */
@@ -198,6 +200,39 @@ export interface WorkshopL20Info {
   /** The egg piece flew to the nest and the egg glows (the win finale reached its end). */
   eggPieceInNest: boolean;
   partsInTrayCount: number;
+  rects: Partial<Record<EggTarget, EggPageRect>>;
+}
+
+/** Read-only snapshot of a Workshop pack level scene, L2-L4 (`getMysteryEggInfo()` while `WorkshopL2Scene`..`WorkshopL4Scene` is active; docs/specs/workshop-l2-l4.md). Rectangles are page CSS px. */
+export interface WorkshopLevelInfo {
+  scene: 'WorkshopL2Scene' | 'WorkshopL3Scene' | 'WorkshopL4Scene';
+  level: 2 | 3 | 4;
+  phase: EggPhase;
+  ready: boolean;
+  failedRuns: number;
+  /** The level's sockets show their markers (early band: always). */
+  markersVisible: boolean;
+  /** The short ladder step reached: 0 none, 1 hint line, 2 glow + ghost. */
+  hintRung: number;
+  hintGlow: string | null;
+  ghost: { part: string; socketId: string; orientation: string } | null;
+  breakPoint: { x: number; y: number; kind: BreakKind } | null;
+  /** Every socket: typed hint slots (ramp, plank) and free sockets (no marker); centre in board px, page rect of its drop zone. */
+  sockets: Array<{ id: string; type: string; x: number; y: number; occupiedBy: string | null; glowing: boolean; markerVisible: boolean; rect: EggPageRect }>;
+  /** Every tray part: board position, angle (degrees), socket, facing. */
+  parts: Array<{ id: string; kind: string; x: number; y: number; angle: number; socketId: string | null; inTray: boolean; flipped: boolean; rect: EggPageRect }>;
+  /** The Placement the next Play builds (free mode: `at` per entry). */
+  placement: Record<string, { part: string; variant?: string; at?: { x: number; y: number }; angle?: number }>;
+  lastDrop: { part: string; accepted: boolean; reason: string | null; socketId: string | null } | null;
+  run: WorldRun;
+  events: WorldEvent[];
+  /** The level's sleeper (Moustache L2-L3, Bruno L4). */
+  sleeper: 'asleep' | 'stir' | 'awake';
+  /** L3: the whisk reached Bip in the finale. */
+  reward: boolean;
+  profileId: string;
+  snapMagnet: boolean;
+  flipHandle: { visible: boolean; rect: EggPageRect | null; artInUse: boolean };
   rects: Partial<Record<EggTarget, EggPageRect>>;
 }
 

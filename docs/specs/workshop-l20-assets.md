@@ -90,12 +90,12 @@ ids: `moustache` (baker cat), `bruno` (postman bear), `plume` (goose teacher), `
 | `sfx-ws-bell-morning` | ≈ 2.0 s, deep warm "dong" with a tail | the morning bell | synth low sine ring |
 | `sfx-ws-lantern-clonk` | ≈ 0.4 s, light metal clonk | the lantern hits the floor (wrong string) | synth tick |
 | `sfx-ws-town-wake` | ≈ 2.5 s, a morning flourish (birds, shutters opening, a little "ta-da") | the win, with the crossfade | `sfx-success` |
-| `sfx-ws-yawn` | ≈ 1 s, a cute yawn chorus | friends wake and fall asleep again (failure) | none |
+| `sfx-ws-yawn` | ≈ 1 s, a cute yawn chorus | friends wake and fall asleep again (failure); **muted on fail since 2026-12-02** (tablet feedback: a horse neigh), replacement pending | none |
 | `sfx-ws-snore` | ≈ 1.2 s, soft, loopable | ambient while asleep (low volume, stops on the win) | none |
 | `sfx-pop` (**reuse**) | — | a part snaps; confetti | existing |
 | `sfx-success` (**reuse**) | — | 0.6 s after the second bell | existing |
 
-No buzzer or "wrong" sound (v4 §1.8): the failure is told through the yawn, the capybara mime and the hint voice.
+No buzzer or "wrong" sound (v4 §1.8): the failure is told through the sleepers, the capybara mime and the hint voice (the yawn sfx is muted since 2026-12-02).
 
 ## 5. VO lines
 

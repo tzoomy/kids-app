@@ -44,6 +44,8 @@ export const partInst = z.object({
   params: z.record(z.unknown()).default({}),
   /** Present → the kid fills it: built only when the placement puts a part here (empty → no body, no jitter draw). */
   socket: z.string().optional(),
+  /** With `socket`: build this entry only when the Placement puts THIS tray part there (several entries may share a socket: L4 P1 plank or ramp). */
+  socketPart: z.string().optional(),
 });
 
 export const buildEntry = z.union([z.object({ fixture }), z.object({ part: partInst })]);

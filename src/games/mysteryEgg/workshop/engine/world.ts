@@ -54,6 +54,8 @@ export class WorkshopWorld {
   private readonly stepCtx: StepCtx;
   private n = 0;
   private restCount = 0;
+  /** Set when `def.goal.id` was emitted (by any event, see `ev`); `run.endOnGoal` ends the run on it. */
+  private goalEmitted = false;
   /** The start object's handle (kept from release()); `run.bounds` looks at its bodies only. */
   private startHandle: PartHandle | null = null;
   private destroyed = false;
@@ -157,15 +159,28 @@ export class WorkshopWorld {
     if (this.destroyed || this.run.state !== 'running') return false;
     const ctx = this.stepCtx;
     const { run } = this.def;
+    // A goal emitted by ANY event this step ends an endOnGoal run where it happened (see `ev`): phase a/c before the advance, the
+    // advance's collision callbacks after it (like phase g).
+    const goalAtStart = this.goalEmitted;
+    const newGoal = (): boolean => run.endOnGoal && !goalAtStart && this.goalEmitted;
     // (a) mechanisms
     for (const { handle } of this.handles) handle.mechanism?.(ctx);
+    if (newGoal()) {
+      this.finish();
+      return false;
+    }
     // (b) sensors in def order (see sensorPhase)
     if (this.sensorPhase()) {
       this.finish();
       return false;
     }
-    // (c) observers
+    // (c) observers. A goal emitted by an observer event (the L4 basket) ends an endOnGoal run here, before the engine advance: the
+    // sim's hook records the hit on this step (endStep = the goal step, as for a bell goal in phase b).
     for (const { handle } of this.handles) handle.observe?.(ctx);
+    if (newGoal()) {
+      this.finish();
+      return false;
+    }
     // (d) engine step
     this.advance();
     // (e) rest counting once n > restGraceSteps
@@ -177,6 +192,11 @@ export class WorkshopWorld {
     }
     // (f)
     this.n++;
+    // A goal emitted by a collision callback during the advance (spring, catapult, seesaw onCollision) ends the run here.
+    if (newGoal()) {
+      this.finish();
+      return false;
+    }
     // (g)
     // endOnGoal: RunWatcher tests the goal first on the same advance, so a bell touch on the advance where bounds, rest or timeout also trip
     // is a win. The next step's phase b would see exactly this position and n, so it is checked here, before the other end checks.
@@ -205,13 +225,9 @@ export class WorkshopWorld {
       if (b) {
         s.hit = this.n;
         s.by = b.label;
-        const id = `bell:${s.id}:${b.label}`;
-        this.ev(id);
-        if (shouldEmitGoal(this.def.goal, id, this.events)) {
-          this.ev(this.def.goal.id);
-          // The run ends on this goal, but every sensor hit of this step is still recorded: the loop finishes first.
-          if (this.def.run.endOnGoal) ended = true;
-        }
+        // `ev` emits the goal right after a hit that matches goal.when (and whose requirements already happened).
+        // The run ends on this goal, but every sensor hit of this step is still recorded: the loop finishes first.
+        if (this.ev(`bell:${s.id}:${b.label}`) && this.def.run.endOnGoal) ended = true;
       }
     }
     return ended;
@@ -247,8 +263,16 @@ export class WorkshopWorld {
     return v + (this.jitter ? (this.rng() * 2 - 1) * this.jitter : 0);
   }
 
-  private ev(id: string): void {
+  /**
+   * Records an event. Any event (a bell hit, a basket catch, a part's own event) that matches `def.goal.when`, once every `goal.requires`
+   * already happened, is followed at once by `def.goal.id` (at most once). Returns true when this call emitted the goal.
+   */
+  private ev(id: string): boolean {
     this.events.push({ id, step: this.n });
+    if (this.goalEmitted || id === this.def.goal.id || !shouldEmitGoal(this.def.goal, id, this.events)) return false;
+    this.events.push({ id: this.def.goal.id, step: this.n });
+    this.goalEmitted = true;
+    return true;
   }
 
   /** Non-static bodies in Composite.allBodies order. */
@@ -312,6 +336,8 @@ export class WorkshopWorld {
     if (inst.socket !== undefined) {
       const put = this.placement[inst.socket];
       if (!put) return null;
+      // Several build parts may share a socket (L4 P1: the plank or the ramp); `socketPart` builds only the one the child put there.
+      if (inst.socketPart !== undefined && put.part !== inst.socketPart) return null;
       variant = put.variant;
       at = put.at;
       angle = put.angle;

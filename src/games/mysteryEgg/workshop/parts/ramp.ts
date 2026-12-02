@@ -12,6 +12,8 @@ const rampParams = z.object({
   x: z.number(),
   y: z.number(),
   polygon: z.array(point).min(3).default(() => RAMP_POLY.map((p) => ({ x: p.x, y: p.y }))),
+  /** A fixed (unsocketed) ramp that points down-left (the L3 ramp B, lib4 `ramp(x, y, true)`); a socketed ramp takes its facing from the variant. */
+  flip: z.boolean().default(false),
 });
 export type RampParams = z.infer<typeof rampParams>;
 export type RampVariant = 'down-right' | 'down-left';
@@ -24,7 +26,7 @@ export const rampFactory: PartFactory<RampParams> = {
     if (inst.variant !== undefined && inst.variant !== 'down-right' && inst.variant !== 'down-left') {
       throw new Error(`ramp "${inst.id}": unknown variant "${inst.variant}"`);
     }
-    const flip = inst.variant === 'down-left';
+    const flip = inst.variant === 'down-left' || (inst.variant === undefined && p.flip);
     // Draw order x then y (l20World: j(R1.x), j(R1.y)), before the polygon is built.
     // A free pose (`inst.at`, from the Placement entry) replaces the params position as the unjittered base; the draws are the same.
     const x = ctx.j(inst.at?.x ?? p.x);

@@ -318,6 +318,8 @@ export const GAME_RULES = [
       /^tests\/unit\/(mystery-egg|game-shell)[^/]*$/,
       /^tests\/(unit|e2e)\/workshop-free-placement/,
       /^tests\/(unit|e2e)\/workshop-features/,
+      // The Workshop L2-L4 pack (docs/specs/workshop-l2-l4.md) lives in the same folder.
+      /^tests\/(unit|e2e)\/workshop-l2-l4/,
     ],
     specs: [
       'tests/e2e/mystery-egg.journey.spec.ts',
@@ -327,6 +329,7 @@ export const GAME_RULES = [
       'tests/e2e/preview-route.spec.ts',
       'tests/e2e/workshop-free-placement.spec.ts',
       'tests/e2e/workshop-features.spec.ts',
+      'tests/e2e/workshop-l2-l4.spec.ts',
     ],
   },
   {
