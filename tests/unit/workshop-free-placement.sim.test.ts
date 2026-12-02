@@ -1,4 +1,4 @@
-// AC-10: the L1 ramp on the app's own headless physics (machine.ts, 60 Hz, +-2 px jitter) wins only in the intent region.
+// AC-10: the L1 ramp on the app's own headless physics (the L1 def on WorkshopWorld, 60 Hz, +-2 px jitter) wins only in the intent region.
 // Procedure (the notes' 2-stage sweep, scaled for CI): a 30 px grid over the whole playfield plus a 10 px grid around the
 // band (x 340-620, y 340-560); every legal cell runs 5 jittered balls (centre + 4 corners); a cell with a win is re-run 50
 // times (25 ball offsets x 2 ramp offsets). Illegal placements are rejected drops, not wins. About 10-15 s.
@@ -7,16 +7,14 @@
 // fringe's inner edge (20 px), 0 wins beyond the fringe (60 px), 0 wins with no ramp, 0 wins from illegal placements (they are
 // rejected before Play), 0 chain bypass (every win touches the ramp), wrong part / facing cannot be placed (see the l1 tests).
 import { describe, expect, it } from 'vitest';
-import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { Machine, RUN_WATCHER_CONFIG, simulateRun, type MatterLib } from '../../src/games/mysteryEgg/machine';
-import { RUN_TIMEOUT_STEPS, RunWatcher, type RunResult } from '../../src/games/mysteryEgg/run';
+import { L1Board, simulateL1Run } from './helpers/l1Sim';
 import { BALL } from '../../src/games/mysteryEgg/layout';
 import { RAMP_SLOT } from '../../src/games/mysteryEgg/layout';
+import { l1Placement } from '../../src/games/mysteryEgg/workshop/levels/l1';
 import { RAMP_INTENT_REGION, l1RampContext, resolveL1Drop } from '../../src/games/mysteryEgg/workshop/freePlacement/l1Board';
 import { checkPlacement } from '../../src/games/mysteryEgg/workshop/freePlacement/legality';
 import { magnetRadiusBoard } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
 
-const Matter = MatterModule as unknown as MatterLib;
 type P = { x: number; y: number };
 
 function inside(poly: readonly P[], p: P): boolean {
@@ -46,7 +44,7 @@ const signedDist = (p: P): number => (inside(RAMP_INTENT_REGION, p) ? -1 : 1) * 
 
 const wins = (at: P, balls: P[], ramps: P[]): number => {
   let n = 0;
-  for (const b of balls) for (const r of ramps) if (simulateRun(Matter, { rampPlaced: true, ballOffset: b, rampAt: { x: at.x + r.x, y: at.y + r.y } }).result.status === 'success') n++;
+  for (const b of balls) for (const r of ramps) if (simulateL1Run({ rampPlaced: true, ballOffset: b, rampAt: { x: at.x + r.x, y: at.y + r.y } }).result.status === 'success') n++;
   return n;
 };
 const CORNERS: P[] = [{ x: 0, y: 0 }, { x: -2, y: -2 }, { x: 2, y: -2 }, { x: -2, y: 2 }, { x: 2, y: 2 }];
@@ -108,7 +106,7 @@ describe('L1 ramp placement sweep (headless physics)', () => {
 
   it('[AC-10] the ramp at the slot wins 50 of 50, and with no ramp the ball never rings the bell', () => {
     expect(wins(RAMP_SLOT, FIFTY_BALLS, FIFTY_RAMPS)).toBe(50);
-    for (const b of FIFTY_BALLS) expect(simulateRun(Matter, { rampPlaced: false, ballOffset: b }).result.status).toBe('fail');
+    for (const b of FIFTY_BALLS) expect(simulateL1Run({ rampPlaced: false, ballOffset: b }).result.status).toBe('fail');
   });
 
   it('[AC-10] every placement the sim finds winning but the board rejects is a rejected drop (the legality replay)', () => {
@@ -120,21 +118,16 @@ describe('L1 ramp placement sweep (headless physics)', () => {
   it('[AC-10] no chain bypass: in every winning legal cell the ball really touches the ramp before it rings the bell', () => {
     // A run with contact tracking: the ball centre comes within one ball radius (+2 px) of the ramp wedge at some step.
     const touchesRamp = (at: P): { won: boolean; touched: boolean } => {
-      const engine = Matter.Engine.create();
-      const machine = new Machine(Matter, engine);
-      machine.placeRampAt(at);
+      const machine = new L1Board(l1Placement(at, 0));
       machine.launch();
-      const watcher = new RunWatcher(RUN_WATCHER_CONFIG);
       const verts = machine.rampVertices();
       let touched = false;
-      let result: RunResult = { status: 'running' };
-      for (let n = 0; result.status === 'running' && n < RUN_TIMEOUT_STEPS + 5; n++) {
-        const sample = machine.step();
-        result = watcher.update(sample);
-        if (distToEdges(verts, { x: sample.x, y: sample.y }) <= BALL.radius + 2) touched = true;
+      for (let s = machine.step(); s; s = machine.step()) {
+        if (distToEdges(verts, { x: s.x, y: s.y }) <= BALL.radius + 2) touched = true;
       }
+      const won = machine.won;
       machine.dispose();
-      return { won: result.status === 'success', touched };
+      return { won, touched };
     };
     let winning = 0;
     for (const c of cells) {

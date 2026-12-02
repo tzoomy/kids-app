@@ -77,6 +77,48 @@ export interface PlacedPart {
   part: string;
   socketId: string;
   variant?: string;
+  /** Free mode only: the pose the part was dropped at (board px) and its angle (degrees clockwise); they reach the world through the Placement entry. */
+  at?: Point;
+  angle?: number;
+}
+
+/** What the scene knows of one tray part copy for `placedPartsOf`: its tray kind, the socket it sits in (null: in the tray) and whether it is flipped. */
+export interface PlaceableView {
+  kind: string;
+  socketId: string | null;
+  flipped: boolean;
+}
+
+/**
+ * The placed parts a scene hands to `configFromPlacements`. `sockets` mode: kind, socket and variant only (L20 unchanged). `free` mode: the
+ * landing point recorded for the socket in `freeAt` as `at`, and `angleOf(part)` as `angle` when a subclass supplies one (docs/specs/workshop-engine.md AC-29).
+ */
+export function placedPartsOf<T extends PlaceableView>(
+  def: LevelDef,
+  parts: readonly T[],
+  freeAt: ReadonlyMap<string, Point>,
+  angleOf?: (part: T) => number | undefined,
+): PlacedPart[] {
+  const free = def.placement.mode === 'free';
+  const out: PlacedPart[] = [];
+  for (const p of parts) {
+    if (!p.socketId) continue;
+    const placed: PlacedPart = { part: p.kind, socketId: p.socketId, variant: variantOf(def, p.kind, p.flipped) };
+    if (free) {
+      const at = freeAt.get(p.socketId);
+      if (at) placed.at = { x: at.x, y: at.y };
+      const angle = angleOf?.(p);
+      if (typeof angle === 'number') placed.angle = angle;
+    }
+    out.push(placed);
+  }
+  return out;
+}
+
+/** Which marker a socket draws: the ramp outline, the dashed string circle, the strip dot (every other typed socket), or none (a `free` socket). */
+export function socketMarkerKind(type: SocketType): 'ramp' | 'string' | 'strip' | 'none' {
+  if (type === 'ramp' || type === 'string') return type;
+  return type === 'free' ? 'none' : 'strip';
 }
 
 /** The variant a tray part shows: `variants[1]` when flipped, else `variants[0]` (L20 ramp: down-right / down-left); none without variants. */
@@ -95,6 +137,11 @@ export function flippedFor(def: LevelDef, part: string, variant: string | undefi
 /** The Placement (socketId → part and variant) the child's placed parts make; the order of `placed` is kept. */
 export function configFromPlacements(placed: readonly PlacedPart[]): Placement {
   const out: Placement = {};
-  for (const p of placed) out[p.socketId] = p.variant === undefined ? { part: p.part } : { part: p.part, variant: p.variant };
+  for (const p of placed) {
+    const entry: Placement[string] = p.variant === undefined ? { part: p.part } : { part: p.part, variant: p.variant };
+    if (p.at) entry.at = { x: p.at.x, y: p.at.y };
+    if (typeof p.angle === 'number') entry.angle = p.angle;
+    out[p.socketId] = entry;
+  }
   return out;
 }

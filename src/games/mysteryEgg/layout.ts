@@ -1,5 +1,5 @@
 // Mystery Egg mission 1.1 board: geometry in board coordinates (1280x800, y down). Pure data, no Phaser.
-// The scene draws from these numbers and the physics (machine.ts) builds its bodies from them, so they cannot drift apart.
+// The scene draws from these numbers and the physics (levels/l1.ts, run by the engine) builds its bodies from them, so they cannot drift apart.
 import type { SlotDef } from './snap';
 
 export interface Point2 {
