@@ -169,6 +169,26 @@ describe('workshop engine run-end options', () => {
     expect(runEvents(w)).not.toContain('run:out-of-bounds');
   });
 
+  it('[AC-25] endOnGoal with two sensors hit on the same advance (goal sensor first): both bell events are recorded, the run ends once, the goal event is there', () => {
+    const sensors = [
+      { id: 'bell', at: { x: 640, y: 600 } },
+      { id: 'bell2', at: { x: 650, y: 600 } },
+    ];
+    const off = play(def({ sensors }));
+    const hit = (w: WorkshopWorld, id: string) => w.events.find((e) => e.id === id);
+    expect(hit(off, 'bell:bell2:std')?.step).toBe(hit(off, 'bell:bell:std')?.step); // the control: without endOnGoal both ring on the same step
+    const w = play(def({ sensors, run: { endOnGoal: true, endEvents: true }, failReasons: ENDS }));
+    const ids = w.events.map((e) => e.id);
+    expect(ids).toContain('bell:bell:std');
+    expect(ids).toContain('bell:bell2:std');
+    expect(ids.filter((id) => id === 'goal:bell')).toHaveLength(1);
+    expect(ids.indexOf('goal:bell')).toBeGreaterThan(ids.indexOf('bell:bell:std'));
+    expect(w.run.state).toBe('ended');
+    expect(w.run.result).toBe('win');
+    expect(w.run.endStep).toBe(hit(w, 'goal:bell')!.step);
+    expect(runEvents(w)).toEqual([]); // ended once, by the goal
+  });
+
   // RunWatcher tests the goal first on every advance, so a tie with bounds, rest or timeout is a win.
   describe('goal first on a tie (endOnGoal)', () => {
     /** The goal step and the ball y after every advance of the plain def (no options), n = index. */

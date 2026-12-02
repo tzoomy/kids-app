@@ -195,9 +195,10 @@ export class WorkshopWorld {
    * Phase b: sensors in def order; each records only its first hit. Right after a hit, the goal event (def.goal) fires when the hit
    * matches goal.when and every goal.requires pattern already happened (L20World: the seesaw rang the morning bell after a domino
    * rang Coco's bell and the cord cut a string; same step). Returns true when the goal was emitted AND `run.endOnGoal` is on (the caller
-   * ends the run at once, before observers and the engine advance); always false with endOnGoal off, so the loop is unchanged.
+   * ends the run at once, before observers and the engine advance; the other sensors of the same step are recorded first); always false with endOnGoal off, so the loop is unchanged.
    */
   private sensorPhase(): boolean {
+    let ended = false;
     for (const s of this.sensors) {
       if (s.hit !== null) continue;
       const b = bellHitBy(this.M, s, this.dynamics());
@@ -208,11 +209,12 @@ export class WorkshopWorld {
         this.ev(id);
         if (shouldEmitGoal(this.def.goal, id, this.events)) {
           this.ev(this.def.goal.id);
-          if (this.def.run.endOnGoal) return true;
+          // The run ends on this goal, but every sensor hit of this step is still recorded: the loop finishes first.
+          if (this.def.run.endOnGoal) ended = true;
         }
       }
     }
-    return false;
+    return ended;
   }
 
   /** True when `run.bounds` is set and a start-object body's centre is outside it. */
