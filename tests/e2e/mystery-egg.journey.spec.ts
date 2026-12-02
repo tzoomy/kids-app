@@ -465,15 +465,23 @@ test.describe('mystery-egg success Continue timing', () => {
     const bravo = () => page.evaluate(() => (window as unknown as { __bravo: { start: number; end: number | null }[] }).__bravo[0] ?? null);
     await reachBuild(page);
     await playToSuccess(page);
-    await expect.poll(bravo, { timeout: 30_000, message: 'the Bravo clip never started' }).not.toBeNull();
+    // Poll fast: the default 100/250/500/1000 ms backoff can notice the start up to ~1 s late, which put the check past the ~1.31 s clip under load.
+    await expect.poll(bravo, { timeout: 30_000, intervals: [25], message: 'the Bravo clip never started' }).not.toBeNull();
     // While the line plays there is no Continue button to skip it.
     expect((await info(page))?.rects.continueBtn).toBeUndefined();
-    await page.waitForTimeout(1000);
-    expect((await bravo())?.end).toBeNull();
-    expect((await info(page))?.rects.continueBtn).toBeUndefined();
-    // It ends, and Continue follows within moments (margin 250 ms, 3 s of slack for polling).
+    // No fixed wait inside the clip: it lasts only ~1.3-1.5 s at 1.2x, so any fixed window can land after it ended. Sample the button
+    // against the clip's own state instead: read the button FIRST, the clip's end AFTER; a button seen while the clip had still not
+    // ended afterwards was shown under the line.
+    for (;;) {
+      const continueShown = Boolean((await info(page))?.rects.continueBtn);
+      const ended = (await bravo())?.end != null;
+      expect(continueShown && !ended, 'Continue showed while the Bravo line was still playing').toBe(false);
+      if (ended || continueShown) break;
+      await page.waitForTimeout(25);
+    }
+    // It ends, and Continue follows within moments (margin 250 ms, bounded at 2 s).
     await expect.poll(async () => (await bravo())?.end ?? null, { timeout: 15_000, message: 'the Bravo clip never ended' }).not.toBeNull();
-    await waitInfo(page, (i) => Boolean(i.rects.continueBtn), 'Continue never appeared after the Bravo line', 3_000);
+    await waitInfo(page, (i) => Boolean(i.rects.continueBtn), 'Continue never appeared after the Bravo line', 2_000);
   });
 
   test.describe('without the voice files', () => {

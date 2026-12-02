@@ -1,4 +1,4 @@
-// Mission 1.1 success flow: the Continue button appears only after the Bravo line (`vo-fr-success`) has finished, with a safe
+// Mission 1.1 success flow: the Continue button appears only after the Bravo line (`vo-he-win-bravo`) has finished, with a safe
 // fallback when the clip never ends (docs/specs/mystery-egg.md AC-26). Pure timing helper, fake timers.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -42,6 +42,26 @@ describe('mystery-egg success Continue timing', () => {
     const show = start(v.promise);
     await vi.advanceTimersByTimeAsync(3000);
     v.resolve(true);
+    await vi.advanceTimersByTimeAsync(CONTINUE_AFTER_VO_MS - 1);
+    expect(show).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
+  it('[AC-26] a SHORT Bravo line (the shared vo-he-win-bravo: 1.567 s, about 1.31 s at the in-game 1.2x): Continue is held until it ends, then shows 250 ms later', async () => {
+    // The old success line was 3.4 s; the shorter bravo (2026-12-02) ends before a fixed 1 s wait plus polling slack has passed, so the
+    // e2e cannot assert "still playing" after a fixed wait (the cause of the AC-26 e2e failing on main after #145). The product rule is
+    // unchanged: nothing is shown while the clip plays, whatever its length.
+    const BRAVO_MS = Math.ceil(1567 / 1.2);
+    const show = vi.fn();
+    let end!: () => void;
+    const voice = new Promise<boolean>((resolve) => {
+      end = () => resolve(true);
+      setTimeout(end, BRAVO_MS);
+    });
+    showContinueAfterVoice(voice, show);
+    await vi.advanceTimersByTimeAsync(BRAVO_MS - 1);
+    expect(show).not.toHaveBeenCalled(); // past the 0.7 s minimum, but the line is still playing
     await vi.advanceTimersByTimeAsync(CONTINUE_AFTER_VO_MS - 1);
     expect(show).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(2);
