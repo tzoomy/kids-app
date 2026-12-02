@@ -2,14 +2,15 @@
 // 2026-12-01, a tap on Bip replaces it). Pure geometry: Bip's tap box in world px against every part of the board, the lever's whole
 // swing, the cord and the other buttons.
 import { describe, expect, it } from 'vitest';
-import { HOME_BUTTON, PLAY_BUTTON, ROBOT_BOX, TRAY_PANEL, buttonBox, type Box } from '../../src/games/mysteryEgg/workshop/l20Hud';
+import { BIP_HIT_BOUNDS, HOME_BUTTON, HUD_VIEWPORTS, PLAY_BUTTON, ROBOT_BOX, ROBOT_POS, TRAY_PANEL, buttonBox, clampCenteredBoxIn, workshopBoardScale, type Box } from '../../src/games/mysteryEgg/workshop/l20Hud';
 import { CORD, CUP, DOMINO, DOMINO_SLOTS, DOMINO_Y, FIXED_DOMINOES, L20_SOCKETS, LEDGE, LEVER_PIVOT, MORNING_BELL, POST, COCO_BELL, BELL_RADIUS, TABLE, WALLS } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import { LEVER, leverGeometry } from '../../src/games/mysteryEgg/workshop/lever';
-import { robotHitSize, minHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
+import { robotHitSize, minControlHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 import { socketZoneSize } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 
 type P = { x: number; y: number };
-// Bip's tap box: ROBOT_BOX (110 x 100) is wider than the real hit (art 140 x 180 at scale 0.55, grown to 48 CSS px), so it is the safe side.
+// Bip's tap box: ROBOT_BOX is the largest live hit (72 CSS px at the smallest supported scale 0.5 = 145 board px, nudged inside BIP_HIT_BOUNDS,
+// left of the lever cord); every live hit at every viewport is inside it, so clearing it clears them all.
 const ear = ROBOT_BOX;
 const inside = (b: Box, p: P): boolean => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
 const boxesOverlap = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
@@ -22,16 +23,39 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 const box = (x: number, y: number, w: number, h: number): Box => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 });
 
 describe('workshop L20 HUD layout', () => {
-  it('[AC-18] Bip (tap target, scale 0.55) is >= 48 CSS px on its shortest side at the smallest board scale (portrait 800 wide = 0.625), and ROBOT_BOX covers the grown hit', () => {
-    const hit = robotHitSize(140, 180, 0.55, minHitWorld(0.625));
-    expect(Math.min(hit.w, hit.h) * 0.55 * 0.625).toBeGreaterThanOrEqual(48);
-    expect(hit.w * 0.55).toBeLessThanOrEqual(ROBOT_BOX.x1 - ROBOT_BOX.x0);
-    expect(hit.h * 0.55).toBeLessThanOrEqual(ROBOT_BOX.y1 - ROBOT_BOX.y0 + 0.01);
+  it('[AC-18] Bip (tap target, scale 0.55) is >= 72 CSS px on its shortest side at every supported viewport, and ROBOT_BOX covers every live hit (nudged inside BIP_HIT_BOUNDS, art stays at ROBOT_POS)', () => {
+    for (const v of HUD_VIEWPORTS) {
+      const s = workshopBoardScale(v);
+      const hit = robotHitSize(140, 180, 0.55, minControlHitWorld(s));
+      const w = hit.w * 0.55;
+      const h = hit.h * 0.55;
+      expect(Math.min(w, h) * s, JSON.stringify(v)).toBeGreaterThanOrEqual(72);
+      const at = clampCenteredBoxIn(ROBOT_POS.x, ROBOT_POS.y, w, h, BIP_HIT_BOUNDS);
+      const live: Box = { x0: at.x - w / 2, y0: at.y - h / 2, x1: at.x + w / 2, y1: at.y + h / 2 };
+      expect(live.x0, JSON.stringify(v)).toBeGreaterThanOrEqual(ROBOT_BOX.x0 - 0.01);
+      expect(live.y0, JSON.stringify(v)).toBeGreaterThanOrEqual(ROBOT_BOX.y0 - 0.01);
+      expect(live.x1, JSON.stringify(v)).toBeLessThanOrEqual(ROBOT_BOX.x1 + 0.01);
+      expect(live.y1, JSON.stringify(v)).toBeLessThanOrEqual(ROBOT_BOX.y1 + 0.01);
+      expect(live.x1).toBeLessThanOrEqual(1224);
+      expect(live.y1).toBeLessThanOrEqual(800);
+    }
+  });
+
+  it('[AC-18] at 800x1280 (the CI failure) the Bip hit stays left of the cord end P0 (1238, 688) and its leg, and at 768x1024 too', () => {
+    for (const v of [{ width: 800, height: 1280 }, { width: 768, height: 1024 }]) {
+      const s = workshopBoardScale(v);
+      const side = minControlHitWorld(s);
+      const at = clampCenteredBoxIn(ROBOT_POS.x, ROBOT_POS.y, side, side, BIP_HIT_BOUNDS);
+      const live: Box = { x0: at.x - side / 2, y0: at.y - side / 2, x1: at.x + side / 2, y1: at.y + side / 2 };
+      expect(inside(live, CORD.P0), JSON.stringify(v)).toBe(false);
+      const g = leverGeometry(LEVER_PIVOT);
+      expect(segmentHits(live, g.rightTip, CORD.P0), JSON.stringify(v)).toBe(false);
+    }
   });
 
   it('[AC-18] it is inside the board and clear of the other buttons and the tray (the speech bubble beside Bip is not a tap target)', () => {
     expect(ear.x0).toBeGreaterThanOrEqual(0);
-    expect(ear.x1).toBeLessThanOrEqual(1280);
+    expect(ear.x1).toBeLessThanOrEqual(1224);
     expect(ear.y1).toBeLessThanOrEqual(800);
     // The Play button pulses to 1.05x: compare against the grown box.
     const play = buttonBox({ ...PLAY_BUTTON, w: PLAY_BUTTON.w * 1.05, h: PLAY_BUTTON.h * 1.05 });

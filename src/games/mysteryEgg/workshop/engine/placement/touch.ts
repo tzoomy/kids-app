@@ -1,8 +1,9 @@
-// Workshop touch targets (formerly l20Touch.ts; L20 spec AC-18, used by the generic WorkshopScene): every interactive hit area is at
-// least 48 CSS px on its shortest side at every supported
-// viewport (landscape 1280x800 and 1180x820, portrait 820x1180 and 800x1280). The board is letterboxed, so one world px is fewer
-// CSS px in portrait: the hit size in WORLD px is computed from the live board scale and re-applied on resize. The art keeps its size;
-// only the invisible hit areas grow. Pure TS, no Phaser.
+// Workshop touch targets (formerly l20Touch.ts; L20 spec AC-18, workshop-features AC-19, used by the generic WorkshopScene): parts, grab
+// pads and sockets have a hit of at least 48 CSS px on the shortest side; in-level controls (home, Play, Bip, Continue, rotate/flip
+// handles) at least 72 CSS px, fully on screen. Both at every supported viewport (landscape 1280x800 and 1180x820, portrait 820x1180,
+// 800x1280 and 768x1024). The board is letterboxed, so one world px is fewer CSS px in portrait: the hit size in WORLD px is computed
+// from the live board scale and re-applied on resize. The art keeps its size and place; only the invisible hit areas grow (and, for
+// the controls, are nudged on the board). Pure TS, no Phaser.
 
 /** The minimum touch target for a 5-year-old's finger on parts, CSS px (grab pads, sockets, tray pieces). */
 export const MIN_TOUCH_CSS = 48;
@@ -35,7 +36,7 @@ export function hitSide(art: number, floor: number, minWorld: number): number {
 
 /**
  * The tap target of a scaled picture (Bip, the robot): the size to give its container (local px, before the container's own scale) so the
- * hit is at least `minWorld` world px per side (48 CSS px at the live board scale) and never smaller than the art. The art keeps its
+ * hit is at least `minWorld` world px per side (72 CSS px for Bip, via `minControlHitWorld`, at the live board scale) and never smaller than the art. The art keeps its
  * size; the hit is invisible. A non-positive or non-finite scale is treated as 1.
  */
 export function robotHitSize(artW: number, artH: number, scale: number, minWorld: number): { w: number; h: number } {

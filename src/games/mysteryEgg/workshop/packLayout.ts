@@ -1,14 +1,14 @@
 // Workshop pack levels L2-L4 (docs/specs/workshop-l2-l4.md): the tray views, HUD and board poses the pack scenes share. Pure TS, no Phaser.
 import type { TrayPartDef, WorkshopLayout } from './WorkshopScene';
 import { rectShape, type Placed } from './freePlacement/geometry';
-import { HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
+import { BIP_HIT_BOUNDS, HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
 import { L4 } from './levels/l4';
 
 export type PackLevel = 2 | 3 | 4;
 
 const TRAY_Y = 752;
 /** The shared HUD: the L20 tray panel, Play, home and Bip spots (board 1280x800, the tray under the floor line y 700). */
-export const PACK_LAYOUT: WorkshopLayout = { tray: { x: 530, y: 750, w: 600, h: 92 }, play: PLAY_BUTTON, home: HOME_BUTTON, robot: ROBOT_POS };
+export const PACK_LAYOUT: WorkshopLayout = { tray: { x: 530, y: 750, w: 600, h: 92 }, play: PLAY_BUTTON, home: HOME_BUTTON, robot: ROBOT_POS, robotHitBounds: BIP_HIT_BOUNDS };
 
 /** Free mode: nothing rests under the home button (a part there would sit under the HUD and steal its taps). Tray, Play and Bip are below the board's free area (y > 700). */
 export const PACK_KEEP_OUTS: readonly Placed[] = [{ shape: rectShape(HOME_BUTTON.w, HOME_BUTTON.h), at: { x: HOME_BUTTON.x, y: HOME_BUTTON.y } }];

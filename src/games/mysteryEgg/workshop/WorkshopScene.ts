@@ -39,7 +39,7 @@ import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
-import { clampCenteredBox, hudHomePlacement } from './l20Hud';
+import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement } from './l20Hud';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -94,6 +94,8 @@ export interface WorkshopLayout {
   play: ButtonSpot;
   home: ButtonSpot;
   robot: { x: number; y: number };
+  /** Where Bip's invisible hit may sit (board px); default the whole board. L20 / pack keep it left of the lever cord (`BIP_HIT_BOUNDS`). */
+  robotHitBounds?: { x0: number; y0: number; x1: number; y1: number };
 }
 
 export interface LastDrop {
@@ -170,8 +172,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected readonly parts = new Map<string, PartView>();
   private readonly markers = new Map<string, MarkerView>();
   protected readonly buttons = new Map<EggTarget, EggButton>();
-  /** Nominal centres for in-level controls (Play, Continue): clamp from these on every resize so a portrait nudge does not stick in landscape. */
-  private readonly controlOrigins = new Map<string, { x: number; y: number }>();
+  /** Bip's hit centre relative to his art (board px): only the invisible hit is nudged on screen, never the art. */
+  private robotHitOffset = { x: 0, y: 0 };
   protected dragging: { part: PartView; dx: number; dy: number; startX: number; startY: number; moved: boolean } | null = null;
   protected lastDrop: LastDrop | null = null;
   protected playBtn!: EggButton;
@@ -585,18 +587,20 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const size = robotHitSize(art.w, art.h, this.robotView.scaleX, minWorld);
     this.robotView.setSize(size.w, size.h);
     (this.robotView.input.hitArea as Phaser.Geom.Rectangle).setSize(size.w, size.h);
-    const worldW = size.w * Math.abs(this.robotView.scaleX);
-    const worldH = size.h * Math.abs(this.robotView.scaleY);
-    const home = this.layout().robot;
-    const at = clampCenteredBox(home.x, home.y, worldW, worldH);
-    this.robotView.setPosition(at.x, at.y);
+    // Only the invisible hit is nudged inside the bounds (from Bip's nominal spot, so a resize restores it); his art never moves.
+    const sx = Math.abs(this.robotView.scaleX) || 1;
+    const sy = Math.abs(this.robotView.scaleY) || 1;
+    const { robot, robotHitBounds } = this.layout();
+    const at = clampCenteredBoxIn(robot.x, robot.y, size.w * sx, size.h * sy, robotHitBounds ?? BOARD_BOX);
+    this.robotHitOffset = { x: at.x - robot.x, y: at.y - robot.y };
+    (this.robotView.input.hitArea as Phaser.Geom.Rectangle).setTo(this.robotHitOffset.x / sx, this.robotHitOffset.y / sy, size.w, size.h);
   }
 
   /** Bip's tap rectangle in page px (the read hook), once he can be tapped. */
   private robotRect(): EggPageRect | null {
     if (!this.robotReady || !this.robotView?.visible) return null;
     const v = this.robotView;
-    return boardRectToPage(this, v.x, v.y, v.width * Math.abs(v.scaleX), v.height * Math.abs(v.scaleY));
+    return boardRectToPage(this, v.x + this.robotHitOffset.x, v.y + this.robotHitOffset.y, v.width * Math.abs(v.scaleX), v.height * Math.abs(v.scaleY));
   }
 
   /** A short +-5 degree wiggle of Bip; one already running is left alone (taps and Bip's placement never stack tweens). */
@@ -617,7 +621,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn = makeButton(this, play.x, play.y, play.w, play.h, drawPlayIcon, () => this.onPlay());
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.registerControl('playBtn', this.playBtn, play.x, play.y);
+    this.registerControl('playBtn', this.playBtn);
+    // Play's grown 72 CSS px hit can reach into the board's free area at small scales: a press that lands on a part is that part's.
+    this.playBtn.setTapGuard((pointer) => this.pressYieldsToPart(pointer));
     // The in-level home button (docs/specs/workshop-features.md AC-19): a 58 CSS px disc with a hit of at least 72 CSS px, re-fitted by refreshTouch.
     const hud = hudHomePlacement(this.touchScale);
     const back = makeButton(this, hud.x, hud.y, hud.disc, hud.disc, drawHomeIcon, () => this.goBack(), 0);
@@ -680,27 +686,16 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.refreshLevelTouch();
   }
 
-  /** Grow a control's invisible hit to at least 72 CSS px and clamp it on the board from its nominal centre (so a resize can restore it). */
-  protected fitControlButton(b: EggButton, originX: number, originY: number): void {
-    b.fitHit(minControlHitWorld(this.touchScale));
-    const at = clampCenteredBox(originX, originY, b.hitWidth, b.hitHeight);
-    b.container.setPosition(at.x, at.y);
-  }
-
-  /** Register Play / Continue (and any other in-level control except home) and fit its hit from a stable nominal centre. */
-  protected registerControl(key: EggTarget, b: EggButton, originX: number, originY: number): void {
+  /** Registers Play / Continue (any in-level control except home) and fits its hit now, so it is 72 CSS px from its first frame. */
+  protected registerControl(key: EggTarget, b: EggButton): void {
     this.buttons.set(key, b);
-    this.controlOrigins.set(key, { x: originX, y: originY });
-    this.fitControlButton(b, originX, originY);
+    b.fitHit(minControlHitWorld(this.touchScale), BOARD_BOX);
   }
 
-  /** Play / Continue: invisible hit at least 72 CSS px, the centre nudged so the hit stays fully on the board. Visual size is unchanged. */
+  /** Play / Continue: invisible hit at least 72 CSS px, its centre nudged so the hit stays fully on the board. The art stays where it is drawn. */
   private fitControlButtons(): void {
-    for (const [key, b] of this.buttons) {
-      if (key === 'backBtn') continue;
-      const origin = this.controlOrigins.get(key) ?? { x: b.container.x, y: b.container.y };
-      this.fitControlButton(b, origin.x, origin.y);
-    }
+    const minWorld = minControlHitWorld(this.touchScale);
+    for (const [key, b] of this.buttons) if (key !== 'backBtn') b.fitHit(minWorld, BOARD_BOX);
   }
 
   /** The in-level home button at the live board scale (AC-19): 58 CSS px disc, >= 72 CSS px hit fully on the board. */
@@ -726,6 +721,19 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       return;
     }
     this.onRobotTap();
+  }
+
+  /**
+   * A press on Play whose grown 72 CSS px hit overlaps a part (the same rule as Bip): the part wins, picked up through `onPartDown`,
+   * and Play stays silent. True when the press was handed to a part.
+   */
+  protected pressYieldsToPart(pointer: Phaser.Input.Pointer): boolean {
+    const p = this.worldPoint(pointer);
+    const id = this.partIdAt(p.x, p.y);
+    if (!robotTapYieldsToPart(id, this.phase === 'build' && !this.dragging)) return false;
+    const part = id === null ? undefined : this.parts.get(id);
+    if (part) this.onPartDown(part, pointer);
+    return true;
   }
 
   /** The part under a press: overlapping hit areas (placed dominoes are 40 px apart) resolve to the nearest CENTRE. */
@@ -1308,7 +1316,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected buttonRects(): Partial<Record<EggTarget, EggPageRect>> {
     const rects: Partial<Record<EggTarget, EggPageRect>> = {};
     for (const [target, b] of this.buttons) {
-      if (b.ready && b.container.visible) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.hitWidth, b.hitHeight);
+      if (b.ready && b.container.visible) rects[target] = boardRectToPage(this, b.container.x + b.hitOffsetX, b.container.y + b.hitOffsetY, b.hitWidth, b.hitHeight);
     }
     const robot = this.robotRect();
     if (robot) rects.robot = robot;

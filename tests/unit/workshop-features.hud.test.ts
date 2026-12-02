@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, HOME_BUTTON_CENTER, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BUTTON, ROBOT_POS, workshopBoardScale } from '../../src/games/mysteryEgg/workshop/l20Hud';
+import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, HOME_BUTTON_CENTER, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BUTTON, ROBOT_POS, workshopBoardScale, BIP_HIT_BOUNDS, BOARD_BOX, clampCenteredBoxIn } from '../../src/games/mysteryEgg/workshop/l20Hud';
 import { PACK_KEEP_OUTS } from '../../src/games/mysteryEgg/workshop/packLayout';
 import { HANDLE_ART_CSS, HANDLE_MIN_CSS, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import { minControlHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
@@ -124,34 +124,51 @@ describe('workshop-features HUD: a smaller visible disc, a big invisible hit', (
     }
   });
 
-  it('[AC-19] Play and Bip are clamped from their nominal centres, so a 768x1024 nudge is undone at 1280x800', () => {
+  it('[AC-19] Play and Bip hits are clamped on the board while their art stays at the nominal spot (only the invisible hit moves)', () => {
     const small = minControlHitWorld(0.5);
-    const playSmall = clampCenteredBox(PLAY_BUTTON.x, PLAY_BUTTON.y, Math.max(PLAY_BUTTON.w, small), Math.max(PLAY_BUTTON.h, small));
-    const bipSmall = clampCenteredBox(ROBOT_POS.x, ROBOT_POS.y, small, small);
-    expect(playSmall.y).toBe(800 - small / 2);
-    expect(bipSmall.y).toBe(800 - small / 2);
+    const playHit = clampCenteredBoxIn(PLAY_BUTTON.x, PLAY_BUTTON.y, Math.max(PLAY_BUTTON.w, small), Math.max(PLAY_BUTTON.h, small), BOARD_BOX);
+    expect(playHit.y).toBe(800 - small / 2);
+    expect(playHit.y).not.toBe(PLAY_BUTTON.y); // the hit moved up; the art is not moved by it (see the source test below)
+    const bipHit = clampCenteredBoxIn(ROBOT_POS.x, ROBOT_POS.y, small, small, BIP_HIT_BOUNDS);
+    expect(bipHit.y).toBe(800 - small / 2);
+    expect(bipHit.x + small / 2).toBeLessThanOrEqual(BIP_HIT_BOUNDS.x1);
+    // At scale 1 the nominal spot already fits: no nudge at all.
     const full = minControlHitWorld(1);
-    const playFull = clampCenteredBox(PLAY_BUTTON.x, PLAY_BUTTON.y, Math.max(PLAY_BUTTON.w, full), Math.max(PLAY_BUTTON.h, full));
-    const bipFull = clampCenteredBox(ROBOT_POS.x, ROBOT_POS.y, full, full);
-    expect(playFull).toEqual({ x: PLAY_BUTTON.x, y: PLAY_BUTTON.y });
-    expect(bipFull).toEqual({ x: ROBOT_POS.x, y: ROBOT_POS.y });
-    // The two grown hits at the smallest scale stay on the board and do not overlap each other or the tray.
-    expect(playSmall.x + Math.max(PLAY_BUTTON.w, small) / 2).toBeLessThanOrEqual(bipSmall.x - small / 2);
-    expect(playSmall.y + Math.max(PLAY_BUTTON.h, small) / 2).toBeLessThanOrEqual(800);
-    expect(bipSmall.y + small / 2).toBeLessThanOrEqual(800);
+    expect(clampCenteredBoxIn(PLAY_BUTTON.x, PLAY_BUTTON.y, Math.max(PLAY_BUTTON.w, full), Math.max(PLAY_BUTTON.h, full), BOARD_BOX)).toEqual({ x: PLAY_BUTTON.x, y: PLAY_BUTTON.y });
+    // The two grown hits at the smallest scale stay on the board and do not overlap each other.
+    expect(playHit.x + Math.max(PLAY_BUTTON.w, small) / 2).toBeLessThanOrEqual(bipHit.x - small / 2);
   });
 
-  it('[AC-19] Play and Bip and Continue are fitted from nominal centres with the 72 CSS px floor (not the live container position, not the 48 CSS part floor)', () => {
+  it('[AC-19] the invisible hits are fitted without moving the art: Bip, Play and Continue go through the hit offset, never container.setPosition', () => {
     const base = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopScene.ts'), 'utf8');
-    expect(base).toMatch(/registerControl\(/);
-    expect(base).toMatch(/fitControlButton\(/);
-    expect(base).toMatch(/const home = this\.layout\(\)\.robot/);
-    expect(base).toMatch(/clampCenteredBox\(home\.x, home\.y,/);
-    const pack = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopPackScene.ts'), 'utf8');
-    const l20 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopL20Scene.ts'), 'utf8');
-    expect(pack).toMatch(/registerControl\('continueBtn', btn, 640, 400\)/);
-    expect(l20).toMatch(/registerControl\('continueBtn', btn, 640, 640\)/);
-    expect(pack).not.toMatch(/continueBtn[\s\S]*fitHit\(this\.touchMin\)/);
-    expect(l20).not.toMatch(/continueBtn[\s\S]*fitHit\(this\.touchMin\)/);
+    const fitRobot = base.slice(base.indexOf('protected fitRobotHit'), base.indexOf('/** Bip\'s tap rectangle in page px'));
+    expect(fitRobot).toMatch(/clampCenteredBoxIn\(robot\.x, robot\.y,/);
+    expect(fitRobot).toMatch(/robotHitBounds \?\? BOARD_BOX/);
+    expect(fitRobot).not.toMatch(/robotView\.setPosition/);
+    expect(base).toMatch(/b\.fitHit\(minWorld, BOARD_BOX\)/);
+    expect(base).toMatch(/b\.container\.x \+ b\.hitOffsetX, b\.container\.y \+ b\.hitOffsetY/);
+    expect(base).toMatch(/v\.x \+ this\.robotHitOffset\.x, v\.y \+ this\.robotHitOffset\.y/);
+    const fitControls = base.slice(base.indexOf('private fitControlButtons'), base.indexOf('/** The in-level home button'));
+    expect(fitControls).not.toMatch(/setPosition/);
+    for (const f of ['WorkshopPackScene.ts', 'WorkshopL20Scene.ts', 'MysteryEggBuildScene.ts']) {
+      const src = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg', f.startsWith('Mystery') ? f : `workshop/${f}`), 'utf8');
+      expect(src, f).toMatch(/registerControl\('continueBtn', btn\)/);
+      expect(src, f).not.toMatch(/buttons\.set\('continueBtn'/);
+    }
+  });
+
+  it('[AC-19] Play yields to a part under its grown hit (build phase, nothing held), like Bip: the part is picked up and Play stays silent', () => {
+    const base = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopScene.ts'), 'utf8');
+    expect(base).toMatch(/this\.playBtn\.setTapGuard\(\(pointer\) => this\.pressYieldsToPart\(pointer\)\)/);
+    const yields = base.slice(base.indexOf('protected pressYieldsToPart'), base.indexOf('/** The part under a press'));
+    expect(yields).toContain("robotTapYieldsToPart(id, this.phase === 'build' && !this.dragging)");
+    expect(yields).toContain('this.onPartDown(part, pointer)');
+    const ui = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/ui.ts'), 'utf8');
+    expect(ui).toMatch(/if \(guard\?\.\(pointer\)\) return;/);
+    // L1 picks parts by its grab pads, so it hands the press to the pad pick the same way Bip does.
+    const l1 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/MysteryEggBuildScene.ts'), 'utf8');
+    const l1Yields = l1.slice(l1.indexOf('protected pressYieldsToPart'), l1.indexOf('private onPointerDown'));
+    expect(l1Yields).toContain('this.partUnder(pointer)');
+    expect(l1Yields).toContain('this.startDrag(part, this.worldPoint(pointer))');
   });
 });

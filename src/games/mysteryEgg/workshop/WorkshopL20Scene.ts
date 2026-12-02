@@ -24,7 +24,7 @@ import { BELL_FRIENDS, finaleTimeline, type FailInput, type FailPlan, type L20In
 import { LEVELS } from './levels';
 import { configFromPlacement, placementFrom } from './levels/l20';
 import { drawContinueIcon } from './l20Icons';
-import { HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
+import { BIP_HIT_BOUNDS, HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
 import { LEVER } from './lever';
 import {
   BALL_START,
@@ -76,7 +76,7 @@ const PARTS: readonly TrayPartDef[] = [
   { id: 'domino2', kind: 'domino', art: 'ws-domino', home: { x: 490, y: TRAY_Y }, trayScale: 0.78, minHit: 56 },
   { id: 'scissors', kind: 'scissors', art: 'ws-scissors', home: { x: 640, y: TRAY_Y }, trayScale: 0.9, minHit: 70, boardScaleX: SCISSORS_BOARD_SCALE_X },
 ];
-const LAYOUT: WorkshopLayout = { tray: TRAY, play: PLAY_BUTTON, home: HOME_BUTTON, robot: ROBOT_POS };
+const LAYOUT: WorkshopLayout = { tray: TRAY, play: PLAY_BUTTON, home: HOME_BUTTON, robot: ROBOT_POS, robotHitBounds: BIP_HIT_BOUNDS };
 const BUNNY_POS = { x: 60, y: 748 } as const;
 const BUNNY_SCALE = 0.38;
 /** The bunny's hit size in its own (unscaled) pixels; grown by `refreshLevelTouch` to the 48 CSS px minimum. */
@@ -742,7 +742,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
     btn.container.setDepth(1000);
     this.tweens.add({ targets: btn.container, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.continueBtn = btn;
-    this.registerControl('continueBtn', btn, 640, 640);
+    this.registerControl('continueBtn', btn);
   }
 
   // ---------------------------------------------------------------- e2e read hook (the l20-info adapter)

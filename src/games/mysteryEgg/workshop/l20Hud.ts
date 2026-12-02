@@ -1,6 +1,7 @@
 // Workshop L20 HUD layout (world px, 1280x800): where the buttons, the tray and the robot sit, and the in-level home button's size. Pure
 // data, no Phaser, so a unit test can check the buttons against the machine's geometry (tests/unit/workshop-l20.hud.test.ts). Spec:
 // docs/specs/workshop-l20.md (AC-18), docs/specs/workshop-features.md (AC-19).
+import { minControlHitWorld } from './engine/placement/touch';
 
 export interface Box {
   x0: number;
@@ -68,6 +69,14 @@ export function hudButtonSize(cssPerWorld: number): { disc: number; hit: number 
 }
 
 const BOARD_BOUNDS = { width: BOARD.width, height: BOARD.height } as const;
+/** The whole 1280x800 board as a box: in-level control hits are clamped inside it (the letterboxed canvas edge). */
+export const BOARD_BOX: Box = { x0: 0, y0: 0, x1: BOARD.width, y1: BOARD.height };
+
+/** Nudges a centred box so it stays fully inside `bounds` (a box larger than the bounds is centred in them). */
+export function clampCenteredBoxIn(x: number, y: number, w: number, h: number, bounds: Box): { x: number; y: number } {
+  const axis = (v: number, lo: number, hi: number, size: number): number => (hi - lo >= size ? Math.min(hi - size / 2, Math.max(lo + size / 2, v)) : (lo + hi) / 2);
+  return { x: axis(x, bounds.x0, bounds.x1, w), y: axis(y, bounds.y0, bounds.y1, h) };
+}
 
 /** Nudges a centred box so it stays fully inside the 1280x800 board (so the hit is fully on the letterboxed canvas). */
 export function clampCenteredBox(
@@ -101,5 +110,13 @@ const HOME_AT_MIN = hudHomePlacement(MIN_SUPPORTED_SCALE);
 export const HOME_BUTTON: ButtonSpot = { x: HOME_AT_MIN.x, y: HOME_AT_MIN.y, w: HOME_AT_MIN.hit, h: HOME_AT_MIN.hit };
 export const TRAY_PANEL: Box = { x0: 230, y0: 704, x1: 830, y1: 796 };
 export const ROBOT_POS = { x: 1190, y: 748 } as const;
-/** Bip (scale 0.55) and the box his tap target stays inside (the art is 77 x 99 world px, grown to 48 CSS px at small board scales). */
-export const ROBOT_BOX: Box = { x0: ROBOT_POS.x - 55, y0: ROBOT_POS.y - 50, x1: ROBOT_POS.x + 55, y1: ROBOT_POS.y + 50 };
+/**
+ * Where Bip's 72 CSS px hit may sit (board px) on the L20 and pack boards: the whole board, but kept left of the lever cord's end P0
+ * (1238, 688) and its leg (at most x 1230 down to y 655), so a tap on the cord never fires Bip. Only the invisible hit is nudged to
+ * fit; Bip's art stays at `ROBOT_POS`.
+ */
+export const BIP_HIT_BOUNDS: Box = { x0: 0, y0: 0, x1: 1224, y1: BOARD.height };
+/** The largest Bip hit (smallest supported board scale), already inside `BIP_HIT_BOUNDS`: every live hit is inside this box. */
+const BIP_HIT_AT_MIN = minControlHitWorld(MIN_SUPPORTED_SCALE);
+const BIP_AT_MIN = clampCenteredBoxIn(ROBOT_POS.x, ROBOT_POS.y, BIP_HIT_AT_MIN, BIP_HIT_AT_MIN, BIP_HIT_BOUNDS);
+export const ROBOT_BOX: Box = { x0: BIP_AT_MIN.x - BIP_HIT_AT_MIN / 2, y0: BIP_AT_MIN.y - BIP_HIT_AT_MIN / 2, x1: BIP_AT_MIN.x + BIP_HIT_AT_MIN / 2, y1: BIP_AT_MIN.y + BIP_HIT_AT_MIN / 2 };

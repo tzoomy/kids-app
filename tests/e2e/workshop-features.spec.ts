@@ -624,6 +624,28 @@ for (const vp of [
   });
 }
 
+test.describe('workshop-features: Play yields to a part under its grown hit (768x1024)', () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+  test('[AC-19] @single-orientation L1: a ramp lying under the grown Play hit is picked up by a press there and Play starts no run', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(120_000);
+    await reachL1(page);
+    await l1(page, (i) => i.phase === 'build', 'no build');
+    // A legal floor spot right of the right wall: the ramp's lower part lies under Play's 72 CSS px hit (y >= ~652 board px at this scale).
+    const drop = { x: 1050, y: 630 };
+    await dragRampTo(page, drop);
+    const placed = await l1(page, (i) => i.ramp !== null && i.ramp !== undefined && i.ramp.snapped === false, 'the ramp was not placed');
+    const play = await rectOf(page, 'playBtn');
+    const press = await boardToPage(page, { x: drop.x, y: drop.y + 55 });
+    expect(press.y, 'the press is inside the Play hit').toBeGreaterThan(play.y);
+    expect(press.x).toBeGreaterThan(play.x);
+    expect(press.x).toBeLessThan(play.x + play.width);
+    await drag(page, press, await boardToPage(page, { x: 700, y: 330 }));
+    const after = await l1(page, (i) => i.ramp === null || i.ramp === undefined || Math.abs(i.ramp.x - (placed.ramp?.x ?? 0)) > 20 || Math.abs(i.ramp.y - (placed.ramp?.y ?? 0)) > 20, 'the press on the ramp did not move it (Play stole it?)');
+    expect(after.phase, 'Play must not have started a run').toBe('build');
+  });
+});
+
 test.describe('workshop-features: part-name queue dropped on Play', () => {
   test('[AC-21] @single-orientation L4 fr: tap Bip, drag the plank within 0.4s, tap Play within 1.2s, and no part-name plays after Play', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
