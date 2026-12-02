@@ -16,7 +16,7 @@ const resolveL20Drop = (
   occupied: ReadonlySet<string>,
   sockets: readonly L20Socket[] = L20_SOCKETS,
   minHit = 0,
-  opts: { magnet?: boolean; exactBoard?: number } = {},
+  opts: { magnet?: boolean; cssPerWorld?: number } = {},
 ) => resolveSocketDrop(part, at, occupied, defSockets(sockets), minHit, opts);
 
 describe('workshop L20 touch targets', () => {

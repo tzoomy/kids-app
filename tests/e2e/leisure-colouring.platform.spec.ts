@@ -4,6 +4,7 @@ import {
   enterWorldByTap,
   getColouringInfo,
   seedBalanceSec,
+  tapGamesDoor,
   waitForColouringReady,
   waitForScene,
 } from './helpers/journey';
@@ -68,7 +69,7 @@ test.describe('leisure-colouring platform', () => {
   test('[AC-12] @single-orientation after the first load, with the network off, the journey opens a page and fills a region', async ({ page, context }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);
-    await page.goto('./?e2e=1');
+    await page.goto('./?e2e=1&timeEconomy=1');
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return;
@@ -173,9 +174,10 @@ test.describe('leisure-colouring platform', () => {
       if (COLOURING_ASSET.test(req.url())) early.push(req.url());
     };
     page.on('request', onReq);
-    await page.goto('./?e2e=1');
+    await page.goto('./?e2e=1&timeEconomy=1');
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     await page.locator('[data-testid="profile-a"]').click();
+    await tapGamesDoor(page);
     await waitForScene(page, 'MapScene');
     // Still on the map (and even a Leisure Corner tap that does not enter colouring) must not fetch pages.
     expect(early, early.join('\n')).toEqual([]);

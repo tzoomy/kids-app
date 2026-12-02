@@ -17,19 +17,16 @@ export type SocketDrop = { accepted: true; socketId: string; x: number; y: numbe
 
 /** With the parent's snap magnet OFF a socket takes a part only when it is released this close to its centre (CSS px). */
 export const L20_EXACT_CSS = 24;
+/** Never accept less than this many board px, however large the board scale (a 24 CSS px disk can be under 12 board px). */
 const EXACT_MIN_BOARD = 12;
 /**
- * The magnet-off exact radius is inclusive: a release at exactly 24 CSS px must be accepted. The board -> CSS -> board float
- * round trip can leave the distance a hair over `exactRadiusBoard` (QA 820x1180, scale 0.5762: 41.65220409580007 > 41.652204095800066),
- * so the comparison tolerates half a board pixel (Task 7b QA fix). Magnet-on radii are not affected.
+ * The magnet-off exact radius is inclusive and is compared in CSS space: `d * scale <= L20_EXACT_CSS + EXACT_EPSILON_CSS`. The
+ * board -> CSS -> board float round trip can leave a release at exactly 24 CSS px a hair over the radius in board px (QA 820x1180,
+ * scale 0.5762: 41.65220409580007 > 41.652204095800066), so a float-noise epsilon is added in CSS px (never widening the disk by a
+ * visible amount; review #1 of PR #127 found the former 0.5 board px epsilon grew it by up to 0.5 CSS px). Magnet-on radii are unchanged.
  */
-export const EXACT_EPSILON_BOARD = 0.5;
-
-/** The exact-placement radius in world px for a live board scale (CSS px per world px); fallback scale 0.8, never below 12 world px. */
-export function exactRadiusBoard(cssPerWorld: number | undefined): number {
-  const s = typeof cssPerWorld === 'number' && Number.isFinite(cssPerWorld) && cssPerWorld > 0 ? cssPerWorld : 0.8;
-  return Math.max(EXACT_MIN_BOARD, L20_EXACT_CSS / s);
-}
+export const EXACT_EPSILON_CSS = 1e-4;
+const FALLBACK_CSS_PER_WORLD = 0.8;
 
 /**
  * The drop zone every socket is guaranteed (world px, centred on the socket) for the read hook and the touch-size check: the
@@ -48,7 +45,8 @@ export function socketZoneSize(type: SocketType, minHit: number): { w: number; h
  * A socket's radius is its `snapRadius`, never under half the 48 CSS px hit (`minHit`, world px): overlapping zones (L20 strip
  * slots are 40 px apart) resolve to the socket whose CENTRE is nearest, ties to the first in declaration order.
  * `opts.magnet === false` (the parent switch): a socket board has only the socket poses, so a part cannot stay off a socket;
- * instead a socket takes it only within `opts.exactBoard` (`exactRadiusBoard`) + EXACT_EPSILON_BOARD of its centre.
+ * instead a socket takes it only within `L20_EXACT_CSS` (+ `EXACT_EPSILON_CSS`) CSS px of its centre, converted with `opts.cssPerWorld`
+ * (CSS px per board px; fallback 0.8), and always within 12 board px.
  */
 export function resolveSocketDrop(
   part: string,
@@ -56,13 +54,15 @@ export function resolveSocketDrop(
   occupied: ReadonlySet<string>,
   sockets: readonly SocketDef[],
   minHit = 0,
-  opts: { magnet?: boolean; exactBoard?: number } = {},
+  opts: { magnet?: boolean; cssPerWorld?: number } = {},
 ): SocketDrop {
-  const exact = opts.magnet === false ? (opts.exactBoard ?? exactRadiusBoard(undefined)) : null;
+  const exactOnly = opts.magnet === false;
+  const scale = typeof opts.cssPerWorld === 'number' && Number.isFinite(opts.cssPerWorld) && opts.cssPerWorld > 0 ? opts.cssPerWorld : FALLBACK_CSS_PER_WORLD;
   let nearest: { socket: SocketDef; d: number } | null = null;
   for (const socket of sockets) {
     const d = Math.hypot(at.x - socket.at.x, at.y - socket.at.y);
-    if (d > (exact !== null ? exact + EXACT_EPSILON_BOARD : Math.max(socket.snapRadius, minHit / 2))) continue;
+    const inRange = exactOnly ? d <= EXACT_MIN_BOARD || d * scale <= L20_EXACT_CSS + EXACT_EPSILON_CSS : d <= Math.max(socket.snapRadius, minHit / 2);
+    if (!inRange) continue;
     if (!nearest || d < nearest.d) nearest = { socket, d };
   }
   if (!nearest) return { accepted: false, reason: 'too-far' };
@@ -77,6 +77,48 @@ export interface PlacedPart {
   part: string;
   socketId: string;
   variant?: string;
+  /** Free mode only: the pose the part was dropped at (board px) and its angle (degrees clockwise); they reach the world through the Placement entry. */
+  at?: Point;
+  angle?: number;
+}
+
+/** What the scene knows of one tray part copy for `placedPartsOf`: its tray kind, the socket it sits in (null: in the tray) and whether it is flipped. */
+export interface PlaceableView {
+  kind: string;
+  socketId: string | null;
+  flipped: boolean;
+}
+
+/**
+ * The placed parts a scene hands to `configFromPlacements`. `sockets` mode: kind, socket and variant only (L20 unchanged). `free` mode: the
+ * landing point recorded for the socket in `freeAt` as `at`, and `angleOf(part)` as `angle` when a subclass supplies one (docs/specs/workshop-engine.md AC-29).
+ */
+export function placedPartsOf<T extends PlaceableView>(
+  def: LevelDef,
+  parts: readonly T[],
+  freeAt: ReadonlyMap<string, Point>,
+  angleOf?: (part: T) => number | undefined,
+): PlacedPart[] {
+  const free = def.placement.mode === 'free';
+  const out: PlacedPart[] = [];
+  for (const p of parts) {
+    if (!p.socketId) continue;
+    const placed: PlacedPart = { part: p.kind, socketId: p.socketId, variant: variantOf(def, p.kind, p.flipped) };
+    if (free) {
+      const at = freeAt.get(p.socketId);
+      if (at) placed.at = { x: at.x, y: at.y };
+      const angle = angleOf?.(p);
+      if (typeof angle === 'number') placed.angle = angle;
+    }
+    out.push(placed);
+  }
+  return out;
+}
+
+/** Which marker a socket draws: the ramp outline, the dashed string circle, the strip dot (every other typed socket), or none (a `free` socket). */
+export function socketMarkerKind(type: SocketType): 'ramp' | 'string' | 'strip' | 'none' {
+  if (type === 'ramp' || type === 'string') return type;
+  return type === 'free' ? 'none' : 'strip';
 }
 
 /** The variant a tray part shows: `variants[1]` when flipped, else `variants[0]` (L20 ramp: down-right / down-left); none without variants. */
@@ -86,9 +128,20 @@ export function variantOf(def: LevelDef, part: string, flipped: boolean): string
   return variants[flipped && variants.length > 1 ? 1 : 0];
 }
 
+/** The inverse of `variantOf`: a tray part is flipped exactly when `variant` is its `variants[1]` (no variants, no variant or a stranger: not flipped). */
+export function flippedFor(def: LevelDef, part: string, variant: string | undefined): boolean {
+  const variants = def.tray.find((t) => t.part === part)?.variants;
+  return variants !== undefined && variants.length > 1 && variant === variants[1];
+}
+
 /** The Placement (socketId → part and variant) the child's placed parts make; the order of `placed` is kept. */
 export function configFromPlacements(placed: readonly PlacedPart[]): Placement {
   const out: Placement = {};
-  for (const p of placed) out[p.socketId] = p.variant === undefined ? { part: p.part } : { part: p.part, variant: p.variant };
+  for (const p of placed) {
+    const entry: Placement[string] = p.variant === undefined ? { part: p.part } : { part: p.part, variant: p.variant };
+    if (p.at) entry.at = { x: p.at.x, y: p.at.y };
+    if (typeof p.angle === 'number') entry.angle = p.angle;
+    out[p.socketId] = entry;
+  }
   return out;
 }

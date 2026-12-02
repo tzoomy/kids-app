@@ -14,14 +14,14 @@ describe('workshop L20 preview route', () => {
   });
 
   it('[AC-11] default boot is unchanged: no param, other params and other values never select a preview', () => {
-    for (const [search, hash] of [['', ''], ['?e2e=1', ''], ['?level=', ''], ['?level=19', ''], ['?level=2', ''], ['?level=200', ''], ['?level=20x', ''], ['?level=abc', ''], ['?Level=20', ''], ['', '#/workshop/19'], ['', '#something']]) {
+    for (const [search, hash] of [['', ''], ['?e2e=1', ''], ['?level=', ''], ['?level=19', ''], ['?level=5', ''], ['?level=200', ''], ['?level=20x', ''], ['?level=abc', ''], ['?Level=20', ''], ['', '#/workshop/19'], ['', '#something']]) {
       expect(parsePreviewRoute(search, hash), `${search}${hash}`).toBeNull();
       expect(bootTarget(search, hash), `${search}${hash}`).toBe('profile-select');
     }
   });
 
   it('[AC-10] ?level=N is table driven: every listed level boots straight into its scene, so adding a level is one line', () => {
-    expect(Object.keys(PREVIEW_LEVELS)).toEqual(['20']);
+    expect(Object.keys(PREVIEW_LEVELS)).toEqual(['2', '3', '4', '20']); // the L2-L4 pack added its three lines
     for (const [n, scene] of Object.entries(PREVIEW_LEVELS)) {
       expect(parsePreviewRoute(`?level=${n}`, '')).toEqual({ level: Number(n), scene });
       expect(parsePreviewRoute(`?utm_source=chat&level=${n}&fbclid=x`, '')).toEqual({ level: Number(n), scene });

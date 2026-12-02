@@ -43,3 +43,9 @@ export interface WinFinaleHook {
   voices: readonly string[];
   voiceGapMs: number;
 }
+
+/** `hooks.intro` (optional): the intro's two French lines as manifest ids; the story plays first, the request follows (or is cut in by Go). */
+export interface IntroHook {
+  story: string;
+  request: string;
+}

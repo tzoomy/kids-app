@@ -8,6 +8,8 @@ import rawWorkshopManifest from '../../content/workshopAssets.json';
 import rawFreePlacementManifest from '../../content/freePlacementAssets.json';
 import rawFeatureIconsManifest from '../../content/workshopFeatureIcons.json';
 import rawLibraryManifest from '../../content/workshopLibraryAssets.json';
+import rawHomeGamesRoomManifest from '../../content/homeGamesRoomAssets.json';
+import rawVoiceManifest from '../../content/workshopVoiceAssets.json';
 
 export const assetKindSchema = z.enum(['svg', 'webp', 'sprite', 'vo', 'sfx']);
 export type AssetKind = z.infer<typeof assetKindSchema>;
@@ -28,7 +30,7 @@ export const assetEntrySchema = z
     fps: z.number().positive().optional(),
     transcript: z.string().min(1).optional(),
     lang: z.enum(['fr', 'he', 'en']).optional(),
-    /** Placeholder voice (moustache, bruno, grandpere clips): true until Gemini re-records the same id with the final voice (assets-contract 6.2). */
+    /** Optional marker for a placeholder voice clip; nothing requires it (character voices are final, Maor 2026-12-01). */
     temp: z.boolean().optional(),
     /** Pivot in 1x display px from the top-left of (w,h); default [w/2, h/2] (design 8.2). */
     anchor: z.tuple([z.number(), z.number()]).optional(),
@@ -117,6 +119,15 @@ export const FREE_PLACEMENT_ASSET_IDS = ['shadow-ramp-float', 'fx-reject-halo', 
  */
 export const WORKSHOP_FEATURE_ICON_IDS = ['ui-rotate-handle', 'ui-flip-handle'] as const;
 
+/**
+ * Home-screen media (media/home-games-room): the Workshop door to the games room (closed / open, 220x320 board px, 2x files,
+ * bottom-centre anchor [110, 317] = the doorstep) and the games-room backdrop behind the old world map (1280x800, 1x by the
+ * `bg-` prefix). Backdrop safe rect for an 800x1280 portrait cover (x1.6): x 390..890, full height; its centre stays calm
+ * under the map's world buildings and labels (landscape x 256..1024, y 211..703) and the bear corner.
+ * A separate file: the library manifest is pinned empty at P1 and `bg-games-room` is outside the library vocabulary.
+ */
+export const HOME_GAMES_ROOM_ASSET_IDS = ['prop-door-games', 'prop-door-games-open', 'bg-games-room'] as const;
+
 /** Every id of the combined manifest. */
 export const MYSTERY_EGG_ASSET_IDS = [...PROTOTYPE_ASSET_IDS, ...GAME_SHELL_ASSET_IDS] as const;
 export type MysteryEggAssetId = (typeof MYSTERY_EGG_ASSET_IDS)[number];
@@ -126,8 +137,10 @@ export const ONE_X_ART_IDS: readonly string[] = ['hub-bg', 'map-bg', 'shell-intr
 
 /** The Workshop L20 full-screen backgrounds, also delivered at 1x (every other Workshop art file is 2x). */
 export const WORKSHOP_ONE_X_ART_IDS: readonly string[] = ['ws-l20-bg-dawn', 'ws-l20-bg-morning'];
+/** The home games-room backdrop, delivered at 1x like the other full-screen backgrounds. */
+export const HOME_ONE_X_ART_IDS: readonly string[] = ['bg-games-room'];
 /** Every 1x art id of the pinned manifests (library `bg-*` ids are 1x by prefix: use `isOneXArt`). */
-export const ALL_ONE_X_ART_IDS: readonly string[] = [...ONE_X_ART_IDS, ...WORKSHOP_ONE_X_ART_IDS];
+export const ALL_ONE_X_ART_IDS: readonly string[] = [...ONE_X_ART_IDS, ...WORKSHOP_ONE_X_ART_IDS, ...HOME_ONE_X_ART_IDS];
 
 /** True when the file is delivered at 1x (file px = display px): the pinned 1x ids and every library `bg-*` layer (design 8.1). */
 export function isOneXArt(id: string): boolean {
@@ -169,6 +182,11 @@ export function parseWorkshopFeatureIconsManifest(input: unknown): AssetManifest
   return parseExact(input, WORKSHOP_FEATURE_ICON_IDS, 'Workshop feature-icons manifest');
 }
 
+/** Validates `homeGamesRoomAssets.json` and requires exactly its ids. */
+export function parseHomeGamesRoomManifest(input: unknown): AssetManifest {
+  return parseExact(input, HOME_GAMES_ROOM_ASSET_IDS, 'Home games-room manifest');
+}
+
 /** Library id vocabulary (design 8.3): background layers, characters, props, Workshop sfx and VO. */
 const LIBRARY_ID_RE = /^(bg-[a-z]+-(sky|back|mid|fg|light-dawn|light-day)|char-[a-z]+-[a-z]+|prop-[a-z0-9-]+|sfx-ws-[a-z0-9-]+|vo-(he|fr|en)-[a-z0-9-]+)$/;
 
@@ -179,6 +197,22 @@ export function parseLibraryManifest(input: unknown): AssetManifest {
     if (!LIBRARY_ID_RE.test(id)) throw new Error(`Library asset id outside the vocabulary: ${id}`);
   }
   return z.record(assetEntrySchema).parse(raw);
+}
+
+/** Voice id vocabulary: `vo-<he|fr|en>-<slug>`. */
+const VOICE_ID_RE = /^vo-(he|fr|en)-[a-z0-9-]+$/;
+
+/** Validates `workshopVoiceAssets.json`: every id matches the voice vocabulary, every entry passes `assetEntrySchema` and has kind `vo`. `{}` is valid (empty today). */
+export function parseWorkshopVoiceManifest(input: unknown): AssetManifest {
+  const raw = z.record(z.unknown()).parse(input);
+  for (const id of Object.keys(raw)) {
+    if (!VOICE_ID_RE.test(id)) throw new Error(`Voice asset id outside the vocabulary: ${id}`);
+  }
+  const parsed = z.record(assetEntrySchema).parse(raw);
+  for (const [id, entry] of Object.entries(parsed)) {
+    if (entry.kind !== 'vo') throw new Error(`Voice manifest entry ${id} must have kind vo, not ${entry.kind}`);
+  }
+  return parsed;
 }
 
 /** Throws when an alias equals any id of the manifest or another alias (also its own entry's id or a repeat in one entry). */
@@ -258,10 +292,24 @@ export function workshopLibraryManifest(): AssetManifest {
   return cachedLibrary;
 }
 
+let cachedHomeGamesRoom: AssetManifest | null = null;
+/** The home-screen manifest alone (games-room door and backdrop). */
+export function homeGamesRoomManifest(): AssetManifest {
+  cachedHomeGamesRoom ??= parseHomeGamesRoomManifest(rawHomeGamesRoomManifest);
+  return cachedHomeGamesRoom;
+}
+
+let cachedVoice: AssetManifest | null = null;
+/** The Workshop voice manifest alone (empty today; Gemini's VO deliveries add entries here). */
+export function workshopVoiceManifest(): AssetManifest {
+  cachedVoice ??= parseWorkshopVoiceManifest(rawVoiceManifest);
+  return cachedVoice;
+}
+
 let cachedAll: AssetManifest | null = null;
-/** Every manifest file merged (1.1 + game shell + Workshop + free placement + feature icons + library); a duplicated key or a colliding alias throws. Keys are ids only, never aliases. Lookups by id use this. */
+/** Every manifest file merged (1.1 + game shell + Workshop + free placement + feature icons + library + voice + home games room); a duplicated key or a colliding alias throws. Keys are ids only, never aliases. Lookups by id use this. */
 export function allAssetsManifest(): AssetManifest {
-  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest(), workshopFeatureIconsManifest(), workshopLibraryManifest());
+  cachedAll ??= mergeManifests(mysteryEggManifest(), workshopManifest(), freePlacementManifest(), workshopFeatureIconsManifest(), workshopLibraryManifest(), workshopVoiceManifest(), homeGamesRoomManifest());
   return cachedAll;
 }
 
@@ -275,6 +323,27 @@ export function resolveAssetId(id: string): string {
   const canonical = resolveAlias(allAssetsManifest(), id);
   if (canonical === undefined) throw new Error(`Unknown Mystery Egg asset id: ${id}`);
   return canonical;
+}
+
+/**
+ * The art ids (canonical, in manifest order) a loader call queues; Phaser-free so it is unit-testable. Audio is never art.
+ * Default (no `ids`): every art id except `defaultSkip` (the shell, the Workshop L20 set and the whole library: those load
+ * only on request). With `ids`: exactly those, each resolved through `resolveAlias`, so an alias loads once under the
+ * canonical key; an id that is neither an id nor an alias throws (naming it) instead of being skipped silently.
+ */
+export function planAssetLoads(manifest: AssetManifest, defaultSkip: ReadonlySet<string>, ids?: readonly string[]): string[] {
+  let wanted: Set<string> | undefined;
+  if (ids) {
+    wanted = new Set<string>();
+    for (const id of ids) {
+      const canonical = resolveAlias(manifest, id);
+      if (canonical === undefined) throw new Error(`Unknown asset id or alias in loader ids: ${id}`);
+      wanted.add(canonical);
+    }
+  }
+  return Object.entries(manifest)
+    .filter(([id, e]) => e.kind !== 'vo' && e.kind !== 'sfx' && (wanted ? wanted.has(id) : !defaultSkip.has(id)))
+    .map(([id]) => id);
 }
 
 export function assetEntry(id: string): AssetEntry {

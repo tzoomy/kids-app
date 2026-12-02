@@ -67,7 +67,10 @@ describe('[AC-07] VO registry', () => {
     expect(keys).toEqual(
       [
         'l1-goal', 'hint-goal', 'hint-glow-slot', 'hint-breathe', 'hint-look', 'hint-bip-helps', 'fail-almost',
+        'l1-story', 'l1-request', 'l1-cat', 'l1-success',
         'l20-story', 'l20-goal', 'l20-one-bell', 'l20-bonjour', 'l20-success', 'egg-piece', 'dominoes-gap', 'scissors-which',
+        // Pack L2-L4 (docs/specs/workshop-l2-l4.md)
+        'l2-hint', 'l3-hint', 'l4-hint', 'l2-farine', 'l3-debout', 'l4-colis', 'hint-look-he', 'win-bravo-he',
       ].sort(),
     );
     expect(keys.some((k) => k.startsWith('part-'))).toBe(false);
@@ -82,6 +85,10 @@ describe('[AC-07] VO registry', () => {
       'hint-look': { fr: 'vo-fr-robot-regarde' },
       'hint-bip-helps': { fr: 'vo-fr-robot-aide' },
       'fail-almost': { fr: 'vo-fr-presque' },
+      'l1-story': { fr: 'vo-fr-story' },
+      'l1-request': { fr: 'vo-fr-instruction' },
+      'l1-cat': { fr: 'vo-fr-cat-croissants' },
+      'l1-success': { fr: 'vo-fr-success' },
       'l20-story': { fr: 'vo-fr-ws-l20-story' },
       'l20-goal': { he: 'vo-he-ws-l20-goal' },
       'l20-one-bell': { fr: 'vo-fr-ws-l20-one-bell' },
@@ -90,6 +97,14 @@ describe('[AC-07] VO registry', () => {
       'egg-piece': { he: 'vo-he-ws-egg-piece' },
       'dominoes-gap': { he: 'vo-he-ws-dominoes-gap' },
       'scissors-which': { he: 'vo-he-ws-scissors-which' },
+      'l2-hint': { he: 'vo-he-ws-l02-hint' },
+      'l3-hint': { he: 'vo-he-ws-l03-hint' },
+      'l4-hint': { he: 'vo-he-ws-l04-hint' },
+      'l2-farine': { fr: 'vo-fr-ws-l02-farine' },
+      'l3-debout': { fr: 'vo-fr-ws-l03-debout' },
+      'l4-colis': { fr: 'vo-fr-ws-l04-colis' },
+      'hint-look-he': { he: 'vo-he-hint-look' },
+      'win-bravo-he': { he: 'vo-he-win-bravo' },
     };
     expect(VO_LINES.map((l) => l.key).sort()).toEqual(Object.keys(table).sort());
     for (const l of VO_LINES) {
@@ -121,18 +136,16 @@ describe('[AC-07] VO registry', () => {
     expect(() => createVoRegistry([line({ key: 'x', slots: { he: { assetId: 'vo-he-ws-l20-goal' } } })], { ...allAssetsManifest(), 'vo-he-ws-l20-goal': { path: 'art/mystery-egg/x.webp', kind: 'webp', w: 1, h: 1 } })).toThrow(/vo/);
   });
 
-  it('[AC-07] a moustache, bruno or grandpere line must be temp: true', () => {
+  it('[AC-07] temp is optional: a moustache, bruno or grandpere line is accepted with or without it', () => {
     for (const character of ['moustache', 'bruno', 'grandpere'] as const) {
-      expect(voLine.safeParse(line({ key: 'x', character })).success, `${character} without temp`).toBe(false);
-      expect(voLine.safeParse(line({ key: 'x', character, temp: false })).success, `${character} temp false`).toBe(false);
+      expect(voLine.safeParse(line({ key: 'x', character })).success, `${character} without temp`).toBe(true);
+      expect(voLine.safeParse(line({ key: 'x', character, temp: false })).success, `${character} temp false`).toBe(true);
       expect(voLine.safeParse(line({ key: 'x', character, temp: true })).success, `${character} with temp`).toBe(true);
     }
     expect(voLine.safeParse(line({ key: 'x', character: 'bip' })).success).toBe(true);
-    // The shipped one-bell line is Monsieur Moustache's and is marked temp.
+    // The shipped one-bell line is Monsieur Moustache's; its existing temp flag is allowed to stay.
     const oneBell = VO_LINES.find((l) => l.key === 'l20-one-bell');
     expect(oneBell?.character).toBe('moustache');
-    expect(oneBell?.temp).toBe(true);
-    for (const l of VO_LINES) if (['moustache', 'bruno', 'grandpere'].includes(l.character)) expect(l.temp, l.key).toBe(true);
   });
 
   it('[AC-07] the L20 def\'s vo keys all exist in the shipped registry', () => {

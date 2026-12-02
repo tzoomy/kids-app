@@ -15,7 +15,8 @@ Reference level: L20 (`src/games/mysteryEgg/workshop/levels/l20.ts`). All paths 
   - every art id in `art.bg / art.extras` is in the art manifest;
   - `markerBand` equals `freePlacement/markers.ts` `markerBand(id)`;
   - every `solutions` / `wrongRows` placement names declared sockets with a part they accept.
-  Nothing calls `parseLevelDef` at runtime, so add the new def to the REAL-registry test (`tests/unit/workshop-engine.schema.test.ts`, "the real L20 def": hook registry, VO registry, art manifest). The golden test builds its deps from the def's own names and cannot catch a missing VO key, art id or hook.
+  `levels/index.ts` builds `LEVELS` through `validateLevelDef(def)` (`engine/loadDef.ts`) at module load, with the real registries. On top of the list above it checks that every `build` part and `start.part` has a registered factory (`parts/index.ts`) and that the factory's zod accepts its `params`; any failure throws at import, naming `LevelDef <id>` and the part id. Import the level's hooks module in `levels/index.ts` before the def so its hook ids are registered. Add the new def to `DEFS` in `levels/index.ts` and keep it in the REAL-registry test (`tests/unit/workshop-engine.schema.test.ts`, AC-12). `partKind` lists only kinds that have a factory (the dominoes are `dominoRow`, the bells are `def.sensors`).
+- **Sensor order is a contract.** `def.sensors` are evaluated in list order each step, and `goal.requires` is checked against the events already emitted at that moment. List a required bell BEFORE the goal sensor (L20 lists `coco` before `morning`): with the order swapped, a goal whose requirement rings on the same step is not emitted (pinned by the world test in `tests/unit/workshop-engine.world.test.ts`).
 
 ## 2. Build list: order is physics
 
@@ -37,8 +38,11 @@ Reuse a kind; a new behaviour goes into `parts/` with a parity test against the 
 | `heavyBall` | `parts/heavyBall.ts` | density from `mass`; optional `landEvent` |
 | `rope` | `parts/rope.ts` | anchor to a named body; `jitterAnchor` |
 | `lever` | `parts/lever.ts` | shared lever + cord; targets `snip` / `bell` / `release` |
-| `bell` sensors | `parts/bell.ts` | `def.sensors`, armed at release; `bell:<id>:<label>` |
+| bell sensors | `parts/bell.ts` | not a part kind: `def.sensors`, armed at release; `bell:<id>:<label>` (list order matters, see §1) |
 | batch B | `parts/{basket,zone,spring,balloon,catapult,plank,book,pulley,tippingTray}.ts` | notes-sim ports with no live level yet; event names in the engine spec (AC-05) |
+| per-instance events | `spring`, `pulley`, `tippingTray` | emit `bounce:<id>`, `lift:<id>`, `tipped:<id>` (`<id>` = the part's instance id, which must match `[A-Za-z0-9-]+` for these kinds); `params.event` replaces the whole id; the tray follows the pulley through its handle, not the event (AC-15) |
+
+Event-id gotchas for per-instance events: a glob in `winWhen` / `goal` matches every instance (`bounce:*` hits `bounce:a` and `bounce:b`), and `bounce:a*` is a PREFIX glob that also hits `bounce:a2`; give instances ids that are not prefixes of each other when a rule must tell them apart. Two parts that share a `params.event` emit the same id and collide silently (the bell-style "first occurrence" rules then see one event); `parseLevelDef` does not check this, so keep `params.event` unique per level.
 
 Materials come from `engine/materials.ts` (density, never a computed mass).
 
@@ -50,13 +54,13 @@ Materials come from `engine/materials.ts` (density, never a computed mass).
 
 ## 5. Art
 
-- List every art id in `art.bg` / `art.extras`. Use existing ids from the pinned manifests, or library ids from `src/content/workshopLibraryAssets.json` (empty at P1). Library ids must match the vocabulary (`bg-<world>-<sky|back|mid|fg|light-dawn|light-day>`, `char-<who>-<pose>`, `prop-*`, `sfx-ws-*`, `vo-<he|fr|en>-*`; `assets.ts` `parseLibraryManifest`).
+- List every art id in `art.bg` / `art.extras`. Use existing ids from the pinned manifests, or library ids from `src/content/workshopLibraryAssets.json` (80 art ids since art `000a5d0`; the L2-L4 pack uses the moustache / bruno backgrounds, sleepers and props). Library ids must match the vocabulary (`bg-<world>-<sky|back|mid|fg|light-dawn|light-day>`, `char-<who>-<pose>`, `prop-*`, `sfx-ws-*`, `vo-<he|fr|en>-*`; `assets.ts` `parseLibraryManifest`).
 - Optional entry fields: `anchor`, `scale`, `aliases` (an alias never equals an existing id). Every `bg-*` id is 1x (`isOneXArt`). Placeholders are allowed.
 
 ## 6. Voice
 
 - Add the level's lines to `voice/voRegistry.ts` under logical keys; reuse shared lines first. Each slot names a `vo` manifest asset of the same language; EN slots are `{ status: 'requested' }` until recorded.
-- Lines spoken by `moustache`, `bruno` or `grandpere` must carry `temp: true` (placeholder voices).
+- `temp` is optional on a registry line and on a manifest entry; nothing requires it (character voices are final). New `vo-*` clips go in `src/content/workshopVoiceAssets.json` (107 clips since VO `cc03df5`; ids `vo-<he|fr|en>-*`, kind `vo`; `assets.ts` `parseWorkshopVoiceManifest`), merged after the library by `allAssetsManifest()`; a duplicate id throws.
 - The def names keys only (`vo.intro`, `vo.ear`, `vo.win`, `vo.failByReason`). The scene plays them with `createVoiceChainPlayer` (`voice/voiceChain.ts`): each clip starts when the previous one ends, at `gameSpeechRate(speed)` (`src/games/mysteryEgg/speech.ts`: 1.0 slow, 1.2 normal and fast). Never pass a literal rate.
 
 ## 7. Hints
@@ -73,7 +77,25 @@ Materials come from `engine/materials.ts` (density, never a computed mass).
 
 ## 9. Known limitations (P1)
 
-- **Pulley vs run end:** the run can end on rest while a pulley timer is still pending (the sim does the same). An L16/L19 pack must sim it and add a keep-alive hook if needed.
+- **Pulley vs run end (fixed, AC-16):** a part may expose `busy()`; the world treats it as motion for the rest check, and the pulley is busy from the catch until its `lift:<id>` event. `timeoutSteps` still ends a busy run. The sim's `simulate` runs the same world, so it agrees; a pack with a new timer-style part should add `busy()` the same way.
 - **Held balloon in mid-air:** `held` pins a balloon only on a support. In mid-air the sim's `setPosition(b, b.position)` is a no-op, so it sinks about 0.43 px per step.
 - **`staticWood` friction:** Matter's `Body.setStatic` forces friction 1 on every static body, so the table's 0.05 never applies. L20 is certified with this behaviour; do not "fix" it in one level.
-- **Art loader:** the egg asset loader does not yet skip library ids, and aliases are not wired to texture keys. Do both in the first pack that ships a library entry or an alias.
+- **Art loader (AC-19):** a pack adds its files and entries to `src/content/workshopLibraryAssets.json`, then lists the ids (aliases allowed) in `def.art` and in its scene's `artIds()`. `loadEggAssets` skips every library id by default and loads one only when it is in `ids`; an alias loads once under its canonical key and `eggArt` / the sprite helpers resolve the key, so alias and id share one texture. An unknown id in `ids` throws.
+- **`placement.mode: 'free'` (AC-18, partial):** the scene's `resolveDrop` seam honours the mode. `'sockets'` is `resolveSocketDrop` (L20, unchanged); `'free'` is `resolveFreeDropForDef` (`engine/placement/free.ts`), which checks bounds, fixtures, bell keep-outs, `freeKeepOuts()` zones and the other placed parts, and never calls the socket resolver. Declare one `type: 'free'` socket per tray part copy (`parseLevelDef` rejects a free def where a tray part kind has no accepting free socket); a legal drop takes the first free one and its landing point is kept in the scene's `freeAt` map (socket id -> x,y); an illegal spot returns the part (`too-far`). `syncPlacement` writes the landing as the Placement entry's `at` (AC-29; `angle` through the protected `placedAngle(part)` hook, none by default), so the world builds the part at the dropped pose; a `free` socket draws no marker. **Magnet (L2-L4 pack):** the def's typed (non-`free`) sockets are hint slots: they draw their markers, and the scene passes `{ radiusBoard: magnetRadiusBoard(touchScale), magnet: snapMagnet }` so a release within the radius snaps to the nearest accepting, free, legal slot and is registered under that slot's id (L1 has only a `free` socket, so it never snaps). Static parts (unsocketed baskets, fixed ramps) count as obstacles in free legality (`staticPartsPlaced`). A pack owns its `freeKeepOuts()` (start object, mechanism envelopes) and, when parts can turn, `placedAngle`.
+
+## 10. P2 additions (single-goal levels such as L1)
+
+- **Free pose.** A Placement entry may carry `at: {x, y}` and `angle` (degrees, clockwise about the art centre; with `variant: 'down-left'` the polygon is mirrored first, then rotated). Today only the `ramp` factory reads them.
+- **Run end.** `run.endOnGoal` ends the run at the goal event (the goal is checked right after each engine step, before bounds/rest/timeout, like the old `RunWatcher`); `run.bounds` ends it when a start-object body leaves the box; `run.endEvents` emits `run:out-of-bounds` / `run:at-rest` / `run:timeout` so `failReasons` can name them. All default off.
+- **Start object order.** `start.buildBefore: '<partId>'` builds the start object before that build entry (L1: the ball before the ramp, as the old `Machine` did). A sensor with `mode: 'distance'` and `reach` compares centres and creates no Matter body.
+- **Hooks.** A def may also name `hooks.intro`. The scene seams for a level with its own intro/success live in `WorkshopScene` (`startPhase`, `markReady`, `growsHitTargets`, `placedAngle`). **Win and progression are a base seam:** the generic `onWin` calls `onLevelWon()`, which records the win through the pure `applyLevelWin` (`workshop/levelWin.ts`: the optional mission and the Workshop resume level are computed in memory with `advanceAfterWin(progress, def.id)` and saved ONCE, only when something changed) and emits `level-won` with `{ level: def.id }`; a new level gets progression for free. A level that also earns a mission overrides only `missionId()` (L1: `'1.1'`); one that replaces `onWin` calls `this.onLevelWon()` itself and never saves progress on its own.
+
+## 11. Pack additions (L2-L4, `docs/specs/workshop-l2-l4.md`)
+
+- **One scene for a pack.** `WorkshopPackScene` (`workshop/WorkshopPackScene.ts`) draws any pack level from its def: library background layers, fixtures drawn in code from `def.build` (so the board always matches the physics), unsocketed baskets / fixed ramps with their prop art, the sleeper, the bell and the start object. Subclasses only pick the level (`WorkshopL2Scene` = `super(2)`). Register the key in `WORKSHOP_PACK_SCENES` (`src/game/previewRoute.ts`): that one line makes the level a progression level AND a `?level=N` preview; add the class to `PACK_SCENE_CLASSES` (createGame adds, stops and reads it) and the key to `LAUNCH_STOP_SCENES` / `main.ts`. Tray views and board poses live in `workshop/packLayout.ts`.
+- **Progression.** Available levels = L1 + `WORKSHOP_PACK_SCENES` (L2-L4 today). `PREVIEW_LEVELS` = the pack plus L20; L20 is preview-only until levels 5-19 exist. No per-level save code: the base `onWin` → `onLevelWon` → `advanceAfterWin` does it.
+- **Engine seams.** Any event matching `goal.when` (a basket observer, not only a bell) emits `goal.id` right after it, and `run.endOnGoal` ends the run on that step. `partInst.socketPart` builds a socketed entry only when the Placement puts that tray part there (L4 P1: plank or ramp). `ramp` takes `flip: true` for a fixed ↙ ramp (L3 ramp B). `plankFoot` stands by default (`deg: 90`); the angle handle is PR-R.
+- **Scene seams.** `TrayPartDef.startFlipped` (a part that waits ↙ in the tray and returns there ↙); `boardPose(def, socketId, at)` (where a placed part sits and its angle: the L4 plank at 90°, the decoy ramp at the sim pose); `notePlacedPose` keeps Bip's placement pose in free mode.
+- **Short hint ladder.** `pack-fail-plan` (`levels/pack.hooks.ts`): 1st failure the level's hint line (`def.vo.ear`), 2nd+ glow + ghost of the solution part in its facing with `vo-he-hint-look`, the 3rd adds the breathe line once; never a trajectory or a Bip placement. The scene feeds it `packFailInputFor(def, base)`.
+- **Run settings and sim50.** `levels/pack.constants.ts` `PACK_RUN` mirrors lib4 `run()` (rest 0.05 / 0.005 for 60 steps after 60, no settle, no default jitter, end on goal); set `timeoutSteps` per level. `tests/unit/helpers/packSim50.ts` runs a 50-row table; `budgetOf(p95)` gives `timeBudget.maxSec`.
+- **Free sweep.** `tests/unit/workshop-l2-l4.free-sweep.test.ts`: a 30 px grid of legal cells, both facings. Lesson learned: the mirrored ramp polygon has a short down-right lip at its top, so a ↙ ramp a little left of a chute can still send the ball right; guard the slot, report the rest.

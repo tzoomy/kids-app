@@ -6,6 +6,8 @@ import { renderParentGate, renderParentSettings, type ParentSettingsCallbacks, t
 import {
   renderMapChrome,
   renderMapPins,
+  renderHomeChrome,
+  type HomeChromeOptions,
   RestaurantHud,
   BubblesHud,
   renderPromptBubble,
@@ -98,10 +100,9 @@ export class AppShell {
     entries: ProfileSelectEntry[],
     onPick: (id: string) => void,
     onParent: () => void,
-    onParentLongPress?: () => void,
   ): void {
     this.clearChrome();
-    renderProfileSelect(this.overlayRoot, entries, onPick, onParent, onParentLongPress);
+    renderProfileSelect(this.overlayRoot, entries, onPick, onParent);
   }
 
   showParentGate(onSuccess: () => void, onCancel: () => void): void {
@@ -129,9 +130,19 @@ export class AppShell {
     renderMapChrome(this.chromeRoot, opts);
   }
 
+  setHomeChrome(opts: HomeChromeOptions): void {
+    this.restaurantHud = undefined;
+    this.bubblesHud = undefined;
+    this.colouringHud = undefined;
+    this.stickerBoardHud = undefined;
+    this.wardrobeHud = undefined;
+    this.clearOverlay();
+    renderHomeChrome(this.chromeRoot, opts);
+  }
+
   /**
    * Repositions the map's world pins (they follow the canvas rect) without rebuilding the rest of the map chrome, so a resize never
-   * replaces the parent button under a finger that is holding it (docs/specs/parent-longpress-gate.md AC-15).
+   * replaces the top-bar buttons under a finger.
    */
   updateMapPins(opts: Pick<MapChromeOptions, 'pins' | 'canvas' | 'gameWidth' | 'gameHeight'>): void {
     renderMapPins(this.chromeRoot, opts);

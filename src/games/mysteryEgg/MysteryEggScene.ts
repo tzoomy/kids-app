@@ -14,6 +14,8 @@ import { FRIEND_SPRITES, displayedVisibleWidth, friendArtY, friendBoxScale } fro
 import { backButtonPlacementForView } from './backButton';
 import { boardRectToPage, fitBoard } from './boardView';
 import { loadEggAssets, mapArtIds } from './eggAssetLoader';
+import { DOOR_OPEN_HOLD_MS, HOME_DOOR, HOME_DOOR_ART_IDS, HomeDoorState, doorHitRect, doorRect, doorTapAllowed } from './homeDoor';
+import { GAMES_ROOM_SCENE } from '../../game/homeRoutes';
 import { WiggleGuard, mapTapAllowed } from './mapRules';
 import { followOrientation } from './orientation';
 import { playEggSfx } from './eggSound';
@@ -32,6 +34,7 @@ import {
   saveProgress,
   type MysteryEggProgress,
 } from './progress';
+import { resumeLevel, workshopSceneFor } from './workshopLevels';
 import { SlideOverlay, type SlideEnd } from './slideView';
 import { ENTRY_SLIDES, INTRO_SLIDES, entrySlides } from './slides';
 import { drawPieceShape } from './shellArt';
@@ -98,6 +101,10 @@ export class MysteryEggScene extends Phaser.Scene {
   private friendTaps = 0;
   private nestTaps = 0;
   private pieceFlights: string[] = [];
+  private doorState = new HomeDoorState();
+  private doorArt: Phaser.GameObjects.Container | null = null;
+  private doorZone: Phaser.GameObjects.Zone | null = null;
+  private doorOpening = false;
   /** One wiggle per target: a new tap stops the running one and restores the rest angle (no stacking). */
   private readonly wiggles = new WiggleGuard<Phaser.GameObjects.Container>((t) => t.setAngle(0));
 
@@ -127,8 +134,13 @@ export class MysteryEggScene extends Phaser.Scene {
     this.friendTaps = 0;
     this.nestTaps = 0;
     this.pieceFlights = [];
+    this.doorState = new HomeDoorState();
+    this.doorArt = null;
+    this.doorZone = null;
+    this.doorOpening = false;
     this.wiggles.clear();
-    // The map's DOM chrome (top bar, world labels, egg button) must not stay on top of this canvas scene.
+    // The previous scene's DOM chrome must not stay on top while the art loads; the home chrome (parent button, balance chip)
+    // mounts only once the art is decoded and the map is built (`mountHomeChrome`), so a decode stall cannot swallow a press.
     this.context.shell.clearChrome();
     followOrientation(this);
     fitBoard(this, '#fdeee0');
@@ -136,6 +148,7 @@ export class MysteryEggScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off('resize', this.onResize, this);
       this.alive = false;
+      this.context.shell.clearChrome();
       this.overlay?.destroy();
       this.overlay = null;
       this.context.audio.stopAll();
@@ -148,9 +161,20 @@ export class MysteryEggScene extends Phaser.Scene {
         this.build();
         this.ready = true;
         window.__GAME_READY__ = true;
+        this.mountHomeChrome();
       },
-      mapArtIds(),
+      [...mapArtIds(), ...HOME_DOOR_ART_IDS],
     );
+  }
+
+  /** The workshop's top bar: the parent button (a tap opens the multiplication gate) and the balance chip while time earning is on. */
+  private mountHomeChrome(): void {
+    const context = this.context;
+    context.shell.setHomeChrome({
+      balanceSec: context.store.getProfileState(this.profileId, new Date(context.nowMs())).balanceSec,
+      showTime: context.isTimeEarningEnabled(),
+      onParent: () => context.onRequestParent?.(),
+    });
   }
 
   // ---------------------------------------------------------------- building the map
@@ -170,6 +194,7 @@ export class MysteryEggScene extends Phaser.Scene {
     for (const def of WORLDS) this.addWorld(def);
     this.addHeartPanel();
     this.addFriends();
+    this.addDoor();
 
     // The home button keeps 96 CSS px even when the board is scaled down (portrait), in the visible canvas corner.
     this.placeBackButton();
@@ -180,6 +205,47 @@ export class MysteryEggScene extends Phaser.Scene {
       this.afterIntro(arriving);
     });
     else this.afterIntro(arriving);
+  }
+
+  /** The door to the games room: drawn at its doorstep, with a clipped tap zone (homeDoor.ts) above everything. */
+  private addDoor(): void {
+    this.drawDoor();
+    const hit = doorHitRect();
+    const zone = this.add.zone(hit.x, hit.y, hit.w, hit.h).setDepth(30).setInteractive({ useHandCursor: true });
+    zone.on('pointerdown', () => this.onDoorTap());
+    this.doorZone = zone;
+  }
+
+  /**
+   * ?e2e=1 only: emits the door zone's `pointerdown` past input hit-testing (the intro overlay covers the zone), so the real
+   * tap guard in `onDoorTap` is what is exercised. It never navigates: in phase `map` (where a tap would open the door) it
+   * does nothing and returns false, as it does when the zone does not exist yet (docs/PROCESS.md section 4).
+   */
+  emitDoorPointerDown(): boolean {
+    if (!this.doorZone || this.phase === 'map') return false;
+    this.doorZone.emit('pointerdown');
+    return true;
+  }
+
+  private drawDoor(): void {
+    this.doorArt?.destroy();
+    const d = doorRect();
+    this.doorArt = eggArt(this, this.doorState.texture(), d.x, d.y).setScale(HOME_DOOR.scale).setDepth(6);
+  }
+
+  private onDoorTap(): void {
+    if (!doorTapAllowed({ alive: this.alive, ready: this.ready, phase: this.phase, opening: this.doorOpening })) return;
+    if (!this.doorState.open()) return;
+    this.doorOpening = true;
+    this.context.shell.clearChrome(); // no parent press during the door hold/fade
+    this.phase = 'hub'; // non-interactive until the games room opens
+    this.drawDoor();
+    this.context.sfx.tap();
+    this.time.delayedCall(DOOR_OPEN_HOLD_MS, () => {
+      if (!this.alive) return;
+      this.context.audio.stopAll();
+      transitionTo(this, GAMES_ROOM_SCENE, { style: 'fade' });
+    });
   }
 
   /** (Re)builds the home button for the canvas' current size: its CSS size per board px changes when the window is resized or rotated. */
@@ -486,7 +552,7 @@ export class MysteryEggScene extends Phaser.Scene {
       return;
     }
     this.context.audio.stopAll();
-    transitionTo(this, def.gameScene, { style: 'fade' });
+    transitionTo(this, def.id === 'workshop' ? workshopSceneFor(resumeLevel(this.progress)) : def.gameScene, { style: 'fade' });
   }
 
   // ---------------------------------------------------------------- a piece flies into the nest
@@ -527,7 +593,7 @@ export class MysteryEggScene extends Phaser.Scene {
   private goBack(): void {
     if (this.phase !== 'map') return;
     this.context.sfx.tap();
-    transitionTo(this, 'MapScene', { style: 'fade' });
+    this.context.onExitToProfileSelect?.();
   }
 
   // ---------------------------------------------------------------- e2e read hook
@@ -536,6 +602,10 @@ export class MysteryEggScene extends Phaser.Scene {
   getMysteryEggInfo(): MysteryEggInfo {
     const rects: MysteryEggInfo['rects'] = {};
     for (const [target, b] of this.buttons) if (b.ready) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.width, b.height);
+    if (this.ready) {
+      const hit = doorHitRect();
+      rects.gamesDoor = boardRectToPage(this, hit.x, hit.y, hit.w, hit.h);
+    }
     for (const def of WORLDS) rects[`world-${def.id}`] = boardRectToPage(this, def.hit.x, def.hit.y, def.hit.w, def.hit.h);
     const slideRects: { skipBtn?: EggPageRect; slideTap?: EggPageRect } = this.overlay?.rects() ?? {};
     if (this.overlay && slideRects.skipBtn && slideRects.slideTap) {
@@ -568,6 +638,8 @@ export class MysteryEggScene extends Phaser.Scene {
       partsInTray: [],
       rects,
       map: {
+        workshopLevel: resumeLevel(this.progress),
+        door: this.doorState.state,
         heartFill: Array.from({ length: HEART_SLOT_COUNT }, (_, i) => {
           const world = WORLDS.find((w) => w.heartSlot === i);
           return world ? gearFill(this.progress, world.id) : 0;

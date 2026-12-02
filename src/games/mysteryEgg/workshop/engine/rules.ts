@@ -76,3 +76,23 @@ export function evaluateRun(def: Pick<LevelDef, 'winWhen' | 'failReasons'>, even
   if (evaluateWin(def.winWhen, events)) return { result: 'win', reason: 'goal' };
   return { result: 'fail', reason: evaluateFail(def.failReasons, events, placement) };
 }
+
+/**
+ * The live-path variant of `evaluateRun` (review #9): a fail-rule gap (the last rule is not unconditional and nothing matched) must not
+ * throw out of the step loop, which would leave the scene in a running state that never ends. It reports the gap once (`console.error`
+ * and the optional `onGap`) and falls back to the LAST rule's reason. `evaluateRun` stays strict for the sim and the def tests.
+ */
+export function evaluateRunSafe(
+  def: Pick<LevelDef, 'winWhen' | 'failReasons'>,
+  events: readonly WorldEvent[],
+  placement: Placement,
+  onGap?: (message: string) => void,
+): { result: 'win' | 'fail'; reason: string } {
+  if (evaluateWin(def.winWhen, events)) return { result: 'win', reason: 'goal' };
+  for (const r of def.failReasons) if (failMatches(r, events, placement)) return { result: 'fail', reason: r.reason };
+  const reason = def.failReasons[def.failReasons.length - 1].reason;
+  const message = `evaluateRunSafe: no fail rule matched (the last failReasons rule should be unconditional); falling back to "${reason}"`;
+  console.error(message);
+  onGap?.(message);
+  return { result: 'fail', reason };
+}

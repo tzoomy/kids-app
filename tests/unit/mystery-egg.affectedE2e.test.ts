@@ -8,27 +8,29 @@ const L20_SPEC = 'tests/e2e/workshop-l20.spec.ts';
 const ROUTE_SPEC = 'tests/e2e/preview-route.spec.ts';
 const FREE_SPEC = 'tests/e2e/workshop-free-placement.spec.ts';
 const FEATURES_SPEC = 'tests/e2e/workshop-features.spec.ts';
+const PACK_SPEC = 'tests/e2e/workshop-l2-l4.spec.ts';
 
 describe('mystery-egg affected e2e mapping', () => {
-  it('[AC-16] the game folder, manifest, media folders and unit tests select the Mystery Egg and game shell journeys, the shell nits spec, the Workshop L20 spec and the free-placement and workshop-features specs (and no other spec)', () => {
+  it('[AC-16] the game folder, manifest, media folders and unit tests select the Mystery Egg and game shell journeys, the shell nits spec, the Workshop L20 spec, the free-placement and workshop-features specs and the L2-L4 pack spec (and no other spec)', () => {
     for (const f of [
-      'src/games/mysteryEgg/MysteryEggBuildScene.ts',
       'src/games/mysteryEgg/snap.ts',
-      'src/games/mysteryEgg/progress.ts',
       'src/content/mysteryEggAssets.json',
       'public/art/mystery-egg/hub-bg.webp',
       'public/audio/mystery-egg/vo-fr-instruction.ogg',
       'tests/unit/mystery-egg.snap.test.ts',
       'tests/unit/mystery-egg.physics.test.ts',
       'tests/unit/game-shell.progress.test.ts',
-      'src/games/mysteryEgg/MysteryEggScene.ts',
     ]) {
-      expect([...selectAffectedE2e([f])].sort(), f).toEqual([SHELL_SPEC, NITS_SPEC, SPEC, L20_SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC].sort());
+      expect([...selectAffectedE2e([f])].sort(), f).toEqual([SHELL_SPEC, NITS_SPEC, SPEC, L20_SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC, PACK_SPEC].sort());
     }
+    // The hub is the home screen since PR-H1 (docs/specs/home-workshop.md): it also selects the three H1 specs.
+    expect([...selectAffectedE2e(['src/games/mysteryEgg/MysteryEggScene.ts'])].sort()).toEqual(
+      [SHELL_SPEC, NITS_SPEC, SPEC, L20_SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC, PACK_SPEC, 'tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'].sort(),
+    );
   });
 
   it('[AC-16] the Workshop L20 files (folder, manifest, preview route, unit tests) select the L20 spec, and a changed L20 spec selects itself', () => {
-    for (const f of ['src/games/mysteryEgg/workshop/lever.ts', 'src/content/workshopAssets.json', 'src/content/workshopLibraryAssets.json', 'src/content/workshopFeatureIcons.json', 'src/game/previewRoute.ts', 'tests/unit/workshop-l20.physics.test.ts']) {
+    for (const f of ['src/games/mysteryEgg/workshop/lever.ts', 'src/content/workshopAssets.json', 'src/content/workshopLibraryAssets.json', 'src/content/workshopVoiceAssets.json', 'src/content/workshopFeatureIcons.json', 'src/game/previewRoute.ts', 'tests/unit/workshop-l20.physics.test.ts']) {
       expect(selectAffectedE2e([f]), f).toContain(L20_SPEC);
     }
     expect(selectAffectedE2e([L20_SPEC])).toContain(L20_SPEC);

@@ -27,7 +27,7 @@ export interface WorkshopEngine {
 }
 export interface WorkshopMatter extends LeverMatter {
   Resolver?: Partial<Record<'_restingThresh' | '_restingThreshTangent' | '_positionDampen' | '_positionWarming' | '_frictionNormalMultiplier', number>>;
-  Engine: { create(opts?: object): WorkshopEngine; update(engine: WorkshopEngine, delta?: number): void };
+  Engine: { create(opts?: object): WorkshopEngine; update(engine: WorkshopEngine, delta?: number): void; clear(engine: WorkshopEngine): void };
   Bodies: {
     circle(x: number, y: number, r: number, opts?: object): WorkshopBody;
     rectangle(x: number, y: number, w: number, h: number, opts?: object): WorkshopBody;
@@ -41,9 +41,12 @@ export interface WorkshopMatter extends LeverMatter {
     setPosition(b: WorkshopBody, p: { x: number; y: number }): void;
     applyForce(b: WorkshopBody, at: { x: number; y: number }, force: { x: number; y: number }): void;
   };
-  Composite: { add(world: unknown, item: unknown): void; remove(world: unknown, item: unknown): void; allBodies(world: unknown): WorkshopBody[] };
+  Composite: { add(world: unknown, item: unknown): void; remove(world: unknown, item: unknown): void; allBodies(world: unknown): WorkshopBody[]; clear(world: unknown, keepStatic: boolean, deep?: boolean): void };
   Constraint: { create(opts: object): WorkshopConstraint };
   Vertices: { centre(vertices: Array<{ x: number; y: number }>): { x: number; y: number } };
   Collision: { collides(a: WorkshopBody, b: WorkshopBody): { collided: boolean } | null };
-  Events: { on(engine: WorkshopEngine, name: string, cb: (e: { pairs: Array<{ bodyA: WorkshopBody; bodyB: WorkshopBody }> }) => void): void };
+  Events: {
+    on(engine: WorkshopEngine, name: string, cb: (e: { pairs: Array<{ bodyA: WorkshopBody; bodyB: WorkshopBody }> }) => void): void;
+    off(engine: WorkshopEngine, name: string, cb: (e: { pairs: Array<{ bodyA: WorkshopBody; bodyB: WorkshopBody }> }) => void): void;
+  };
 }

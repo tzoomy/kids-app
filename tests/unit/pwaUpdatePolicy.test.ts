@@ -59,7 +59,8 @@ describe('isSafeToApplyUpdate', () => {
     ['seed-flower', false],
     ['potion-lab', false],
     ['wardrobe', false],
-    ['mystery-egg', false],
+    // The workshop hub is the home screen since PR-H1 (docs/specs/home-workshop.md AC-10): safe, like the map was.
+    ['mystery-egg', true],
     ['mystery-egg-build', false],
     ['sink-or-float', false],
     ['parent', false],

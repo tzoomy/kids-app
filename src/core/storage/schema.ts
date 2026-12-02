@@ -1,4 +1,6 @@
 // Storage schema v2. No Phaser dependency. localStorage only, device-local.
+import { timeEconomyEnabled } from '@/config/features';
+
 export const STORAGE_KEY = 'kids-app-state-v2';
 export const SCHEMA_VERSION = 2;
 
@@ -109,16 +111,21 @@ export function defaultAppState(): AppState {
   };
 }
 
-/** True only when time earning is explicitly enabled; a missing or malformed field reads as off. */
-export function isTimeEarningEnabled(settings: Pick<LeisureSettings, 'timeEarning'> | null | undefined): boolean {
+/** The raw parent setting: true only when explicitly enabled; a missing or malformed field reads as off. */
+export function isTimeEarningSettingOn(settings: Pick<LeisureSettings, 'timeEarning'> | null | undefined): boolean {
   return settings?.timeEarning?.enabled === true;
+}
+
+/** The single runtime gate for the time economy: the build flag AND the parent setting. */
+export function isTimeEarningEnabled(settings: Pick<LeisureSettings, 'timeEarning'> | null | undefined): boolean {
+  return timeEconomyEnabled() && isTimeEarningSettingOn(settings);
 }
 
 /** Coerces settings read from storage so `timeEarning.enabled` always exists. */
 export function normalizeSettings(settings: LeisureSettings): LeisureSettings {
   return {
     ...settings,
-    timeEarning: { enabled: isTimeEarningEnabled(settings) },
+    timeEarning: { enabled: isTimeEarningSettingOn(settings) },
     alwaysShowMarkers: isAlwaysShowMarkers(settings),
     snapMagnet: isSnapMagnet(settings),
     gameSpeed: gameSpeedOf(settings),

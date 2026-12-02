@@ -17,7 +17,7 @@ export async function playChain(ids: readonly string[], speak: (id: string) => P
 }
 
 /**
- * A counter that cancels voice chains. A chain captures it when it starts; `bump()` (the ear button) makes every earlier capture stale,
+ * A counter that cancels voice chains. A chain captures it when it starts; `bump()` (a tap on Bip, the old ear button) makes every earlier capture stale,
  * so a chain whose clip was just cut asks for nothing more. It is separate from the scene's run token, which Play flows and the
  * feedback timer use.
  */
@@ -43,7 +43,7 @@ export class VoiceEpoch {
 export interface VoiceChainPlayer {
   /** Resolves logical keys to clips and chains them. An unknown key rejects before anything is spoken; a key whose slot is not delivered is skipped. */
   play(keys: readonly string[]): Promise<void>;
-  /** The ear button: bump the epoch, cut the current clip, then play only the ear line. */
+  /** A tap on Bip (formerly the ear button): bump the epoch, cut the current clip, then play only the ear (goal hint) line. */
   onEar(earKey: string): Promise<void>;
   /** A new Play or leaving the scene: bump the epoch and cut the current clip. */
   cancel(): void;

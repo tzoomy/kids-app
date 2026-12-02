@@ -1,13 +1,16 @@
-// The HUD buttons sit clear of the machine (review fix F1: the ear button covered the lever's right tip and its stop). Pure geometry:
-// the ear button's 96 x 96 box in world px against every part of the board, the lever's whole swing, the cord and the other buttons.
+// The HUD sits clear of the machine (review fix F1: the old ear button covered the lever's right tip and its stop; the ear is gone since
+// 2026-12-01, a tap on Bip replaces it). Pure geometry: Bip's tap box in world px against every part of the board, the lever's whole
+// swing, the cord and the other buttons.
 import { describe, expect, it } from 'vitest';
-import { EAR_BUTTON, HOME_BUTTON, PLAY_BUTTON, ROBOT_BOX, ROBOT_CUE_BOX, TRAY_PANEL, buttonBox, type Box } from '../../src/games/mysteryEgg/workshop/l20Hud';
+import { HOME_BUTTON, PLAY_BUTTON, ROBOT_BOX, TRAY_PANEL, buttonBox, type Box } from '../../src/games/mysteryEgg/workshop/l20Hud';
 import { CORD, CUP, DOMINO, DOMINO_SLOTS, DOMINO_Y, FIXED_DOMINOES, L20_SOCKETS, LEDGE, LEVER_PIVOT, MORNING_BELL, POST, COCO_BELL, BELL_RADIUS, TABLE, WALLS } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import { LEVER, leverGeometry } from '../../src/games/mysteryEgg/workshop/lever';
+import { robotHitSize, minHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 import { socketZoneSize } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 
 type P = { x: number; y: number };
-const ear = buttonBox(EAR_BUTTON);
+// Bip's tap box: ROBOT_BOX (110 x 100) is wider than the real hit (art 140 x 180 at scale 0.55, grown to 48 CSS px), so it is the safe side.
+const ear = ROBOT_BOX;
 const inside = (b: Box, p: P): boolean => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
 const boxesOverlap = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 const segmentHits = (b: Box, a: P, c: P): boolean => {
@@ -19,20 +22,21 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 const box = (x: number, y: number, w: number, h: number): Box => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 });
 
 describe('workshop L20 HUD layout', () => {
-  it('[AC-18] the ear button is 96 x 96 world px: >= 48 CSS px at the smallest board scale (portrait 800 wide = 0.625)', () => {
-    expect(EAR_BUTTON.w).toBeGreaterThanOrEqual(96);
-    expect(EAR_BUTTON.h).toBeGreaterThanOrEqual(96);
-    expect(Math.min(EAR_BUTTON.w, EAR_BUTTON.h) * 0.625).toBeGreaterThanOrEqual(48);
+  it('[AC-18] Bip (tap target, scale 0.55) is >= 48 CSS px on its shortest side at the smallest board scale (portrait 800 wide = 0.625), and ROBOT_BOX covers the grown hit', () => {
+    const hit = robotHitSize(140, 180, 0.55, minHitWorld(0.625));
+    expect(Math.min(hit.w, hit.h) * 0.55 * 0.625).toBeGreaterThanOrEqual(48);
+    expect(hit.w * 0.55).toBeLessThanOrEqual(ROBOT_BOX.x1 - ROBOT_BOX.x0);
+    expect(hit.h * 0.55).toBeLessThanOrEqual(ROBOT_BOX.y1 - ROBOT_BOX.y0 + 0.01);
   });
 
-  it('[AC-18] it is inside the board and clear of the other buttons, the tray, the robot and its speech bubble', () => {
+  it('[AC-18] it is inside the board and clear of the other buttons and the tray (the speech bubble beside Bip is not a tap target)', () => {
     expect(ear.x0).toBeGreaterThanOrEqual(0);
     expect(ear.x1).toBeLessThanOrEqual(1280);
     expect(ear.y1).toBeLessThanOrEqual(800);
     // The Play button pulses to 1.05x: compare against the grown box.
     const play = buttonBox({ ...PLAY_BUTTON, w: PLAY_BUTTON.w * 1.05, h: PLAY_BUTTON.h * 1.05 });
-    for (const [name, other] of Object.entries({ play, home: buttonBox(HOME_BUTTON), tray: TRAY_PANEL, robot: ROBOT_BOX, robotCue: ROBOT_CUE_BOX })) {
-      expect(boxesOverlap(ear, other), `ear vs ${name}`).toBe(false);
+    for (const [name, other] of Object.entries({ play, home: buttonBox(HOME_BUTTON), tray: TRAY_PANEL })) {
+      expect(boxesOverlap(ear, other), `robot vs ${name}`).toBe(false);
     }
   });
 

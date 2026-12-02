@@ -31,6 +31,9 @@ const specsOnDisk = listSpecsOnDisk(e2eDir);
 
 const SMOKE = ['tests/e2e/hud.spec.ts', 'tests/e2e/journey.spec.ts'];
 
+const HOME_SPECS = ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'];
+const withHome = (...specs: string[]) => [...new Set([...specs, ...HOME_SPECS])].sort();
+
 describe('affected e2e selection', () => {
   it('approved smoke set is journey + hud', () => {
     expect([...SMOKE_SPECS].sort()).toEqual(SMOKE);
@@ -65,7 +68,7 @@ describe('affected e2e selection', () => {
   });
 
   it('the parent screen (shows the build info line, hosts the Workshop markers switch) selects buildInfo, the parent-profile spec, the free-placement spec and smoke', () => {
-    expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual(['tests/e2e/buildInfo.spec.ts', ...SMOKE, 'tests/e2e/parent-profile.spec.ts', 'tests/e2e/workshop-features.spec.ts', 'tests/e2e/workshop-free-placement.spec.ts']);
+    expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual(['tests/e2e/buildInfo.spec.ts', ...SMOKE, 'tests/e2e/parent-profile.spec.ts', 'tests/e2e/time-economy-flag.spec.ts', 'tests/e2e/workshop-features.spec.ts', 'tests/e2e/workshop-free-placement.spec.ts']);
   });
 
   it('the settings schema (shared runtime code) still selects the smoke set, and also the free-placement spec that reads its new field', () => {
@@ -73,6 +76,7 @@ describe('affected e2e selection', () => {
     for (const s of SMOKE) expect(picked).toContain(s);
     expect(picked).toContain('tests/e2e/workshop-free-placement.spec.ts');
     expect(picked).toContain('tests/e2e/workshop-features.spec.ts');
+    expect(picked).toContain('tests/e2e/time-economy-flag.spec.ts'); // the gate lives in the schema
   });
 
   it('[AC-02] the launch race files (main.ts, PreloadScene) and the workshop-features tests select the workshop-features spec', () => {
@@ -286,7 +290,7 @@ describe('affected e2e selection', () => {
   });
 
   it('wardrobe Pass 2 does not widen MapScene or Character: they keep selecting the smoke set, not the wardrobe specs', () => {
-    expect(selectAffectedE2e(['src/worlds/MapScene.ts'])).toEqual(SMOKE);
+    expect(selectAffectedE2e(['src/worlds/MapScene.ts'])).toEqual(withHome(...SMOKE));
     for (const f of ['src/worlds/MapScene.ts', 'src/anim/Character.ts']) {
       const picked = selectAffectedE2e([f]);
       expect(picked, f).not.toContain('tests/e2e/wardrobe.journey.spec.ts');
@@ -356,9 +360,9 @@ describe('affected e2e selection', () => {
 
   it('a shared-only change selects exactly the smoke set', () => {
     expect(selectAffectedE2e(['src/core/audio/manager.ts'])).toEqual(SMOKE);
-    expect(selectAffectedE2e(['src/game/createGame.ts'])).toEqual(SMOKE);
+    expect(selectAffectedE2e(['src/game/createGame.ts'])).toEqual(withHome(...SMOKE));
     expect(selectAffectedE2e(['src/games/templates/choiceServe.ts'])).toEqual(SMOKE);
-    expect(selectAffectedE2e(['src/worlds/MapScene.ts'])).toEqual(SMOKE);
+    expect(selectAffectedE2e(['src/worlds/MapScene.ts'])).toEqual(withHome(...SMOKE));
   });
 
   it('shared tooling and config select the smoke set only', () => {
@@ -412,21 +416,19 @@ describe('affected e2e selection', () => {
   });
 
   it('shell help changes select the help-card spec plus smoke (shell is shared)', () => {
-    expect(selectAffectedE2e(['src/ui/shell.ts'])).toEqual(['tests/e2e/help-card.shell.spec.ts', ...SMOKE]);
+    expect(selectAffectedE2e(['src/ui/shell.ts'])).toEqual(withHome('tests/e2e/help-card.shell.spec.ts', ...SMOKE));
   });
 
-  it('the long-press gate binder and the shared buttons that use it select the gate spec plus smoke', () => {
-    for (const f of ['src/ui/longPress.ts', 'src/ui/profileSelect.ts', 'src/ui/hud.ts']) {
-      const topbar = f === 'src/ui/hud.ts' ? ['tests/e2e/portrait-topbar.phone.spec.ts'] : [];
-      expect(selectAffectedE2e([f]), f).toEqual([...SMOKE, 'tests/e2e/parent-longpress-gate.spec.ts', ...topbar]);
-    }
+  it('the shared screens that hold the parent button select the gate spec plus smoke', () => {
+    expect(selectAffectedE2e(['src/ui/profileSelect.ts'])).toEqual([...SMOKE, 'tests/e2e/parent-gate.spec.ts']);
+    expect(selectAffectedE2e(['src/ui/hud.ts'])).toEqual(withHome(...SMOKE, 'tests/e2e/parent-gate.spec.ts', 'tests/e2e/portrait-topbar.phone.spec.ts'));
   });
 
   it('shell.css (shared styles, including the picker, station-trail and parent profile layout) selects smoke, the gate spec, the parent-profile spec and the picker layout specs', () => {
     expect(selectAffectedE2e(['src/styles/shell.css'])).toEqual([
       ...SMOKE,
       'tests/e2e/kitchen-orchestra.picker.spec.ts',
-      'tests/e2e/parent-longpress-gate.spec.ts',
+      'tests/e2e/parent-gate.spec.ts',
       'tests/e2e/parent-profile.spec.ts',
       'tests/e2e/picnic-train.picker.spec.ts',
       'tests/e2e/portrait-topbar.phone.spec.ts',
@@ -441,16 +443,25 @@ describe('affected e2e selection', () => {
     }
   });
 
-  it('long-press gate unit tests select only the gate spec (no smoke)', () => {
-    for (const f of ['tests/unit/parent-longpress-gate.timer.test.ts', 'tests/unit/parent-longpress-gate.dom.test.ts']) {
-      expect(selectAffectedE2e([f]), f).toEqual(['tests/e2e/parent-longpress-gate.spec.ts']);
-    }
+  it('parent gate unit tests select only the gate spec (no smoke)', () => {
+    expect(selectAffectedE2e(['tests/unit/parent-gate.test.ts'])).toEqual(['tests/e2e/parent-gate.spec.ts']);
+  });
+
+  it('the parent gate e2e helper selects the gate spec and every spec that goes through the real gate', () => {
+    expect(selectAffectedE2e(['tests/e2e/helpers/parentGate.ts'])).toEqual(
+      withHome('tests/e2e/parent-gate.spec.ts', 'tests/e2e/workshop-features.spec.ts', 'tests/e2e/workshop-free-placement.spec.ts'),
+    );
+  });
+
+  it('the time-economy flag config selects its flag-off spec plus smoke; its unit tests select only the spec', () => {
+    expect(selectAffectedE2e(['src/config/features.ts'])).toEqual([...SMOKE, 'tests/e2e/time-economy-flag.spec.ts'].sort());
+    expect(selectAffectedE2e(['tests/unit/timeEconomy.flagOff.test.ts'])).toEqual(['tests/e2e/time-economy-flag.spec.ts']);
   });
 
   it('a changed spec file selects that spec only', () => {
     expect(selectAffectedE2e(['tests/e2e/sorting-beds.platform.spec.ts'])).toEqual(['tests/e2e/sorting-beds.platform.spec.ts']);
     expect(selectAffectedE2e(['tests/e2e/brand-new.spec.ts'])).toEqual(['tests/e2e/brand-new.spec.ts']);
-    expect(selectAffectedE2e(['tests/e2e/parent-longpress-gate.spec.ts'])).toEqual(['tests/e2e/parent-longpress-gate.spec.ts']);
+    expect(selectAffectedE2e(['tests/e2e/parent-gate.spec.ts'])).toEqual(['tests/e2e/parent-gate.spec.ts']);
   });
 
   it('never selects the full suite for shared + every game folder touched at once is bounded by the map', () => {
