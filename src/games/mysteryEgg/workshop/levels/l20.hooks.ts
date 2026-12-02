@@ -1,9 +1,11 @@
 // Workshop L20 failure feedback and hint ladder as the `l20-fail-plan` hook (v4 §1.8). Pure TS, no Phaser. Spec: docs/specs/workshop-l20.md (AC-07, AC-09).
-// No buzzer, no "wrong" sound, ever: a failed run is told through the yawn, the capybara mime and Bip's hint voice.
+// No buzzer, no "wrong" sound, ever: a failed run is told through the sleepers, the capybara mime and Bip's hint voice. The yawn sfx is
+// muted (tablet feedback: it sounds like a horse neigh); no substitute until the owner picks one.
 // The ladder maths (rungFor, next-needed) is the shared engine/hints.ts; this module is the L20 voice and feedback plan on top of it.
 import { lookup, register } from '../engine/hooks/registry';
 import type { FailPlanHook, WinFinaleHook } from '../engine/hooks/sceneHooks';
 import { nextNeeded as engineNextNeeded, partsFromPlacement, rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type NextNeeded as EngineNextNeeded, type PartState } from '../engine/hints';
+import type { EggSfx } from '../../eggSound';
 import type { L20Config, L20PartKind, SleeperId } from './l20.constants';
 import { l20Def, placementFrom } from './l20';
 
@@ -52,7 +54,8 @@ export interface FailFeedback {
   kind: 'one-bell' | 'no-bell';
   sleepersFallAsleep: SleeperId[];
   capybara: 'ring' | 'facepalm';
-  sfx: 'sfx-ws-yawn' | null;
+  /** The fail sound; none for now (the yawn was muted, the owner picks a replacement). */
+  sfx: EggSfx | null;
   voice: 'vo-fr-ws-l20-one-bell' | 'vo-fr-presque' | null;
 }
 
@@ -112,7 +115,7 @@ export function planFailure(input: FailInput): FailPlan {
         kind: 'one-bell',
         sleepersFallAsleep: [...BELL_FRIENDS.coco],
         capybara: 'ring',
-        sfx: 'sfx-ws-yawn',
+        sfx: null,
         voice: input.oneBellFails % 2 === 1 ? 'vo-fr-ws-l20-one-bell' : 'vo-fr-presque',
       }
     : { kind: 'no-bell', sleepersFallAsleep: [], capybara: 'facepalm', sfx: null, voice: null };

@@ -79,3 +79,18 @@ describe('workshop L2-L4 pack hint ladder', () => {
     expect(source).toMatch(/protected onRobotTap\(\): void \{[\s\S]*?this\.voice\.onEar\(this\.def\.vo\.ear\)/);
   });
 });
+
+// Tablet feedback (Maor, 2026-12-02): sfx-ws-yawn sounds like a horse neigh, so no failed run plays it (pack and L20 share the base
+// scene). No substitute until the owner picks one; the sleeper's stir and fall back asleep and Bip's lines stay.
+describe('workshop L2-L4 fail feedback: no yawn sound', () => {
+  it('[AC-08] the pack fail plan plays no sfx, on every rung', () => {
+    for (const failedRuns of [1, 2, 3]) {
+      expect(planPackFailure(packFailInputFor(LEVELS[2], { failedRuns, reason: 'run:at-rest', parts: [] })).feedback.sfx).toBeNull();
+    }
+  });
+
+  it('[AC-08] no fail path (base scene, pack scene, L20 scene, fail hooks) names sfx-ws-yawn', () => {
+    const sources = ['WorkshopScene.ts', 'WorkshopPackScene.ts', 'WorkshopL20Scene.ts', 'levels/l20.hooks.ts', 'levels/pack.hooks.ts'];
+    for (const f of sources) expect(readFileSync(`src/games/mysteryEgg/workshop/${f}`, 'utf8'), f).not.toMatch(/sfx-ws-yawn/);
+  });
+});

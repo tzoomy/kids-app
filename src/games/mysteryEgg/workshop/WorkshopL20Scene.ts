@@ -580,7 +580,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
       sfx: plan.feedback.sfx,
       voices: plan.voices,
     };
-    // The friends who woke fall asleep again with a yawn, the capybara mimes.
+    // The friends who woke fall asleep again, the capybara mimes.
     for (const id of plan.feedback.sleepersFallAsleep) this.sleepers.get(id)?.wakeThenSleepAgain();
     this.capybaraPose(plan.feedback.capybara, 1500);
   }

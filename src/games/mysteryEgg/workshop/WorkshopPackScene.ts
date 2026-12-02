@@ -307,13 +307,12 @@ export class WorkshopPackScene extends WorkshopScene {
     return packFailInputFor(this.def, base);
   }
 
-  /** The sleeper stirs, then falls asleep again with a yawn; Bip speaks the plan's lines (the base scene plays them). */
+  /** The sleeper stirs, then falls asleep again (no sound: the yawn sfx is muted); Bip speaks the plan's lines (the base scene plays them). */
   protected onFailFeedback(_plan: SceneFailPlan): void {
     this.setSleeper('stir');
     const token = this.runToken;
     this.time.delayedCall(900, () => {
       if (!this.alive || token !== this.runToken || this.phase === 'success') return;
-      playEggSfx('sfx-ws-yawn');
       this.setSleeper('asleep');
     });
   }

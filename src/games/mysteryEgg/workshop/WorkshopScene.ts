@@ -1174,7 +1174,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (plan.trajectory) this.trajectoryOn = true;
     this.showBreakPoint(chooseBreakPoint(this.def, { reason, events: w.events, placement: w.placement }));
     if (plan.hint) this.hintsGiven++;
-    // No buzzer, ever: the level mimes (friends fall asleep again with a yawn, the capybara), Bip speaks.
+    // No buzzer, ever: the level mimes (friends fall asleep again, the capybara), Bip speaks.
     this.onFailFeedback(plan);
     if (plan.feedback.sfx) playEggSfx(plan.feedback.sfx as EggSfx);
     void this.playVoices(plan.voices);
