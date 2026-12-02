@@ -2,7 +2,7 @@
 // take the drags, the tray comes from `def.tray` and the subclass's part-view table, Play builds a FRESH WorkshopWorld (never in create)
 // stepped at a fixed 1/60 s through the parent's speed accumulator, the world's events are dispatched to the subclass, and the run's end
 // goes to the win (subclass finale) or the fail flow (the def's `hooks.failPlan` through engine/hooks/registry.ts, then the hint ladder:
-// glow, trajectory, break point, ghost, Bip). Voice: the keyed intro / ear through the shared VO registry's chain player, the fail
+// glow, trajectory, break point, ghost, Bip). Voice: the keyed intro / goal hint (a tap on Bip) through the shared VO registry's chain player, the fail
 // lines and the finale through the id-based chain. Also the flip handle, the snap magnet and game speed, the HUD buttons, the ready
 // flag, shutdown cleanup and the read-hook plumbing. A level subclass (WorkshopL20Scene) only draws its art and tells its story.
 // Media (art, sfx, voice) may be missing: every key has a code-drawn / synth / chime placeholder (art.ts, eggSound.ts, voiceProvider.ts).
@@ -18,9 +18,10 @@ import { playEggSfx, type EggSfx } from '../eggSound';
 import { RAMP_POLY } from '../layout';
 import { followOrientation } from '../orientation';
 import { loadProgress, type MysteryEggProgress } from '../progress';
+import { applyLevelWin } from './levelWin';
 import { eggSpeechRequest, gameSpeechRate } from '../speech';
 import type { EggPageRect, EggPhase, EggTarget } from '../types';
-import { drawEarIcon, drawHomeIcon, drawPlayIcon, makeButton, type EggButton } from '../ui';
+import { drawHomeIcon, drawPlayIcon, makeButton, type EggButton } from '../ui';
 import { chooseBreakPoint, type BreakPoint } from './engine/breakPoint';
 import type { PartState } from './engine/hints';
 import { lookup } from './engine/hooks/registry';
@@ -28,11 +29,16 @@ import type { BaseFailInput, FailPlanHook, SceneFailPlan, WinFinaleHook } from '
 import type { LevelDef, Placement } from './engine/levelDef';
 import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
-import { configFromPlacements, exactRadiusBoard, resolveSocketDrop, socketZoneSize, variantOf, type PlacedPart, type SocketDef } from './engine/placement/sockets';
-import { dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
+import { facingOf, flipToggle, pickFlipPart } from './engine/placement/facing';
+import { notePlacedPose, resolveFreeDropForDef } from './engine/placement/free';
+import { configFromPlacements, flippedFor, placedPartsOf, resolveSocketDrop, socketMarkerKind, socketZoneSize, variantOf, type Point, type SocketDef, type SocketDrop } from './engine/placement/sockets';
+import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
+import { rectShape, type Placed } from './freePlacement/geometry';
+import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
-import { hitSide, minHitWorld, nearestHit } from './engine/placement/touch';
+import { hitSide, minHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
+import { robotTapYieldsToPart } from './freePlacement/grabPad';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -54,6 +60,8 @@ export interface TrayPartDef {
   boardScaleX?: number;
   /** A slow sway while the part waits in the tray (the L20 ramp). */
   traySway?: boolean;
+  /** The part waits in the tray flipped (a ramp that arrives ↙: the L2 second ramp, the L3 ramp) and is flipped again when it returns there. */
+  startFlipped?: boolean;
 }
 
 export interface PartView {
@@ -78,11 +86,10 @@ export interface ButtonSpot {
   h: number;
 }
 
-/** Where the level puts the shared HUD: the tray panel, Play, the ear, home and Bip. */
+/** Where the level puts the shared HUD: the tray panel, Play, home and Bip (a tap on Bip is the goal hint; there is no ear button). */
 export interface WorkshopLayout {
   tray: { x: number; y: number; w: number; h: number };
   play: ButtonSpot;
-  ear: ButtonSpot;
   home: ButtonSpot;
   robot: { x: number; y: number };
 }
@@ -154,6 +161,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private eventsSeen = 0;
   /** What the placed parts make right now: the Placement the next Play and the trajectory preview build. */
   protected placement: Placement = {};
+  /** `placement.mode: 'free'` only: where each placed part landed, by the `free` socket it took (the Placement stays keyed by socket id). */
+  protected readonly freeAt = new Map<string, { x: number; y: number }>();
 
   private partDefs: readonly TrayPartDef[] = [];
   protected readonly parts = new Map<string, PartView>();
@@ -164,6 +173,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected playBtn!: EggButton;
   protected robot!: RobotView;
   protected robotView!: Phaser.GameObjects.Container;
+  /** Bip's running wiggle (a tap or his placement): a second one never stacks on it. */
+  private robotWiggle: Phaser.Tweens.Tween | null = null;
+  /** Bip is in Phaser's hit-test list (from the frame after he was made), so the read hook may report his tap rectangle. */
+  private robotReady = false;
 
   // State for the hook.
   protected failedRuns = 0;
@@ -183,9 +196,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private trajectoryTimer: Phaser.Time.TimerEvent | null = null;
   protected introDone = false;
   protected runToken = 0;
-  /** The ear cancels the running id-based voice chain (fail lines) without touching runToken. */
+  /** A tap on Bip cancels the running id-based voice chain (fail lines) without touching runToken. */
   private readonly voiceEpoch = new VoiceEpoch();
-  /** The def's keyed lines (intro, ear) through the shared VO registry; made per create(), cancelled by Play, the ear and SHUTDOWN. */
+  /** The def's keyed lines (intro, ear) through the shared VO registry; made per create(), cancelled by Play, a tap on Bip and SHUTDOWN. */
   private voice!: VoiceChainPlayer;
   /** Touch targets (AC-18): CSS px per world px of the letterboxed board, and the 48 CSS px minimum hit side in world px. */
   protected touchScale = 1;
@@ -195,6 +208,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private flipLayout: HandleLayout | null = null;
   private flipHinted = false;
   private flipKey = '';
+  /** The placed flippable part the flip handle serves: the one last pointed at or placed (falls back to the first placed one). */
+  private flipOwnerId: string | null = null;
   private touchTick = 0;
 
   constructor(config: { key: string; def: LevelDef }) {
@@ -208,7 +223,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   // ---------------------------------------------------------------- the level's part (template methods)
 
   /** Every art id the level loads (the egg asset loader's list). */
-  protected abstract artIds(): string[];
+  protected abstract artIds(): string[] | undefined;
   /** The board's wall colour (the letterbox around the 1280x800 board). */
   protected abstract boardColor(): string;
   /** Where the shared HUD goes. */
@@ -236,6 +251,33 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** The speech cue by whoever speaks `lineId`. */
   protected abstract speechCueFor(lineId: string): void;
 
+  /** The level is built: flag it ready for the read hook and `window.__GAME_READY__` (default: at once; L1 waits for the first update so `ready` means tappable). */
+  protected markReady(): void {
+    this.ready = true;
+    window.__GAME_READY__ = true;
+  }
+  /** The buttons and Bip are grown invisibly to 48 CSS px at the live board scale (default; L1 keeps its own sizes). */
+  protected growsHitTargets(): boolean {
+    return true;
+  }
+  /** The phase the scene starts in (default 'build'; L1 starts in its intro overlay, 'intro'). */
+  protected startPhase(): EggPhase {
+    return 'build';
+  }
+  /** Draw the socket markers and glows (default). A free-placement level with its own slot glow (L1) turns them off. */
+  protected drawsSocketMarkers(): boolean {
+    return true;
+  }
+  /** Play cuts the keyed intro chain and silences the voice (default). L1 keeps its voice lines playing through a run. */
+  protected cancelVoiceOnPlay(): boolean {
+    return true;
+  }
+  /** How long after Play the start object is released (default RELEASE_MS; 0 = at once, inside the Play handler). */
+  protected releaseDelayMs(): number {
+    return RELEASE_MS;
+  }
+  /** After every world step of the run loop and its events (the level's per-step sampling, e.g. L1's closest bell distance). */
+  protected onStep(_world: WorkshopWorld): void {}
   /** Every frame, before anything else (the level's own per-frame drawing). */
   protected onFrame(): void {}
   /** Ambient life once the board is built (snoring, ...). */
@@ -251,6 +293,14 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** The Placement the placed parts make, in the level's canonical form (default: as made). */
   protected normalizePlacement(placement: Placement): Placement {
     return placement;
+  }
+  /** Free mode: the angle (degrees clockwise) a placed part is written into its Placement entry with. The base scene parts do not turn, so none (the pose `at` alone is written). */
+  protected placedAngle(_part: PartView): number | undefined {
+    return undefined;
+  }
+  /** Where a part placed in `socketId` (dropped at `at`) sits on the board and its angle (degrees clockwise). Default: the drop pose, unturned. */
+  protected boardPose(_def: TrayPartDef, _socketId: string, at: Point): { x: number; y: number; angle: number } {
+    return { x: at.x, y: at.y, angle: 0 };
   }
   /** Where a strip socket's dot marker sits (the glow is on the socket centre). */
   protected stripMarkerY(socket: SocketDef): number {
@@ -272,9 +322,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.context = this.game.registry.get('appContext') as AppContext;
     this.profileId = this.context.requireProfileId();
     this.progress = loadProgress(window.localStorage, this.profileId);
-    this.phase = 'build';
+    this.phase = this.startPhase();
     this.ready = false;
     this.alive = true;
+    this.world?.destroy();
     this.world = null;
     this.lastRun = null;
     this.flipHandle?.destroy();
@@ -282,6 +333,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.flipLayout = null;
     this.flipHinted = false;
     this.flipKey = '';
+    this.flipOwnerId = null;
+    this.freeAt.clear();
     this.accumulator = 0;
     const settings = this.context.store.getState().settings;
     this.snapMagnet = isSnapMagnet(settings);
@@ -332,6 +385,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off('resize', refit);
       this.alive = false;
+      this.world?.destroy();
+      this.world = null;
+      clearTrajectoryCache();
       this.flipHandle?.destroy();
       this.flipHandle = null;
       this.onShutdown();
@@ -350,8 +406,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         if (!this.alive) return;
         this.build();
         this.refreshTouch(true);
-        this.ready = true;
-        window.__GAME_READY__ = true;
+        this.markReady();
       },
       this.artIds(),
     );
@@ -361,18 +416,28 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.onFrame();
     if (++this.touchTick % 30 === 0) this.refreshTouch();
     this.syncFlipHandle();
-    if (this.phase !== 'playing' || !this.world || this.world.run.state !== 'running') return;
-    // The parent's game speed is a playback rate over the certified physics (gameSpeed.ts): same steps, same outcome, other pace.
-    this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
-    const maxSteps = maxStepsPerFrame(this.speed.stepRate);
-    let steps = 0;
-    while (this.accumulator >= STEP_MS && steps < maxSteps && this.world.run.state === 'running') {
-      this.accumulator -= STEP_MS;
-      steps++;
-      this.world.step();
-      this.consumeEvents();
+    if (this.phase !== 'playing' || !this.world) return;
+    // A world that is already 'ended' (e.g. a frame that did not reach onRunEnd) goes straight to onRunEnd: its phase guard makes that once.
+    if (this.world.run.state === 'running') {
+      // A level hook or reaction that throws must not freeze Phaser's frame loop: log once, back to a playable build phase.
+      try {
+        // The parent's game speed is a playback rate over the certified physics (gameSpeed.ts): same steps, same outcome, other pace.
+        this.accumulator = frameAccumulate(this.accumulator, delta, this.speed.stepRate);
+        const maxSteps = maxStepsPerFrame(this.speed.stepRate);
+        let steps = 0;
+        while (this.accumulator >= STEP_MS && steps < maxSteps && this.world.run.state === 'running') {
+          this.accumulator -= STEP_MS;
+          steps++;
+          this.world.step();
+          this.consumeEvents();
+          this.onStep(this.world);
+        }
+        this.syncViews(this.world);
+      } catch (error) {
+        this.recoverToBuild('the step loop', error);
+        return;
+      }
     }
-    this.syncViews(this.world);
     if ((this.world.run.state as string) === 'ended') this.onRunEnd();
   }
 
@@ -383,9 +448,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return this.def.tray.find((t) => t.part === part.def.kind)?.flip === 'tap';
   }
 
-  /** The tray part the flip handle serves (the first flippable one). */
+  /** The placed flippable part the flip handle serves: the one last pointed at or placed, else the first placed one. */
   private flipTarget(): PartView | undefined {
-    return [...this.parts.values()].find((p) => this.isFlippable(p));
+    return pickFlipPart([...this.parts.values()].filter((p) => p.socketId && this.isFlippable(p)), (p) => p.def.id, this.flipOwnerId);
   }
 
   /** Shows the flip handle while the flippable part sits in its socket and the child builds; re-applied when the pose, phase or live scale changes. */
@@ -395,7 +460,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // The handle sits on the corner of the part SPRITE's art size (`artW` x `artH`; the container's own size is the enlarged hit area, which would
     // move the handle off a short sprite). Not the live bounds: those collapse while the flip tween passes through scale 0.
     const art = part ? `${Math.round(part.artW)}x${Math.round(part.artH)}` : '';
-    const key = `${part?.socketId},${part?.flipped},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
+    const key = `${part?.def.id},${part?.socketId},${part?.flipped},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
     if (key === this.flipKey) return;
     this.flipKey = key;
     const socket = part?.socketId ? this.def.placement.sockets.find((s) => s.id === part.socketId) : undefined;
@@ -405,7 +470,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         ? handleLayout({
             rotation: { mode: 'flip' },
             placed: true,
-            box: centredBox({ x: socket.at.x, y: socket.at.y }, part.artW, part.artH),
+            // Free mode: the part rests where it was dropped (its pose), not on the socket centre.
+            box: centredBox(this.freeAt.get(socket.id) ?? { x: socket.at.x, y: socket.at.y }, part.artW, part.artH),
             cssPerBoard: this.touchScale,
           })
         : null;
@@ -432,7 +498,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private build(): void {
     this.drawBackdrop();
-    this.drawSockets();
+    if (this.drawsSocketMarkers()) this.drawSockets();
     this.drawLevel();
     this.drawRobot();
     this.drawTrayAndButtons();
@@ -449,10 +515,12 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** Socket markers: a faint ramp outline, dots on the strip slots, dashed circles on the strings; plus the hint glow. */
   private drawSockets(): void {
     for (const socket of this.def.placement.sockets) {
+      const kind = socketMarkerKind(socket.type);
+      if (kind === 'none') continue; // a free socket has no fixed spot to mark
       const { x, y } = socket.at;
       const marker = this.add.graphics().setDepth(6);
       const glow = this.add.graphics().setDepth(7).setVisible(false);
-      if (socket.type === 'ramp') {
+      if (kind === 'ramp') {
         const pts = RAMP_POLY.map((p) => ({ x: x + p.x, y: y + p.y }));
         marker.lineStyle(4, 0x5b6fd6, 0.55);
         marker.strokePoints(pts as never, true);
@@ -460,7 +528,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         glow.fillPoints(pts as never, true);
         glow.lineStyle(6, 0xffc400, 1);
         glow.strokePoints(pts as never, true);
-      } else if (socket.type === 'string') {
+      } else if (kind === 'string') {
         marker.setPosition(x, y);
         drawDashedCircle(marker, 26, 0x6b4a2e, 0.9);
         glow.setPosition(x, y);
@@ -482,16 +550,49 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     }
   }
 
-  /** Bip, the robot: the ear's speaker and the hint ladder's helper. */
-  private drawRobot(): void {
+  /** Bip, the robot: the speaker of the goal hint (a tap on him, at any time) and the hint ladder's helper. */
+  protected drawRobot(): void {
     const { robot } = this.layout();
     this.robot = createRobot(this, robot.x, robot.y);
     this.robotView = this.robot.container.setDepth(25).setScale(0.55);
     this.robot.startIdleBlinks();
+    this.robotWiggle = null;
+    this.robotReady = false;
+    // The hit area is the container's (invisible, sized by fitRobotHit); a press on Bip never reaches a part (parts have their own pointerdown).
+    this.robotView.setInteractive({ useHandCursor: true });
+    this.robotView.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onRobotPress(pointer));
+    this.fitRobotHit();
+    // Phaser lists a new interactive object for hit tests only at the next pre-update; the read hook reports the rect from then on.
+    this.events.once(Phaser.Scenes.Events.UPDATE, () => {
+      this.robotReady = true;
+    });
+  }
+
+  /** Bip's tap target: the art grown invisibly to 48 CSS px at the live board scale (in the container's local px). */
+  protected fitRobotHit(): void {
+    if (!this.growsHitTargets()) return;
+    if (!this.robotView?.input?.hitArea) return;
+    const art = displaySize('robot');
+    const size = robotHitSize(art.w, art.h, this.robotView.scaleX, this.touchMin);
+    this.robotView.setSize(size.w, size.h);
+    (this.robotView.input.hitArea as Phaser.Geom.Rectangle).setSize(size.w, size.h);
+  }
+
+  /** Bip's tap rectangle in page px (the read hook), once he can be tapped. */
+  private robotRect(): EggPageRect | null {
+    if (!this.robotReady || !this.robotView?.visible) return null;
+    const v = this.robotView;
+    return boardRectToPage(this, v.x, v.y, v.width * Math.abs(v.scaleX), v.height * Math.abs(v.scaleY));
+  }
+
+  /** A short +-5 degree wiggle of Bip; one already running is left alone (taps and Bip's placement never stack tweens). */
+  protected wiggleRobot(): void {
+    if (this.robotWiggle?.isPlaying()) return;
+    this.robotWiggle = this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
   }
 
   private drawTrayAndButtons(): void {
-    const { tray, play, ear, home } = this.layout();
+    const { tray, play, home } = this.layout();
     panel(this, tray.x, tray.y, tray.w, tray.h).setDepth(20);
     this.partDefs = this.partViews();
     for (const item of this.def.tray) {
@@ -503,18 +604,16 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.buttons.set('playBtn', this.playBtn);
-    const earBtn = makeButton(this, ear.x, ear.y, ear.w, ear.h, drawEarIcon, () => this.onEar());
-    earBtn.container.setDepth(700);
-    this.buttons.set('earBtn', earBtn);
     const back = makeButton(this, home.x, home.y, home.w, home.h, drawHomeIcon, () => this.goBack());
     back.container.setDepth(700);
     this.buttons.set('backBtn', back);
   }
 
-  private makePart(def: TrayPartDef): void {
+  protected makePart(def: TrayPartDef): void {
     const { w, h } = displaySize(def.art);
-    const container = eggArt(this, def.art, def.home.x, def.home.y).setDepth(50).setScale(def.trayScale);
-    const part: PartView = { def, container, socketId: null, flipped: false, artW: w, artH: h };
+    const container = eggArt(this, def.art, def.home.x, def.home.y).setDepth(50);
+    const part: PartView = { def, container, socketId: null, flipped: def.startFlipped === true, artW: w, artH: h };
+    container.setScale(this.traySign(part) * def.trayScale, def.trayScale);
     this.parts.set(def.id, part);
     this.applyHit(part, def.trayScale);
     container.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onPartDown(part, pointer));
@@ -525,7 +624,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
    * Hit area at least `minHit` board px at the current scale (thin parts like the domino get a wider target), and never under
    * 48 CSS px (`touchMin`, world px, from the live board scale). The art keeps its size; the hit is invisible.
    */
-  private applyHit(part: PartView, scale: number): void {
+  protected applyHit(part: PartView, scale: number): void {
     const c = part.container;
     const k = Math.max(0.1, Math.abs(scale));
     const floor = Math.max(part.def.minHit, this.touchMin);
@@ -559,21 +658,43 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.touchScale = s;
     this.touchMin = minHitWorld(s);
     for (const part of this.parts.values()) this.applyHit(part, this.partScale(part));
-    for (const b of this.buttons.values()) b.fitHit(this.touchMin);
+    if (this.growsHitTargets()) for (const b of this.buttons.values()) b.fitHit(this.touchMin);
+    this.fitRobotHit();
     this.refreshLevelTouch();
+  }
+
+  /**
+   * A press on Bip: a part under it wins (placed parts sit at depth 14, below Bip's 25, so Phaser hands the press to Bip; he picks the
+   * part up through `onPartDown` instead), else the goal hint.
+   */
+  protected onRobotPress(pointer: Phaser.Input.Pointer): void {
+    const p = this.worldPoint(pointer);
+    const id = this.partIdAt(p.x, p.y);
+    if (robotTapYieldsToPart(id, this.phase === 'build' && !this.dragging)) {
+      const part = id === null ? undefined : this.parts.get(id);
+      if (part) this.onPartDown(part, pointer);
+      return;
+    }
+    this.onRobotTap();
   }
 
   /** The part under a press: overlapping hit areas (placed dominoes are 40 px apart) resolve to the nearest CENTRE. */
   private partAt(x: number, y: number, fallback: PartView): PartView {
-    const cands = [...this.parts.values()].map((p) => ({
-      id: p.def.id,
-      x: p.container.x,
-      y: p.container.y,
-      w: p.container.width * Math.abs(p.container.scaleX),
-      h: p.container.height * Math.abs(p.container.scaleY),
-    }));
-    const id = nearestHit(cands, { x, y });
+    const id = this.partIdAt(x, y);
     return (id ? this.parts.get(id) : undefined) ?? fallback;
+  }
+
+  /** The id of the part whose hit rect holds the point (nearest centre wins), or null. */
+  private partIdAt(x: number, y: number): string | null {
+    const cands = [...this.parts.values()].map((p) => ({ id: p.def.id, x: p.container.x, y: p.container.y, ...this.hitExtent(p.container) }));
+    return nearestHit(cands, { x, y });
+  }
+
+  /** A part's hit rectangle on the board (unrotated box): width and height swap for a part standing at +-90° (the L4 plank). */
+  private hitExtent(c: Phaser.GameObjects.Container): { w: number; h: number } {
+    const w = c.width * Math.abs(c.scaleX);
+    const h = c.height * Math.abs(c.scaleY);
+    return Math.abs(Math.round(c.angle)) % 180 === 90 ? { w: h, h: w } : { w, h };
   }
 
   // ---------------------------------------------------------------- voice
@@ -591,8 +712,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return done;
   }
 
-  /** The intro (def.vo.intro; never cut by a drag; Play and the ear cut it, so does leaving). */
-  private startIntro(): void {
+  /** The intro (def.vo.intro; never cut by a drag; Play and a tap on Bip cut it, so does leaving). */
+  protected startIntro(): void {
     void this.voice
       .play(this.def.vo.intro)
       .catch(() => undefined)
@@ -601,18 +722,22 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       });
   }
 
-  /** The intro is over for the hook; its chain itself is cut by the player's epoch (Play: `voice.cancel()`, the ear: `voice.onEar`). */
+  /** The intro is over for the hook; its chain itself is cut by the player's epoch (Play: `voice.cancel()`, a tap on Bip: `voice.onEar`). */
   private cutIntro(): void {
     this.introDone = true;
   }
 
-  private onEar(): void {
+  /**
+   * A tap on Bip (the ear button's replacement, decided by Maor 2026-12-01): he wiggles and says the level's goal hint (`def.vo.ear`) in
+   * Hebrew, at any time. Not a ladder step: the failed-run counter and the ladder pointer are untouched.
+   */
+  protected onRobotTap(): void {
     if (!this.alive || this.phase === 'success') return;
     playEggSfx('sfx-robot-beep-2');
-    this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
+    this.wiggleRobot();
     this.cutIntro();
-    // Stale every running chain BEFORE the ear line cuts its clip: the cut clip settles, and the chain must not ask for its next line.
-    // The id-based fail chain through the scene's epoch; the keyed intro chain through the player, which then plays only the ear line.
+    // Stale every running chain BEFORE the goal line cuts its clip: the cut clip settles, and the chain must not ask for its next line.
+    // The id-based fail chain through the scene's epoch; the keyed intro chain through the player, which then plays only the goal line.
     this.voiceEpoch.bump();
     void this.voice.onEar(this.def.vo.ear).catch(() => undefined);
   }
@@ -637,7 +762,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   // ---------------------------------------------------------------- dragging
 
-  private worldPoint(pointer: Phaser.Input.Pointer): Phaser.Math.Vector2 {
+  protected worldPoint(pointer: Phaser.Input.Pointer): Phaser.Math.Vector2 {
     return this.cameras.main.getWorldPoint(pointer.x, pointer.y);
   }
 
@@ -646,6 +771,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.hideBreakPoint();
     const p = this.worldPoint(pointer);
     part = this.partAt(p.x, p.y, part);
+    if (part.socketId && this.isFlippable(part)) this.flipOwnerId = part.def.id;
     this.dragging = { part, dx: part.container.x - p.x, dy: part.container.y - p.y, startX: p.x, startY: p.y, moved: false };
     part.container.setDepth(400);
   }
@@ -663,7 +789,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.onPointerMove(pointer);
   }
 
-  private onPointerMove(pointer: Phaser.Input.Pointer): void {
+  protected onPointerMove(pointer: Phaser.Input.Pointer): void {
     const drag = this.dragging;
     if (!drag) return;
     const p = this.worldPoint(pointer);
@@ -679,7 +805,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (drag.moved) drag.part.container.setPosition(p.x + drag.dx, p.y + drag.dy);
   }
 
-  private onPointerUp(): void {
+  protected onPointerUp(_pointer?: unknown): void {
     const drag = this.dragging;
     if (!drag) return;
     this.dragging = null;
@@ -691,12 +817,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       return;
     }
     const occupied = new Set(this.occupiedSockets());
-    const drop = resolveSocketDrop(part.def.kind, { x: part.container.x, y: part.container.y }, occupied, this.def.placement.sockets, this.touchMin, {
-      magnet: this.snapMagnet,
-      exactBoard: exactRadiusBoard(this.touchScale),
-    });
+    const drop = this.resolveDrop(part, { x: part.container.x, y: part.container.y }, occupied);
     if (drop.accepted) {
       this.lastDrop = { part: part.def.id, accepted: true, reason: null, socketId: drop.socketId };
+      if (this.def.placement.mode === 'free') this.freeAt.set(drop.socketId, { x: drop.x, y: drop.y });
       this.place(part, drop.socketId, drop.x, drop.y);
     } else {
       this.lastDrop = { part: part.def.id, accepted: false, reason: drop.reason, socketId: null };
@@ -704,43 +828,77 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     }
   }
 
+  /**
+   * Where a released part lands: the one seam between the pointer-up handler and the placement rules (Grok review #2 of PR #127).
+   * `placement.mode === 'sockets'` is `resolveSocketDrop` (L20, unchanged); `'free'` is `resolveFreeDropForDef` and never touches the
+   * socket resolver. A free-mode def declares one `type: 'free'` socket per tray part copy, the drop is registered under the first free one
+   * and its landing point is kept in `freeAt`; `syncPlacement` writes it as the Placement entry's `at` (and `placedAngle(part)` as `angle`),
+   * so the world builds the part at the dropped pose (docs/specs/workshop-engine.md AC-29). A free socket draws no marker.
+   */
+  protected resolveDrop(part: PartView, at: Point, occupied: ReadonlySet<string>): SocketDrop {
+    if (this.def.placement.mode === 'free') {
+      const others: Placed[] = [...this.parts.values()]
+        .filter((o) => o !== part && o.socketId !== null)
+        .map((o) => ({ shape: rectShape(o.artW, o.artH), at: { x: o.container.x, y: o.container.y } }));
+      // The typed sockets are hint slots with the parent's soft magnet (48 CSS px, magnetRadiusBoard); a def with only free sockets (L1) has none.
+      const magnet = { radiusBoard: magnetRadiusBoard(this.touchScale), magnet: this.snapMagnet };
+      return resolveFreeDropForDef(this.def, { kind: part.def.kind, shape: rectShape(part.artW, part.artH) }, at, occupied, others, this.freeKeepOuts(), magnet);
+    }
+    return resolveSocketDrop(part.def.kind, { x: at.x, y: at.y }, occupied, this.def.placement.sockets, this.touchMin, {
+      magnet: this.snapMagnet,
+      cssPerWorld: this.touchScale,
+    });
+  }
+
+  /** `free` mode: zones where nothing may rest beyond the fixtures and bells (the start object, mechanism envelopes). A level pack overrides it. */
+  protected freeKeepOuts(): readonly Placed[] {
+    return [];
+  }
+
   private occupiedSockets(): string[] {
     return [...this.parts.values()].map((p) => p.socketId).filter((s): s is string => s !== null);
   }
 
   private release(part: PartView): void {
+    if (part.socketId) this.freeAt.delete(part.socketId);
     part.socketId = null;
     this.syncPlacement();
   }
 
   private place(part: PartView, socketId: string, x: number, y: number, duration = 160, ease = 'Back.easeOut'): Phaser.Tweens.Tween {
     part.socketId = socketId;
+    if (this.isFlippable(part)) this.flipOwnerId = part.def.id;
     part.container.setDepth(14);
     playEggSfx('sfx-pop');
     // Turn to the board facing at once (a flip tween would pass through scale 0 and shrink the hit rect for a moment).
     const facing = this.boardScaleX(part);
     part.container.scaleX = Math.sign(facing) * Math.abs(part.container.scaleX);
-    const tween = this.tweens.add({ targets: part.container, x, y, angle: 0, scaleX: facing, scaleY: 1, duration, ease });
+    const pose = this.boardPose(part.def, socketId, { x, y });
+    const tween = this.tweens.add({ targets: part.container, x: pose.x, y: pose.y, angle: pose.angle, scaleX: facing, scaleY: 1, duration, ease });
     this.syncPlacement();
     return tween;
   }
 
   /** The sign of a part's x scale on the board: its fixed facing (the L20 scissors face left), else the flip (a flipped ramp points down-left). */
   protected boardScaleX(part: PartView): number {
-    if (part.def.boardScaleX !== undefined) return part.def.boardScaleX;
+    return facingOf(part.def, part.flipped);
+  }
+
+  /** The x-scale sign of a part waiting in the tray: mirrored when it waits flipped (`startFlipped`). */
+  private traySign(part: PartView): number {
     return part.flipped ? -1 : 1;
   }
 
   private returnToTray(part: PartView, shake: boolean): void {
     const { def } = part;
-    part.flipped = false;
+    part.flipped = def.startFlipped === true;
     part.container.setDepth(50);
     this.applyHit(part, def.trayScale);
     this.tweens.add({
       targets: part.container,
       x: def.home.x,
       y: def.home.y,
-      scaleX: def.trayScale,
+      scaleX: this.traySign(part) * def.trayScale,
       scaleY: def.trayScale,
       angle: 0,
       duration: shake ? 320 : 220,
@@ -750,17 +908,17 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   private flipPlaced(part: PartView): void {
-    part.flipped = !part.flipped;
+    const next = flipToggle(part.def, part.flipped);
+    part.flipped = next.flipped;
     playEggSfx('sfx-pop');
-    this.tweens.add({ targets: part.container, scaleX: part.flipped ? -1 : 1, duration: 160, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: part.container, scaleX: next.scaleX, duration: 160, ease: 'Back.easeOut' });
     this.syncPlacement();
   }
 
   /** Recomputes the Placement from the placed parts and refreshes the socket markers. */
   private syncPlacement(): void {
-    const placed: PlacedPart[] = [...this.parts.values()]
-      .filter((p) => p.socketId)
-      .map((p) => ({ part: p.def.kind, socketId: p.socketId as string, variant: variantOf(this.def, p.def.kind, p.flipped) }));
+    const views = [...this.parts.values()].map((view) => ({ kind: view.def.kind, socketId: view.socketId, flipped: view.flipped, view }));
+    const placed = placedPartsOf(this.def, views, this.freeAt, (p) => this.placedAngle(p.view));
     this.placement = this.normalizePlacement(configFromPlacements(placed));
     this.refreshMarkers();
     this.scheduleTrajectory();
@@ -799,8 +957,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       this.ghost = null;
       return;
     }
-    const view = eggArt(this, def.art, socket.at.x, socket.at.y).setDepth(13).setAlpha(0.5);
-    if (def.boardScaleX !== undefined) view.setScale(def.boardScaleX, 1);
+    const pose = this.boardPose(def, socket.id, socket.at);
+    const view = eggArt(this, def.art, pose.x, pose.y).setDepth(13).setAlpha(0.5).setAngle(pose.angle);
+    view.setScale(facingOf(def, flippedFor(this.def, def.kind, next.orientation)), 1);
     this.tweens.add({ targets: view, alpha: 0.22, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.ghostView = view;
   }
@@ -812,14 +971,16 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (!part || !socket) return;
     this.hideBreakPoint();
     if (part.socketId) this.release(part);
-    part.flipped = false;
+    part.flipped = flippedFor(this.def, part.def.kind, next.orientation);
     this.tweens.killTweensOf(part.container);
     part.container.setAngle(0);
     this.applyHit(part, 1);
     const { x, y } = socket.at;
+    // Free mode: the release above dropped the part's pose; the pose Bip chose must reach the Placement (place() -> syncPlacement).
+    notePlacedPose(this.def.placement.mode, this.freeAt, socket.id, { x, y });
     this.bipSlide = { part, tween: this.place(part, socket.id, x, y, BIP_PLACE_MS, 'Sine.easeInOut'), x, y };
     this.bipPlaced.push({ part: part.def.id, socketId: socket.id, run });
-    this.tweens.add({ targets: this.robotView, angle: { from: -5, to: 5 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.robotView.setAngle(0) });
+    this.wiggleRobot();
   }
 
   /** Play stops Bip's slide: the part is put on its socket centre at once, so nothing is still moving into a socket during the run. */
@@ -828,7 +989,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.bipSlide = null;
     if (!slide?.tween.isPlaying()) return;
     slide.tween.stop();
-    slide.part.container.setPosition(slide.x, slide.y).setAngle(0).setScale(this.boardScaleX(slide.part), 1);
+    const pose = this.boardPose(slide.part.def, slide.part.socketId ?? '', { x: slide.x, y: slide.y });
+    slide.part.container.setPosition(pose.x, pose.y).setAngle(pose.angle).setScale(this.boardScaleX(slide.part), 1);
   }
 
   /** The pulsing circle where the chain first stopped; cosmetic. */
@@ -905,7 +1067,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (this.phase !== 'build' || this.dragging || !this.alive) return;
     this.cutIntro();
     // Ends the keyed intro chain (epoch bump) and silences the voice (stopAll).
-    this.voice.cancel();
+    if (this.cancelVoiceOnPlay()) this.voice.cancel();
     this.hideBreakPoint();
     this.hideTrajectory();
     this.finishBipSlide();
@@ -917,10 +1079,16 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.setEnabled(false);
     // A fresh engine for every Play; the settle steps run inside it (invisible: the objects only settle).
     this.restViews();
+    this.world?.destroy();
     this.world = new WorkshopWorld(matterLib(), this.def, this.placement);
     this.syncViews(this.world);
     this.onRunStart();
-    this.time.delayedCall(RELEASE_MS, () => {
+    const releaseIn = this.releaseDelayMs();
+    if (releaseIn <= 0) {
+      this.releaseWorld();
+      return;
+    }
+    this.time.delayedCall(releaseIn, () => {
       if (!this.alive || token !== this.runToken || !this.world) return;
       this.releaseWorld();
     });
@@ -948,14 +1116,49 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private onRunEnd(): void {
     const w = this.world;
     if (!w || this.phase !== 'playing') return;
-    this.lastRun = { run: { ...w.run }, events: w.events.map((e) => ({ ...e })) };
-    if (w.run.result === 'win') this.onWin();
-    else this.onFail(w);
+    try {
+      this.lastRun = { run: { ...w.run }, events: w.events.map((e) => ({ ...e })) };
+      if (w.run.result === 'win') this.onWin();
+      else this.onFail(w);
+    } catch (error) {
+      // A level hook or view threw while the run ended: the child must never be stuck (review #9).
+      this.recoverToBuild('onRunEnd', error);
+    }
+  }
+
+  /** A run-time error (step loop, run end): log it once, end the run's callbacks and put the scene back in a playable build phase. */
+  private recoverToBuild(where: string, error: unknown): void {
+    console.error(`WorkshopScene: ${where} failed; back to the build phase`, error);
+    this.runToken++;
+    this.resetToBuild(true);
+  }
+
+  /**
+   * Back to the build phase with Play usable: the part shared by the failure reset and the error recovery. Phase and Play come first, so a
+   * throw further down cannot leave the child without a Play button; the world is destroyed last, in its own try/catch. `clearOverlays`
+   * (the error path only) also hides the break point and the dotted path; after a normal failure they stay until the next Play.
+   */
+  private resetToBuild(clearOverlays = false): void {
+    this.phase = 'build';
+    this.playBtn.container.setVisible(true);
+    this.playBtn.setEnabled(true);
+    this.restViews();
+    if (clearOverlays) {
+      this.hideBreakPoint();
+      this.hideTrajectory();
+    }
+    this.ghostView?.setVisible(true);
+    try {
+      this.world?.destroy();
+    } catch (error) {
+      console.error('WorkshopScene: destroying the world failed', error);
+    }
+    this.world = null;
   }
 
   // ---------------------------------------------------------------- failure
 
-  private onFail(w: WorkshopWorld): void {
+  protected onFail(w: WorkshopWorld): void {
     this.phase = 'feedback';
     this.failedRuns++;
     const reason = w.run.reason ?? this.def.failReasons[0].reason;
@@ -971,7 +1174,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (plan.trajectory) this.trajectoryOn = true;
     this.showBreakPoint(chooseBreakPoint(this.def, { reason, events: w.events, placement: w.placement }));
     if (plan.hint) this.hintsGiven++;
-    // No buzzer, ever: the level mimes (friends fall asleep again with a yawn, the capybara), Bip speaks.
+    // No buzzer, ever: the level mimes (friends fall asleep again, the capybara), Bip speaks.
     this.onFailFeedback(plan);
     if (plan.feedback.sfx) playEggSfx(plan.feedback.sfx as EggSfx);
     void this.playVoices(plan.voices);
@@ -980,11 +1183,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const token = this.runToken;
     this.time.delayedCall(FEEDBACK_MS, () => {
       if (!this.alive || token !== this.runToken || this.phase !== 'feedback') return;
-      this.restViews();
-      this.world = null;
-      this.phase = 'build';
-      this.playBtn.setEnabled(true);
-      this.ghostView?.setVisible(true);
+      this.resetToBuild();
       // Step 4+: the dotted path of the current setup comes back after the run (the 4th failure beeps once for the new dots).
       if (plan.trajectory) {
         this.enableTrajectory();
@@ -1001,8 +1200,27 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   // ---------------------------------------------------------------- win
 
-  private onWin(): void {
+  /** The mission a win of this level also records (L1: '1.1'); none by default. Read by `onLevelWon`. */
+  protected missionId(): string | null {
+    return null;
+  }
+
+  /**
+   * The win seam every level shares: the optional mission is recorded and the Workshop resume level moves to the next available level
+   * (docs/specs/home-workshop.md AC-15) in memory and is saved ONCE (`applyLevelWin`), then the scene announces it with `level-won`.
+   * `this.progress` becomes the in-memory result. Returns whether the mission was newly completed. A subclass that replaces `onWin` still
+   * calls this; one that only needs a mission overrides `missionId`.
+   */
+  protected onLevelWon(): boolean {
+    const won = applyLevelWin(window.localStorage, this.profileId, this.def.id, this.missionId());
+    this.progress = won.progress;
+    this.events.emit('level-won', { level: this.def.id });
+    return won.newlyCompleted;
+  }
+
+  protected onWin(): void {
     this.phase = 'success';
+    this.onLevelWon();
     const token = ++this.runToken;
     // The win screen has no Play: hidden (not just dimmed), so Continue cannot be confused with it and no second run starts.
     this.playBtn.setEnabled(false);
@@ -1021,19 +1239,21 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     transitionTo(this, 'MysteryEggScene', { style: 'fade' });
   }
 
-  private goBack(): void {
+  protected goBack(): void {
     this.context.sfx.tap();
     transitionTo(this, 'MysteryEggScene', { style: 'fade' });
   }
 
   // ---------------------------------------------------------------- read-hook plumbing (?e2e=1; reads only)
 
-  /** Page-px rectangles of the visible, ready HUD buttons. */
+  /** Page-px rectangles of the visible, ready HUD buttons and Bip's tap target (`robot`). */
   protected buttonRects(): Partial<Record<EggTarget, EggPageRect>> {
     const rects: Partial<Record<EggTarget, EggPageRect>> = {};
     for (const [target, b] of this.buttons) {
       if (b.ready && b.container.visible) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.hitWidth, b.hitHeight);
     }
+    const robot = this.robotRect();
+    if (robot) rects.robot = robot;
     return rects;
   }
 
@@ -1041,7 +1261,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected partSnapshots(): Array<{ part: PartView; rect: EggPageRect; inTray: boolean }> {
     return [...this.parts.values()].map((part) => {
       const c = part.container;
-      const rect = boardRectToPage(this, c.x, c.y, c.width * Math.abs(c.scaleX), c.height * Math.abs(c.scaleY));
+      const { w, h } = this.hitExtent(c);
+      const rect = boardRectToPage(this, c.x, c.y, w, h);
       const atHome = Math.abs(c.x - part.def.home.x) < 2 && Math.abs(c.y - part.def.home.y) < 2;
       return { part, rect, inTray: !part.socketId && this.dragging?.part !== part && atHome };
     });

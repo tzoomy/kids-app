@@ -7,7 +7,7 @@ import {
   rungFor,
   type PartState as EnginePartState,
 } from '../../src/games/mysteryEgg/workshop/engine/hints';
-import { planFailure, type FailInput } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
+import { planFailure, toL20, type FailInput } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
 import { chooseBreakPoint as engineChooseBreakPoint } from '../../src/games/mysteryEgg/workshop/engine/breakPoint';
 import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
@@ -25,11 +25,7 @@ interface PartState {
   flipped: boolean;
 }
 const toEngine = (p: PartState): EnginePartState => ({ id: p.id, kind: p.kind, socketId: p.socketId, ...(p.kind === 'ramp' ? { variant: p.flipped ? 'down-left' : 'down-right' } : {}) });
-const nextNeeded = (parts: readonly PartState[]) => {
-  const n = engineNextNeeded(l20Def, parts.map(toEngine));
-  if (!n) return null;
-  return { partId: n.partId, kind: n.kind, socketId: n.socketId, orientation: n.variant === 'down-right' ? 'down-right' : 'upright', fromSocketId: n.fromSocketId };
-};
+const nextNeeded = (parts: readonly PartState[]) => toL20(engineNextNeeded(l20Def, parts.map(toEngine)));
 const partsFromConfig = (config: L20Config): PartState[] =>
   partsFromPlacement(l20Def, placementFrom(config)).map((p) => ({ id: p.id, kind: p.kind as PartState['kind'], socketId: p.socketId, flipped: p.variant === 'down-left' }));
 

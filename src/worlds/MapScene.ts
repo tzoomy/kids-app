@@ -13,6 +13,8 @@ import { computeMapBearPlacement } from './mapBear';
 import { LEISURE_PICKER_GAMES } from '../ui/picker/pickerModel';
 import { worldEntry } from '../ui/picker/trailModel';
 import { stationsForActiveProfile, worldPickerOptions } from './worldTrail';
+import { HOME_SCENE } from '../game/homeRoutes';
+import { coverRect, GAMES_ROOM_BG, gamesRoomBgUrl } from './gamesRoomBackdrop';
 
 /** Module scope = once per page load / app session. */
 let mapGuidancePlayed = false;
@@ -34,11 +36,21 @@ export class MapScene extends Phaser.Scene {
     return { x: b.x - width / 2, y: b.y - height / 2, width, height };
   }
 
+  preload(): void {
+    // A missing or failed picture just leaves the texture absent: create() then draws the vector backdrop.
+    if (!this.textures.exists(GAMES_ROOM_BG.id)) this.load.image(GAMES_ROOM_BG.id, gamesRoomBgUrl());
+  }
+
   create(): void {
     setAppScreen('map');
     const context = this.game.registry.get('appContext') as AppContext;
     const { worlds } = context.content.worlds;
-    paintMapBackdrop(this);
+    if (this.textures.exists(GAMES_ROOM_BG.id)) {
+      const r = coverRect(this.scale.width, this.scale.height);
+      this.add.image(r.x, r.y, GAMES_ROOM_BG.id).setOrigin(0, 0).setScale(r.scale).setDepth(-20);
+    } else {
+      paintMapBackdrop(this);
+    }
 
     const cx = this.scale.width / 2;
     const cy = this.scale.height * 0.55;
@@ -164,8 +176,6 @@ export class MapScene extends Phaser.Scene {
         balanceSec: profileState.balanceSec,
         showTime: context.isTimeEarningEnabled(),
         onParent: () => context.onRequestParent?.(),
-        onParentLongPress: () => context.onRequestParentSettings?.(),
-        onSwitchProfile: () => context.onExitToProfileSelect?.(),
         onWardrobe: () => {
           context.sfx.tap();
           context.audio.stopAll();
@@ -176,7 +186,7 @@ export class MapScene extends Phaser.Scene {
           context.sfx.tap();
           context.audio.stopAll();
           context.shell.hideGamePicker();
-          transitionTo(this, 'MysteryEggScene', { style: 'fade' });
+          transitionTo(this, HOME_SCENE, { style: 'fade' });
         },
         pins,
         canvas: this.game.canvas,
@@ -185,8 +195,7 @@ export class MapScene extends Phaser.Scene {
       });
     };
     paintChrome();
-    // A resize only moves the pins (they follow the canvas): rebuilding the whole chrome would replace the parent button while a
-    // 3 s hold is running on it and cancel the hold.
+    // A resize only moves the pins (they follow the canvas): there is no need to rebuild (and replace) the whole top bar.
     const repositionPins = () =>
       context.shell.updateMapPins({ pins, canvas: this.game.canvas, gameWidth: this.scale.width, gameHeight: this.scale.height });
     this.scale.on('resize', repositionPins);

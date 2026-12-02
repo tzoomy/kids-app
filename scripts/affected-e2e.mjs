@@ -74,6 +74,35 @@ export const PICKER_SPECS = [
 /** Explicit map. Every tests/e2e/*.spec.ts must appear in some `specs` list or in SMOKE_SPECS. */
 export const GAME_RULES = [
   {
+    // The workshop home and its door to the games room (docs/specs/home-workshop.md): its navigation, door, backdrop and learning-time
+    // modules and its own tests select its two specs. MysteryEggScene, MapScene, main.ts and the HUD are covered by their own rules / smoke.
+    id: 'home-workshop',
+    match: [
+      /^src\/game\/homeRoutes\.ts$/,
+      /^src\/game\/learningTime\.ts$/,
+      /^src\/games\/mysteryEgg\/homeDoor\.ts$/,
+      /^src\/games\/mysteryEgg\/workshopLevels\.ts$/,
+      /^src\/worlds\/gamesRoomBackdrop\.ts$/,
+      /^src\/worlds\/MapScene\.ts$/,
+      /^src\/ui\/hud\.ts$/,
+      /^src\/ui\/shell\.ts$/,
+      /^src\/game\/createGame\.ts$/,
+      /^src\/pwa\.ts$/,
+      // Already mapped elsewhere (so their smoke selection is unchanged); the boot path and the hub also select the H1 specs.
+      /^src\/games\/mysteryEgg\/MysteryEggScene\.ts$/,
+      /^src\/games\/mysteryEgg\/MysteryEggBuildScene\.ts$/,
+      /^src\/games\/mysteryEgg\/workshop\/WorkshopScene\.ts$/,
+      /^src\/games\/mysteryEgg\/(progress|types)\.ts$/,
+      /^src\/game\/previewRoute\.ts$/,
+      /^tests\/e2e\/helpers\/mainThread\.ts$/,
+      /^tests\/e2e\/helpers\/parentGate\.ts$/,
+      /^src\/main\.ts$/,
+      /^src\/anim\/PreloadScene\.ts$/,
+      /^tests\/(unit|e2e)\/home-workshop/,
+    ],
+    specs: ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'],
+  },
+  {
     // The shared picker and station trail are the way into every world with 2+ games (and the coming-soon picker for a world with none).
     id: 'picker',
     match: [/^src\/ui\/picker\//],
@@ -273,7 +302,7 @@ export const GAME_RULES = [
     id: 'mystery-egg',
     match: [
       /^src\/games\/mysteryEgg\//,
-      /^src\/content\/(mysteryEgg|workshop|workshopLibrary)Assets\.json$/,
+      /^src\/content\/(mysteryEgg|workshop|workshopLibrary|workshopVoice)Assets\.json$/,
       /^src\/content\/workshopFeatureIcons\.json$/,
       /^src\/game\/previewRoute\.ts$/,
       /^public\/manifest\.json$/,
@@ -283,6 +312,8 @@ export const GAME_RULES = [
       /^tests\/unit\/(mystery-egg|game-shell)[^/]*$/,
       /^tests\/(unit|e2e)\/workshop-free-placement/,
       /^tests\/(unit|e2e)\/workshop-features/,
+      // The Workshop L2-L4 pack (docs/specs/workshop-l2-l4.md) lives in the same folder.
+      /^tests\/(unit|e2e)\/workshop-l2-l4/,
     ],
     specs: [
       'tests/e2e/mystery-egg.journey.spec.ts',
@@ -292,13 +323,14 @@ export const GAME_RULES = [
       'tests/e2e/preview-route.spec.ts',
       'tests/e2e/workshop-free-placement.spec.ts',
       'tests/e2e/workshop-features.spec.ts',
+      'tests/e2e/workshop-l2-l4.spec.ts',
     ],
   },
   {
     // Workshop free placement (docs/specs/workshop-free-placement.md): its engine folder is covered by the mystery-egg rule; the
     // parent screen (the "always show markers" switch) and the settings schema (its default and coercion) select its spec too.
     id: 'workshop-free-placement',
-    match: [/^src\/ui\/parent\.ts$/, /^src\/core\/storage\/schema\.ts$/, /^tests\/(unit|e2e)\/workshop-free-placement/],
+    match: [/^src\/ui\/parent\.ts$/, /^src\/core\/storage\/schema\.ts$/, /^tests\/e2e\/helpers\/parentGate\.ts$/, /^tests\/(unit|e2e)\/workshop-free-placement/],
     specs: ['tests/e2e/workshop-free-placement.spec.ts'],
   },
   {
@@ -311,6 +343,7 @@ export const GAME_RULES = [
       /^src\/main\.ts$/,
       /^src\/anim\/PreloadScene\.ts$/,
       /^src\/game\/launchScenes\.ts$/,
+      /^tests\/e2e\/helpers\/parentGate\.ts$/,
       /^tests\/(unit|e2e)\/workshop-features/,
     ],
     specs: ['tests/e2e/workshop-features.spec.ts'],
@@ -433,17 +466,32 @@ export const GAME_RULES = [
     specs: ['tests/e2e/help-card.shell.spec.ts'],
   },
   {
-    id: 'parent-longpress-gate',
-    // The long-press binder is bound by the profile-select and map-HUD parent buttons: those shared files
-    // (and shell.css) also select the smoke set via ALSO_SMOKE. Its unit tests select only the gate spec.
+    id: 'parent-gate',
+    // The parent button (tap -> multiplication gate) lives on the profile select and the HUD top bars: those shared files
+    // (and shell.css) also select the smoke set via ALSO_SMOKE. Its unit tests select only the gate spec. The gate helper is also used
+    // by the workshop parent-switch specs and the workshop parent-button spec (their rules list it too).
     match: [
-      /^src\/ui\/longPress\.ts$/,
       /^src\/ui\/profileSelect\.ts$/,
       /^src\/ui\/hud\.ts$/,
       /^src\/styles\/shell\.css$/,
-      /^tests\/unit\/parent-longpress-gate[^/]*$/,
+      /^tests\/unit\/parent-gate[^/]*$/,
+      /^tests\/e2e\/helpers\/parentGate\.ts$/,
     ],
-    specs: ['tests/e2e/parent-longpress-gate.spec.ts'],
+    specs: ['tests/e2e/parent-gate.spec.ts'],
+  },
+  {
+    // The build-time time-economy flag (src/config/features.ts): the flag-off spec runs with the economy paused, and the config
+    // folder also selects the smoke set (ALSO_SMOKE) because the flag changes what every screen shows. The parent screen and the
+    // settings schema read the flag (parent time UI, the gate), so they select the flag spec too.
+    id: 'time-economy-flag',
+    match: [
+      /^src\/config\//,
+      /^src\/ui\/parent\.ts$/,
+      /^src\/core\/storage\/schema\.ts$/,
+      /^tests\/unit\/timeEconomy[^/]*$/,
+      /^tests\/setup\/timeEconomyOn\.ts$/,
+    ],
+    specs: ['tests/e2e/time-economy-flag.spec.ts'],
   },
   {
     // The game HUD top bar (RestaurantHud) and the prompt bubble live in hud.ts and shell.css; their phone-portrait and
@@ -469,13 +517,16 @@ const NO_E2E = [
 
 /** Directly mapped files that are also shared runtime code. */
 const ALSO_SMOKE = [
+  /^src\/worlds\/MapScene\.ts$/,
+  /^src\/game\/createGame\.ts$/,
+  /^src\/pwa\.ts$/,
   /^src\/ui\/shell\.ts$/,
   /^src\/ui\/picker\//,
   /^src\/ui\/parent\.ts$/,
   /^src\/core\/storage\/schema\.ts$/,
   /^tests\/e2e\/helpers\/journey\.ts$/,
-  /^src\/ui\/longPress\.ts$/,
   /^src\/ui\/profileSelect\.ts$/,
+  /^src\/config\//,
   /^src\/ui\/hud\.ts$/,
   /^src\/styles\/shell\.css$/,
 ];

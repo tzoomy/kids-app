@@ -13,7 +13,7 @@ test.describe('picnic train: platform', () => {
   test('[AC-12] @single-orientation works offline: after the cache is warm the game still opens and plays', async ({ page, context }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
-    await page.goto('/?e2e=1');
+    await page.goto('/?e2e=1&timeEconomy=1');
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     // Let the production service worker take control, then reload so the page is served from cache.
     await page.evaluate(async () => {

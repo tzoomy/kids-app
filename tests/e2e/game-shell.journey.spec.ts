@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
 import type { MysteryEggInfo } from '../../src/games/mysteryEgg/types';
 import { ENTRY_SLIDES, INTRO_SLIDES } from '../../src/games/mysteryEgg/slides';
 import { slideSeconds, slideWaitMs } from './helpers/slideTimings';
-import { enterMapByTap, getActiveScenes, getBuildingHit, getSpokenLines, tapTestId, waitForScene } from './helpers/journey';
+import { enterHomeByTap, enterMapByTap, getActiveScenes, getSpokenLines, tapTestId, waitForScene } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
 const PORTRAIT = 'portrait-800x1280';
@@ -65,7 +65,8 @@ const SEEN: Seed = { v: 2, introSeen: true, entrySeen: ['workshop'] };
 
 /** Real tap on the egg button, then wait for the map scene to be drawn. Does not skip the intro. */
 async function openShellByTap(page: Page): Promise<MysteryEggInfo> {
-  await tapTestId(page, 'mystery-egg-btn');
+  // Straight after the profile tap the workshop hub is already up (enterHomeByTap); from the games room the egg button goes back to it.
+  if (!(await getActiveScenes(page)).includes('MysteryEggScene')) await tapTestId(page, 'mystery-egg-btn');
   await waitForScene(page, 'MysteryEggScene');
   // `hub` = not tappable yet (assets or the intro images are still loading), so wait for `intro` or `map`.
   return waitInfo(page, (i) => i.ready && i.scene === 'MysteryEggScene' && i.phase !== 'hub', 'the shell never became ready');
@@ -96,7 +97,7 @@ test.describe('game-shell', () => {
   test('[AC-01] @single-orientation full journey: egg button -> intro (4 taps) -> map -> Workshop -> walking -> entry (2 slides) -> the Workshop game -> win -> map with the piece flying into the nest; no Workshop button', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(180_000);
-    await enterMapByTap(page, 'profile-a');
+    await enterHomeByTap(page, 'profile-a');
     const first = await openShellByTap(page);
     expect(first.rects).not.toHaveProperty('workshopBtn');
 
@@ -146,11 +147,10 @@ test.describe('game-shell', () => {
     expect(back.heartsLit).toEqual([0]);
     expect(back.eggLevel).toBe(1);
     expect(back.map?.worlds.workshop).toMatchObject({ completed: [1], fill: 1 });
-    // No intro or entry slides this time, and the way back to the old map still works.
+    // No intro or entry slides this time, and the home button goes back to the profile select.
     expect(back.map?.slide).toBeNull();
     await tap(page, 'backBtn');
-    await waitForScene(page, 'MapScene');
-    expect(await getBuildingHit(page, 'language-house')).not.toBeNull();
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
   });
 
   test('[AC-03] @single-orientation the map shows the nest, the heart panel, the back button and five worlds (Workshop open, four locked) with big tap rectangles that overlap nothing', async ({ page }, testInfo) => {
@@ -277,7 +277,7 @@ test.describe('game-shell', () => {
   test('[AC-20] @single-orientation world taps do nothing unless the map is up: not during the intro slides, not while the friends walk', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);
-    await enterMapByTap(page, 'profile-a');
+    await enterHomeByTap(page, 'profile-a');
     const first = await openShellByTap(page);
     expect(first.phase).toBe('intro');
     // A tap where a closed world sits only advances the slide: no wiggle, no walk.
@@ -358,13 +358,13 @@ test.describe('game-shell', () => {
       expect(back.x < r.x + r.width && back.x + back.width > r.x && back.y < r.y + r.height && back.y + back.height > r.y, id).toBe(false);
     }
     await tap(page, 'backBtn');
-    await waitForScene(page, 'MapScene');
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
   });
 
   test('[AC-10] @single-orientation the intro: 4 slides on the first visit, a tap advances and requests the French then the Hebrew line, the skip button skips all, and the next visit goes straight to the map', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);
-    await enterMapByTap(page, 'profile-a');
+    await enterHomeByTap(page, 'profile-a');
     const first = await openShellByTap(page);
     expect(first.phase).toBe('intro');
     expect(first.map?.slide).toMatchObject({ kind: 'intro', world: null, index: 0, count: 4 });
@@ -393,13 +393,13 @@ test.describe('game-shell', () => {
     expect(map.map?.slide).toBeNull();
 
     // The next visit (a fresh page load) goes straight to the map.
-    await enterMapByTap(page, 'profile-a');
+    await enterHomeByTap(page, 'profile-a');
     const again = await openShellByTap(page);
     expect(again.phase).toBe('map');
     expect(again.map?.slide).toBeNull();
 
     // Another profile has its own intro, and a tap on the last slide ends it too.
-    await enterMapByTap(page, 'profile-b');
+    await enterHomeByTap(page, 'profile-b');
     const other = await openShellByTap(page);
     expect(other.phase).toBe('intro');
     for (let n = 0; n < 4; n++) await tap(page, 'slideTap');
@@ -410,7 +410,7 @@ test.describe('game-shell', () => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(120_000);
     const lines = INTRO_SLIDES[3].lines;
-    await enterMapByTap(page, 'profile-a');
+    await enterHomeByTap(page, 'profile-a');
     const first = await openShellByTap(page);
     expect(first.phase).toBe('intro');
     let since = 0;
@@ -501,14 +501,16 @@ test.describe('game-shell', () => {
   test('[AC-26] [AC-27] @single-orientation an old v2 save with introSeen true (the first shell release) sees the intro once, keeps its progress, and never sees it again', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);
-    await enterMapByTap(page, 'profile-a');
     // Exactly what the first shell release stored for a child who had seen the intro: a boolean, no version (seed only).
-    await page.evaluate(() =>
-      window.localStorage.setItem(
-        'kids-app-mystery-egg:a',
-        JSON.stringify({ v: 2, worlds: { workshop: { level: 1, completed: [1] } }, pieces: ['feather'], introSeen: true, entrySeen: ['workshop'] }),
-      ),
-    );
+    await enterHomeByTap(page, 'profile-a', {
+      beforeProfileTap: () =>
+        page.evaluate(() =>
+          window.localStorage.setItem(
+            'kids-app-mystery-egg:a',
+            JSON.stringify({ v: 2, worlds: { workshop: { level: 1, completed: [1] } }, pieces: ['feather'], introSeen: true, entrySeen: ['workshop'] }),
+          ),
+        ),
+    });
     const first = await openShellByTap(page);
     expect(first.phase).toBe('intro');
     expect(first.map?.slide).toMatchObject({ kind: 'intro', index: 0, count: 4 });
@@ -525,13 +527,13 @@ test.describe('game-shell', () => {
     expect(map.map?.pieces).toEqual(['feather']);
     expect(map.map?.entrySeen).toEqual(['workshop']);
 
-    // Not again: back to the old map and in again, then after a full reload of the app.
+    // Not again: back to the profile select and in again, then after a full reload of the app.
     await tap(page, 'backBtn');
-    await waitForScene(page, 'MapScene');
+    await page.locator('[data-testid="profile-a"]').click();
     const again = await openShellByTap(page);
     expect(again.phase).toBe('map');
     expect(again.map?.slide).toBeNull();
-    await enterMapByTap(page, 'profile-a');
+    await enterHomeByTap(page, 'profile-a');
     const reloaded = await openShellByTap(page);
     expect(reloaded.phase).toBe('map');
     expect(reloaded.map?.slide).toBeNull();

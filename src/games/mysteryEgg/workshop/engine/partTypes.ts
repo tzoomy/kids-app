@@ -63,6 +63,11 @@ export interface PartHandle {
   remove?(name: string): void;
   /** E.g. a held balloon let go (the lever's `release` cord target, levels.cjs L15 `red.held = false`). */
   release?(): void;
+  /**
+   * True while the part has scripted work pending that no body shows (e.g. the pulley lift timer). The world's rest check (phase e)
+   * treats the world as moving, and resets its rest counter, while any handle is busy; `timeoutSteps` still ends the run.
+   */
+  busy?(): boolean;
 }
 
 export interface PartFactory<P> {
@@ -70,5 +75,5 @@ export interface PartFactory<P> {
   /** Validates the instance's `params` (with defaults applied). */
   params: z.ZodType<P, z.ZodTypeDef, unknown>;
   /** Builds bodies/constraints into ctx in a fixed internal order; draws jitter via ctx.j() only for jittered fields. */
-  build(ctx: BuildCtx, inst: { id: string; params: P; variant?: string }): PartHandle;
+  build(ctx: BuildCtx, inst: { id: string; params: P; variant?: string; at?: { x: number; y: number }; angle?: number }): PartHandle;
 }

@@ -1,7 +1,7 @@
 # `station-trail` — Station trail inside each world
 
 Status: **draft — pending owner approval** (the idea was approved by Maor on 2026-11-13, `docs/WORLDS.md` "Infrastructure (approved ideas)" item 2; the details below are pending owner review).
-Pass in progress: **1** (set by the lead developer on 2026-11-13 for the Pass-1 implementation; the spec itself is not approved yet, so everything below may still change).
+Pass in progress: **1** (set by קלאודיה on 2026-11-13 for the Pass-1 implementation; the spec itself is not approved yet, so everything below may still change).
 
 ## Summary
 

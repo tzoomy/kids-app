@@ -8,7 +8,7 @@ import { bellHitBy, createBellSensor, type BellSensor } from '../parts/bell';
 import { partFactory } from '../parts';
 import type { LevelDef, Placement } from './levelDef';
 import { MATERIALS } from './materials';
-import { evaluateRun, shouldEmitGoal } from './rules';
+import { evaluateRun, evaluateRunSafe, shouldEmitGoal } from './rules';
 import type { WorkshopBody, WorkshopEngine, WorkshopMatter } from './matter';
 import type { Box, BuildCtx, PartHandle, StepCtx, WorldEvent, WorldRun } from './partTypes';
 
@@ -21,6 +21,8 @@ export interface WorldOptions {
   jitter?: number;
   /** Engine timeScale (default PHYSICS_TIME_SCALE 1.25); read once at construction. */
   timeScale?: number;
+  /** Strict end-of-run rules: a fail-rule gap throws (the sim and def checks). Default false: the live path logs the gap and falls back to the last rule (review #9). */
+  strictRules?: boolean;
 }
 
 function mulberry(a: number): () => number {
@@ -47,10 +49,18 @@ export class WorkshopWorld {
   private readonly byId = new Map<string, PartHandle>();
   private readonly rng: () => number;
   private readonly jitter: number;
+  private readonly strictRules: boolean;
   private readonly buildCtx: BuildCtx;
   private readonly stepCtx: StepCtx;
   private n = 0;
   private restCount = 0;
+  /** Set when `def.goal.id` was emitted (by any event, see `ev`); `run.endOnGoal` ends the run on it. */
+  private goalEmitted = false;
+  /** The start object's handle (kept from release()); `run.bounds` looks at its bodies only. */
+  private startHandle: PartHandle | null = null;
+  private destroyed = false;
+  /** The single collisionStart listener (registered after settle); kept so destroy() can take it off the engine. */
+  private collisionListener: ((e: { pairs: Array<{ bodyA: WorkshopBody; bodyB: WorkshopBody }> }) => void) | null = null;
 
   constructor(
     private readonly M: WorkshopMatter,
@@ -60,6 +70,7 @@ export class WorkshopWorld {
   ) {
     this.rng = mulberry(opts.seed ?? 1);
     this.jitter = opts.jitter ?? def.run.jitterDefault;
+    this.strictRules = opts.strictRules ?? false;
     this.engine = M.Engine.create();
     this.timeScale = opts.timeScale ?? PHYSICS_TIME_SCALE;
     applyPhysicsConfig(this.engine, this.timeScale);
@@ -85,22 +96,42 @@ export class WorkshopWorld {
     };
 
     // (1) Construction: def.build in order; jitter is drawn only by entries that exist.
+    // def.start.buildBefore (default off): the start object is created at construction, right before the named build part (Composite order).
     for (const entry of def.build) {
       if ('fixture' in entry) this.addFixture(entry.fixture);
-      else this.addPart(entry.part);
+      else {
+        if (def.start.buildBefore === entry.part.id) this.startHandle = this.addPart(def.start.part);
+        this.addPart(entry.part);
+      }
     }
 
     // (2) Settle: engine updates with the resolver pin; no behaviours, no events, no bells, no collision listener yet.
     for (let i = 0; i < def.run.settleSteps; i++) this.advance();
 
     // One collisionStart listener (registered after settle, as L20World), dispatching per pair to parts in def order.
-    M.Events.on(this.engine, 'collisionStart', (e) => {
+    this.collisionListener = (e) => {
       for (const pair of e.pairs) {
         const a = pair.bodyA.parent?.label ?? pair.bodyA.label;
         const b = pair.bodyB.parent?.label ?? pair.bodyB.label;
         for (const { handle } of this.handles) handle.onCollision?.(this.stepCtx, a, b);
       }
-    });
+    };
+    M.Events.on(this.engine, 'collisionStart', this.collisionListener);
+  }
+
+  /**
+   * Tears the world down once it is no longer used (the scene at the next Play / failure reset / SHUTDOWN, the trajectory preview when
+   * it is done): the collision listener comes off the engine and the engine's bodies, constraints and pair state are cleared. Idempotent;
+   * `step()` and `release()` do nothing afterwards. Reads of `events` / `run` stay valid.
+   */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    const { M } = this;
+    if (this.collisionListener) M.Events.off(this.engine, 'collisionStart', this.collisionListener);
+    this.collisionListener = null;
+    M.Composite.clear(this.engine.world, false);
+    M.Engine.clear(this.engine);
   }
 
   /** The handle of a part instance (build parts at once; the start object after release). */
@@ -112,9 +143,10 @@ export class WorkshopWorld {
 
   /** (3) Play: the start object (jittered), then the sensors in def order; the step counter restarts at 0. */
   release(): void {
-    if (this.run.state !== 'idle') return;
+    if (this.destroyed || this.run.state !== 'idle') return;
     const { M, def } = this;
-    const start = this.addPart(def.start.part);
+    const start = def.start.buildBefore === undefined ? this.addPart(def.start.part) : this.startHandle;
+    this.startHandle = start;
     if (start) for (const b of Object.values(start.bodies)) M.Body.setVelocity(b, def.start.velocity);
     for (const s of def.sensors) this.sensors.push(createBellSensor(M, this.engine.world, s));
     this.n = 0;
@@ -124,45 +156,99 @@ export class WorkshopWorld {
 
   /** (4) One fixed step in phase order; returns true while the run goes on. */
   step(): boolean {
-    if (this.run.state !== 'running') return false;
+    if (this.destroyed || this.run.state !== 'running') return false;
     const ctx = this.stepCtx;
     const { run } = this.def;
+    // A goal emitted by ANY event this step ends an endOnGoal run where it happened (see `ev`): phase a/c before the advance, the
+    // advance's collision callbacks after it (like phase g).
+    const goalAtStart = this.goalEmitted;
+    const newGoal = (): boolean => run.endOnGoal && !goalAtStart && this.goalEmitted;
     // (a) mechanisms
     for (const { handle } of this.handles) handle.mechanism?.(ctx);
-    // (b) sensors in def order; each records only its first hit. Right after a hit, the goal event (def.goal) fires when the hit
-    // matches goal.when and every goal.requires pattern already happened (L20World: the seesaw rang the morning bell after a domino
-    // rang Coco's bell and the cord cut a string; same step).
+    if (newGoal()) {
+      this.finish();
+      return false;
+    }
+    // (b) sensors in def order (see sensorPhase)
+    if (this.sensorPhase()) {
+      this.finish();
+      return false;
+    }
+    // (c) observers. A goal emitted by an observer event (the L4 basket) ends an endOnGoal run here, before the engine advance: the
+    // sim's hook records the hit on this step (endStep = the goal step, as for a bell goal in phase b).
+    for (const { handle } of this.handles) handle.observe?.(ctx);
+    if (newGoal()) {
+      this.finish();
+      return false;
+    }
+    // (d) engine step
+    this.advance();
+    // (e) rest counting once n > restGraceSteps
+    if (this.n > run.restGraceSteps) {
+      // A part with unfinished scripted work (busy(), e.g. the pulley lift timer) keeps the world "moving", so the run stays open.
+      const moving = this.dynamics().some((b) => b.speed > run.restSpeed || b.angularSpeed > run.restAngular)
+        || this.handles.some(({ handle }) => handle.busy?.() === true);
+      this.restCount = moving ? 0 : this.restCount + 1;
+    }
+    // (f)
+    this.n++;
+    // A goal emitted by a collision callback during the advance (spring, catapult, seesaw onCollision) ends the run here.
+    if (newGoal()) {
+      this.finish();
+      return false;
+    }
+    // (g)
+    // endOnGoal: RunWatcher tests the goal first on the same advance, so a bell touch on the advance where bounds, rest or timeout also trip
+    // is a win. The next step's phase b would see exactly this position and n, so it is checked here, before the other end checks.
+    if (run.endOnGoal && this.sensorPhase()) {
+      this.finish();
+      return false;
+    }
+    // End checks mirror RunWatcher: bounds, then rest, then timeout (the goal ends the run in phase b of endOnGoal levels).
+    if (this.outOfBounds()) this.finish('run:out-of-bounds');
+    else if (this.restCount >= run.restSteps) this.finish('run:at-rest');
+    else if (this.n >= run.timeoutSteps) this.finish('run:timeout');
+    return this.run.state === 'running';
+  }
+
+  /**
+   * Phase b: sensors in def order; each records only its first hit. Right after a hit, the goal event (def.goal) fires when the hit
+   * matches goal.when and every goal.requires pattern already happened (L20World: the seesaw rang the morning bell after a domino
+   * rang Coco's bell and the cord cut a string; same step). Returns true when the goal was emitted AND `run.endOnGoal` is on (the caller
+   * ends the run at once, before observers and the engine advance; the other sensors of the same step are recorded first); always false with endOnGoal off, so the loop is unchanged.
+   */
+  private sensorPhase(): boolean {
+    let ended = false;
     for (const s of this.sensors) {
       if (s.hit !== null) continue;
       const b = bellHitBy(this.M, s, this.dynamics());
       if (b) {
         s.hit = this.n;
         s.by = b.label;
-        const id = `bell:${s.id}:${b.label}`;
-        this.ev(id);
-        if (shouldEmitGoal(this.def.goal, id, this.events)) this.ev(this.def.goal.id);
+        // `ev` emits the goal right after a hit that matches goal.when (and whose requirements already happened).
+        // The run ends on this goal, but every sensor hit of this step is still recorded: the loop finishes first.
+        if (this.ev(`bell:${s.id}:${b.label}`) && this.def.run.endOnGoal) ended = true;
       }
     }
-    // (c) observers
-    for (const { handle } of this.handles) handle.observe?.(ctx);
-    // (d) engine step
-    this.advance();
-    // (e) rest counting once n > restGraceSteps
-    if (this.n > run.restGraceSteps) {
-      const moving = this.dynamics().some((b) => b.speed > run.restSpeed || b.angularSpeed > run.restAngular);
-      this.restCount = moving ? 0 : this.restCount + 1;
-    }
-    // (f)
-    this.n++;
-    // (g)
-    if (this.restCount >= run.restSteps || this.n >= run.timeoutSteps) this.finish();
-    return this.run.state === 'running';
+    return ended;
   }
 
-  private finish(): void {
+  /** True when `run.bounds` is set and a start-object body's centre is outside it. */
+  private outOfBounds(): boolean {
+    const b = this.def.run.bounds;
+    if (!b || !this.startHandle) return false;
+    return Object.values(this.startHandle.bodies).some((body) => body.position.x < b.minX || body.position.x > b.maxX || body.position.y > b.maxY);
+  }
+
+  /** Ends the run. `cause` (def.run.endEvents) is emitted first so failReasons can name it; the goal end passes none. */
+  private finish(cause?: 'run:out-of-bounds' | 'run:at-rest' | 'run:timeout'): void {
+    if (cause && this.def.run.endEvents) this.ev(cause);
     this.run.state = 'ended';
     this.run.endStep = this.n;
-    const { result, reason } = evaluateRun(this.def, this.events, this.placement);
+    // The state is already 'ended': a throw here would leave an ended run without a result, so the live path never throws.
+    const { result, reason } = this.strictRules
+      ? evaluateRun(this.def, this.events, this.placement)
+      : evaluateRunSafe(this.def, this.events, this.placement);
     this.run.result = result;
     this.run.reason = reason;
   }
@@ -177,8 +263,16 @@ export class WorkshopWorld {
     return v + (this.jitter ? (this.rng() * 2 - 1) * this.jitter : 0);
   }
 
-  private ev(id: string): void {
+  /**
+   * Records an event. Any event (a bell hit, a basket catch, a part's own event) that matches `def.goal.when`, once every `goal.requires`
+   * already happened, is followed at once by `def.goal.id` (at most once). Returns true when this call emitted the goal.
+   */
+  private ev(id: string): boolean {
     this.events.push({ id, step: this.n });
+    if (this.goalEmitted || id === this.def.goal.id || !shouldEmitGoal(this.def.goal, id, this.events)) return false;
+    this.events.push({ id: this.def.goal.id, step: this.n });
+    this.goalEmitted = true;
+    return true;
   }
 
   /** Non-static bodies in Composite.allBodies order. */
@@ -237,14 +331,20 @@ export class WorkshopWorld {
     const factory = partFactory(inst.kind);
     if (!factory) throw new Error(`WorkshopWorld: no part factory registered for kind "${inst.kind}" (part "${inst.id}")`);
     let variant: string | undefined;
+    let at: { x: number; y: number } | undefined;
+    let angle: number | undefined;
     if (inst.socket !== undefined) {
       const put = this.placement[inst.socket];
       if (!put) return null;
+      // Several build parts may share a socket (L4 P1: the plank or the ramp); `socketPart` builds only the one the child put there.
+      if (inst.socketPart !== undefined && put.part !== inst.socketPart) return null;
       variant = put.variant;
+      at = put.at;
+      angle = put.angle;
     }
     if (this.byId.has(inst.id)) throw new Error(`WorkshopWorld: duplicate part id "${inst.id}"`);
     const params: unknown = factory.params.parse(inst.params);
-    const handle = factory.build(this.buildCtx, { id: inst.id, params, variant });
+    const handle = factory.build(this.buildCtx, { id: inst.id, params, variant, at, angle });
     this.handles.push({ id: inst.id, handle });
     this.byId.set(inst.id, handle);
     return handle;

@@ -4,7 +4,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { MysteryEggInfo } from '../../src/games/mysteryEgg/types';
 import { STORAGE_KEY } from '../../src/core/storage/schema';
-import { enterMapByTap, getStableBox, tapTestId, waitForScene } from './helpers/journey';
+import { enterMapByTap, tapTestId, waitForScene } from './helpers/journey';
+import { openParentSettingsThroughGate } from './helpers/parentGate';
 
 const LANDSCAPE = 'landscape-1280x800';
 // Board coordinates (src/games/mysteryEgg/layout.ts): the slot (hint, magnet target) and a few places on the board.
@@ -297,22 +298,15 @@ test.describe('workshop-free-placement (L1)', () => {
 
 // The parent switch behind the REAL parent gate: no ?e2e=1 (that bypass skips the gate), no hooks; the stored settings are read from localStorage.
 test.describe('workshop-free-placement parent switch', () => {
-  async function holdParentButton(page: Page): Promise<void> {
-    const box = await getStableBox(page, 'parent-gate-btn');
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await expect(page.locator('[data-testid="parent-exit-btn"]')).toBeVisible({ timeout: 6_000 });
-    await page.mouse.up();
-  }
   const stored = (page: Page): Promise<boolean | undefined> =>
     page.evaluate((key) => (JSON.parse(window.localStorage.getItem(key) ?? '{}') as { settings?: { alwaysShowMarkers?: boolean } }).settings?.alwaysShowMarkers, STORAGE_KEY);
 
-  test('[AC-09] @single-orientation the real 3 s parent hold opens the settings; the markers switch is off, turning it on and saving persists it across a reload', async ({ page }, testInfo) => {
+  test('[AC-09] @single-orientation a real tap and the multiplication gate open the settings; the markers switch is off, turning it on and saving persists it across a reload', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
     await page.goto('./');
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
-    await holdParentButton(page);
+    await openParentSettingsThroughGate(page);
     const toggle = page.locator('[data-testid="parent-always-markers"]');
     await expect(toggle).toBeVisible();
     await expect(toggle).not.toBeChecked();
@@ -324,7 +318,7 @@ test.describe('workshop-free-placement parent switch', () => {
     await page.reload();
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     expect(await stored(page)).toBe(true);
-    await holdParentButton(page);
+    await openParentSettingsThroughGate(page);
     await expect(page.locator('[data-testid="parent-always-markers"]')).toBeChecked();
     // Turning it off again persists too.
     await page.locator('[data-testid="parent-always-markers"]').uncheck();

@@ -5,16 +5,15 @@
 // Runtime: about 30 s.
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { Machine, RUN_WATCHER_CONFIG, simulateRun, type MatterLib } from '../../src/games/mysteryEgg/machine';
-import { RunWatcher, STEP_MS, type RunResult } from '../../src/games/mysteryEgg/run';
+import { STEP_MS } from '../../src/games/mysteryEgg/run';
 import { GAME_SPEEDS, frameAccumulate, maxStepsPerFrame, stepRateFor, type GameSpeed } from '../../src/games/mysteryEgg/gameSpeed';
 import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { L1Board, l1PlacementFor, simulateL1Run, toRunResult, type L1RunResult } from './helpers/l1Sim';
 
-const M1 = MatterModule as unknown as MatterLib;
 const M20 = MatterModule as unknown as WorkshopMatter;
 const FRAME_MS = 1000 / 60;
 const pct = (xs: number[], p: number): number => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))];
@@ -40,18 +39,15 @@ describe('L1 at every speed', () => {
   const OFFS: Array<[number, number]> = [];
   for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) OFFS.push([dx, dy]);
 
-  function l1(speed: GameSpeed, rampPlaced: boolean, off: [number, number], ramp = 0): { result: RunResult; steps: number; frames: number } {
-    const engine = M1.Engine.create();
-    const machine = new Machine(M1, engine, { x: off[0], y: off[1] });
-    if (rampPlaced) machine.placeRamp({ x: ramp, y: ramp });
-    machine.launch();
-    const watcher = new RunWatcher(RUN_WATCHER_CONFIG);
-    let result: RunResult = { status: 'running' };
+  function l1(speed: GameSpeed, rampPlaced: boolean, off: [number, number], ramp = 0): { result: L1RunResult; steps: number; frames: number } {
+    const board = new L1Board(l1PlacementFor({ rampPlaced, rampOffset: { x: ramp, y: ramp } }), { ballOffset: { x: off[0], y: off[1] } });
+    board.launch();
     const r = frames(speed, () => {
-      result = watcher.update(machine.step());
-      return result.status === 'running';
+      board.step();
+      return board.world.run.state === 'running';
     });
-    machine.dispose();
+    const result = toRunResult(board.world.run as { result: 'win' | 'fail'; reason: string });
+    board.dispose();
     return { result, steps: r.steps, frames: r.frames };
   }
 
@@ -62,7 +58,7 @@ describe('L1 at every speed', () => {
       for (const off of OFFS) {
         for (const ramp of [0, 2]) {
           const live = l1(speed, true, off, ramp);
-          const ref = simulateRun(M1, { rampPlaced: true, ballOffset: { x: off[0], y: off[1] }, rampOffset: { x: ramp, y: ramp } });
+          const ref = simulateL1Run({ rampPlaced: true, ballOffset: { x: off[0], y: off[1] }, rampOffset: { x: ramp, y: ramp } });
           expect(live.result, `${speed} ${off} ${ramp}`).toEqual(ref.result);
           expect(live.steps).toBe(ref.steps);
           if (live.result.status === 'success') {

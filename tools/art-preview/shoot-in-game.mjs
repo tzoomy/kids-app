@@ -10,7 +10,7 @@
  *   --port <n>    vite preview port (default: 4316, or $SHOOT_PORT)
  *
  * Frames (matching the old journey spec):
- *   profiles, map, restaurant start — 1280×800 and 800×1280
+ *   profiles, home (Bip's workshop, PR-H1), map (the games room), restaurant start — 1280×800 and 800×1280
  *   bubbles, parent — 1280×800 only
  *
  * The fuller ready-for-merge set in docs/PROCESS.md (age-2 vs age-5 starts,
@@ -77,7 +77,29 @@ async function shootViewport(browser, { width, height }, shots) {
     }
 
     await page.locator('[data-testid="profile-a"]').click();
+    // PR-H1: the profile pick opens Bip's workshop (home); its door leads into the games room (the map).
+    const hub = () => page.evaluate(() => window.__testHooks__?.getMysteryEggInfo?.() ?? null);
+    await page.waitForFunction(() => {
+      const i = window.__testHooks__?.getMysteryEggInfo?.();
+      return i && i.scene === 'MysteryEggScene' && i.ready && i.phase !== 'hub';
+    }, null, { timeout: 30_000 });
+    let info = await hub();
+    if (info.phase === 'intro' && info.rects.skipBtn) {
+      const r = info.rects.skipBtn;
+      await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    }
+    await page.waitForFunction(() => window.__testHooks__?.getMysteryEggInfo?.()?.phase === 'map', null, { timeout: 20_000 });
+    await page.waitForTimeout(800);
+    if (shots.includes('home')) {
+      await page.screenshot({ path: path.join(outDir, `home-${sizeTag}.png`) });
+      console.log(`Saved home-${sizeTag}.png`);
+    }
+    info = await hub();
+    const door = info.rects.gamesDoor;
+    await page.mouse.click(door.x + door.width / 2, door.y + door.height / 2);
+    await page.waitForFunction(() => window.__testHooks__.getActiveScenes().includes('MapScene'), null, { timeout: 20_000 });
     await waitForGameReady(page);
+    await page.waitForTimeout(1200);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     if (shots.includes('map')) {
       await page.screenshot({ path: path.join(outDir, `map-${sizeTag}.png`) });
@@ -155,12 +177,13 @@ async function main() {
       // Fresh page per size so Phaser FIT uses the native canvas, not a letterboxed resize.
       await shootViewport(browser, { width: 1280, height: 800 }, [
         'profiles',
+        'home',
         'map',
         'restaurant',
         'bubbles',
         'parent',
       ]);
-      await shootViewport(browser, { width: 800, height: 1280 }, ['profiles', 'map', 'restaurant']);
+      await shootViewport(browser, { width: 800, height: 1280 }, ['profiles', 'home', 'map', 'restaurant']);
     } finally {
       await browser.close();
     }

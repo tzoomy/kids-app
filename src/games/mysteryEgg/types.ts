@@ -30,7 +30,8 @@ export type EggTarget =
   | 'backBtn'
   | 'goBtn'
   | 'playBtn'
-  | 'earBtn'
+  /** Bip, the robot: the tap target of the Hebrew goal hint (replaced the ear button, 2026-12-01). */
+  | 'robot'
   | 'bunny'
   | 'continueBtn'
   | 'slot'
@@ -40,7 +41,10 @@ export type EggTarget =
   | 'partDomino1'
   | 'partDomino2'
   | 'partScissors'
-  | `socket-${string}`;
+  | `socket-${string}`
+  /** A Workshop pack level's tray part by id (`part-ramp1`, `part-plank`, ...). */
+  | `part-${string}`
+  | 'gamesDoor';
 
 /** Per world, on the map (read hook). */
 export interface WorldInfo {
@@ -61,6 +65,10 @@ export interface SlideInfo {
 
 /** Map-only fields of the snapshot (absent in the build scene). */
 export interface MapInfo {
+  /** The Workshop level the Workshop world opens (the resume point of this profile). */
+  workshopLevel: number;
+  /** The workshop's door to the games room. */
+  door: 'closed' | 'open';
   heartFill: number[];
   pieces: string[];
   readyToHatch: boolean;
@@ -174,7 +182,7 @@ export interface WorkshopL20Info {
   /** The ladder step reached (the failed-run count up to 6): 3 glowing socket, 4 trajectory, 5 ghost part, 6 Bip places one part. */
   hintRung: number;
   /** Step 5: the translucent ghost of the next needed part (part id, socket, orientation) until it is placed, or null. */
-  ghost: { part: string; socketId: string; orientation: 'down-right' | 'upright' } | null;
+  ghost: { part: string; socketId: string; orientation: 'down-right' | 'down-left' | 'upright' } | null;
   /**
    * Step 4 and later: the dotted trajectory of the current setup (read-only). `points` = the sampled ball positions of the headless
    * run, `visible` = the dots are on screen (false while a run plays), `first`/`last` = the release point and the final resting
@@ -192,6 +200,39 @@ export interface WorkshopL20Info {
   /** The egg piece flew to the nest and the egg glows (the win finale reached its end). */
   eggPieceInNest: boolean;
   partsInTrayCount: number;
+  rects: Partial<Record<EggTarget, EggPageRect>>;
+}
+
+/** Read-only snapshot of a Workshop pack level scene, L2-L4 (`getMysteryEggInfo()` while `WorkshopL2Scene`..`WorkshopL4Scene` is active; docs/specs/workshop-l2-l4.md). Rectangles are page CSS px. */
+export interface WorkshopLevelInfo {
+  scene: 'WorkshopL2Scene' | 'WorkshopL3Scene' | 'WorkshopL4Scene';
+  level: 2 | 3 | 4;
+  phase: EggPhase;
+  ready: boolean;
+  failedRuns: number;
+  /** The level's sockets show their markers (early band: always). */
+  markersVisible: boolean;
+  /** The short ladder step reached: 0 none, 1 hint line, 2 glow + ghost. */
+  hintRung: number;
+  hintGlow: string | null;
+  ghost: { part: string; socketId: string; orientation: string } | null;
+  breakPoint: { x: number; y: number; kind: BreakKind } | null;
+  /** Every socket: typed hint slots (ramp, plank) and free sockets (no marker); centre in board px, page rect of its drop zone. */
+  sockets: Array<{ id: string; type: string; x: number; y: number; occupiedBy: string | null; glowing: boolean; markerVisible: boolean; rect: EggPageRect }>;
+  /** Every tray part: board position, angle (degrees), socket, facing. */
+  parts: Array<{ id: string; kind: string; x: number; y: number; angle: number; socketId: string | null; inTray: boolean; flipped: boolean; rect: EggPageRect }>;
+  /** The Placement the next Play builds (free mode: `at` per entry). */
+  placement: Record<string, { part: string; variant?: string; at?: { x: number; y: number }; angle?: number }>;
+  lastDrop: { part: string; accepted: boolean; reason: string | null; socketId: string | null } | null;
+  run: WorldRun;
+  events: WorldEvent[];
+  /** The level's sleeper (Moustache L2-L3, Bruno L4). */
+  sleeper: 'asleep' | 'stir' | 'awake';
+  /** L3: the whisk reached Bip in the finale. */
+  reward: boolean;
+  profileId: string;
+  snapMagnet: boolean;
+  flipHandle: { visible: boolean; rect: EggPageRect | null; artInUse: boolean };
   rects: Partial<Record<EggTarget, EggPageRect>>;
 }
 

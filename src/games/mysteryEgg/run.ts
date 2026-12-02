@@ -5,7 +5,7 @@
  *  - 2nd failed run: `vo-he-robot-help-1`, the GOAL hint (explains the request, never the solution). No pointer.
  *  - 3rd failed run and every later one: `vo-he-robot-help-2`, the GLOWING-SLOT hint (GDD hint step 3), together with
  *    the pulsing pointer at the empty slot.
- * The robot's ear button is separate: it plays help-1 at any time (`EAR_LINE_ID`) and is not a ladder step.
+ * A tap on the robot is separate: it plays help-1 at any time (`ROBOT_TAP_LINE_ID`) and is not a ladder step.
  */
 export const HINT_LADDER = [
   { afterFailedRuns: 2, lineId: 'vo-he-robot-help-1', step: 'goal', pointer: false },
@@ -16,11 +16,11 @@ export type HintLineId = (typeof HINT_LADDER)[number]['lineId'];
 export type HintStep = (typeof HINT_LADDER)[number]['step'];
 
 /**
- * The robot ear button gives HEBREW help at any time (intro and build): it plays the goal hint, `vo-he-robot-help-1`
- * (decided by Maor via the team lead, 2026-11-25). It is not a ladder step: it never counts as a failed run and never
- * shows the pointer; `vo-he-robot-help-2` stays the last automatic rung.
+ * A tap on the robot gives HEBREW help at any time (intro and build): it plays the goal hint, `vo-he-robot-help-1`
+ * (decided by Maor via the team lead, 2026-11-25; the ear button became a tap on the robot, decided by Maor 2026-12-01). It is
+ * not a ladder step: it never counts as a failed run and never shows the pointer; `vo-he-robot-help-2` stays the last automatic rung.
  */
-export const EAR_LINE_ID: HintLineId = HINT_LADDER[0].lineId;
+export const ROBOT_TAP_LINE_ID: HintLineId = HINT_LADDER[0].lineId;
 
 /** Fixed simulation step (60 Hz). Outcomes depend on step counts, never on frame times. */
 export const STEP_MS = 1000 / 60;
@@ -57,62 +57,6 @@ export function recordRun(state: RunTrackerState, outcome: 'success' | 'fail'): 
     state: { ...state, failedRuns, hintsGiven: state.hintsGiven + 1 },
     hint: { lineId: rung.lineId, step: rung.step, pointer: rung.pointer },
   };
-}
-
-export type FailReason = 'out-of-bounds' | 'at-rest' | 'timeout';
-export type RunResult = { status: 'running' } | { status: 'success' } | { status: 'fail'; reason: FailReason };
-
-/** What the physics step reports to the watcher after each step. */
-export interface RunSample {
-  /** 1-based number of steps since Play. */
-  step: number;
-  x: number;
-  y: number;
-  /** Ball speed in px per step. */
-  speed: number;
-  /** Distance from the ball centre to the bell centre. */
-  bellDistance: number;
-}
-
-export interface RunWatcherConfig {
-  /** Ball radius + bell reach: the bell rings when the distance is below this. */
-  reach: number;
-  bounds: { minX: number; maxX: number; maxY: number };
-  /** Below this speed (px per step) the ball counts as resting. */
-  restSpeed: number;
-  /** Consecutive resting steps before the run is called. */
-  restSteps: number;
-  timeoutSteps: number;
-}
-
-/** Decides the result of one run, step by step. The first final result sticks. */
-export class RunWatcher {
-  private restCount = 0;
-  private minDistance = Infinity;
-  private result: RunResult = { status: 'running' };
-
-  constructor(private readonly cfg: RunWatcherConfig) {}
-
-  /** Closest the ball centre came to the bell centre during this run (Infinity before the first sample). */
-  get minBellDistance(): number {
-    return this.minDistance;
-  }
-
-  update(s: RunSample): RunResult {
-    if (this.result.status !== 'running') return this.result;
-    const { cfg } = this;
-    this.minDistance = Math.min(this.minDistance, s.bellDistance);
-    if (s.bellDistance < cfg.reach) {
-      this.result = { status: 'success' };
-    } else if (s.x < cfg.bounds.minX || s.x > cfg.bounds.maxX || s.y > cfg.bounds.maxY) {
-      this.result = { status: 'fail', reason: 'out-of-bounds' };
-    } else {
-      this.restCount = s.speed < cfg.restSpeed ? this.restCount + 1 : 0;
-      if (this.restCount >= cfg.restSteps) this.result = { status: 'fail', reason: 'at-rest' };
-      else if (s.step >= cfg.timeoutSteps) this.result = { status: 'fail', reason: 'timeout' };
-    }
-    return this.result;
-  }
 }
 
 /** A failed run that still passed within twice the bell's reach earns the gentle "Presque !" line. */

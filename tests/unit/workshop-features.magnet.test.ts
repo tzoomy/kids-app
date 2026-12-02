@@ -6,7 +6,7 @@ import { resolveFreeDrop } from '../../src/games/mysteryEgg/workshop/freePlaceme
 import { RAMP_SLOT } from '../../src/games/mysteryEgg/layout';
 import { l1RampContext, resolveL1Drop } from '../../src/games/mysteryEgg/workshop/freePlacement/l1Board';
 import { magnetRadiusBoard } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
-import { exactRadiusBoard, resolveSocketDrop, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
+import { resolveSocketDrop, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 import { L20_SOCKETS, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
 import type { SlotDef } from '../../src/games/mysteryEgg/snap';
@@ -20,7 +20,7 @@ const resolveL20Drop = (
   occupied: ReadonlySet<string>,
   sockets: readonly L20Socket[] = L20_SOCKETS,
   minHit = 0,
-  opts: { magnet?: boolean; exactBoard?: number } = {},
+  opts: { magnet?: boolean; cssPerWorld?: number } = {},
 ) => resolveSocketDrop(part, at, occupied, defSockets(sockets), minHit, opts);
 
 const slots: SlotDef[] = [{ id: 's1', x: 400, y: 300, accepts: ['ramp'] }];
@@ -61,14 +61,20 @@ describe('snap magnet off: resolveFreeDrop never snaps', () => {
 
 describe('L20 sockets with the magnet off', () => {
   const R1 = L20_SOCKETS.find((s) => s.id === 'R1')!;
-  const ram = (at: { x: number; y: number }, opts?: { magnet?: boolean; exactBoard?: number }) => resolveL20Drop('ramp', at, new Set(), L20_SOCKETS, 0, opts);
+  const ram = (at: { x: number; y: number }, opts?: { magnet?: boolean; cssPerWorld?: number }) => resolveL20Drop('ramp', at, new Set(), L20_SOCKETS, 0, opts);
 
-  it('[AC-04] the exact radius is 24 CSS px converted with the live scale, never below 12 board px', () => {
-    expect(exactRadiusBoard(0.8)).toBeCloseTo(30, 6);
-    expect(exactRadiusBoard(1)).toBeCloseTo(24, 6);
-    expect(exactRadiusBoard(4)).toBe(12);
-    expect(exactRadiusBoard(undefined)).toBeCloseTo(30, 6);
-    expect(exactRadiusBoard(0)).toBeCloseTo(30, 6);
+  it('[AC-04] the exact radius is 24 CSS px converted with the live scale (fallback 0.8 when unknown), never below 12 board px', () => {
+    const accepts = (d: number, cssPerWorld?: number) => ram({ x: R1.x + d, y: R1.y }, { magnet: false, cssPerWorld }).accepted;
+    expect(accepts(29.9, 0.8)).toBe(true);
+    expect(accepts(30.1, 0.8)).toBe(false);
+    expect(accepts(23.9, 1)).toBe(true);
+    expect(accepts(24.1, 1)).toBe(false);
+    for (const unknown of [undefined, 0, -1, Number.NaN]) {
+      expect(accepts(29.9, unknown), `scale ${unknown}`).toBe(true);
+      expect(accepts(30.1, unknown), `scale ${unknown}`).toBe(false);
+    }
+    expect(accepts(12, 4)).toBe(true);
+    expect(accepts(12.1, 4)).toBe(false);
   });
 
   it('[AC-04] magnet on (default) is unchanged: 100 board px from R1 still snaps', () => {
@@ -77,41 +83,73 @@ describe('L20 sockets with the magnet off', () => {
   });
 
   it('[AC-04] magnet off accepts only within the exact radius of the socket centre, otherwise too-far', () => {
-    const exact = exactRadiusBoard(0.8);
-    expect(ram({ x: R1.x, y: R1.y }, { magnet: false, exactBoard: exact })).toEqual({ accepted: true, socketId: 'R1', x: R1.x, y: R1.y });
-    expect(ram({ x: R1.x + exact - 1, y: R1.y }, { magnet: false, exactBoard: exact })).toMatchObject({ accepted: true, socketId: 'R1' });
-    expect(ram({ x: R1.x + exact + 1, y: R1.y }, { magnet: false, exactBoard: exact })).toEqual({ accepted: false, reason: 'too-far' });
-    expect(ram({ x: R1.x + 100, y: R1.y }, { magnet: false, exactBoard: exact })).toEqual({ accepted: false, reason: 'too-far' });
+    const exact = 30; // 24 CSS px at scale 0.8
+    expect(ram({ x: R1.x, y: R1.y }, { magnet: false, cssPerWorld: 0.8 })).toEqual({ accepted: true, socketId: 'R1', x: R1.x, y: R1.y });
+    expect(ram({ x: R1.x + exact - 1, y: R1.y }, { magnet: false, cssPerWorld: 0.8 })).toMatchObject({ accepted: true, socketId: 'R1' });
+    expect(ram({ x: R1.x + exact + 1, y: R1.y }, { magnet: false, cssPerWorld: 0.8 })).toEqual({ accepted: false, reason: 'too-far' });
+    expect(ram({ x: R1.x + 100, y: R1.y }, { magnet: false, cssPerWorld: 0.8 })).toEqual({ accepted: false, reason: 'too-far' });
   });
 
   it('[AC-04] magnet off: a release at exactly 24 CSS px is accepted at scales 0.5762, 1 and 0.6406, and 28 CSS px is rejected', () => {
     // QA 820x1180 (scale 0.5762): the exact radius is 24 / 0.5762 = 41.65 board px and the boundary is inclusive.
     for (const s of [0.5762, 1, 0.6406]) {
-      const exactBoard = exactRadiusBoard(s);
-      const opts = { magnet: false, exactBoard };
+      const opts = { magnet: false, cssPerWorld: s };
       const onEdge = 24 / s;
       const diag = onEdge / Math.SQRT2;
       const tooFar = 28 / s;
       expect(ram({ x: R1.x + onEdge, y: R1.y }, opts), `x edge at scale ${s}`).toEqual({ accepted: true, socketId: 'R1', x: R1.x, y: R1.y });
       expect(ram({ x: R1.x - onEdge, y: R1.y }, opts), `-x edge at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
       expect(ram({ x: R1.x + diag, y: R1.y + diag }, opts), `diagonal edge at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
-      // the scene converts the pointer board -> CSS -> board before the drop is resolved
-      const viaCss = (v: number, o: number) => (o + v) * s / s;
-      expect(ram({ x: viaCss(onEdge, R1.x), y: R1.y }, opts), `via CSS at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
       expect(ram({ x: R1.x + tooFar, y: R1.y }, opts), `28 CSS px at scale ${s}`).toEqual({ accepted: false, reason: 'too-far' });
       expect(ram({ x: R1.x + tooFar / Math.SQRT2, y: R1.y + tooFar / Math.SQRT2 }, opts), `28 CSS px diagonal at scale ${s}`).toEqual({ accepted: false, reason: 'too-far' });
     }
   });
 
+  it('[AC-04] magnet off: the disk is 24 CSS px, not a hair more (24 + 1e-5 in, 24.01 and 24.5 out, review #1)', () => {
+    for (const s of [0.5762, 1, 0.6406]) {
+      const opts = { magnet: false, cssPerWorld: s };
+      const at = (css: number) => ({ x: R1.x + css / s, y: R1.y });
+      expect(ram(at(24 + 1e-5), opts), `24.00001 CSS px at scale ${s}`).toMatchObject({ accepted: true, socketId: 'R1' });
+      expect(ram(at(24.01), opts), `24.01 CSS px at scale ${s}`).toEqual({ accepted: false, reason: 'too-far' });
+      expect(ram(at(24.5), opts), `24.5 CSS px at scale ${s}`).toEqual({ accepted: false, reason: 'too-far' });
+    }
+  });
+
+  it('[AC-04] magnet off: with the scene round trip (integer CSS pointer -> getWorldPoint) a pixel is in iff its true CSS distance is <= 24', () => {
+    // WorkshopScene reads `cameras.main.getWorldPoint(pointer.x, pointer.y)`: board = (cssInt - origin) / scale, cssInt an integer.
+    for (const s of [0.5762, 1, 0.6406]) {
+      for (const origin of [0, 37, 112.5]) {
+        const opts = { magnet: false, cssPerWorld: s };
+        const socketCss = origin + R1.x * s;
+        let inside = 0;
+        let outside = 0;
+        for (let k = Math.floor(socketCss) - 30; k <= Math.ceil(socketCss) + 30; k++) {
+          const dCss = Math.abs(k - socketCss);
+          if (Math.abs(dCss - 24) < 1e-6) continue; // a float tie either way
+          const got = ram({ x: (k - origin) / s, y: R1.y }, opts);
+          expect(got.accepted, `pixel ${k} (${dCss.toFixed(4)} CSS px) at scale ${s}, origin ${origin}`).toBe(dCss <= 24);
+          if (dCss <= 24) inside++;
+          else outside++;
+        }
+        expect(inside).toBeGreaterThan(40);
+        expect(outside).toBeGreaterThan(5);
+      }
+    }
+  });
+
+  it('[AC-04] magnet off keeps the 12 board px floor at a large scale (6 board px = 24 CSS px, yet 12 board px is still accepted)', () => {
+    const opts = { magnet: false, cssPerWorld: 4 };
+    expect(ram({ x: R1.x + 12, y: R1.y }, opts)).toMatchObject({ accepted: true, socketId: 'R1' });
+    expect(ram({ x: R1.x + 12.5, y: R1.y }, opts)).toEqual({ accepted: false, reason: 'too-far' });
+  });
+
   it('[AC-04] magnet off keeps the typed rules: wrong part and occupied still spring back', () => {
-    const exact = exactRadiusBoard(0.8);
-    expect(resolveL20Drop('domino', { x: R1.x, y: R1.y }, new Set(), L20_SOCKETS, 0, { magnet: false, exactBoard: exact })).toEqual({ accepted: false, reason: 'wrong-part' });
-    expect(resolveL20Drop('ramp', { x: R1.x, y: R1.y }, new Set(['R1']), L20_SOCKETS, 0, { magnet: false, exactBoard: exact })).toEqual({ accepted: false, reason: 'occupied' });
+    expect(resolveL20Drop('domino', { x: R1.x, y: R1.y }, new Set(), L20_SOCKETS, 0, { magnet: false, cssPerWorld: 0.8 })).toEqual({ accepted: false, reason: 'wrong-part' });
+    expect(resolveL20Drop('ramp', { x: R1.x, y: R1.y }, new Set(['R1']), L20_SOCKETS, 0, { magnet: false, cssPerWorld: 0.8 })).toEqual({ accepted: false, reason: 'occupied' });
   });
 
   it('[AC-04] with the magnet off the nearest strip slot (40 px apart) still decides inside its exact radius', () => {
-    const exact = exactRadiusBoard(1);
     const s500 = L20_SOCKETS.find((s) => s.id === 'slot-500')!;
-    expect(resolveL20Drop('domino', { x: s500.x + 5, y: s500.y }, new Set(), L20_SOCKETS, 0, { magnet: false, exactBoard: exact })).toMatchObject({ accepted: true, socketId: 'slot-500' });
+    expect(resolveL20Drop('domino', { x: s500.x + 5, y: s500.y }, new Set(), L20_SOCKETS, 0, { magnet: false, cssPerWorld: 0.8 })).toMatchObject({ accepted: true, socketId: 'slot-500' });
   });
 });

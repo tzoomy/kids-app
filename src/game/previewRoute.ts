@@ -1,9 +1,12 @@
 // Preview route: `?level=N` (or `#/workshop/N`, `#/level/N`) boots straight into a level for the tablet check, skipping the
 // profile screen, the intro and the map, independent of progress. Any other URL boots exactly as before. Pure, no Phaser.
-// Only levels listed in PREVIEW_LEVELS exist as stand-alone scenes (today: Workshop L20); every other number boots normally.
+// Only levels listed in PREVIEW_LEVELS exist as stand-alone scenes (today: Workshop L2-L4 and L20); every other number boots normally.
 
 /** level number -> scene key. Adding a level that has its own scene is one line here. */
-export const PREVIEW_LEVELS: Readonly<Record<number, string>> = { 20: 'WorkshopL20Scene' };
+/** The Workshop pack levels (docs/specs/workshop-l2-l4.md): progression levels after L1 AND preview routes. */
+export const WORKSHOP_PACK_SCENES: Readonly<Record<number, string>> = { 2: 'WorkshopL2Scene', 3: 'WorkshopL3Scene', 4: 'WorkshopL4Scene' };
+/** Every stand-alone level scene a `?level=N` link opens: the pack levels plus L20 (preview-only until levels 5-19 exist). */
+export const PREVIEW_LEVELS: Readonly<Record<number, string>> = { ...WORKSHOP_PACK_SCENES, 20: 'WorkshopL20Scene' };
 
 export interface PreviewRoute {
   level: number;

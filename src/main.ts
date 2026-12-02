@@ -13,8 +13,9 @@ import { AppShell } from './ui/shell';
 import { AppContext } from './game/appContext';
 import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGame';
 import { LAUNCH_STOP_SCENES, launchPlan } from './game/launchScenes';
+import { bootScene, parentReturnScene } from './game/homeRoutes';
 import type { PreloadScene } from './anim/PreloadScene';
-import { hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
+import { WORKSHOP_PACK_SCENES, hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
 import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadHeStrings, loadAudioManifest } from './content/loadContent';
 import { heLine } from './content/voiceLines';
@@ -22,6 +23,9 @@ import { isTimeEarningEnabled } from './core/storage/schema';
 import { collectParentLevelGames } from './ui/parentLevels';
 import { buildSkillMetaIndex } from './core/adaptive';
 import { applyProfileEdit, commitProfileEdit, resetProfileProgress } from './ui/parentProfileEdits';
+import { applyE2eTimeEconomyOverride } from './config/features';
+
+applyE2eTimeEconomyOverride(window.location.search); // e2e-only ?timeEconomy=1; must run before the Store/AppContext
 
 const shellRoot = document.getElementById('shell-root');
 if (!shellRoot) throw new Error('#shell-root missing from web/index.html');
@@ -88,12 +92,6 @@ function openParentGate(onDone: () => void): void {
     () => openParentSettings(onDone),
     () => onDone(),
   );
-}
-
-/** The 3-second long-press path: straight to the parent settings, no multiplication question. */
-function openParentSettingsDirect(onDone: () => void): void {
-  setAppScreen('parent');
-  openParentSettings(onDone);
 }
 
 const skillIndex = buildSkillMetaIndex(collectParentLevelGames(context.content as unknown as Record<string, unknown>));
@@ -181,7 +179,6 @@ function showProfileSelectScreen(): void {
     entries,
     (id) => pickProfile(id),
     () => openParentGate(() => showProfileSelectScreen()),
-    () => openParentSettingsDirect(() => showProfileSelectScreen()),
   );
   welcomeOnce();
 }
@@ -210,10 +207,23 @@ function returnToProfileSelect(): void {
   game?.scene.stop('MysteryEggScene');
   game?.scene.stop('MysteryEggBuildScene');
   game?.scene.stop('WorkshopL20Scene');
+  for (const key of Object.values(WORKSHOP_PACK_SCENES)) game?.scene.stop(key);
   game?.scene.stop('MapScene');
   context.currentProfileId = null;
   shell.clearChrome();
   showProfileSelectScreen();
+}
+
+/**
+ * The parent area was opened from the workshop home or the games room (their top bars hold the parent button): restart the one that
+ * is showing so it repaints its chrome (time earning may have changed), else start home (docs/specs/home-workshop.md AC-08).
+ */
+function returnFromParent(): void {
+  if (!game) return;
+  const active = game.scene.getScenes(true).map((s) => s.sys.settings.key);
+  const target = parentReturnScene(active);
+  if (active.includes(target)) game.scene.getScene(target)?.scene.restart();
+  else game.scene.start(target);
 }
 
 function pickProfile(profileId: string, startScene?: string): void {
@@ -228,12 +238,7 @@ function pickProfile(profileId: string, startScene?: string): void {
     context.onRequestParent = () =>
       openParentGate(() => {
         shell.clearOverlay();
-        game?.scene.getScene('MapScene')?.scene.restart();
-      });
-    context.onRequestParentSettings = () =>
-      openParentSettingsDirect(() => {
-        shell.clearOverlay();
-        game?.scene.getScene('MapScene')?.scene.restart();
+        returnFromParent();
       });
     context.onExitToProfileSelect = returnToProfileSelect;
     game = createGame(document.getElementById('game-root')!, context, startScene);
@@ -244,13 +249,13 @@ function pickProfile(profileId: string, startScene?: string): void {
     // sub-frame gap falls to the direct start below, the same as before the first scene exists.)
     const preload = game.scene.getScene('PreloadScene') as PreloadScene | null;
     if (preload && launchPlan(preload.getPreloadInfo().gate) === 'redirect-preload') {
-      preload.redirect(startScene ?? 'MapScene');
+      preload.redirect(bootScene(startScene));
       return;
     }
     // Every scene that can be running (or about to start) behind a launch, the first boot's PreloadScene included: only the requested
     // scene may run (a resize would otherwise re-inject the map pins onto it, and a finishing preload would start the map over it).
     for (const key of LAUNCH_STOP_SCENES) game.scene.stop(key);
-    game.scene.start(startScene ?? 'MapScene');
+    game.scene.start(bootScene(startScene));
   }
 }
 

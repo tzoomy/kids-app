@@ -21,14 +21,7 @@ export function buttonBox(b: ButtonSpot): Box {
 
 export const PLAY_BUTTON: ButtonSpot = { x: 955, y: 750, w: 210, h: 100 };
 export const HOME_BUTTON: ButtonSpot = { x: 1218, y: 68, w: 96, h: 96 };
-/**
- * The ear / speaker button (repeats the goal hint). Review fix F1: at (1200,620) it covered the lever's right tip and its stop
- * (tip (1203.5,563.3)); it now sits in the free floor band between the table (bottom y 584) and the tray row, left of the robot's
- * speech bubble and above the Play button.
- */
-export const EAR_BUTTON: ButtonSpot = { x: 1020, y: 642, w: 96, h: 96 };
 export const TRAY_PANEL: Box = { x0: 230, y0: 704, x1: 830, y1: 796 };
 export const ROBOT_POS = { x: 1190, y: 748 } as const;
-/** The robot (scale 0.55) and the speech bubble the scene puts up for its lines (speechCue at robot - (70, 90): 68 x 62). */
+/** Bip (scale 0.55) and the box his tap target stays inside (the art is 77 x 99 world px, grown to 48 CSS px at small board scales). */
 export const ROBOT_BOX: Box = { x0: ROBOT_POS.x - 55, y0: ROBOT_POS.y - 50, x1: ROBOT_POS.x + 55, y1: ROBOT_POS.y + 50 };
-export const ROBOT_CUE_BOX: Box = { x0: ROBOT_POS.x - 70 - 34, y0: ROBOT_POS.y - 90 - 26, x1: ROBOT_POS.x - 70 + 34, y1: ROBOT_POS.y - 90 + 36 };
