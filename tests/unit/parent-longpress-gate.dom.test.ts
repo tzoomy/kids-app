@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attachLongPress } from '../../src/ui/longPress';
 
-type PointerInit = { pointerId?: number; isPrimary?: boolean; button?: number; clientX?: number; clientY?: number };
+type PointerInit = { pointerId?: number; isPrimary?: boolean; button?: number; clientX?: number; clientY?: number; timeStamp?: number };
 
 /** Dispatches a pointer event; falls back to a MouseEvent carrying pointer fields if PointerEvent is missing. */
 function firePointer(target: EventTarget, type: string, init: PointerInit = {}): void {
@@ -19,6 +19,9 @@ function firePointer(target: EventTarget, type: string, init: PointerInit = {}):
     Object.defineProperty(event, 'isPrimary', { value: isPrimary });
     Object.defineProperty(event, 'pointerType', { value: 'touch' });
   }
+  // Browsers stamp every input event with the time it was received, before any handler runs. Default to the fake wall clock
+  // so a test that only advances timers sees consistent stamps; a stall test passes explicit ones.
+  Object.defineProperty(event, 'timeStamp', { value: init.timeStamp ?? Date.now() });
   target.dispatchEvent(event);
 }
 
@@ -326,6 +329,26 @@ describe('attachLongPress (DOM binder)', () => {
     expect(progress()).toBeNull();
     vi.advanceTimersByTime(10_000);
     expect(onLongPress).not.toHaveBeenCalled();
+  });
+
+  it('[AC-07] a main-thread stall between the handlers does not turn a short tap into a cancelled hold: the tap is classified from the events\' own timestamps', () => {
+    const { button, onTap, onLongPress } = setup();
+    // The browser received the press at t=1000 and the release at t=1120 (a 120 ms tap), but the page was frozen, so the
+    // handlers ran 800 ms apart by the wall clock (Date.now), which used to read as a >= 500 ms cancelled hold.
+    firePointer(button, 'pointerdown', { timeStamp: 1000 });
+    vi.advanceTimersByTime(800);
+    firePointer(button, 'pointerup', { timeStamp: 1120 });
+    fireClick(button);
+    expect(onTap).toHaveBeenCalledTimes(1);
+    expect(onLongPress).not.toHaveBeenCalled();
+  });
+
+  it('[AC-07] the reverse: events stamped >= 500 ms apart are a cancelled hold even if the handlers ran back to back', () => {
+    const { button, onTap } = setup();
+    firePointer(button, 'pointerdown', { timeStamp: 1000 });
+    firePointer(button, 'pointerup', { timeStamp: 1600 });
+    fireClick(button);
+    expect(onTap).not.toHaveBeenCalled();
   });
 
   it('[AC-07] the tap boundary: released at 499 ms is a tap, at 500 ms is a cancelled hold', () => {
