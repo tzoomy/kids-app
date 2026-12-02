@@ -34,7 +34,7 @@ Thirteen ideas were approved by the owner as vision-stage entries. Build order a
 - **Magic Magnet** (Science World; placement pending: default separate map area, **pending Maor decision**) — drag a magnet and see what sticks.
 - **Wardrobe** (Rewards and creation) — hats and accessories earned through progress, to dress the existing world characters.
 - **Sticker Board and Finger Drawing** (Art Studio) — stickers and finger drawing on backgrounds.
-- **Parent gate by 3-second long-press** (Infrastructure) — a simple gate for the parent area.
+- **Parent gate** (Infrastructure) — a tap on the parent button opens the multiplication gate, then the parent area (the 3-second hold was dropped by Maor on 2026-12-02).
 - **Station trail inside each world** (Infrastructure) — stars on completed games and a gentle pulse on the suggested next game, with no locks.
 
 ---
@@ -340,11 +340,11 @@ Goal: a reward on top of leisure-time earning, not a replacement for it. Sticker
 
 Goal: supporting features, not learning games.
 
-### 1. Parent gate by 3-second long-press
+### 1. Parent gate
 
-- **Stage:** In progress (spec: [`docs/specs/parent-longpress-gate.md`](specs/parent-longpress-gate.md), draft PR #70; owner-approved idea 2026-11-13; add-vs-replace pending owner decision, see `docs/PENDING-DECISIONS.md`).
+- **Stage:** Done (spec: [`docs/specs/parent-gate.md`](specs/parent-gate.md)). The 3-second long-press of the approved idea (2026-11-13) shipped alongside the multiplication gate and was dropped by Maor on 2026-12-02.
 
-- **Action:** The parent enters the parent area by pressing and holding for 3 seconds. Whether it replaces or is added to the current parent gate: pending owner decision.
+- **Action:** The parent taps the parent button, answers a multiplication question, and the parent area opens. Cancel or a wrong answer returns to the screen the tap started on.
 - **Learning goal:** Not a learning game; keeps the parent area out of the girls' reach.
 - **Inspiration pattern:** A common children's-app pattern for parent areas; no specific source app.
 - **Age 2 and 5:** Same for both ages (the gate is for the parent).

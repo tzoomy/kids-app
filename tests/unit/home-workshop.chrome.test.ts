@@ -4,28 +4,13 @@ import { renderHomeChrome } from '../../src/ui/hud';
 
 const q = (root: HTMLElement, id: string) => root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
-function firePointer(target: EventTarget, type: string): void {
-  const base = { bubbles: true, cancelable: true, button: 0, clientX: 100, clientY: 100 };
-  let event: Event;
-  if (typeof PointerEvent !== 'undefined') event = new PointerEvent(type, { ...base, pointerId: 1, isPrimary: true, pointerType: 'touch' });
-  else {
-    event = new MouseEvent(type, base);
-    Object.defineProperty(event, 'pointerId', { value: 1 });
-    Object.defineProperty(event, 'isPrimary', { value: true });
-    Object.defineProperty(event, 'pointerType', { value: 'touch' });
-  }
-  target.dispatchEvent(event);
-}
-
 describe('home chrome', () => {
   let root: HTMLElement;
   beforeEach(() => {
-    vi.useFakeTimers();
     root = document.createElement('div');
     document.body.appendChild(root);
   });
   afterEach(() => {
-    vi.useRealTimers();
     document.body.replaceChildren();
   });
 
@@ -56,16 +41,4 @@ describe('home chrome', () => {
     expect(onParent).toHaveBeenCalledTimes(1);
   });
 
-  it('[AC-08] a 3 s hold calls onParentLongPress and not onParent', () => {
-    const onParent = vi.fn();
-    const onLong = vi.fn();
-    renderHomeChrome(root, { balanceSec: 0, onParent, onParentLongPress: onLong });
-    const btn = q(root, 'parent-gate-btn')!;
-    firePointer(btn, 'pointerdown');
-    vi.advanceTimersByTime(3100);
-    firePointer(btn, 'pointerup');
-    btn.click();
-    expect(onLong).toHaveBeenCalledTimes(1);
-    expect(onParent).not.toHaveBeenCalled();
-  });
 });
