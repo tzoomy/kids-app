@@ -66,7 +66,7 @@ Profile → Nature Lab building → picker card `game-picker-shadow-match` → p
 
 | ID | Criterion | Pass | Verified by | Orientation | Hooks used |
 |---|---|---|---|---|---|
-| AC-01 | Full real-tap journey: profile → Nature Lab → picker (both cards; close stays on the map) → Shadow Match → one 3-trial round → `hud-back` to the map | 1 | e2e | both | `getBuildingHit`, `getShadowInfo` |
+| AC-01 | Full real-tap journey: profile → Nature Lab → picker (both cards; close stays on the map) → Shadow Match → one 3-trial round → the chrome kit's back button to the games room (`docs/specs/home-h2.md`) | 1 | e2e | both | `getBuildingHit`, `getShadowInfo` |
 | AC-02 | A correct tap reveals only that silhouette, adds one star, and speaks the name in the learning language and then in Hebrew; the next trial starts with every choice a silhouette | 1 | e2e | @single-orientation | `getShadowInfo`, `getSpokenLines` |
 | AC-03 | A wrong tap reveals nothing, counts one try, repeats the cue, and never reduces the leisure balance | 1 | e2e | @single-orientation | `getShadowInfo`, `seedBalanceSec`, `getSpokenLines` |
 | AC-04 | Difficulty rises after 3 clean answers and drops after 2 misses in 3, within the track bounds | 1 | unit | @single-orientation | |
@@ -124,3 +124,4 @@ New animals or characters, animals without existing art, clue-only cues.
 - 2026-11-13 — created (Pass 1 built in the same PR under the continuous-development mode) — substantive
 - 2026-11-24 — Hebrew reveal agrees in gender: panda is spoken `זו פנדה!` (content `revealFrameFeminineHe` + `feminineHeIds`; other animals unchanged) — minor
 - 2026-12-02 — PR-H2 (`docs/specs/home-h2.md`): Shadow Match is the proof game of the shared chrome kit. Help is tap-Bip (no `hud-help`, help card or ear; `he.shadow.help` is no longer played), `hud-back` is replaced by the kit's back button, the layout reserves the kit corners, AC-18 loses its help-card cases, AC-19 added, `getShadowInfo().kit` read hook added — decided by the owner via the lead (2026-12-02 04:15), recorded without re-approval
+- 2026-12-02 — AC-01 wording: the journey leaves through the chrome kit's back button to the games room (no `hud-back` since PR-H2); the reveal check accepts `זה` and `זו` — editorial

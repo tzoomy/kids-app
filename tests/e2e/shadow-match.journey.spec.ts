@@ -177,7 +177,7 @@ test.describe('shadow match: trials', () => {
     const he = await waitForSpokenLine(page, (l) => l.lineId === `he.shadow.${info.targetId}`, 10_000, since);
     expect(reveal.lang).toBe('fr');
     expect(he.lang).toBe('he');
-    expect(he.text).toMatch(/^זה .+!$/);
+    expect(he.text).toMatch(/^(זה|זו) .+!$/); // masculine or feminine noun, e.g. 'זו פנדה!'
     expect(reveal.index).toBeLessThan(he.index);
     const names = (await getSpokenLines(page, since)).filter((l) => l.lineId.startsWith(`shadow.${info.targetId}.reveal.`));
     expect(names.map((l) => l.lang)).toEqual(['fr']);

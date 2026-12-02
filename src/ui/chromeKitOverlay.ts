@@ -136,7 +136,14 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
       alive = false;
       scene.scale.off(Phaser.Scale.Events.RESIZE, onResize);
       document.documentElement.style.removeProperty(KIT_CANVAS_LEFT_VAR);
-      if (robot) scene.tweens.killTweensOf(robot.container);
+      if (robot) {
+        scene.tweens.killTweensOf(robot.container);
+        robot.container.destroy();
+        robot = null;
+      }
+      back?.container.destroy();
+      back = null;
+      wiggler = null;
     },
   };
   return handle;
