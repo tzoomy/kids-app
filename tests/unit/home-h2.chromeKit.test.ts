@@ -1,6 +1,7 @@
 // PR-H2 chrome kit, pure parts (docs/specs/home-h2.md AC-01, AC-03, AC-04, AC-05).
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { baseSizeFor } from '../../src/game/baseSize';
+import { gameHintLineId, isGameHintDelivered } from '../../src/content/gameHints';
 import { KIT_BUTTON_CSS_PX, KIT_MARGIN_CSS_PX, Wiggler, bipHelp, createHintFloor, kitPlacement } from '../../src/ui/chromeKit';
 
 const VIEWPORTS: ReadonlyArray<[number, number]> = [
@@ -156,6 +157,17 @@ describe('[AC-04] bipHelp, missing clip', () => {
     expect(play).not.toHaveBeenCalled();
     expect(err).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('[AC-04] a real catalog key the manifest does not deliver (animal-restaurant) takes the missing-clip path: wiggle only, no request', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const play = vi.fn();
+    const wiggle = vi.fn();
+    const lineId = gameHintLineId('animal-restaurant');
+    await bipHelp({ lineId, text: '', isDelivered: isGameHintDelivered, audio: { play }, wiggle });
+    expect(wiggle).toHaveBeenCalledTimes(1);
+    expect(play).not.toHaveBeenCalled();
+    expect(err).not.toHaveBeenCalled();
   });
 
   test('[AC-04] delivered but playback rejects or throws: swallowed, still only the wiggle, no console output', async () => {

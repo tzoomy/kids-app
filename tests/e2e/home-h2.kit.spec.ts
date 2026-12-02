@@ -88,19 +88,20 @@ for (const vp of VIEWPORTS) {
 }
 
 test.describe('home-h2 kit: Bip and back', () => {
-  test('[AC-09] @single-orientation tap Bip with no clip delivered: he wiggles, nothing is requested or spoken, the trial is untouched, no console or page error', async ({ page }, testInfo) => {
+  test('[AC-09] @single-orientation tap Bip with the Shadow Match clip delivered (#142): he wiggles, vo-he-game-shadow-match-hint is requested and spoken, the trial is untouched, no console or page error', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     const errors = watchErrors(page);
     const info = await enterShadow(page);
     const spoken = await getSpokenLineCount(page);
+    // Bip only wiggles while a trial is revealed or popping in; wait until the board takes taps, then tap.
+    await expect.poll(async () => (await getShadowInfo(page))?.ready, { timeout: 10_000 }).toBe(true);
     await tapRect(page, info.kit.bip);
     await expect.poll(async () => (await getShadowInfo(page) as { kit?: { bipWiggles: number } } | null)?.kit?.bipWiggles, { timeout: 3_000 }).toBe(1);
-    await page.waitForTimeout(500);
+    await expect.poll(async () => ((await getShadowInfo(page)) as Awaited<ReturnType<typeof waitForShadowKit>> | null)?.kit.hintRequested, { timeout: 5_000 }).toBe('vo-he-game-shadow-match-hint');
+    await expect.poll(async () => (await getSpokenLines(page, spoken)).map((l) => l.lineId), { timeout: 5_000 }).toContain('vo-he-game-shadow-match-hint');
     const after = (await getShadowInfo(page)) as (Awaited<ReturnType<typeof waitForShadowKit>>) | null;
-    expect(after?.kit.hintRequested).toBeNull();
     expect(after?.tries).toBe(0);
-    expect((await getSpokenLines(page, spoken)).filter((l) => /hint|help/.test(l.lineId))).toEqual([]);
     expect(errors).toEqual([]);
   });
 

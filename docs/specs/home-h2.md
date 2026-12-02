@@ -68,21 +68,21 @@ Profile → workshop → door → games room → Nature Lab → Shadow Match →
 | AC-06 | Chip and parent: the kit HUD shows the balance chip only when `isTimeEarningEnabled()` is true, never a parent pill, and `RestaurantHud` with default options still shows back, help and chip exactly as before (unmigrated games unchanged) | 1 | unit | @single-orientation | |
 | AC-07 | Layout clearance: for 2 to 6 silhouettes in both game sizes (1280×800, 800×1280), no Shadow Match tap target or the speaker overlaps the back or Bip rectangle (at each viewport's own CSS scale (the five tablet windows and the two phone windows 360×800 and 412×915)), and every silhouette stays at least 64 CSS px and inside the screen | 1 | unit | @single-orientation | |
 | AC-08 | Shadow Match has no `hud-help`, `help-card`, ear button or `hud-back`; the kit's two buttons are present at each of the five viewports, at least 96 CSS px, inside the canvas; a tap on a silhouette still answers and one on Bip never does | 1 | e2e | both | `getShadowInfo` (`kit`) |
-| AC-09 | Tap Bip in Shadow Match (clip not delivered today): Bip wiggles (`kit.bipWiggles` rises), `kit.hintRequested` stays `null`, the game's trial is untouched (tries unchanged, no new spoken line), and the page logs no console error and no page error | 1 | e2e | @single-orientation | `getShadowInfo`, `getSpokenLines` |
+| AC-09 | Tap Bip in Shadow Match (its clip `vo-he-game-shadow-match-hint` is delivered by #142) once the trial takes taps: Bip wiggles (`kit.bipWiggles` rises), `kit.hintRequested` becomes `vo-he-game-shadow-match-hint` and the line is spoken, the game's trial is untouched (tries unchanged), and the page logs no console error and no page error. The missing-clip path is AC-04 (unit) | 1 | e2e | @single-orientation | `getShadowInfo`, `getSpokenLines` |
 | AC-10 | Back: a real tap on the kit's back button in Shadow Match opens `MapScene` (the games room), not the workshop and not the profile select | 1 | e2e | both | `getShadowInfo`, `getActiveScenes` |
 | AC-11 | Full real-tap journey: profile → workshop → door → games room → Nature Lab → Shadow Match → tap Bip → one correct tap → kit back → games room | 1 | e2e | both | `getMysteryEggInfo`, `getBuildingHit`, `getShadowInfo`, `getActiveScenes` |
 | AC-12 | Unmigrated games keep `hud-help`: the existing restaurant, hiding, sorting, picnic, balloon, colouring and HUD specs stay green unedited and still tap `hud-help` | 1 | e2e | @single-orientation | |
 | AC-13 | Time chip in Shadow Match: with time earning off (default) there is no `leisure-balance` and no parent pill; with it seeded on the chip shows | 1 | e2e | @single-orientation | `seedTimeEarningEnabled` |
-| AC-14 | No new media and no registry collision: `allAssetsManifest()` has the same id set as at `origin/main` (no hint id, no `vo-fr-ws-l20-one-bell` added), no file is added under `public/`, and none of the hint ids is already delivered | 1 | unit | @single-orientation | |
+| AC-14 | No new media and no registry collision: H2 adds no manifest entry and no file under `public/` (no `vo-fr-ws-l20-one-bell` added); exactly the 8 hint ids that #142's clips match by name are delivered (`bubbles`, `letter-monster`, `magic-magnet`, `number-bridge`, `potion-lab`, `shadow-match`, `travel-suitcase`, `word-train`), each from one manifest entry, and the other 11 keys are not (their games wiggle only) | 1 | unit | @single-orientation | |
 | AC-15 | Device check on the tablet: Bip reads as a friendly big helper in the corner, the wiggle looks right, back and Bip are easy to hit with a small hand in both orientations | 1 | device | both | |
 
 ## Art, animation, and audio
 
-No new media. Art: the Workshop's drawn button helper and arrow icon, and the robot (`robot`, `robot-blink`) already in `mysteryEggAssets.json`. Animation: the ±5° wiggle and the robot's idle blink. Voice: **no clip is added**. The hint keys below are registered as expected ids; a key counts as delivered once its entry exists in the voice manifest (the media PR's follow-up adds the entries with the real files and hashes, and no code changes).
+No new media. Art: the Workshop's drawn button helper and arrow icon, and the robot (`robot`, `robot-blink`) already in `mysteryEggAssets.json`. Animation: the ±5° wiggle and the robot's idle blink. Voice: **H2 adds no clip**. The hint keys below are registered as expected ids; a key counts as delivered once its entry exists in the voice manifest, with no code change. #142 (20 Hebrew game-hint clips) delivers 8 of the 19 keys by exact name, Shadow Match's included; its other slugs differ from the keys (e.g. `vo-he-game-restaurant-hint`), and aliasing or renaming them is deferred to H3.
 
 | lineId | lang | Text (Hebrew, feminine singular) | Trigger |
 |---|---|---|---|
-| `vo-he-game-<game-id>-hint` (19 ids; `vo-he-game-shadow-match-hint` for Shadow Match) | he | recorded by Gemini's TTS run (`media/home-game-hints`) | tap on Bip |
+| `vo-he-game-<game-id>-hint` (19 ids; `vo-he-game-shadow-match-hint` for Shadow Match) | he | #142's recorded clips (8 keys delivered today) | tap on Bip |
 
 ## Out of scope
 
@@ -91,3 +91,4 @@ Per-game reskins (H3+), migrating any second game, a parent pill, a time UI beyo
 ## Changelog
 
 - `2026-12-02` — new spec for PR-H2 from the lead's go (04:02) and the confirmed decisions 1–8 (04:15), which follow Maor's 2026-12-01 home plan. Corner choice (back top-left, Bip bottom-right) is the implementer's call, open for review; the catalog has 19 games, not 20 — recorded as decided by the owner via the lead, no re-approval
+- `2026-12-02` — after merging main (#142, 20 Hebrew game-hint clips): 8 hint keys are delivered by exact name, Shadow Match's included; AC-09 now checks the delivered path (wiggle + `vo-he-game-shadow-match-hint` requested and spoken) and AC-14 pins the 8 delivered ids; the missing-clip fallback stays covered by AC-04 with an undelivered catalog key. Aliasing #142's other slugs is deferred to H3 (Gemini review on #134)

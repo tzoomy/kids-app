@@ -24,15 +24,32 @@ describe('[AC-02] game hint registry', () => {
   });
 });
 
-describe('[AC-14] no new media, no registry collision', () => {
-  test('[AC-14] no hint id is delivered yet, none is in the merged manifest, and the L20 bell is not re-added', () => {
-    for (const id of Object.values(GAME_HINT_IDS)) {
-      expect(isGameHintDelivered(id)).toBe(false);
-      expect(id in allAssetsManifest()).toBe(false);
-      expect(allVoiceIds()).not.toContain(id);
+// #142 delivered 20 Hebrew game-hint clips; 8 of their ids match GAME_HINT_IDS exactly. The other 11 keys stay undelivered
+// (#142's slugs differ, e.g. vo-he-game-restaurant-hint): aliasing them is deferred to H3, so those games wiggle only.
+const DELIVERED = [
+  'bubbles',
+  'letter-monster',
+  'magic-magnet',
+  'number-bridge',
+  'potion-lab',
+  'shadow-match',
+  'travel-suitcase',
+  'word-train',
+];
+
+describe('[AC-14] delivered hint clips, no registry collision', () => {
+  test('[AC-14] exactly the 8 matching hint ids are delivered (Shadow Match included), each from one manifest entry; the other keys are not; H2 adds no clip and no L20 bell', () => {
+    const delivered = Object.entries(GAME_HINT_IDS).filter(([, id]) => isGameHintDelivered(id)).map(([game]) => game).sort();
+    expect(delivered).toEqual(DELIVERED);
+    expect(isGameHintDelivered(gameHintLineId('shadow-match'))).toBe(true);
+    for (const [game, id] of Object.entries(GAME_HINT_IDS)) {
+      const isDelivered = DELIVERED.includes(game);
+      expect(id in allAssetsManifest(), id).toBe(isDelivered);
+      expect(allVoiceIds().filter((v) => v === id).length, id).toBe(isDelivered ? 1 : 0);
     }
-    // Already delivered by the Workshop manifest (once): H2 neither re-adds it nor adds a second source for any id.
-    expect(allAssetsManifest()['vo-fr-ws-l20-one-bell']).toBeDefined();
-    expect(allVoiceIds().filter((id) => id.startsWith('vo-he-game-'))).toEqual([]);
+    // An undelivered key (a catalog game whose #142 slug differs) is the missing-clip path of AC-04.
+    expect(isGameHintDelivered(gameHintLineId('animal-restaurant'))).toBe(false);
+    // Already delivered by the Workshop manifest (once): H2 neither re-adds it nor adds a second source.
+    expect(allVoiceIds().filter((id) => id === 'vo-fr-ws-l20-one-bell').length).toBe(1);
   });
 });
