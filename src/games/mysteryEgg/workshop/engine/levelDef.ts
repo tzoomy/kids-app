@@ -64,7 +64,9 @@ export const trayItem = z.object({
   flip: z.enum(['tap', 'none']).default('none'), // L3+ teaches tap-to-flip; L2 = 'none'
 });
 
-export const placementSchema = z.record(z.object({ part: z.string(), variant: z.string().optional() })); // socketId → part
+// socketId → part. `at` / `angle` (degrees, clockwise, about the art centre) are a free pose: only a free-placement part reads them (ramp);
+// absent = the part's own params, exactly as before.
+export const placementSchema = z.record(z.object({ part: z.string(), variant: z.string().optional(), at: z.object({ x: z.number().finite(), y: z.number().finite() }).optional(), angle: z.number().finite().optional() }));
 
 export const winRule = z.object({
   all: z.array(eventPattern).min(1),
@@ -90,12 +92,24 @@ export const levelDef = z.object({
     restGraceSteps: z.number().int().default(60),
     timeoutSteps: z.number().int().positive(), // real-time 60/s
     jitterDefault: z.number().default(0),
+    // Run-end options for single-goal levels (L1; all default off, so L20 is unchanged). `endOnGoal`: the run ends in the step that emits
+    // def.goal.id. `bounds`: the run ends when a start-object body's centre has x < minX, x > maxX or y > maxY. `endEvents`: the world
+    // emits `run:out-of-bounds`, `run:at-rest` or `run:timeout` (the cause) before the result is evaluated, so failReasons can name it.
+    endOnGoal: z.boolean().default(false),
+    bounds: z.object({ minX: z.number(), maxX: z.number(), maxY: z.number() }).optional(),
+    endEvents: z.boolean().default(false),
   }),
   build: z.array(buildEntry).min(1), // ORDER IS PHYSICS (§4.1)
-  start: z.object({ part: partInst, velocity: pt.default({ x: 0, y: 0 }) }),
+  // `buildBefore` (default off: the start object is built at release): the id of a `build` part; the start object is then built at construction,
+  // in the Composite order right before that entry (L1: Machine created the ball before the ramp, and that order is physics). Release only pushes it.
+  // Not combinable with `run.settleSteps > 0` (rejected at load: settling would move the early ball before release). A start object with jitter
+  // draws its jitter at construction, so it shifts the draws of every part built after it (the order of the build list, not of release).
+  start: z.object({ part: partInst, velocity: pt.default({ x: 0, y: 0 }), buildBefore: z.string().optional() }),
   // Goal-order contract: sensors are checked IN THIS ORDER each step, and `goal.requires` is evaluated against events already emitted,
   // so list a required bell BEFORE the goal sensor (L20 lists coco before morning). Reordering changes the goal emission when both ring on the same step.
-  sensors: z.array(z.object({ id: z.string(), at: pt, r: z.number().default(44), minSpeed: z.number().default(0.2), minAngular: z.number().default(0.01) })),
+  sensors: z.array(z.object({ id: z.string(), at: pt, r: z.number().default(44), minSpeed: z.number().default(0.2), minAngular: z.number().default(0.01),
+    // Default off: 'overlap' (Collision.collides against the circle). 'distance': a body whose centre is closer than `reach` px (L1, RunWatcher's rule).
+    mode: z.enum(['overlap', 'distance']).optional(), reach: z.number().positive().optional() })),
   goal: goalEmit,
   winWhen: winRule,
   failReasons: z.array(failRule).min(1), // first match wins; last rule should be unconditional
@@ -119,7 +133,7 @@ export const levelDef = z.object({
   }),
   art: z.object({ bg: z.array(assetId).default([]), extras: z.array(assetId).default([]) }),
   decor: z.record(z.unknown()).default({}), // scene-only positions (sleepers, nest, capybara); never physics
-  hooks: z.object({ failPlan: hookId.optional(), onWin: hookId.optional(), info: hookId.optional(), nextNeeded: hookId.optional() }).default({}),
+  hooks: z.object({ failPlan: hookId.optional(), onWin: hookId.optional(), info: hookId.optional(), nextNeeded: hookId.optional(), intro: hookId.optional() }).default({}),
 });
 export type LevelDef = z.infer<typeof levelDef>;
 export type Placement = z.infer<typeof placementSchema>;
@@ -159,6 +173,16 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
         throw new Error(`${tag}: placement.mode is "free" but no socket of type "free" accepts tray part "${item.part}"`);
       }
     }
+  }
+
+  if (def.start.buildBefore !== undefined) {
+    const named = def.build.some((entry) => 'part' in entry && entry.part.id === def.start.buildBefore);
+    if (!named) throw new Error(`${tag}: start.buildBefore "${def.start.buildBefore}" is not the id of a build part`);
+    if (def.run.settleSteps > 0) throw new Error(`${tag}: start.buildBefore needs run.settleSteps 0 (the early start object would move during settling)`);
+  }
+
+  for (const sensor of def.sensors) {
+    if (sensor.mode === 'distance' && sensor.reach === undefined) throw new Error(`${tag}: sensor "${sensor.id}" has mode "distance" but no reach`);
   }
 
   const parts = [...def.build.flatMap((entry) => ('part' in entry ? [entry.part] : [])), def.start.part];

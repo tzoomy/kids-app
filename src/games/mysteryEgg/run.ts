@@ -59,62 +59,6 @@ export function recordRun(state: RunTrackerState, outcome: 'success' | 'fail'): 
   };
 }
 
-export type FailReason = 'out-of-bounds' | 'at-rest' | 'timeout';
-export type RunResult = { status: 'running' } | { status: 'success' } | { status: 'fail'; reason: FailReason };
-
-/** What the physics step reports to the watcher after each step. */
-export interface RunSample {
-  /** 1-based number of steps since Play. */
-  step: number;
-  x: number;
-  y: number;
-  /** Ball speed in px per step. */
-  speed: number;
-  /** Distance from the ball centre to the bell centre. */
-  bellDistance: number;
-}
-
-export interface RunWatcherConfig {
-  /** Ball radius + bell reach: the bell rings when the distance is below this. */
-  reach: number;
-  bounds: { minX: number; maxX: number; maxY: number };
-  /** Below this speed (px per step) the ball counts as resting. */
-  restSpeed: number;
-  /** Consecutive resting steps before the run is called. */
-  restSteps: number;
-  timeoutSteps: number;
-}
-
-/** Decides the result of one run, step by step. The first final result sticks. */
-export class RunWatcher {
-  private restCount = 0;
-  private minDistance = Infinity;
-  private result: RunResult = { status: 'running' };
-
-  constructor(private readonly cfg: RunWatcherConfig) {}
-
-  /** Closest the ball centre came to the bell centre during this run (Infinity before the first sample). */
-  get minBellDistance(): number {
-    return this.minDistance;
-  }
-
-  update(s: RunSample): RunResult {
-    if (this.result.status !== 'running') return this.result;
-    const { cfg } = this;
-    this.minDistance = Math.min(this.minDistance, s.bellDistance);
-    if (s.bellDistance < cfg.reach) {
-      this.result = { status: 'success' };
-    } else if (s.x < cfg.bounds.minX || s.x > cfg.bounds.maxX || s.y > cfg.bounds.maxY) {
-      this.result = { status: 'fail', reason: 'out-of-bounds' };
-    } else {
-      this.restCount = s.speed < cfg.restSpeed ? this.restCount + 1 : 0;
-      if (this.restCount >= cfg.restSteps) this.result = { status: 'fail', reason: 'at-rest' };
-      else if (s.step >= cfg.timeoutSteps) this.result = { status: 'fail', reason: 'timeout' };
-    }
-    return this.result;
-  }
-}
-
 /** A failed run that still passed within twice the bell's reach earns the gentle "Presque !" line. */
 export function isNearMiss(minBellDistance: number, reach: number): boolean {
   return minBellDistance < reach * 2;

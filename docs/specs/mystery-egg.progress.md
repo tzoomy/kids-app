@@ -7,7 +7,7 @@ Spec: `docs/specs/mystery-egg.md` (approved, Pass 1 in progress). Branch `feat/m
 - AC-02, AC-03: `src/games/mysteryEgg/snap.ts` (unit).
 - AC-04, AC-05, AC-06: `progress.ts` (unit).
 - AC-07, AC-08: `run.ts` (unit).
-- AC-09, AC-10 (unit part): `layout.ts` + `machine.ts`, headless Matter (Phaser's bundled build) at a fixed 60 Hz (unit).
+- AC-09, AC-10 (unit part): `layout.ts` + (P2: `levels/l1.ts` on the engine; `machine.ts` retired), headless Matter (Phaser's bundled build) at a fixed 60 Hz (unit).
 - AC-14, AC-15: `assets.ts`, `voiceProvider.ts`, `eggSound.ts`, `eggAssetLoader.ts` (unit).
 - AC-16: affected-e2e rule (`scripts/affected-e2e.mjs`, `tests/unit/mystery-egg.affectedE2e.test.ts`) and the map button check.
 - AC-01, AC-10, AC-11, AC-12, AC-13, AC-16 (e2e): `tests/e2e/mystery-egg.journey.spec.ts` (landscape only).

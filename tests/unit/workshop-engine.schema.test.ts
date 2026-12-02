@@ -6,7 +6,9 @@ import { lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registr
 import { defaultLevelDefDeps, validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { usePartFactory } from './helpers/partFactoryGuard';
+import { l1Def } from '../../src/games/mysteryEgg/workshop/levels/l1';
 import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import '../../src/games/mysteryEgg/workshop/levels/l1.hooks'; // registers the l1-* hook ids l1Def names
 import { l20WinFinale } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
 import { VO_REGISTRY } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
 
@@ -135,6 +137,10 @@ describe('the real L20 def', () => {
 describe('[AC-12] validateLevelDef: factories, params and registries at load', () => {
   it('[AC-12] the real L20 def passes validateLevelDef with the default (real) registries and keeps its identity', () => {
     expect(validateLevelDef(l20Def)).toBe(l20Def);
+  });
+
+  it('[AC-12] the real L1 def passes validateLevelDef with the default (real) registries and keeps its identity', () => {
+    expect(validateLevelDef(l1Def)).toBe(l1Def);
   });
 
   it('[AC-12] a part kind with no factory throws, naming the def and the part', () => {
