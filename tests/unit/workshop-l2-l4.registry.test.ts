@@ -1,7 +1,9 @@
 // Workshop L2-L4 pack (docs/specs/workshop-l2-l4.md AC-04): the defs are registered and validated, the scenes are routable, and the
 // per-profile progression walks L1 -> L2 -> L3 -> L4 and stays on L4 (the last pack level) until the next pack. L20 keeps its preview
 // route but is not a progression level until its predecessors exist.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LAUNCH_STOP_SCENES } from '../../src/game/launchScenes';
 import { PREVIEW_LEVELS, WORKSHOP_PACK_SCENES, parsePreviewRoute } from '../../src/game/previewRoute';
 import { validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
@@ -35,5 +37,14 @@ describe('workshop L2-L4 registry and progression', () => {
     expect(workshopSceneFor(resumeLevel(p))).toBe('WorkshopL4Scene');
     // A stored resume level of 20 (a save from before this pack) falls back to the largest available level below it.
     expect(resumeLevel({ ...createProgress(), workshopLevel: 20 })).toBe(4);
+  });
+
+  it('[AC-04] the three scenes are added to the game, stopped by a launch and by goToScreen, and read by getMysteryEggInfo', () => {
+    const createGame = readFileSync('src/game/createGame.ts', 'utf8');
+    expect(createGame).toMatch(/for \(const \[key, Scene\] of Object\.entries\(PACK_SCENE_CLASSES\)\) game\.scene\.add\(key, Scene, false\)/);
+    expect(createGame).toMatch(/for \(const key of Object\.keys\(PACK_SCENE_CLASSES\)\) game\.scene\.stop\(key\)/);
+    expect(createGame).toMatch(/getWorkshopLevelInfo\(\)/);
+    for (const key of Object.values(WORKSHOP_PACK_SCENES)) expect(LAUNCH_STOP_SCENES).toContain(key);
+    expect(readFileSync('src/main.ts', 'utf8')).toMatch(/\['WorkshopL2Scene', 'WorkshopL3Scene', 'WorkshopL4Scene'\]\) game\?\.scene\.stop\(key\)/);
   });
 });

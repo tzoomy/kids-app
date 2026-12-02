@@ -2,7 +2,7 @@
 export const LAUNCH_STOP_SCENES: readonly string[] = [
   'RestaurantScene', 'HidingScene', 'SortingScene', 'PicnicScene', 'HabitatScene', 'ColouringScene', 'NumberBridgeScene', 'WordTrainScene',
   'StickerBoardScene', 'ShadowScene', 'MagnetScene', 'LetterMonsterScene', 'SuitcaseScene', 'SeedFlowerScene', 'PotionScene', 'SinkFloatScene',
-  'BubblesScene', 'BalloonScene', 'MysteryEggScene', 'MysteryEggBuildScene', 'WorkshopL20Scene', 'MapScene', 'WardrobeScene', 'OrchestraScene',
+  'BubblesScene', 'BalloonScene', 'MysteryEggScene', 'MysteryEggBuildScene', 'WorkshopL20Scene', 'WorkshopL2Scene', 'WorkshopL3Scene', 'WorkshopL4Scene', 'MapScene', 'WardrobeScene', 'OrchestraScene',
 ];
 
 /**

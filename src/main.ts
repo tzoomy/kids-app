@@ -214,6 +214,7 @@ function returnToProfileSelect(): void {
   game?.scene.stop('MysteryEggScene');
   game?.scene.stop('MysteryEggBuildScene');
   game?.scene.stop('WorkshopL20Scene');
+  for (const key of ['WorkshopL2Scene', 'WorkshopL3Scene', 'WorkshopL4Scene']) game?.scene.stop(key);
   game?.scene.stop('MapScene');
   context.currentProfileId = null;
   shell.clearChrome();

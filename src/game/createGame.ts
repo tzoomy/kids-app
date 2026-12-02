@@ -54,7 +54,8 @@ import { loadWardrobeState, saveWardrobeState } from '../core/wardrobe/store';
 import { MysteryEggScene } from '../games/mysteryEgg/MysteryEggScene';
 import { MysteryEggBuildScene } from '../games/mysteryEgg/MysteryEggBuildScene';
 import { WorkshopL20Scene } from '../games/mysteryEgg/workshop/WorkshopL20Scene';
-import type { MysteryEggInfo, MysteryEggSeed, WorkshopL20Info } from '../games/mysteryEgg/types';
+import { PACK_SCENE_CLASSES, type WorkshopPackScene } from '../games/mysteryEgg/workshop/WorkshopPackScene';
+import type { MysteryEggInfo, MysteryEggSeed, WorkshopL20Info, WorkshopLevelInfo } from '../games/mysteryEgg/types';
 import { seedToSave, mysteryEggKey } from '../games/mysteryEgg/progress';
 import type { AppContext } from './appContext';
 import { getAppScreen } from '../pwa';
@@ -162,7 +163,7 @@ declare global {
       /** Writes the active profile's Mystery Egg progress key only (seed only; no navigation, no game action). Call on the map. */
       seedMysteryEggProgress: (seed: MysteryEggSeed) => void;
       /** Read-only snapshot of the active Mystery Egg scene (hub or mission); null when neither is active. Rectangles are page CSS px. */
-      getMysteryEggInfo: () => MysteryEggInfo | WorkshopL20Info | null;
+      getMysteryEggInfo: () => MysteryEggInfo | WorkshopL20Info | WorkshopLevelInfo | null;
       /** Emits the workshop door zone's `pointerdown` past input hit-testing (the guard under test); a no-op returning false in phase `map` (it never navigates) or when the workshop hub or its door is not there. ?e2e=1 only. */
       emitGamesDoorPointerDown: () => boolean;
       /** Seeds the L1 ramp's snap-angle list (config only; null restores the fixed ramp). Fixture for the rotate handle, which no real level uses yet. */
@@ -258,6 +259,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
   game.scene.add('MysteryEggScene', MysteryEggScene, false);
   game.scene.add('MysteryEggBuildScene', MysteryEggBuildScene, false);
   game.scene.add('WorkshopL20Scene', WorkshopL20Scene, false);
+  for (const [key, Scene] of Object.entries(PACK_SCENE_CLASSES)) game.scene.add(key, Scene, false);
 
   game.registry.set('appContext', context);
   installWorkshopLearningClock(game, context, getAppScreen);
@@ -295,6 +297,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
       game.scene.stop('MysteryEggScene');
       game.scene.stop('MysteryEggBuildScene');
       game.scene.stop('WorkshopL20Scene');
+      for (const key of Object.keys(PACK_SCENE_CLASSES)) game.scene.stop(key);
       game.scene.stop('RestaurantScene');
       game.scene.stop('HidingScene');
       game.scene.stop('BubblesScene');
@@ -573,6 +576,15 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
       if (game.scene.isActive('MysteryEggBuildScene')) (game.scene.getScene('MysteryEggBuildScene') as MysteryEggBuildScene).seedRampAngles(angles);
     },
     getMysteryEggInfo() {
+      // The Workshop pack levels (L2-L4): null until the scene has drawn, never a throw mid-load.
+      for (const key of Object.keys(PACK_SCENE_CLASSES)) {
+        if (!game.scene.isActive(key)) continue;
+        try {
+          return (game.scene.getScene(key) as WorkshopPackScene).getWorkshopLevelInfo();
+        } catch {
+          return null;
+        }
+      }
       if (game.scene.isActive('WorkshopL20Scene')) {
         try {
           return (game.scene.getScene('WorkshopL20Scene') as WorkshopL20Scene).getWorkshopL20Info();
