@@ -463,6 +463,13 @@ export const GAME_RULES = [
     specs: ['tests/e2e/help-card.shell.spec.ts'],
   },
   {
+    id: 'press-guard',
+    // The shell stops every press on its DOM (screens, gate, pickers, top bars) from reaching Phaser's window listeners
+    // (src/ui/pressGuard.ts): the press-through specs press DOM buttons that sit over map buildings. Both files also select the smoke set.
+    match: [/^src\/ui\/pressGuard\.ts$/, /^src\/ui\/shell\.ts$/],
+    specs: ['tests/e2e/parent-gate.press-through.spec.ts', 'tests/e2e/picker.press-through.spec.ts'],
+  },
+  {
     id: 'parent-gate',
     // The parent button (tap -> multiplication gate) lives on the profile select and the HUD top bars: those shared files
     // (and shell.css) also select the smoke set via ALSO_SMOKE. Its unit tests select only the gate spec. The gate helper is also used
@@ -518,6 +525,7 @@ const ALSO_SMOKE = [
   /^src\/game\/createGame\.ts$/,
   /^src\/pwa\.ts$/,
   /^src\/ui\/shell\.ts$/,
+  /^src\/ui\/pressGuard\.ts$/,
   /^src\/ui\/picker\//,
   /^src\/ui\/parent\.ts$/,
   /^src\/core\/storage\/schema\.ts$/,

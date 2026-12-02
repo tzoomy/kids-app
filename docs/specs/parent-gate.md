@@ -45,7 +45,7 @@ Profile select → tap `parent-gate-btn` → multiplication gate → correct ans
 
 - Map building hit target: not used (the button is DOM).
 - `data-testid`s: `parent-gate-btn`, `parent-exit-btn` (the settings screen), `profile-a`.
-- Seed and read hooks: **none**. The e2e test uses real taps and runs without `?e2e=1`.
+- Seed and read hooks: **none** for AC-03 (real taps, no `?e2e=1`). AC-04 reaches the games room / workshop home by real taps under `?e2e=1`, then drops the query with `history.replaceState` (no reload) so the real gate shows, and reads the existing hooks installed at boot: `getActiveScenes`, `getBuildingHit`, `getMysteryEggInfo` (games door). No new hook.
 
 ## Acceptance criteria
 
@@ -54,10 +54,11 @@ Profile select → tap `parent-gate-btn` → multiplication gate → correct ans
 | AC-01 | A click on `parent-gate-btn` on profile select, the workshop home top bar and the games-room HUD calls `onParent` exactly once; a press held for more than 3 s and then released does the same (one call, from the click) and adds nothing to the button | 1 | unit | @single-orientation | |
 | AC-02 | The multiplication gate: a correct answer calls its success callback (the settings); a wrong answer or cancel calls its cancel callback and never the success one | 1 | unit | @single-orientation | |
 | AC-03 | A real tap on the profile-select parent button shows the multiplication gate (the settings stay closed); cancel returns to profile select; a correct answer opens the settings | 1 | e2e | @single-orientation | |
+| AC-04 | No press on the gate (or any other shell DOM over the canvas: settings, credits, profile select, pickers, top bars) reaches the Phaser scene underneath. A real mouse tap on `כניסה` with the correct answer on the games-room gate (at 1280x800 `כניסה` sits over the art-studio building) and on the workshop-home gate opens the settings, they stay open, and the active scenes do not change (no world starts) | 1 | unit, e2e | both | `getActiveScenes`, `getBuildingHit`, `getMysteryEggInfo` |
 
 The workshop home's own tap → gate → cancel journey is `docs/specs/home-workshop.md` AC-08.
 
-Test files (the file-name prefix is what `npm run check:ac` matches): `tests/unit/parent-gate.test.ts` (AC-01, AC-02), `tests/e2e/parent-gate.spec.ts` (AC-03).
+Test files (the file-name prefix is what `npm run check:ac` matches): `tests/unit/parent-gate.test.ts` (AC-01, AC-02), `tests/e2e/parent-gate.spec.ts` (AC-03), `tests/e2e/parent-gate.press-through.spec.ts` and `tests/unit/parent-gate.pressGuard.test.ts` (AC-04).
 
 ## Art, animation, and audio
 
@@ -74,3 +75,4 @@ Not applicable. No art, voice lines or manifest rows.
 - `2026-11-13` — created as `parent-longpress-gate` from the approved idea (`docs/WORLDS.md` Infrastructure §1): a 3-second hold opened the settings directly, added alongside the multiplication gate — substantive
 - `2026-11-14` to `2026-12-02` — Pass 1 of the hold (`src/ui/longPress.ts`), then several stall / late-release follow-ups (PRs #70, #129, #135) — minor
 - `2026-12-02` — **Decided by the owner (Maor, 2026-12-02):** the 3-second parent hold is dropped. A tap opens the multiplication gate, then the settings; cancel returns to the screen the tap started on. Renamed `parent-longpress-gate` → `parent-gate`. Removed `src/ui/longPress.ts` (hold timer, binder, progress bar, post-commit late-release watcher, direct-settings revoke), `openParentSettingsDirect`, `onParentLongPress` / `onRequestParentSettings`, the `.shell-holdable` / `.shell-hold-progress` CSS and the `parent-gate-progress` element. The hold ACs (old AC-01..AC-09, AC-11..AC-15) are deleted; the new table is AC-01 (tap, unit), AC-02 (gate, unit) and AC-03 (old AC-10, tap → gate → settings / cancel, e2e). Follow-up #137 was closed as superseded — substantive
+- `2026-12-02` — Fix for a #138 regression (QA 2a): at 1280x800 a correct answer on the games-room gate opened the art studio over the settings. Phaser listens for `mousedown` / `touchstart` on `window`, and the gate (unlike the settings screens and the picker) did not stop them, so the `כניסה` press also tapped the art-studio building under it. The shell now stops presses on all of its DOM in one place (`src/ui/pressGuard.ts`, installed on the shell root); the per-screen copies in the settings and the picker are removed. Added AC-04 and the hooks it reads (existing ones) — minor
