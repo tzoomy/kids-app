@@ -35,6 +35,7 @@ import { configFromPlacements, flippedFor, placedPartsOf, resolveSocketDrop, soc
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { rectShape, type Placed } from './freePlacement/geometry';
+import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
@@ -59,6 +60,8 @@ export interface TrayPartDef {
   boardScaleX?: number;
   /** A slow sway while the part waits in the tray (the L20 ramp). */
   traySway?: boolean;
+  /** The part waits in the tray flipped (a ramp that arrives ↙: the L2 second ramp, the L3 ramp) and is flipped again when it returns there. */
+  startFlipped?: boolean;
 }
 
 export interface PartView {
@@ -295,6 +298,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected placedAngle(_part: PartView): number | undefined {
     return undefined;
   }
+  /** Where a part placed in `socketId` (dropped at `at`) sits on the board and its angle (degrees clockwise). Default: the drop pose, unturned. */
+  protected boardPose(_def: TrayPartDef, _socketId: string, at: Point): { x: number; y: number; angle: number } {
+    return { x: at.x, y: at.y, angle: 0 };
+  }
   /** Where a strip socket's dot marker sits (the glow is on the socket centre). */
   protected stripMarkerY(socket: SocketDef): number {
     return socket.at.y;
@@ -463,7 +470,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         ? handleLayout({
             rotation: { mode: 'flip' },
             placed: true,
-            box: centredBox({ x: socket.at.x, y: socket.at.y }, part.artW, part.artH),
+            // Free mode: the part rests where it was dropped (its pose), not on the socket centre.
+            box: centredBox(this.freeAt.get(socket.id) ?? { x: socket.at.x, y: socket.at.y }, part.artW, part.artH),
             cssPerBoard: this.touchScale,
           })
         : null;
@@ -603,8 +611,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   protected makePart(def: TrayPartDef): void {
     const { w, h } = displaySize(def.art);
-    const container = eggArt(this, def.art, def.home.x, def.home.y).setDepth(50).setScale(def.trayScale);
-    const part: PartView = { def, container, socketId: null, flipped: false, artW: w, artH: h };
+    const container = eggArt(this, def.art, def.home.x, def.home.y).setDepth(50);
+    const part: PartView = { def, container, socketId: null, flipped: def.startFlipped === true, artW: w, artH: h };
+    container.setScale(this.traySign(part) * def.trayScale, def.trayScale);
     this.parts.set(def.id, part);
     this.applyHit(part, def.trayScale);
     container.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onPartDown(part, pointer));
@@ -677,14 +686,15 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   /** The id of the part whose hit rect holds the point (nearest centre wins), or null. */
   private partIdAt(x: number, y: number): string | null {
-    const cands = [...this.parts.values()].map((p) => ({
-      id: p.def.id,
-      x: p.container.x,
-      y: p.container.y,
-      w: p.container.width * Math.abs(p.container.scaleX),
-      h: p.container.height * Math.abs(p.container.scaleY),
-    }));
+    const cands = [...this.parts.values()].map((p) => ({ id: p.def.id, x: p.container.x, y: p.container.y, ...this.hitExtent(p.container) }));
     return nearestHit(cands, { x, y });
+  }
+
+  /** A part's hit rectangle on the board (unrotated box): width and height swap for a part standing at +-90° (the L4 plank). */
+  private hitExtent(c: Phaser.GameObjects.Container): { w: number; h: number } {
+    const w = c.width * Math.abs(c.scaleX);
+    const h = c.height * Math.abs(c.scaleY);
+    return Math.abs(Math.round(c.angle)) % 180 === 90 ? { w: h, h: w } : { w, h };
   }
 
   // ---------------------------------------------------------------- voice
@@ -830,8 +840,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       const others: Placed[] = [...this.parts.values()]
         .filter((o) => o !== part && o.socketId !== null)
         .map((o) => ({ shape: rectShape(o.artW, o.artH), at: { x: o.container.x, y: o.container.y } }));
-      const drop = resolveFreeDropForDef(this.def, { kind: part.def.kind, shape: rectShape(part.artW, part.artH) }, at, occupied, others, this.freeKeepOuts());
-      return drop;
+      // The typed sockets are hint slots with the parent's soft magnet (48 CSS px, magnetRadiusBoard); a def with only free sockets (L1) has none.
+      const magnet = { radiusBoard: magnetRadiusBoard(this.touchScale), magnet: this.snapMagnet };
+      return resolveFreeDropForDef(this.def, { kind: part.def.kind, shape: rectShape(part.artW, part.artH) }, at, occupied, others, this.freeKeepOuts(), magnet);
     }
     return resolveSocketDrop(part.def.kind, { x: at.x, y: at.y }, occupied, this.def.placement.sockets, this.touchMin, {
       magnet: this.snapMagnet,
@@ -862,7 +873,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // Turn to the board facing at once (a flip tween would pass through scale 0 and shrink the hit rect for a moment).
     const facing = this.boardScaleX(part);
     part.container.scaleX = Math.sign(facing) * Math.abs(part.container.scaleX);
-    const tween = this.tweens.add({ targets: part.container, x, y, angle: 0, scaleX: facing, scaleY: 1, duration, ease });
+    const pose = this.boardPose(part.def, socketId, { x, y });
+    const tween = this.tweens.add({ targets: part.container, x: pose.x, y: pose.y, angle: pose.angle, scaleX: facing, scaleY: 1, duration, ease });
     this.syncPlacement();
     return tween;
   }
@@ -872,16 +884,21 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return facingOf(part.def, part.flipped);
   }
 
+  /** The x-scale sign of a part waiting in the tray: mirrored when it waits flipped (`startFlipped`). */
+  private traySign(part: PartView): number {
+    return part.flipped ? -1 : 1;
+  }
+
   private returnToTray(part: PartView, shake: boolean): void {
     const { def } = part;
-    part.flipped = false;
+    part.flipped = def.startFlipped === true;
     part.container.setDepth(50);
     this.applyHit(part, def.trayScale);
     this.tweens.add({
       targets: part.container,
       x: def.home.x,
       y: def.home.y,
-      scaleX: def.trayScale,
+      scaleX: this.traySign(part) * def.trayScale,
       scaleY: def.trayScale,
       angle: 0,
       duration: shake ? 320 : 220,
@@ -940,7 +957,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       this.ghost = null;
       return;
     }
-    const view = eggArt(this, def.art, socket.at.x, socket.at.y).setDepth(13).setAlpha(0.5);
+    const pose = this.boardPose(def, socket.id, socket.at);
+    const view = eggArt(this, def.art, pose.x, pose.y).setDepth(13).setAlpha(0.5).setAngle(pose.angle);
     view.setScale(facingOf(def, flippedFor(this.def, def.kind, next.orientation)), 1);
     this.tweens.add({ targets: view, alpha: 0.22, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.ghostView = view;
@@ -1242,7 +1260,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected partSnapshots(): Array<{ part: PartView; rect: EggPageRect; inTray: boolean }> {
     return [...this.parts.values()].map((part) => {
       const c = part.container;
-      const rect = boardRectToPage(this, c.x, c.y, c.width * Math.abs(c.scaleX), c.height * Math.abs(c.scaleY));
+      const { w, h } = this.hitExtent(c);
+      const rect = boardRectToPage(this, c.x, c.y, w, h);
       const atHome = Math.abs(c.x - part.def.home.x) < 2 && Math.abs(c.y - part.def.home.y) < 2;
       return { part, rect, inTray: !part.socketId && this.dragging?.part !== part && atHome };
     });

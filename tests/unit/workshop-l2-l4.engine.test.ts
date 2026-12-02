@@ -98,13 +98,14 @@ describe('workshop L2-L4 engine seams', () => {
     const build = (params: unknown, variant?: string) => {
       const engine = Matter.Engine.create();
       const ctx = { M: Matter, world: engine.world, j: (v: number) => v, addStatic: () => { throw new Error('unused'); }, emit: () => undefined, placement: {}, timeScale: 1.25, gravity: engine.gravity } as never;
-      return rampFactory.build(ctx, { id: 'r', params: rampFactory.params.parse(params), variant }).bodies.ramp;
+      const body = rampFactory.build(ctx, { id: 'r', params: rampFactory.params.parse(params), variant }).bodies.ramp as unknown as { vertices: Array<{ x: number; y: number }> };
+      return body.vertices.map((v) => [v.x, v.y]);
     };
     const flipped = build({ x: 880, y: 580, flip: true });
     const variant = build({ x: 880, y: 580 }, 'down-left');
     const plain = build({ x: 880, y: 580 });
-    expect(flipped.vertices.map((v) => [v.x, v.y])).toEqual(variant.vertices.map((v) => [v.x, v.y]));
-    expect(flipped.vertices.map((v) => [v.x, v.y])).not.toEqual(plain.vertices.map((v) => [v.x, v.y]));
+    expect(flipped).toEqual(variant);
+    expect(flipped).not.toEqual(plain);
     expect(rampFactory.params.parse({ x: 1, y: 2 })).toMatchObject({ flip: false });
   });
 
