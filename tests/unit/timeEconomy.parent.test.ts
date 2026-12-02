@@ -129,4 +129,15 @@ describe('parent area with the flag on but the stored parent setting off (one pr
     expect(page.querySelector('[data-testid^="plus-five-"]')).toBeNull();
     expect(page.textContent).toContain('⭐');
   });
+
+  it('the reset-progress hint follows the same predicate: no time-balance wording when the parent setting is off, the full hint when it is on', () => {
+    const off = render(undefined, false).state;
+    const offPage = render(off.profiles[0].id, false).root;
+    expect(offPage.textContent).toContain(t.resetProgressHintNoTime.replace('{name}', off.profiles[0].name));
+    expect(offPage.textContent).not.toContain(t.resetProgressHint.replace('{name}', off.profiles[0].name));
+
+    const on = render(undefined, true).state;
+    const onPage = render(on.profiles[0].id, true).root;
+    expect(onPage.textContent).toContain(t.resetProgressHint.replace('{name}', on.profiles[0].name));
+  });
 });
