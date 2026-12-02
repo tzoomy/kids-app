@@ -135,7 +135,7 @@ function isIntro(line: SpokenLine): boolean {
 }
 
 function isHelp(line: SpokenLine): boolean {
-  return line.lineId === 'he.hiding.help' && line.lang === 'he';
+  return line.lineId === 'vo-he-game-hiding-hint' && line.lang === 'he';
 }
 
 function isRequest(line: SpokenLine): boolean {
@@ -209,7 +209,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     expect(introAgain.index).toBeLessThan(requestAgain.index);
   });
 
-  test('[AC-33] the help pill plays he.hiding.help', async ({ page }) => {
+  test('[AC-33] the help pill plays vo-he-game-hiding-hint', async ({ page }) => {
     await enterWorldByTap(page, 'profile-a', 'nature-lab');
     await waitForRoundReady(page);
     await waitForSpokenLine(page, isIntro, 15_000);
@@ -218,7 +218,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     const help = await waitForSpokenLine(page, isHelp, 10_000);
     expect(help.lang).toBe('he');
-    expect(help.lineId).toBe('he.hiding.help');
+    expect(help.lineId).toBe('vo-he-game-hiding-hint');
   });
 
   test('[AC-35] opening help stops audio, plays the help clip, blocks replay, and closing repeats the request', async ({ page }) => {

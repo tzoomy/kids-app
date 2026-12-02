@@ -42,6 +42,7 @@ import type {
   StickerAgeTrack,
   StickerBoardInfo,
 } from './types';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 function baseSize(): { width: number; height: number } {
   return window.innerWidth >= window.innerHeight ? { width: 1280, height: 800 } : { width: 800, height: 1280 };
@@ -372,7 +373,7 @@ export class StickerBoardScene extends Phaser.Scene {
     this.context.shell.showHelp(this.context.content.he.stickerBoard.helpText, () => {
       if (seq === this.speakSeq) this.context.audio.stopAll();
     });
-    void this.say(STICKER_VOICE.help);
+    void this.say(homeGameHintRequest('stickers', homeGameHintLang(this.context.languageSetting()), STICKER_VOICE.help));
   }
 
   // ---------------------------------------------------------------- rendering

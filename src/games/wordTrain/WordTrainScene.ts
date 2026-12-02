@@ -48,6 +48,7 @@ import {
   type WordTrainPlan,
 } from './wordTrainRound';
 import type { WordTrainInfo } from './wordTrainTypes';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: WordTrainContent | null = null;
 function content(): WordTrainContent {
@@ -715,7 +716,7 @@ export class WordTrainScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak({ lineId: 'wordtrain.help.he', lang: 'he', text: content().helpTextHe });
+    void this.speak(homeGameHintRequest('word-train', homeGameHintLang(this.context.languageSetting()), { lineId: 'wordtrain.help.he', lang: 'he', text: content().helpTextHe }));
     this.context.shell.showHelp(content().helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();

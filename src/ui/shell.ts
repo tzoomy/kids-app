@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { keepPressesFromPhaser } from './pressGuard';
 import { renderProfileSelect, type ProfileSelectEntry } from './profileSelect';
 import { renderCredits } from './credits';
 import type { CreditItem } from '../content/credits';
@@ -50,6 +51,8 @@ export class AppShell {
     this.pickerRoot = el('div', 'shell-picker-root');
     this.toastRoot = el('div', 'shell-toast-root');
     this.root.replaceChildren(this.overlayRoot, this.chromeRoot, this.pickerRoot, this.toastRoot);
+    // Every screen, picker, top bar and toast mounts under this root, over the canvas: none of their presses may tap the game underneath.
+    keepPressesFromPhaser(this.root);
   }
 
   /** Wardrobe chrome (back button and item buttons). Replaces any other chrome. */
