@@ -1,4 +1,4 @@
-// Workshop level defs by level number. Pure data, no Phaser. P1 ships L20 only; later packs add their defs here.
+// Workshop level defs by level number. Pure data, no Phaser. L1 and L20 are registered; later packs add their defs here.
 // Every entry is validated at module load (engine/loadDef.ts): unknown part kind / factory params / hook / VO key / art id fail at import.
 import { validateLevelDef } from '../engine/loadDef';
 import type { LevelDef } from '../engine/levelDef';
