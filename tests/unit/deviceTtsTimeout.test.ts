@@ -41,4 +41,25 @@ describe('DeviceTtsProvider safety timeout', () => {
     await expect(pending).resolves.toBe(false);
     expect(cancel).toHaveBeenCalled();
   });
+
+  it('stop() cancels speech and settles the in-flight play() at once (does not wait for onend or the 8 s cap)', async () => {
+    vi.useFakeTimers();
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    const pause = vi.fn();
+    const synth = { cancel, pause, speak, getVoices: () => [] };
+    vi.stubGlobal('speechSynthesis', synth);
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: synth });
+
+    const provider = new DeviceTtsProvider();
+    const pending = provider.play({ lineId: 'he.shadow.intro', lang: 'en', text: 'Find the matching shadow.' });
+    expect(speak).toHaveBeenCalled();
+    provider.stop();
+    await expect(pending).resolves.toBe(true);
+    expect(cancel).toHaveBeenCalled();
+    expect(pause).toHaveBeenCalled();
+    // The safety timeout must not settle a second time or hang the caller.
+    vi.advanceTimersByTime(TTS_SAFETY_TIMEOUT_MS + 20);
+    await expect(pending).resolves.toBe(true);
+  });
 });

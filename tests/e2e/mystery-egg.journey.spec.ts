@@ -468,7 +468,8 @@ test.describe('mystery-egg success Continue timing', () => {
     await expect.poll(bravo, { timeout: 30_000, message: 'the Bravo clip never started' }).not.toBeNull();
     // While the line plays there is no Continue button to skip it.
     expect((await info(page))?.rects.continueBtn).toBeUndefined();
-    await page.waitForTimeout(1000);
+    // Bravo is ~1.31 s at 1.2x; 500 ms is safely mid-clip (a 1000 ms wait sat too close to the end).
+    await page.waitForTimeout(500);
     expect((await bravo())?.end).toBeNull();
     expect((await info(page))?.rects.continueBtn).toBeUndefined();
     // It ends, and Continue follows within moments (margin 250 ms, 3 s of slack for polling).

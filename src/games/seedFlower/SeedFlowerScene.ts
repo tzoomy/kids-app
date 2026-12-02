@@ -73,6 +73,7 @@ export class SeedFlowerScene extends Phaser.Scene {
   private ready = false;
   private stepHinted = false;
   private hintTimer?: Phaser.Time.TimerEvent;
+  private speakSeq = 0;
   private helpOpen = false;
   private introPending = true;
   private plantsBloomed = 0;
@@ -298,11 +299,12 @@ export class SeedFlowerScene extends Phaser.Scene {
   }
 
   private async speak(request: SpeechRequest): Promise<void> {
+    const seq = ++this.speakSeq;
     this.session.reportListening(true);
     try {
       await this.context.audio.play(request);
     } finally {
-      this.session.reportListening(false);
+      if (seq === this.speakSeq) this.session.reportListening(false);
     }
   }
 

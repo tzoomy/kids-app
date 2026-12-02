@@ -44,7 +44,13 @@ export class AudioManager {
     for (const p of this.providers) p.stop();
   }
 
-  /** Interrupts whatever plays (and drops queued lines), then plays this line. */
+  /**
+   * Interrupts whatever plays (and drops queued lines), then plays this line.
+   * This is the shared voice-channel cancel that hud-help relies on: every home game's
+   * help button already goes through play(), so a prior intro or cue is silenced here
+   * rather than in 18 scene showHelp methods. Providers must mute/cancel and settle
+   * any in-flight play() so callers awaiting 'ended' never hang. Does not touch SfxPlayer.
+   */
   play(request: SpeechRequest): Promise<boolean> {
     this.epoch++;
     return this.track(this.run(request));

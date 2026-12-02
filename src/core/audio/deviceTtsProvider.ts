@@ -9,6 +9,8 @@ export const TTS_SAFETY_TIMEOUT_MS = 8000;
 export class DeviceTtsProvider implements AudioProvider {
   readonly id = 'device-tts';
   private voices: SpeechSynthesisVoice[] = [];
+  private settleCurrent: ((played: boolean) => void) | null = null;
+  private safetyTimer: number | undefined;
 
   isAvailable(): boolean {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -21,7 +23,29 @@ export class DeviceTtsProvider implements AudioProvider {
   }
 
   stop(): void {
-    if (this.isAvailable()) window.speechSynthesis.cancel();
+    if (this.isAvailable()) {
+      const synth = window.speechSynthesis;
+      try {
+        synth.pause();
+      } catch {
+        // Some engines throw if nothing is speaking.
+      }
+      try {
+        synth.cancel();
+      } catch {
+        // ignore
+      }
+    }
+    if (this.safetyTimer !== undefined) {
+      window.clearTimeout(this.safetyTimer);
+      this.safetyTimer = undefined;
+    }
+    const settle = this.settleCurrent;
+    this.settleCurrent = null;
+    // An interrupted line counts as handled and must settle at once: cancel() often never fires onend/onerror,
+    // and a caller awaiting the intro (Shadow Match speakPrompt, and the same pattern in other home games)
+    // must not hang until the 8 s safety cap.
+    settle?.(true);
   }
 
   private hasVoiceFor(lang: string): boolean {
@@ -41,21 +65,26 @@ export class DeviceTtsProvider implements AudioProvider {
       // Silence is better than Hebrew read by an English voice.
       return Promise.resolve(false);
     }
-    const synth = window.speechSynthesis;
-    synth.cancel();
+    // A new line interrupts the previous one (and settles it).
+    this.stop();
 
     return new Promise<boolean>((resolve) => {
       let settled = false;
-      const finish = (ok: boolean) => {
+      const finish = (ok: boolean): void => {
         if (settled) return;
         settled = true;
-        window.clearTimeout(timer);
+        if (this.safetyTimer !== undefined) {
+          window.clearTimeout(this.safetyTimer);
+          this.safetyTimer = undefined;
+        }
+        if (this.settleCurrent === finish) this.settleCurrent = null;
         resolve(ok);
       };
 
-      const timer = window.setTimeout(() => {
+      this.settleCurrent = finish;
+      this.safetyTimer = window.setTimeout(() => {
         try {
-          synth.cancel();
+          window.speechSynthesis.cancel();
         } catch {
           // ignore
         }
@@ -76,7 +105,7 @@ export class DeviceTtsProvider implements AudioProvider {
       utterance.onend = () => finish(true);
       utterance.onerror = () => finish(false);
       try {
-        synth.speak(utterance);
+        window.speechSynthesis.speak(utterance);
       } catch {
         finish(false);
       }

@@ -326,6 +326,26 @@ test.describe('shadow match: hints and help', () => {
     await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.sound.en`, 10_000, again.index + 1);
   });
 
+  test('@single-orientation help during the intro cancels that VO before the Puck hint plays, and the intro can replay after close', async ({ page }) => {
+    landscapeOnly(test.info());
+    test.setTimeout(60_000);
+    await installE2eTts(page, 2500);
+    await enter(page, 'profile-a', { lang: 'both' });
+    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.intro', 8_000);
+    await page.locator('[data-testid="hud-help"]').click();
+    await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-shadow-match-hint', 8_000, intro.index + 1);
+    expect(help.lineId).toBe('vo-he-game-shadow-match-hint');
+    // Device TTS intro was cancelled (the e2e mock sets speaking false on cancel).
+    expect(await page.evaluate(() => window.speechSynthesis.speaking)).toBe(false);
+    const after = await getSpokenLines(page, intro.index + 1);
+    expect(after.filter((l) => l.lineId === 'vo-he-game-shadow-match-hint')).toHaveLength(1);
+    expect(after.some((l) => l.lineId.includes('.sound.'))).toBe(false);
+    await closeHelpCard(page);
+    // Intro-gating must not hang: the interrupted intro is scheduled again after the card closes.
+    await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.intro', 10_000, help.index + 1);
+  });
+
   test('[AC-18] @single-orientation age 2: the idle hint repeats while the child stays idle', async ({ page }) => {
     landscapeOnly(test.info());
     test.setTimeout(60_000);
