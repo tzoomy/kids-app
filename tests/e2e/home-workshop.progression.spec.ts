@@ -6,8 +6,10 @@ import { enterHomeByTap, getActiveScenes, waitForScene, type PageRect } from './
 
 const LANDSCAPE = 'landscape-1280x800';
 
-// The level the Workshop resumes at after a win of level 1, and its scene: from the same registry production uses (L1 plus
-// PREVIEW_LEVELS), so a level pack that registers level 2+ moves these with it. Never a hardcoded number.
+// The level the Workshop resumes at after a win of level 1, and its scene: from the same registry production uses (L1 plus the
+// progression levels, WORKSHOP_PACK_SCENES: L2-L4 since docs/specs/workshop-l2-l4.md), so a level pack moves these with it. Never a
+// hardcoded number. L20 is a preview-only level (?level=20): never a resume level until levels 5-19 exist.
+// The full chain L1 -> L2 -> L3 -> L4 by taps (with a reload after each win) is tests/e2e/workshop-l2-l4.spec.ts AC-10.
 const NEXT_LEVEL = nextAvailableLevel(1, availableWorkshopLevels());
 const NEXT_SCENE = workshopLevelScenes()[NEXT_LEVEL];
 
@@ -119,8 +121,9 @@ test.describe('home-workshop progression', () => {
     expect(reloaded.map?.workshopLevel).toBe(NEXT_LEVEL);
     await openWorkshopByTap(page, NEXT_SCENE);
 
-    // The preview route still opens L20 (with the age-5 profile, not necessarily this one) and leaves every profile's stored resume
-    // point as it was. That a WIN of a non-resume level never moves it is AC-16's unit half (winning L20 by taps is out of e2e reach).
+    // The preview routes (the next level, and L20, which is preview-only) open their scene (with the age-5 profile, not necessarily
+    // this one) and leave every profile's stored resume point as it was. That a WIN of a non-resume level never moves it is AC-16's unit
+    // half (winning L20 by taps is out of e2e reach).
     const resumePoints = () =>
       page.evaluate(() =>
         Object.fromEntries(
@@ -133,6 +136,11 @@ test.describe('home-workshop progression', () => {
     expect(Object.values(beforePreview)).toContain(NEXT_LEVEL);
     await page.goto(`./?level=${NEXT_LEVEL}&e2e=1`);
     await waitForScene(page, NEXT_SCENE);
+    await page.waitForTimeout(1500);
+    expect(await resumePoints()).toEqual(beforePreview);
+    expect(availableWorkshopLevels()).not.toContain(20);
+    await page.goto('./?level=20&e2e=1');
+    await waitForScene(page, 'WorkshopL20Scene');
     await page.waitForTimeout(1500);
     expect(await resumePoints()).toEqual(beforePreview);
   });
