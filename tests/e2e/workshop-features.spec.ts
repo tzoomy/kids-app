@@ -562,3 +562,21 @@ test.describe('workshop-features: in-level HUD size', () => {
     await expect.poll(async () => (await infoOf<MysteryEggInfo>(page))?.scene, { timeout: 15_000 }).toBe('MysteryEggScene');
   });
 });
+
+// ------------------------------------------------------------------ part names on pickup (AC-21)
+test.describe('workshop-features: part names on pickup', () => {
+  test('[AC-21] @single-orientation L20: picking the ramp up says its name in the profile language (both -> English first), once; a quick second pickup says nothing', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    const spokenIds = async (): Promise<string[]> =>
+      page.evaluate(() => (window as unknown as { __testHooks__: { getSpokenLines: () => { lineId: string }[] } }).__testHooks__.getSpokenLines().map((l) => l.lineId));
+    const i = await openL20(page);
+    const r1 = i.sockets.find((s) => s.id === 'R1')!;
+    await drag(page, centre(i.rects.partRamp as Rect), centre(r1.rect));
+    await expect.poll(spokenIds, { timeout: 10_000 }).toContain('vo-en-part-ramp');
+    // Lift it again at once (within the debounce): no second name.
+    const placed = await l20(page, (x) => x.parts.find((p) => p.id === 'ramp')?.socketId === 'R1', 'the ramp never snapped');
+    await drag(page, centre(placed.rects.partRamp as Rect), { x: centre(r1.rect).x, y: centre(r1.rect).y + 120 });
+    await page.waitForTimeout(800);
+    expect((await spokenIds()).filter((id) => /^vo-(en|fr|he)-part-/.test(id))).toEqual(['vo-en-part-ramp']);
+  });
+});
