@@ -465,10 +465,12 @@ test.describe('mystery-egg success Continue timing', () => {
     const bravo = () => page.evaluate(() => (window as unknown as { __bravo: { start: number; end: number | null }[] }).__bravo[0] ?? null);
     await reachBuild(page);
     await playToSuccess(page);
-    await expect.poll(bravo, { timeout: 30_000, message: 'the Bravo clip never started' }).not.toBeNull();
+    // Poll fast: the default 100/250/500/1000 ms backoff can notice the start up to ~1 s late, which put the check past the ~1.31 s clip under load.
+    await expect.poll(bravo, { timeout: 30_000, intervals: [25], message: 'the Bravo clip never started' }).not.toBeNull();
     // While the line plays there is no Continue button to skip it.
     expect((await info(page))?.rects.continueBtn).toBeUndefined();
-    await page.waitForTimeout(1000);
+    // Bravo is ~1.31 s at 1.2x; 500 ms after the start is mid-clip.
+    await page.waitForTimeout(500);
     expect((await bravo())?.end).toBeNull();
     expect((await info(page))?.rects.continueBtn).toBeUndefined();
     // It ends, and Continue follows within moments (margin 250 ms, 3 s of slack for polling).
