@@ -45,6 +45,6 @@ describe('workshop L2-L4 registry and progression', () => {
     expect(createGame).toMatch(/for \(const key of Object\.keys\(PACK_SCENE_CLASSES\)\) game\.scene\.stop\(key\)/);
     expect(createGame).toMatch(/getWorkshopLevelInfo\(\)/);
     for (const key of Object.values(WORKSHOP_PACK_SCENES)) expect(LAUNCH_STOP_SCENES).toContain(key);
-    expect(readFileSync('src/main.ts', 'utf8')).toMatch(/\['WorkshopL2Scene', 'WorkshopL3Scene', 'WorkshopL4Scene'\]\) game\?\.scene\.stop\(key\)/);
+    expect(readFileSync('src/main.ts', 'utf8')).toMatch(/for \(const key of Object\.values\(WORKSHOP_PACK_SCENES\)\) game\?\.scene\.stop\(key\)/);
   });
 });

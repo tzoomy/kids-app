@@ -21,7 +21,9 @@ import { markersVisible } from './freePlacement/markers';
 import { drawContinueIcon } from './l20Icons';
 import { LEVELS } from './levels';
 import { packFailInputFor } from './levels/pack.hooks';
-import { PACK_LAYOUT, PACK_TRAYS, packBoardPose, type PackLevel } from './packLayout';
+import { PACK_KEEP_OUTS, PACK_LAYOUT, PACK_TRAYS, packBoardPose, type PackLevel } from './packLayout';
+import type { Placed } from './freePlacement/geometry';
+import { isAlwaysShowMarkers } from '../../../core/storage/schema';
 import { VO_REGISTRY } from './voice/voRegistry';
 import { basketFactory } from './parts/basket';
 import { rampFactory } from './parts/ramp';
@@ -98,6 +100,10 @@ export class WorkshopPackScene extends WorkshopScene {
 
   protected boardPose(def: TrayPartDef, socketId: string, at: Point): { x: number; y: number; angle: number } {
     return packBoardPose(this.level, def.kind, socketId, at);
+  }
+
+  protected freeKeepOuts(): readonly Placed[] {
+    return PACK_KEEP_OUTS;
   }
 
   protected resetLevelState(): void {
@@ -198,7 +204,8 @@ export class WorkshopPackScene extends WorkshopScene {
     this.sleeperView = eggArt(this, `char-${s.who}-asleep`, s.x, s.y).setDepth(9).setScale(s.scale);
     this.tweens.add({ targets: this.sleeperView, scaleY: s.scale * 1.03, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.ballView = this.makeBallView();
-    eggArt(this, `bg-${s.who}-fg`, 640, 400).setDepth(16);
+    // The foreground frame sits under the ghost (13) and the placed parts (14): a part parked near the edge is never hidden by it.
+    eggArt(this, `bg-${s.who}-fg`, 640, 400).setDepth(12.5);
   }
 
   /** The start object's view: the ball (L2, L3) or Bruno's parcel (L4), sized to its body. */
@@ -360,7 +367,7 @@ export class WorkshopPackScene extends WorkshopScene {
   /** ?e2e=1 read hook (docs/specs/workshop-l2-l4.md): state and page-px rectangles of everything the child taps or drags. Reads only. */
   getWorkshopLevelInfo(): WorkshopLevelInfo {
     const rects: WorkshopLevelInfo['rects'] = this.buttonRects();
-    const showMarkers = markersVisible({ levelNo: this.level, failed: this.failedRuns, alwaysShow: false });
+    const showMarkers = markersVisible({ levelNo: this.level, failed: this.failedRuns, alwaysShow: isAlwaysShowMarkers(this.context.store.getState().settings) });
     const parts: WorkshopLevelInfo['parts'] = this.partSnapshots().map(({ part, rect, inTray }) => {
       const c = part.container;
       rects[`part-${part.def.id}`] = rect;

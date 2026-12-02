@@ -1,8 +1,10 @@
+import { WORKSHOP_PACK_SCENES } from './previewRoute';
+
 // The scenes a launch (profile pick or level hash launch) stops before it starts the requested scene. Spec: docs/specs/workshop-features.md (AC-16).
 export const LAUNCH_STOP_SCENES: readonly string[] = [
   'RestaurantScene', 'HidingScene', 'SortingScene', 'PicnicScene', 'HabitatScene', 'ColouringScene', 'NumberBridgeScene', 'WordTrainScene',
   'StickerBoardScene', 'ShadowScene', 'MagnetScene', 'LetterMonsterScene', 'SuitcaseScene', 'SeedFlowerScene', 'PotionScene', 'SinkFloatScene',
-  'BubblesScene', 'BalloonScene', 'MysteryEggScene', 'MysteryEggBuildScene', 'WorkshopL20Scene', 'WorkshopL2Scene', 'WorkshopL3Scene', 'WorkshopL4Scene', 'MapScene', 'WardrobeScene', 'OrchestraScene',
+  'BubblesScene', 'BalloonScene', 'MysteryEggScene', 'MysteryEggBuildScene', 'WorkshopL20Scene', ...Object.values(WORKSHOP_PACK_SCENES), 'MapScene', 'WardrobeScene', 'OrchestraScene',
 ];
 
 /**

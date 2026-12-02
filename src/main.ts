@@ -15,7 +15,7 @@ import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGam
 import { LAUNCH_STOP_SCENES, launchPlan } from './game/launchScenes';
 import { bootScene, parentReturnScene } from './game/homeRoutes';
 import type { PreloadScene } from './anim/PreloadScene';
-import { hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
+import { WORKSHOP_PACK_SCENES, hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
 import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadHeStrings, loadAudioManifest } from './content/loadContent';
 import { heLine } from './content/voiceLines';
@@ -224,7 +224,7 @@ function returnToProfileSelect(): void {
   game?.scene.stop('MysteryEggScene');
   game?.scene.stop('MysteryEggBuildScene');
   game?.scene.stop('WorkshopL20Scene');
-  for (const key of ['WorkshopL2Scene', 'WorkshopL3Scene', 'WorkshopL4Scene']) game?.scene.stop(key);
+  for (const key of Object.values(WORKSHOP_PACK_SCENES)) game?.scene.stop(key);
   game?.scene.stop('MapScene');
   context.currentProfileId = null;
   shell.clearChrome();

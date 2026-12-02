@@ -7,7 +7,9 @@ import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
 import { flipToggle } from '../../src/games/mysteryEgg/workshop/engine/placement/facing';
 import { configFromPlacements, placedPartsOf, resolveSocketDrop, variantOf } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 import { minHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
-import { PACK_TRAYS, packBoardPose } from '../../src/games/mysteryEgg/workshop/packLayout';
+import { PACK_KEEP_OUTS, PACK_TRAYS, packBoardPose } from '../../src/games/mysteryEgg/workshop/packLayout';
+import { resolveFreeDropForDef } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
+import { rectShape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
 
 const PATH = 'src/games/mysteryEgg/workshop/WorkshopScene.ts';
 const source = existsSync(PATH) ? readFileSync(PATH, 'utf8') : '';
@@ -95,5 +97,19 @@ describe('workshop L2-L4 trays', () => {
       expect(resolveSocketDrop('plank', at, new Set(), sockets, touch, { magnet: true, cssPerWorld: 1 })).toMatchObject({ accepted: true, socketId: id });
     }
     for (const kind of ['plank', 'ramp']) expect(resolveSocketDrop(kind, { x: 802, y: 580 }, new Set(), sockets, touch, { magnet: true, cssPerWorld: 1 })).toMatchObject({ accepted: true, socketId: 'P1' });
+  });
+
+  it('[AC-07] free mode (L2, L3): a ramp cannot rest under the home button; the hint slots stay legal with the keep-outs', () => {
+    const ramp = { kind: 'ramp', shape: rectShape(240, 140) };
+    for (const n of [2, 3] as const) {
+      const def = LEVELS[n];
+      expect(resolveFreeDropForDef(def, ramp, { x: 1100, y: 130 }, new Set(), [], PACK_KEEP_OUTS)).toMatchObject({ accepted: false });
+      expect(resolveFreeDropForDef(def, ramp, { x: 1100, y: 130 }, new Set(), [])).toMatchObject({ accepted: true }); // legal without them
+      for (const s of def.placement.sockets.filter((x) => x.type === 'ramp')) {
+        expect(resolveFreeDropForDef(def, ramp, s.at, new Set(), [], PACK_KEEP_OUTS), `${s.id} stays legal`).toMatchObject({ accepted: true });
+      }
+    }
+    const scene = readFileSync('src/games/mysteryEgg/workshop/WorkshopPackScene.ts', 'utf8');
+    expect(scene).toMatch(/protected freeKeepOuts\(\): readonly Placed\[\] \{\s*return PACK_KEEP_OUTS;/);
   });
 });
