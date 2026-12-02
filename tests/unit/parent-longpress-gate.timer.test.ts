@@ -18,9 +18,6 @@ function setup() {
   return { timer, onProgress, onComplete, onCancel, lastProgress };
 }
 
-/** The hold commits on a follow-up turn after the 3 s timer (a queued release is classified first); fake timers run it 1 ms later. */
-const COMMIT_TURN_MS = 1;
-
 describe('parent long-press hold timer', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -95,7 +92,7 @@ describe('parent long-press hold timer', () => {
 
     vi.advanceTimersByTime(2999); // 2999 ms since the NEW start, 4999 ms since the first
     expect(onComplete).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1 + COMMIT_TURN_MS);
+    vi.advanceTimersByTime(1);
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
@@ -133,7 +130,7 @@ describe('parent long-press hold timer', () => {
     expect(timer.isHolding).toBe(true);
     expect(timer.completed).toBe(false);
 
-    vi.advanceTimersByTime(1 + COMMIT_TURN_MS);
+    vi.advanceTimersByTime(1);
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(timer.isHolding).toBe(false);
     expect(timer.completed).toBe(true);
@@ -142,7 +139,7 @@ describe('parent long-press hold timer', () => {
   it('[AC-04] onComplete fires once: no repeat while time keeps passing, none from a late cancel', () => {
     const { timer, onComplete, onCancel, lastProgress } = setup();
     timer.start(1);
-    vi.advanceTimersByTime(3000 + COMMIT_TURN_MS);
+    vi.advanceTimersByTime(3000);
     expect(lastProgress()).toBe(1);
 
     vi.advanceTimersByTime(30_000);
@@ -156,13 +153,13 @@ describe('parent long-press hold timer', () => {
   it('[AC-04] after a completion a new hold works and resets completed', () => {
     const { timer, onComplete } = setup();
     timer.start(1);
-    vi.advanceTimersByTime(3000 + COMMIT_TURN_MS);
+    vi.advanceTimersByTime(3000);
     expect(timer.completed).toBe(true);
 
     expect(timer.start(1)).toBe(true);
     expect(timer.completed).toBe(false);
     expect(timer.isHolding).toBe(true);
-    vi.advanceTimersByTime(3000 + COMMIT_TURN_MS);
+    vi.advanceTimersByTime(3000);
     expect(onComplete).toHaveBeenCalledTimes(2);
   });
 
@@ -172,7 +169,7 @@ describe('parent long-press hold timer', () => {
     timer.start(1);
     vi.advanceTimersByTime(999);
     expect(onComplete).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1 + COMMIT_TURN_MS);
+    vi.advanceTimersByTime(1);
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
@@ -200,7 +197,7 @@ describe('parent long-press hold timer', () => {
     expect(timer.start(7)).toBe(true);
     expect(onCancel).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(1000 + COMMIT_TURN_MS); // 3000 ms since the first start
+    vi.advanceTimersByTime(1000); // 3000 ms since the first start
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 });

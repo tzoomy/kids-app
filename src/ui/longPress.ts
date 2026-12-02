@@ -83,7 +83,7 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
 
   const fraction = (): number => Math.min(1, Math.max(0, (now() - startedAt) / durationMs));
 
-  // Only the tap/hold classification uses event stamps; progress stays on the wall clock. The 3 s completion commits on a follow-up turn, so a release already queued behind a stall is classified first.
+  // Only the tap/hold classification uses event stamps; progress and the 3 s completion stay on the wall clock (a stall over 3 s mid-press can still complete a hold).
   const cancel = (reason: HoldCancelReason = 'cancel', eventStamp?: number): void => {
     if (!holding) return;
     const byEvents = eventStamp !== undefined && startStamp !== undefined ? eventStamp - startStamp : NaN;
@@ -112,18 +112,12 @@ export function createHoldTimer(options: HoldTimerOptions): HoldTimer {
         if (holding) options.onProgress?.(fraction());
       }, tickMs);
       timeoutHandle = schedule.setTimeout(() => {
-        // The 3 s are due on the wall clock, but the page may have been blocked: a pointerup that is already queued must be handled
-        // first (a 120 ms tap by its own stamps must stay a tap). Commit on a follow-up turn; `cancel` clears it.
-        if (intervalHandle !== null) schedule.clearInterval(intervalHandle);
-        intervalHandle = null;
-        timeoutHandle = schedule.setTimeout(() => {
-          clearHandles();
-          holding = false;
-          pointerId = null;
-          completed = true;
-          options.onProgress?.(1);
-          options.onComplete();
-        }, 0);
+        clearHandles();
+        holding = false;
+        pointerId = null;
+        completed = true;
+        options.onProgress?.(1);
+        options.onComplete();
       }, durationMs);
       return true;
     },
