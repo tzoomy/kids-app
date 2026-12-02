@@ -257,9 +257,10 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
     clearSuppressTimer();
   };
 
-  // The watch ends ONLY on (a) a pointerup / pointercancel of the original pointerId, (b) a pointerdown that reuses that id (a mouse is
-  // always pointer 1: the id no longer names the old press, so it ends WITHOUT a revoke), or (c) the expiry. A different pointer's
-  // events (palm, extra finger) never end it: its pointerdown may well be queued ahead of the original short release.
+  // The watch ends ONLY on a pointerup / pointercancel of the original pointerId, or on the expiry. No pointerdown ends it, not even
+  // one with the same id: a mouse is one pointerId for every button, and a second button's pointerdown arrives before the first
+  // button's pointerup, so it may be queued ahead of the original short release. A different pointer (palm, extra finger) is ignored
+  // the same way. A genuinely new click of that pointer is stamped >= `durationMs` after the old press, so it does not revoke.
   const watchLateRelease = (pointerId: number, startStamp: number | undefined, revoke: LongPressRevoke): void => {
     stopLateWatch?.();
     const onEnd = (e: PointerEvent): void => {
@@ -270,18 +271,13 @@ export function attachLongPress(button: HTMLElement, options: LongPressOptions):
       if (delta >= durationMs) return; // a real hold: the settings stay
       revoke(delta < tapMaxMs ? 'tap' : 'cancelled');
     };
-    const onSameIdPress = (e: PointerEvent): void => {
-      if (e.pointerId === pointerId) stopLateWatch?.();
-    };
     const expiry = setTimeout(() => stopLateWatch?.(), LATE_RELEASE_WINDOW_MS);
     window.addEventListener('pointerup', onEnd, true);
     window.addEventListener('pointercancel', onEnd, true);
-    window.addEventListener('pointerdown', onSameIdPress, true);
     stopLateWatch = () => {
       clearTimeout(expiry);
       window.removeEventListener('pointerup', onEnd, true);
       window.removeEventListener('pointercancel', onEnd, true);
-      window.removeEventListener('pointerdown', onSameIdPress, true);
       stopLateWatch = null;
     };
   };
