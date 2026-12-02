@@ -77,7 +77,7 @@ async function clickGame(page: Page, x: number, y: number): Promise<void> {
 
 test.describe('kids-app journey', () => {
   test('restaurant requests voice clips, keeps the prompt bubble across HUD ticks and updates stars on arrival', async ({ page }) => {
-    await page.goto('/?e2e=1');
+    await page.goto('/?e2e=1&timeEconomy=1');
     await seedTimeEarningEnabled(page, true);
     await page.locator('[data-testid="profile-a"]').click();
     await waitForGameReady(page);
@@ -116,7 +116,7 @@ test.describe('kids-app journey', () => {
   });
 
   test('profile select -> map -> restaurant -> bubbles -> parent gate', async ({ page }) => {
-    await page.goto('/?e2e=1');
+    await page.goto('/?e2e=1&timeEconomy=1');
     await seedTimeEarningEnabled(page, true);
 
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
@@ -138,7 +138,7 @@ test.describe('kids-app journey', () => {
   });
 
   test('wrong choices in the restaurant never reduce the leisure balance', async ({ page }) => {
-    await page.goto('/?e2e=1');
+    await page.goto('/?e2e=1&timeEconomy=1');
     await seedTimeEarningEnabled(page, true);
     await page.locator('[data-testid="profile-a"]').click();
     await waitForGameReady(page);
@@ -170,7 +170,7 @@ test.describe('kids-app journey', () => {
   });
 
   test('wrong tap then correct tap: a double tap is one try, nothing is deducted, one star is added', async ({ page }) => {
-    await page.goto('/?e2e=1');
+    await page.goto('/?e2e=1&timeEconomy=1');
     await seedTimeEarningEnabled(page, true);
     await page.locator('[data-testid="profile-a"]').click();
     await waitForGameReady(page);
@@ -203,7 +203,7 @@ test.describe('kids-app journey', () => {
   });
 
   test('tapping the animal repeats the request without selecting a plate', async ({ page }) => {
-    await page.goto('/?e2e=1');
+    await page.goto('/?e2e=1&timeEconomy=1');
     await seedTimeEarningEnabled(page, true);
     await page.locator('[data-testid="profile-a"]').click();
     await waitForGameReady(page);
@@ -221,7 +221,7 @@ test.describe('kids-app journey', () => {
 
   /** Starts a restaurant visit at a seeded adaptive level (the hook writes it before the scene starts). */
   async function startRestaurantAtLevel(page: Page, level: number): Promise<RoundInfo> {
-    await page.goto('/?e2e=1');
+    await page.goto('/?e2e=1&timeEconomy=1');
     await seedTimeEarningEnabled(page, true);
     await page.locator('[data-testid="profile-a"]').click();
     await waitForGameReady(page);
@@ -307,7 +307,7 @@ test.describe('kids-app journey', () => {
   });
 
   test('shell stays available after going offline', async ({ page, context }) => {
-    await page.goto('/?e2e=1');
+    await page.goto('/?e2e=1&timeEconomy=1');
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     // Give the production service worker a chance to take control, then reload so
     // the page is served from cache before we cut the network.

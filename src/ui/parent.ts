@@ -1,10 +1,12 @@
 import { el, formatClock } from './dom';
+import { timeEconomyEnabled } from '../config/features';
 import {
   GAME_SPEEDS,
   gameSpeedOf,
   isAlwaysShowMarkers,
   isSnapMagnet,
   isTimeEarningEnabled,
+  isTimeEarningSettingOn,
   profileLanguageSetting,
   profileStartPrefs,
   type AgeTrack,
@@ -159,10 +161,12 @@ export function renderParentSettings(
       return input;
     };
 
-    const learnInput = mkNumberField(t.learnMinutesLabel, draftSettings.learnMinutes, 1);
-    const leisureInput = mkNumberField(t.leisureMinutesLabel, draftSettings.leisureMinutes, 0);
-    const capInput = mkNumberField(t.dailyCapLabel, draftSettings.dailyEarnCapMinutes, 0);
-    const idleInput = mkNumberField(t.idleSecondsLabel, draftSettings.idleSeconds, 5);
+    // The time economy is paused behind a build flag: its four number fields are not rendered while it is off.
+    const economyOn = timeEconomyEnabled();
+    const learnInput = economyOn ? mkNumberField(t.learnMinutesLabel, draftSettings.learnMinutes, 1) : null;
+    const leisureInput = economyOn ? mkNumberField(t.leisureMinutesLabel, draftSettings.leisureMinutes, 0) : null;
+    const capInput = economyOn ? mkNumberField(t.dailyCapLabel, draftSettings.dailyEarnCapMinutes, 0) : null;
+    const idleInput = economyOn ? mkNumberField(t.idleSecondsLabel, draftSettings.idleSeconds, 5) : null;
 
     // Workshop: show the slot / socket markers in every level from the first Play (default off, per device).
     const markersLabel = el('label', 'shell-toggle');
@@ -213,16 +217,18 @@ export function renderParentSettings(
     const chosenSpeed = (): GameSpeed => GAME_SPEEDS.find((sp) => speedInputs.get(sp)?.checked) ?? gameSpeedOf(draftSettings);
 
     const captureTimes = (): AppState['settings'] => {
-      draftSettings.learnMinutes = Math.max(1, Number(learnInput.value) || draftSettings.learnMinutes);
-      draftSettings.leisureMinutes = Math.max(0, Number(leisureInput.value) || 0);
-      draftSettings.dailyEarnCapMinutes = Math.max(0, Number(capInput.value) || 0);
-      draftSettings.idleSeconds = Math.max(5, Number(idleInput.value) || draftSettings.idleSeconds);
+      // Absent fields (economy paused) keep their draft values untouched.
+      if (learnInput) draftSettings.learnMinutes = Math.max(1, Number(learnInput.value) || draftSettings.learnMinutes);
+      if (leisureInput) draftSettings.leisureMinutes = Math.max(0, Number(leisureInput.value) || 0);
+      if (capInput) draftSettings.dailyEarnCapMinutes = Math.max(0, Number(capInput.value) || 0);
+      if (idleInput) draftSettings.idleSeconds = Math.max(5, Number(idleInput.value) || draftSettings.idleSeconds);
       draftSettings.alwaysShowMarkers = markersInput.checked;
       draftSettings.snapMagnet = magnetInput.checked;
       draftSettings.gameSpeed = chosenSpeed();
       return {
         ...draftSettings,
-        timeEarning: { enabled: isTimeEarningEnabled(state.settings) },
+        // The raw stored choice (not the flag-ANDed gate), so it survives while the economy is paused.
+        timeEarning: { enabled: isTimeEarningSettingOn(state.settings) },
         alwaysShowMarkers: markersInput.checked,
         snapMagnet: magnetInput.checked,
         gameSpeed: chosenSpeed(),
@@ -250,7 +256,7 @@ export function renderParentSettings(
     }
     body.appendChild(list);
 
-    body.appendChild(el('p', 'shell-note', t.placeholderNote));
+    if (economyOn) body.appendChild(el('p', 'shell-note', t.placeholderNote)); // the defaults note is about the paused time economy
     body.appendChild(el('p', 'shell-note', t.wipeNote));
     const buildInfo = el('p', 'shell-note', formatBuildInfo());
     buildInfo.dataset.testid = 'parent-build-info';
@@ -371,15 +377,17 @@ export function renderParentSettings(
 
     body.appendChild(el('hr'));
     if (data) {
+      const stars = `⭐${data.stars}`;
       body.appendChild(
         el(
           'div',
           'shell-note',
-          `${t.participationTotal}: ${formatClock(data.activeSec)} · ${t.balance}: ${formatClock(data.balanceSec)} · ${t.earnedToday}: ${formatClock(data.earnedTodaySec)} · ⭐${data.stars}`,
+          isTimeEarningEnabled(state.settings)
+            ? `${t.participationTotal}: ${formatClock(data.activeSec)} · ${t.balance}: ${formatClock(data.balanceSec)} · ${t.earnedToday}: ${formatClock(data.earnedTodaySec)} · ${stars}`
+            : stars,
         ),
       );
     }
-    const actionRow = el('div', 'shell-row shell-profile-actions');
     const resetBtn = el('button', 'shell-btn shell-btn-small', t.resetBalance);
     resetBtn.dataset.testid = 'parent-profile-reset-balance';
     resetBtn.addEventListener('click', () => {
@@ -392,9 +400,12 @@ export function renderParentSettings(
       commit();
       callbacks.onPlusFive(profileId);
     });
-    actionRow.appendChild(resetBtn);
-    actionRow.appendChild(plusBtn);
-    body.appendChild(actionRow);
+    if (isTimeEarningEnabled(state.settings)) {
+      const actionRow = el('div', 'shell-row shell-profile-actions');
+      actionRow.appendChild(resetBtn);
+      actionRow.appendChild(plusBtn);
+      body.appendChild(actionRow);
+    }
 
     body.appendChild(renderResetProgress(profileId, edit.name, commit));
 
@@ -420,7 +431,7 @@ export function renderParentSettings(
       ask.type = 'button';
       ask.dataset.testid = 'parent-profile-reset-progress';
       ask.addEventListener('click', showConfirm);
-      box.replaceChildren(ask, el('p', 'shell-note', t.resetProgressHint.replace('{name}', name)));
+      box.replaceChildren(ask, el('p', 'shell-note', (timeEconomyEnabled() ? t.resetProgressHint : t.resetProgressHintNoTime).replace('{name}', name)));
     };
     const showConfirm = (): void => {
       const text = el('p', 'shell-profile-reset-confirm', t.resetProgressConfirm.replace('{name}', name));

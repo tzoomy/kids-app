@@ -23,6 +23,9 @@ import { isTimeEarningEnabled } from './core/storage/schema';
 import { collectParentLevelGames } from './ui/parentLevels';
 import { buildSkillMetaIndex } from './core/adaptive';
 import { applyProfileEdit, commitProfileEdit, resetProfileProgress } from './ui/parentProfileEdits';
+import { applyE2eTimeEconomyOverride } from './config/features';
+
+applyE2eTimeEconomyOverride(window.location.search); // e2e-only ?timeEconomy=1; must run before the Store/AppContext
 
 const shellRoot = document.getElementById('shell-root');
 if (!shellRoot) throw new Error('#shell-root missing from web/index.html');

@@ -279,6 +279,16 @@ export interface JourneyOptions {
   beforeEnter?: () => Promise<void>;
   /** Seeds settings.timeEarning.enabled before the profile tap (default true: existing tests exercise the earning UI). */
   timeEarningEnabled?: boolean;
+  /**
+   * Forces the build-time time-economy flag for the run, e2e only: `&timeEconomy=1` (on, the default, so the existing
+   * earning/leisure specs keep exercising the economy) or `&timeEconomy=0` (explicitly off, for the flag-off spec).
+   */
+  timeEconomy?: boolean;
+}
+
+/** App URL (relative to baseURL) with the e2e hooks on; `timeEconomy` (default true) appends the e2e-only override: `timeEconomy=1` forces the economy on, `timeEconomy=0` forces it off. */
+export function e2eUrl(timeEconomy = true): string {
+  return timeEconomy ? './?e2e=1&timeEconomy=1' : './?e2e=1&timeEconomy=0';
 }
 
 /** Resolves with the first recorded spoken line matching the predicate (polling the speech log). */
@@ -303,7 +313,7 @@ export async function waitForSpokenLine(
 /** Opens the app with ?e2e=1, taps the profile with a real click and waits for the workshop hub (MysteryEggScene). Does not skip the first-visit intro. */
 export async function enterHomeByTap(page: Page, profile: ProfileTestId, opts?: JourneyOptions): Promise<void> {
   // Relative to baseURL (.../kids-app/): stays inside the service worker scope, so it also works offline.
-  await page.goto('./?e2e=1');
+  await page.goto(e2eUrl(opts?.timeEconomy ?? true));
   await seedTimeEarningEnabled(page, opts?.timeEarningEnabled ?? true);
   if (opts?.beforeProfileTap) await opts.beforeProfileTap();
   await page.locator(`[data-testid="${profile}"]`).click();
