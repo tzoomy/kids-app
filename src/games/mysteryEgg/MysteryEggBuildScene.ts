@@ -446,6 +446,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   }
 
   private startDrag(part: PartView, p: Phaser.Math.Vector2): void {
+    this.partNames.onPickup(part.def.id, part.def.kind);
     const isRamp = part.def.kind === 'ramp';
     this.dragOrigin = isRamp && this.rampPose ? { ...this.rampPose, slotId: part.socketId } : null;
     this.dragging = { part, dx: part.container.x - p.x, dy: part.container.y - p.y, startX: p.x, startY: p.y, moved: true };

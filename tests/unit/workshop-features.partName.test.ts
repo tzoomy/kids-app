@@ -45,7 +45,7 @@ function timedProvider(ms: (lineId: string) => number) {
   return { provider, log, maxActive: () => maxActive };
 }
 
-const req = (lineId: string): SpeechRequest => ({ lineId, lang: lineId.slice(3, 5), text: lineId });
+const req = (lineId: string): SpeechRequest => ({ lineId, lang: lineId.slice(3, 5) as SpeechRequest['lang'], text: lineId });
 
 function setup(setting: LanguageSetting, manifest?: AssetManifest) {
   const t = timedProvider((id) => (id.startsWith('vo-he-hint') ? 3000 : 900));
