@@ -7,6 +7,8 @@ export interface SpeechRequest {
   /** Fallback text for device TTS, and the only source of truth when no file exists yet. */
   text: string;
   rate?: number;
+  /** Wait for the clip that is playing (and lines queued before it) to end instead of interrupting it: AudioManager.play() hands such a request to playQueued(). Used by hud-help. */
+  afterCurrent?: boolean;
 }
 
 export interface AudioProvider {

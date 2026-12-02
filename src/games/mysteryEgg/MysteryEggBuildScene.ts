@@ -672,6 +672,8 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
 
   /** The L1 win: progress is saved (the base `onLevelWon`), then the finale. The Play button stays (disabled) under the panel, as before. */
   protected onWin(): void {
+    // Cut an in-flight Bip goal hint so it cannot overlap the bell / cat cheer (this override does not call super.onWin).
+    this.cancelVoice();
     this.recordAttempt(true);
     this.phase = 'success';
     const token = ++this.runToken;

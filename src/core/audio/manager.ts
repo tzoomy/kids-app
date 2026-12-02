@@ -44,8 +44,9 @@ export class AudioManager {
     for (const p of this.providers) p.stop();
   }
 
-  /** Interrupts whatever plays (and drops queued lines), then plays this line. */
+  /** Interrupts whatever plays (and drops queued lines), then plays this line. A request with `afterCurrent` queues instead (see playQueued). */
   play(request: SpeechRequest): Promise<boolean> {
+    if (request.afterCurrent) return this.playQueued(request);
     this.epoch++;
     return this.track(this.run(request));
   }
