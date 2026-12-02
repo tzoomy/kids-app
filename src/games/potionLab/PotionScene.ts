@@ -44,6 +44,7 @@ import {
   type PotionPlan,
 } from './potionRound';
 import type { PotionInfo } from './potionTypes';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: PotionLabContent | null = null;
 function content(): PotionLabContent {
@@ -391,7 +392,7 @@ export class PotionScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak({ lineId: 'potion.help.he', lang: 'he', text: content().helpTextHe });
+    void this.speak(homeGameHintRequest('potion-lab', homeGameHintLang(this.context.languageSetting()), { lineId: 'potion.help.he', lang: 'he', text: content().helpTextHe }));
     this.context.shell.showHelp(content().helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();

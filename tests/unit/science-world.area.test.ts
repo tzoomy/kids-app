@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../src/pwa', () => ({ applyPwaUpdate: vi.fn(), pwaNeedsRefresh: () => false }));
+
 import fs from 'node:fs';
 import path from 'node:path';
 import worlds from '../../src/content/worlds.json';
@@ -11,6 +14,7 @@ import { buildTrail, collectTrailGames, stationGamesForWorld, worldEntry } from 
 import { resolvePickerAsset } from '../../src/ui/picker/pickerAssets';
 import { loadPotionLab, loadSinkOrFloat, loadMagicMagnet } from '../../src/content/loadContent';
 import { renderGamePicker } from '../../src/ui/picker/gamePicker';
+import { AppShell } from '../../src/ui/shell';
 import { selectAffectedE2e } from '../../scripts/affected-e2e.mjs';
 
 type World = { id: string; nameHe: string; status: string; earnsLeisure?: boolean; entryGameId?: string };
@@ -117,15 +121,18 @@ describe('game picker empty state', () => {
     expect(root.querySelectorAll('.picker-card')).toHaveLength(0);
   });
 
-  it('keeps presses on the picker from reaching window listeners (the Phaser map underneath)', () => {
-    const root = renderGamePicker({ games: [], emptyText: 'x', onPick: () => {}, onClose: () => {} });
+  it('keeps presses on the picker, mounted by the shell, from reaching window listeners (the Phaser map underneath)', () => {
+    const root = document.createElement('div');
     document.body.appendChild(root);
+    new AppShell(root).showGamePicker({ games: [], emptyText: 'x', onPick: () => {}, onClose: () => {} });
     const seen: string[] = [];
     const spy = (e: Event) => seen.push(e.type);
-    for (const t of ['pointerdown', 'mousedown', 'touchstart']) window.addEventListener(t, spy);
+    // The events Phaser listens for on window (src/ui/pressGuard.ts).
+    const types = ['mousedown', 'mouseup', 'touchstart', 'touchend'];
+    for (const t of types) window.addEventListener(t, spy);
     const empty = root.querySelector(`[data-testid="${PICKER_EMPTY_TEST_ID}"]`)!;
-    for (const t of ['pointerdown', 'mousedown', 'touchstart']) empty.dispatchEvent(new Event(t, { bubbles: true }));
-    for (const t of ['pointerdown', 'mousedown', 'touchstart']) window.removeEventListener(t, spy);
+    for (const t of types) empty.dispatchEvent(new Event(t, { bubbles: true }));
+    for (const t of types) window.removeEventListener(t, spy);
     root.remove();
     expect(seen).toEqual([]);
   });

@@ -14,7 +14,7 @@ export const WORKSHOP_LIBRARY_IDS: readonly string[] = [
   'prop-catapult', 'prop-cup', 'prop-fence', 'prop-fish', 'prop-glasses', 'prop-hopper', 'prop-key', 'prop-mailbox', 'prop-mailbox-lid',
   'prop-paint-pot', 'prop-parcel', 'prop-peg', 'prop-plank', 'prop-pulley', 'prop-telescope', 'prop-tray-tip', 'prop-wheels', 'prop-whisk',
 ];
-/** `src/content/workshopVoiceAssets.json`: 139 vo ids (he 40, fr 38, en 61), sorted. */
+/** `src/content/workshopVoiceAssets.json`: 159 vo ids (he 60, fr 38, en 61), sorted. */
 export const WORKSHOP_VOICE_IDS: readonly string[] = [
   'vo-en-fail-almost', 'vo-en-hint-bip-helps', 'vo-en-hint-breathe', 'vo-en-hint-look', 'vo-en-part-balloon', 'vo-en-part-basket',
   'vo-en-part-bird', 'vo-en-part-book', 'vo-en-part-catapult', 'vo-en-part-cup', 'vo-en-part-domino', 'vo-en-part-fish',
@@ -32,13 +32,19 @@ export const WORKSHOP_VOICE_IDS: readonly string[] = [
   'vo-fr-win-bravo', 'vo-fr-ws-l02-farine', 'vo-fr-ws-l03-debout', 'vo-fr-ws-l04-colis', 'vo-fr-ws-l05-cinq', 'vo-fr-ws-l06-courrier',
   'vo-fr-ws-l07-silence', 'vo-fr-ws-l08-vagues', 'vo-fr-ws-l09-classe', 'vo-fr-ws-l09-leger', 'vo-fr-ws-l10-coin', 'vo-fr-ws-l11-plouf',
   'vo-fr-ws-l12-bonjour', 'vo-fr-ws-l13-terre', 'vo-fr-ws-l14-cloche', 'vo-fr-ws-l15-capitaine', 'vo-fr-ws-l16-lettre',
-  'vo-fr-ws-l16-pareil', 'vo-fr-ws-l17-coucou', 'vo-fr-ws-l18-chut', 'vo-fr-ws-l19-ding', 'vo-he-fail-almost', 'vo-he-hint-bip-helps',
-  'vo-he-hint-look', 'vo-he-part-balloon', 'vo-he-part-basket', 'vo-he-part-bird', 'vo-he-part-book', 'vo-he-part-catapult',
-  'vo-he-part-cup', 'vo-he-part-domino', 'vo-he-part-fish', 'vo-he-part-lever', 'vo-he-part-plank', 'vo-he-part-pulley', 'vo-he-part-ramp',
+  'vo-fr-ws-l16-pareil', 'vo-fr-ws-l17-coucou', 'vo-fr-ws-l18-chut', 'vo-fr-ws-l19-ding', 'vo-he-fail-almost', 'vo-he-game-balloon-hint',
+  'vo-he-game-bubbles-hint', 'vo-he-game-colouring-hint', 'vo-he-game-habitat-hint', 'vo-he-game-hiding-hint',
+  'vo-he-game-letter-monster-hint', 'vo-he-game-magic-magnet-hint', 'vo-he-game-number-bridge-hint', 'vo-he-game-orchestra-hint',
+  'vo-he-game-picnic-hint', 'vo-he-game-potion-lab-hint', 'vo-he-game-restaurant-hint', 'vo-he-game-seed-flower-hint',
+  'vo-he-game-shadow-match-hint', 'vo-he-game-sink-float-hint', 'vo-he-game-sorting-hint', 'vo-he-game-stickers-hint',
+  'vo-he-game-travel-suitcase-hint', 'vo-he-game-wardrobe-hint', 'vo-he-game-word-train-hint', 'vo-he-hint-bip-helps', 'vo-he-hint-look',
+  'vo-he-part-balloon', 'vo-he-part-basket', 'vo-he-part-bird', 'vo-he-part-book', 'vo-he-part-catapult', 'vo-he-part-cup',
+  'vo-he-part-domino', 'vo-he-part-fish', 'vo-he-part-lever', 'vo-he-part-plank', 'vo-he-part-pulley', 'vo-he-part-ramp',
   'vo-he-part-sandbag', 'vo-he-part-scissors', 'vo-he-part-seesaw', 'vo-he-part-spring', 'vo-he-win-bravo', 'vo-he-ws-l02-hint',
   'vo-he-ws-l03-hint', 'vo-he-ws-l04-hint', 'vo-he-ws-l05-hint', 'vo-he-ws-l06-hint', 'vo-he-ws-l07-hint', 'vo-he-ws-l08-hint',
   'vo-he-ws-l09-hint', 'vo-he-ws-l10-hint', 'vo-he-ws-l11-hint', 'vo-he-ws-l12-hint', 'vo-he-ws-l13-hint', 'vo-he-ws-l14-hint',
   'vo-he-ws-l15-hint', 'vo-he-ws-l16-hint', 'vo-he-ws-l17-hint', 'vo-he-ws-l18-hint', 'vo-he-ws-l21-hint', 'vo-he-ws-l22-hint',
   'vo-he-ws-l23-hint',
 ];
+
 

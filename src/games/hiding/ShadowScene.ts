@@ -21,6 +21,7 @@ import { gameRectToPageRect, type Rect as PageRect } from '../../testing/pageRec
 import { buildShadowRound, isCorrectShadow, type ShadowRoundSpec } from './shadowRound';
 import { computeShadowLayout, type ShadowLayout, type ShadowSlot } from './shadowLayout';
 import type { ShadowInfo } from './shadowTypes';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 interface ShadowView {
   animal: HidingAnimal;
@@ -229,7 +230,7 @@ export class ShadowScene extends Phaser.Scene {
     this.introPlaying = false;
     this.helpPlaying = true;
     this.session.reportListening(true);
-    void this.context.audio.play({ lineId: HELP_LINE_ID, lang: 'he', text: content.helpTextHe }).finally(() => {
+    void this.context.audio.play(homeGameHintRequest('shadow-match', homeGameHintLang(this.context.languageSetting()), { lineId: HELP_LINE_ID, lang: 'he', text: content.helpTextHe })).finally(() => {
       if (seq !== this.speakSeq) return;
       this.helpPlaying = false;
       this.session.reportListening(false);

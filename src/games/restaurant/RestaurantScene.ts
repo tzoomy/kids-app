@@ -20,6 +20,7 @@ import { DEPTH, addCounterFront, buildPlate, detachFood, paintBackground, type P
 import { setAppScreen } from '../../pwa';
 import { loadOutfitArt } from '../../core/wardrobe/outfitArt';
 import { currentOutfitItems, dressCharacter, wearsOutfit } from '../../core/wardrobe/dress';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 /** ?e2e=1 seed (hook `seedRestaurantKind`): the next customer is this kind, once; then the random pick resumes. */
 let seededKind: string | undefined;
@@ -248,7 +249,7 @@ export class RestaurantScene extends Phaser.Scene {
     const seq = ++this.speakSeq;
     this.introPlaying = false;
     this.session.reportListening(true);
-    void this.context.audio.play(heLine('restaurant.help')).finally(() => {
+    void this.context.audio.play(homeGameHintRequest('restaurant', homeGameHintLang(this.context.languageSetting()), heLine('restaurant.help'))).finally(() => {
       if (seq === this.speakSeq) this.session.reportListening(false);
     });
     this.context.shell.showHelp(this.context.content.restaurant.helpTextHe, () => {

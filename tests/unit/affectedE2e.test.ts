@@ -30,6 +30,7 @@ function listSpecsOnDisk(dir: string, prefix = 'tests/e2e'): string[] {
 const specsOnDisk = listSpecsOnDisk(e2eDir);
 
 const SMOKE = ['tests/e2e/hud.spec.ts', 'tests/e2e/journey.spec.ts'];
+const PRESS_GUARD = ['tests/e2e/parent-gate.press-through.spec.ts', 'tests/e2e/picker.press-through.spec.ts'];
 
 const HOME_SPECS = ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'];
 const withHome = (...specs: string[]) => [...new Set([...specs, ...HOME_SPECS])].sort();
@@ -415,8 +416,12 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['src/content/games/balloon-pop.json'])).toEqual(balloonSpecs);
   });
 
-  it('shell help changes select the help-card spec plus smoke (shell is shared)', () => {
-    expect(selectAffectedE2e(['src/ui/shell.ts'])).toEqual(withHome('tests/e2e/help-card.shell.spec.ts', ...SMOKE));
+  it('shell changes select the help-card and press-through specs plus smoke (shell is shared)', () => {
+    expect(selectAffectedE2e(['src/ui/shell.ts'])).toEqual(withHome('tests/e2e/help-card.shell.spec.ts', ...PRESS_GUARD, ...SMOKE));
+  });
+
+  it('the shell press guard selects both press-through specs plus smoke', () => {
+    expect(selectAffectedE2e(['src/ui/pressGuard.ts'])).toEqual([...PRESS_GUARD, ...SMOKE].sort());
   });
 
   it('the shared screens that hold the parent button select the gate spec plus smoke', () => {

@@ -42,6 +42,7 @@ import {
   type SinkFloatPlan,
 } from './sinkFloatRound';
 import type { SinkFloatInfo } from './sinkFloatTypes';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: SinkOrFloatContent | null = null;
 function content(): SinkOrFloatContent {
@@ -436,7 +437,7 @@ export class SinkFloatScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak({ lineId: 'sinkFloat.help.he', lang: 'he', text: content().helpTextHe });
+    void this.speak(homeGameHintRequest('sink-float', homeGameHintLang(this.context.languageSetting()), { lineId: 'sinkFloat.help.he', lang: 'he', text: content().helpTextHe }));
     this.context.shell.showHelp(content().helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();

@@ -201,7 +201,7 @@ Existing approved art only; no new SVG and no new recording.
 | `picnic.wrong.given.he` | he | לחבר הזה כבר יש פריט. נסי חבר שעוד אין לו! | Wrong passenger tap |
 | `picnic.wrong.count.he` | he | בואי נספור שוב ביחד. | Wrong go or wrong number card |
 | `picnic.ready.he` | he | הרכבת מוכנה לדרך! צ'ו צ'ו! | Train ready |
-| `picnic.help.he` | he | תני לכל חבר ברכבת את מה שחסר לו, וסופרים ביחד. | Help button |
+| `picnic.help.he` | he | תני לכל חבר ברכבת את מה שחסר לו, וסופרים ביחד. | Help button fallback (hud-help plays `vo-he-game-picnic-hint` when the active profile language has that clip; otherwise this line, including locked en/fr profiles while those clips are absent) |
 | `picnic.number.<n>.en` | en | one … ten | Counting aloud (a give, a load, the right answer m), round language `en` |
 | `picnic.number.<n>.fr` | fr | un … dix | Same, round language `fr` |
 

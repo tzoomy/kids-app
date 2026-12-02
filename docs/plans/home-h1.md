@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** After the profile pick the child lands in Bip's workshop (the Mystery Egg hub, `MysteryEggScene`); a door in the workshop opens the games room (the existing world map, `MapScene`, on the `bg-games-room` backdrop); the parent long press, time earning, deep links and the PWA update policy keep a coherent meaning.
+**Goal:** After the profile pick the child lands in Bip's workshop (the Mystery Egg hub, `MysteryEggScene`); a door in the workshop opens the games room (the existing world map, `MapScene`, on the `bg-games-room` backdrop); the parent button (tap → multiplication gate → settings), time earning, deep links and the PWA update policy keep a coherent meaning.
 
 **Architecture:** One small navigation module (`src/game/homeRoutes.ts`) names the home scene and the games-room scene; boot, preload, profile pick and the parent-gate return use it. The door is a self-contained view module (`homeDoor.ts`) placed by small edits to `MysteryEggScene`; the games-room backdrop is a pure cover-rect helper plus a `preload()` in `MapScene`. Workshop learning time is classified by `AppScreen` in a pure module and ticked by a clock installed in `createGame`, so no Workshop engine or build scene file changes.
 
@@ -63,7 +63,7 @@
   - `isSafeToApplyUpdate('mystery-egg')` true, `'map'` true, `'profile'` true, `'mystery-egg-build'` / `'parent'` / `'loading'` / `'shadow'` false; `decidePwaUpdate` applies on `'mystery-egg'`.
   - `parsePreviewRoute('?level=20','')` and `('', '#/workshop/20')` still give `WorkshopL20Scene`; `bootTarget('', '')` is `'profile-select'` (regression pins for deep links).
 - [ ] **Step 2:** run `npx vitest run tests/unit/home-workshop.routes.test.ts` → FAIL (module missing).
-- [ ] **Step 3:** implement `homeRoutes.ts`; `PreloadScene` uses `bootScene(registry startScene)` for its default; `main.ts` `pickProfile` uses `bootScene(startScene)` for both `preload.redirect` and `game.scene.start`; `onRequestParent` / `onRequestParentSettings` `onDone` restart `parentReturnScene(game.scene.getScenes(true).map(s => s.sys.settings.key))` (restart if active, else start). Update `isSafeToApplyUpdate`.
+- [ ] **Step 3:** implement `homeRoutes.ts`; `PreloadScene` uses `bootScene(registry startScene)` for its default; `main.ts` `pickProfile` uses `bootScene(startScene)` for both `preload.redirect` and `game.scene.start`; the `onRequestParent` `onDone` (after the gate or the settings) restarts `parentReturnScene(game.scene.getScenes(true).map(s => s.sys.settings.key))` (restart if active, else start). Update `isSafeToApplyUpdate`.
 - [ ] **Step 4:** tests PASS; `npx tsc -p tsconfig.json --noEmit` clean.
 - [ ] **Step 5:** commit `feat(home): boot into the workshop; games room = map (H1 T1)`. (Push waits for Task 5: e2e journeys still expect the map until the helper changes.)
 
@@ -76,15 +76,15 @@
 
 **Interfaces (Produces):**
 - `homeDoor.ts`: `HOME_DOOR_ART_IDS = ['prop-door-games', 'prop-door-games-open'] as const`; `HOME_DOOR = { x: 1200, y: 545, scale: 0.7, w: 220, h: 320, anchor: [110, 317] }` (board px, doorstep point); `DOOR_OPEN_HOLD_MS = 350`; `doorRect(): { x: number; y: number; w: number; h: number }` (centre + size of the DRAWN door, board px: centre (1200, 435.1), 154x224); `doorHitRect(): { x; y; w; h }` (centre + size of the TAP zone and the hook rect: the drawn door clipped to y >= 352, i.e. x 1123..1277, y 352..547.1 → centre (1200, 449.55), 154x195.1); `doorTapAllowed(s: { alive: boolean; ready: boolean; phase: EggPhase; opening: boolean }): boolean` (= `mapTapAllowed(...) && !opening`); `class HomeDoorState { state: 'closed' | 'open'; open(): boolean /* true only on the first call */ ; texture(): string }`.
-- `hud.ts`: `interface HomeChromeOptions { balanceSec: number; showTime?: boolean; onParent: () => void }`; `renderHomeChrome(root: HTMLElement, opts: HomeChromeOptions): void` — a `shell-top-bar` with testid `home-chrome`, ONE group holding the parent pill (`parent-gate-btn`, same label and tap-to-math-gate binding as the map) and the balance chip (`leisure-balance`) only when `showTime !== false`. No switch-profile pill, no egg button, no pins.
+- `hud.ts`: `interface HomeChromeOptions { balanceSec: number; showTime?: boolean; onParent: () => void }`; `renderHomeChrome(root: HTMLElement, opts: HomeChromeOptions): void` — a `shell-top-bar` with testid `home-chrome`, ONE group holding the parent pill (`parent-gate-btn`, same label as the map; a tap calls `onParent`, which opens the multiplication gate, then the settings) and the balance chip (`leisure-balance`) only when `showTime !== false`. No switch-profile pill, no egg button, no pins.
 - `shell.ts`: `setHomeChrome(opts: HomeChromeOptions): void` (resets the other HUD refs and the overlay like `setMapChrome`).
 - Scene: the door's hit zone is the `doorHitRect()` zone at depth 30; tap → `HomeDoorState.open()`, swap texture to `prop-door-games-open`, `context.sfx.tap()`, `phase` stays non-interactive, then after `DOOR_OPEN_HOLD_MS` `transitionTo(this, GAMES_ROOM_SCENE, { style: 'fade' })`. `getMysteryEggInfo().rects.gamesDoor` (page px via `boardRectToPage`, reported once the map is ready) and `map.door`.
 
 - [ ] **Step 1: failing tests**
   - door (`[AC-02]`, `[AC-03]`, `[AC-04]`): `doorHitRect()` w·0.625 ≥ 96 and h·0.625 ≥ 96 (portrait board scale); `doorHitRect()` lies inside `doorRect()`; `doorHitRect()` does not intersect any `WORLDS[].hit`, the heart panel box (x 640±260, y ≥ 700) or the landscape back button (70,70,96); it lies inside the 1280x800 board; `HomeDoorState`: starts `'closed'` with texture `prop-door-games`, first `open()` true → `'open'`, `prop-door-games-open`, second `open()` false; `doorTapAllowed` false for phases `hub`, `intro`, `entry`, `walking`, for `opening: true`, for `ready: false`; true for `phase: 'map'`; there is no progress/level argument (no unlock gate).
-  - chrome (`[AC-08]`): `renderHomeChrome` renders `home-chrome` with `parent-gate-btn`; no `switch-profile-btn`, no `mystery-egg-btn`; balance chip present only with `showTime: true`; a click calls `onParent` (the parent tap opens the math gate, then settings; the old 3 s hold was dropped by the owner, #138) (fake timers, pointer events as in `tests/unit/parent-longpress-gate.chrome.test.ts`) calls it and not `onParent`.
+  - chrome (`[AC-08]`): `renderHomeChrome` renders `home-chrome` with `parent-gate-btn`; no `switch-profile-btn`, no `mystery-egg-btn`; balance chip present only with `showTime: true`; a click (tap) calls `onParent` exactly once (→ multiplication gate → settings).
 - [ ] **Step 2:** run both files → FAIL.
-- [ ] **Step 3:** implement `homeDoor.ts`, `renderHomeChrome`, `setHomeChrome`, then wire `MysteryEggScene`: `loadEggAssets(..., [...mapArtIds(), ...HOME_DOOR_ART_IDS])`; draw the door with `eggArt(this, id, ...)` or an image positioned so the anchor sits on (1200, 545) at scale 0.7 (missing file → a drawn placeholder rectangle, never throws); chrome via `setHomeChrome({ balanceSec, showTime: context.isTimeEarningEnabled(), onParent: () => context.onRequestParent?.() })`; `goBack()` → `context.onExitToProfileSelect?.()`.
+- [ ] **Step 3:** implement `homeDoor.ts`, `renderHomeChrome`, `setHomeChrome`, then wire `MysteryEggScene`: `loadEggAssets(..., [...mapArtIds(), ...HOME_DOOR_ART_IDS])`; draw the door with `eggArt(this, id, ...)` or an image positioned so the anchor sits on (1200, 545) at scale 0.7 (missing file → a drawn placeholder rectangle, never throws); chrome via `setHomeChrome({ balanceSec, showTime: context.isTimeEarningEnabled(), onParent: () => context.onRequestParent?.() })` (tap → multiplication gate → settings); `goBack()` → `context.onExitToProfileSelect?.()`.
 - [ ] **Step 4:** tests PASS; `npx vitest run tests/unit/mystery-egg* tests/unit/game-shell*` still PASS; tsc clean.
 - [ ] **Step 5:** commit `feat(home): door to the games room and parent chrome in the workshop (H1 T2)`.
 
@@ -134,7 +134,7 @@
 ### Task 5: E2E helpers through the door, migrate existing specs
 
 **Files:**
-- Modify: `tests/e2e/helpers/journey.ts` (`enterHomeByTap`, `enterMapByTap` via the door), `scripts/affected-e2e.mjs` (rule `home-workshop`), tests that assumed the old navigation: `tests/e2e/game-shell.journey.spec.ts`, `tests/e2e/game-shell.nits.spec.ts`, `tests/e2e/mystery-egg.journey.spec.ts` (only the hub-back test at ~L164-172; leave lines #128 edits alone), `tests/e2e/workshop-features.spec.ts` / `workshop-free-placement.spec.ts` (only if they fail), `tests/e2e/parent-longpress-gate.spec.ts` (marker `home-chrome` instead of `switch-profile-btn`; this spec was later deleted with the hold, #138), `tests/e2e/wardrobe.journey.spec.ts`, `tests/e2e/wardrobe.pass2.spec.ts` (profile switch: egg button → workshop → hub `backBtn` → profile select)
+- Modify: `tests/e2e/helpers/journey.ts` (`enterHomeByTap`, `enterMapByTap` via the door), `scripts/affected-e2e.mjs` (rule `home-workshop`), tests that assumed the old navigation: `tests/e2e/game-shell.journey.spec.ts`, `tests/e2e/game-shell.nits.spec.ts`, `tests/e2e/mystery-egg.journey.spec.ts` (only the hub-back test at ~L164-172; leave lines #128 edits alone), `tests/e2e/workshop-features.spec.ts` / `workshop-free-placement.spec.ts` (only if they fail), `tests/e2e/parent-gate.spec.ts` (marker `home-chrome` instead of `switch-profile-btn`), `tests/e2e/wardrobe.journey.spec.ts`, `tests/e2e/wardrobe.pass2.spec.ts` (profile switch: egg button → workshop → hub `backBtn` → profile select)
 - Test: these specs themselves
 
 **Interfaces (Produces):**
@@ -157,13 +157,13 @@
 - [ ] `[AC-04]` profile-b (age 2) fresh: the door opens the games room with no progress.
 - [ ] `[AC-03]` door tap during the intro does nothing (still `MysteryEggScene`, door closed).
 - [ ] `[AC-07]` hub `backBtn` → profile select; games room has no `switch-profile-btn`.
-- [ ] `[AC-08]` (parent spec, no hooks): profile → `home-chrome` visible → tap `parent-gate-btn` → multiplication gate → cancel → `home-chrome` back; tap again → solve the gate → settings → exit → `home-chrome` back (the 3 s hold was dropped, #138).
+- [ ] `[AC-08]` (parent spec, no hooks): profile → `home-chrome` visible → tap `parent-gate-btn` → multiplication gate → cancel → `home-chrome` back; tap again → gate → correct answer → settings → exit → `home-chrome` back.
 - [ ] `[AC-10]` `./?level=20` still boots `WorkshopL20Scene` without the profile screen (the existing preview-route spec covers the hash and launchQueue).
 - [ ] Run both new specs `--workers=2` → PASS; `npm run check:ac` → PASS with Pass 1; commit, push.
 
 ### Task 7: Docs and screenshots
 
-**Files:** `docs/specs/mystery-egg.md`, `docs/specs/game-shell.md`, `docs/specs/parent-longpress-gate.md` (journey/entry text, AC-13/AC-15 now on the workshop chrome, decided by the owner 2026-12-01; changelog lines), `docs/ARCHITECTURE.md` or `docs/WORLDS.md` (one line on home vs games room if a navigation section exists), `tools/art-preview/shoot-in-game.mjs` (add a `home` frame), `docs/screenshots/`.
+**Files:** `docs/specs/mystery-egg.md`, `docs/specs/game-shell.md`, `docs/specs/parent-gate.md` (journey/entry text: the parent button on the workshop chrome, decided by the owner 2026-12-01; changelog lines), `docs/ARCHITECTURE.md` or `docs/WORLDS.md` (one line on home vs games room if a navigation section exists), `tools/art-preview/shoot-in-game.mjs` (add a `home` frame), `docs/screenshots/`.
 
 - [ ] Edit docs; shoot `home` and `map` frames at 1280x800 and 800x1280; inspect them (door does not cover a tile, backdrop centre calm, no clipping); commit, push.
 

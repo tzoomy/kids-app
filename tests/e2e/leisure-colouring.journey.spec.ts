@@ -164,7 +164,7 @@ test.describe('leisure-colouring journeys', () => {
 
     const beforeHelp = await getSpokenLineCount(page);
     await tapTestId(page, 'hud-help');
-    const help = (await getSpokenLines(page, beforeHelp)).find((l) => l.lineId === 'colouring.help.he');
+    const help = (await getSpokenLines(page, beforeHelp)).find((l) => l.lineId === 'vo-he-game-colouring-hint');
     expect(help?.lang).toBe('he');
 
     const beforeFill = await getSpokenLineCount(page);
