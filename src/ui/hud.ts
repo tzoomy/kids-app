@@ -149,7 +149,8 @@ export class RestaurantHud {
   constructor(root: HTMLElement, opts: RestaurantChromeOptions) {
     clear(root);
     // `shell-hud-bar` scopes the phone-portrait single-row layout (shell.css) to the game HUD, not the map or art-studio bars.
-    const bar = el('div', 'shell-top-bar shell-hud-bar');
+    // `is-kit`: the chrome kit's back button owns the top-left corner, so the bar starts to its right (shell.css).
+    const bar = el('div', `shell-top-bar shell-hud-bar${opts.backButton === false ? ' is-kit' : ''}`);
     if (opts.backButton !== false) {
       const backBtn = el('button', 'shell-pill', '⬅️');
       backBtn.dataset.testid = 'hud-back';

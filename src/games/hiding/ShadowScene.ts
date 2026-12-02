@@ -13,7 +13,7 @@ import { sceneArtKey } from '../../anim/artRegistry';
 import { applySilhouette } from '../../anim/silhouette';
 import { heLine } from '../../content/voiceLines';
 import { setAppScreen } from '../../pwa';
-import { kitHudOptions } from '../../ui/chromeKit';
+import { createHintFloor, kitHudOptions } from '../../ui/chromeKit';
 import { mountChromeKit, sceneKitPlacement, type ChromeKitHandle } from '../../ui/chromeKitOverlay';
 import { TrialTracker, nextRoundLanguage } from '../restaurant/trialTracker';
 import { crossedWholeMinute, shouldPraise, shouldSayRetry } from '../restaurant/voiceRules';
@@ -79,6 +79,7 @@ export class ShadowScene extends Phaser.Scene {
   private introPlaying = false;
   /** Bip's hint clip is playing (delivered clips only): idle hints wait. */
   private hintPlaying = false;
+  private readonly hintFloor = createHintFloor({ onDuck: () => this.onBipHintStart(), onResume: () => this.onBipHintEnd() });
   private correctCount = 0;
   private lastBalanceSec = 0;
   private earnedPending = false;
@@ -141,8 +142,10 @@ export class ShadowScene extends Phaser.Scene {
       audio: this.context.audio,
       onBack: () => this.goBack(),
       onBipTap: () => this.session.reportInteraction(),
-      onHintStart: () => this.onBipHintStart(),
-      onHintEnd: () => this.onBipHintEnd(),
+      onHintStart: () => this.hintFloor.start(),
+      onHintEnd: () => this.hintFloor.end(),
+      // Only between pop-in and the answer: never over the reveal or the pop-in intro.
+      hintAllowed: () => !!this.round && !this.round.done && this.ready,
     });
     this.lastBalanceSec = this.profileState().balanceSec;
     this.startRound();
@@ -229,15 +232,24 @@ export class ShadowScene extends Phaser.Scene {
   /** Bip's delivered hint clip takes the floor: the game's own speech chain stops (a missing clip never gets here). */
   private onBipHintStart(): void {
     this.hintTimer?.remove();
+    // A pending wrong-tap retry or hint defers itself while the clip plays (`hintPlaying`).
+    // The hint cut the intro short: it plays again after the hint, like the cue.
+    if (this.introPlaying) this.introPending = true;
     this.speakSeq++;
     this.introPlaying = false;
     this.hintPlaying = true;
     this.session.reportListening(true);
   }
 
+  /** The last hint clip is over: the game's own speech comes back (the intro when it was cut, then the cue), as after the old help card. */
   private onBipHintEnd(): void {
     this.hintPlaying = false;
     this.session.reportListening(false);
+    if (this.round && !this.round.done && this.ready) {
+      const intro = this.introPending ? { lineId: INTRO_LINE_ID, lang: 'he' as const, text: this.context.content.shadow.introHe } : undefined;
+      this.introPending = false;
+      void this.speakPrompt(intro);
+    }
     this.scheduleIdleHint();
   }
 

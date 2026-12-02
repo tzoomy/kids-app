@@ -2,8 +2,7 @@
 // No new art. Bip's art loads through the egg loader and tolerates being missing (a drawn placeholder).
 import Phaser from 'phaser';
 import { gameHintLineId, isGameHintDelivered } from '../content/gameHints';
-import { allAssetsManifest } from '../games/mysteryEgg/assets';
-import { displaySize } from '../games/mysteryEgg/assets';
+import { allAssetsManifest, displaySize } from '../games/mysteryEgg/assets';
 import { createRobot, type RobotView } from '../games/mysteryEgg/art';
 import { loadEggAssets } from '../games/mysteryEgg/eggAssetLoader';
 import { makeButton, type EggButton } from '../games/mysteryEgg/ui';
@@ -23,6 +22,8 @@ export interface ChromeKitOptions {
   /** The hint clip takes the floor / is done (delivered clips only): the game stops and later resumes its own speech. */
   onHintStart?: () => void;
   onHintEnd?: () => void;
+  /** False while the game must not be interrupted (a trial being revealed, the pop-in): Bip only wiggles. Defaults to always allowed. */
+  hintAllowed?: () => boolean;
 }
 
 export interface KitInfo {
@@ -61,9 +62,11 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
 
   const fit = (): void => {
     placement = sceneKitPlacement(scene);
-    if (!back || !robot) return;
-    back.container.setPosition(placement.back.x, placement.back.y);
-    back.fitHit(placement.back.size);
+    if (back) {
+      back.container.setPosition(placement.back.x, placement.back.y);
+      back.fitHit(placement.back.size);
+    }
+    if (!robot) return;
     robot.container.setPosition(placement.bip.x, placement.bip.y);
     const art = displaySize('robot');
     const scale = (placement.bip.size * BIP_ART_FRACTION) / Math.max(art.w, art.h);
@@ -73,12 +76,16 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
     (robot.container.input?.hitArea as Phaser.Geom.Rectangle | undefined)?.setSize(side, side);
   };
 
-  const build = (): void => {
-    if (!alive || built) return;
-    built = true;
+  // The way out never waits for Bip's art.
+  {
     const b = placement.back.size;
     back = makeButton(scene, placement.back.x, placement.back.y, b, b, drawBackIcon, () => opts.onBack());
     back.container.setDepth(DEPTH);
+  }
+
+  const build = (): void => {
+    if (!alive || built) return;
+    built = true;
     robot = createRobot(scene, placement.bip.x, placement.bip.y);
     robot.container.setDepth(DEPTH);
     robot.startIdleBlinks();
@@ -89,7 +96,7 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
       void bipHelp({
         lineId,
         text,
-        isDelivered: isGameHintDelivered,
+        isDelivered: (id) => (opts.hintAllowed?.() ?? true) && isGameHintDelivered(id),
         audio: opts.audio,
         wiggle: () => void wiggler?.wiggle(),
         onStart: opts.onHintStart,

@@ -31,6 +31,8 @@ describe('[AC-14] no new media, no registry collision', () => {
       expect(id in allAssetsManifest()).toBe(false);
       expect(allVoiceIds()).not.toContain(id);
     }
-    expect(Object.keys(allAssetsManifest()).filter((id) => id === 'vo-fr-ws-l20-one-bell').length).toBeLessThanOrEqual(1);
+    // Already delivered by the Workshop manifest (once): H2 neither re-adds it nor adds a second source for any id.
+    expect(allAssetsManifest()['vo-fr-ws-l20-one-bell']).toBeDefined();
+    expect(allVoiceIds().filter((id) => id.startsWith('vo-he-game-'))).toEqual([]);
   });
 });

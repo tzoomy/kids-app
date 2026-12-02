@@ -43,8 +43,9 @@ Resume from here after a usage or context limit (plan: `docs/plans/home-h1.md`; 
 Resume from here after a usage or context limit (plan: `docs/plans/home-h2.md`; spec: `docs/specs/home-h2.md`). Update after every task, in the same commit. Delete this section after the merge.
 
 - **Branch:** `feat/home-chrome-kit` (clone `/workspace/wt-home-h2`), base `main` @ `fa07d74` (#129). **PR:** see `gh pr list --head feat/home-chrome-kit` (draft until CI is green).
-- **Tasks:** docs (spec, plan, this section): done · T1–T7: pending (see the plan).
-- **Next step:** T1, the hint registry `src/content/gameHints.ts`, red test first.
+- **Tasks:** docs, T1–T6 done (registry, pure kit, HUD wrapping, overlay, Shadow Match migration, e2e); whole-branch review done, Important findings fixed (chip row clear of back via `is-kit`; hint floor + intro/cue replay) · T7: PR body, CI green, `gh pr ready 134` pending.
+- **Last verified command:** `npx vitest run` 232 files / 2308 tests; tsc clean; build OK; check:ac 489; affected Playwright (port 4593, `--workers=2`) green (see PR body).
+- **Next step:** watch CI on the new head; `gh pr ready 134` only when green (`gh run rerun --failed` once for a known flake). Do not merge. The parent-hold stall fix was dropped from H2 (separate PR).
 - **Gotchas:** subagents on sonnet only (P2 #130 has priority on the cap). Local e2e only with the git-excluded `playwright.h2.config.ts` (port 4593, builds first; never `npm run build` while it serves `dist`). No `RECORD=1`. Do not add `vo-fr-ws-l20-one-bell` anywhere. No placeholder audio and no new media: a missing hint clip means wiggle only, no console output. Catalog has 19 games, the brief says 20: registered 19, flagged. Back = top-left, Bip = bottom-right. Unmigrated games keep `hud-help`; migrate only Shadow Match.
 
 ## Claude Code hooks

@@ -28,7 +28,8 @@ export interface KitPlacement {
  */
 export function kitPlacement(v: { gameWidth: number; gameHeight: number; canvasCssWidth: number }): KitPlacement {
   const css = v.canvasCssWidth > 0 && v.gameWidth > 0 ? v.canvasCssWidth / v.gameWidth : 1;
-  const size = KIT_BUTTON_CSS_PX / css;
+  // At least 96 game px too: the Workshop button helper never draws below its own 96 px minimum (a window wider than 1280).
+  const size = Math.max(KIT_BUTTON_CSS_PX / css, KIT_BUTTON_CSS_PX);
   const margin = KIT_MARGIN_CSS_PX / css;
   const round = (n: number): number => Math.round(n * 1000) / 1000;
   return {
@@ -66,6 +67,26 @@ export class Wiggler {
     });
     return true;
   }
+}
+
+/**
+ * Counts overlapping hint clips (a second tap interrupts the first): `onDuck` runs when the first starts, `onResume` only when the
+ * last one has ended, so an interrupted clip's late end never resumes the game's speech over a newer hint. Extra ends are ignored.
+ */
+export function createHintFloor(handlers: { onDuck: () => void; onResume: () => void }): { start(): void; end(): void; readonly active: boolean } {
+  let depth = 0;
+  return {
+    start() {
+      if (depth++ === 0) handlers.onDuck();
+    },
+    end() {
+      if (depth === 0) return;
+      if (--depth === 0) handlers.onResume();
+    },
+    get active() {
+      return depth > 0;
+    },
+  };
 }
 
 export interface BipHelpDeps {

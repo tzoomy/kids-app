@@ -100,7 +100,7 @@ test.describe('home-h2 kit: Bip and back', () => {
     const after = (await getShadowInfo(page)) as (Awaited<ReturnType<typeof waitForShadowKit>>) | null;
     expect(after?.kit.hintRequested).toBeNull();
     expect(after?.tries).toBe(0);
-    expect((await getSpokenLines(page, spoken)).filter((l) => /hint/.test(l.lineId))).toEqual([]);
+    expect((await getSpokenLines(page, spoken)).filter((l) => /hint|help/.test(l.lineId))).toEqual([]);
     expect(errors).toEqual([]);
   });
 
@@ -148,12 +148,20 @@ test.describe('home-h2 chip and unmigrated games', () => {
     await expect(page.locator('[data-testid="star-count"]')).toBeVisible();
   });
 
-  test('[AC-13] @single-orientation Shadow Match with time earning on shows the chip (still no parent pill)', async ({ page }, testInfo) => {
+  test('[AC-13] @single-orientation Shadow Match with time earning on shows the chip, clear of the kit buttons, and back still works (no parent pill)', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
-    await enterShadow(page, 'profile-a', true);
+    const info = await enterShadow(page, 'profile-a', true);
     await expect(page.locator('[data-testid="leisure-balance"]')).toBeVisible();
     await expect(page.locator('[data-testid="parent-gate-btn"]')).toHaveCount(0);
+    for (const id of ['leisure-balance', 'star-count']) {
+      const box = await page.locator(`[data-testid="${id}"]`).boundingBox();
+      expect(box, id).not.toBeNull();
+      expect(overlaps(box!, info.kit.back), `${id} overlaps the kit back button`).toBe(false);
+      expect(overlaps(box!, info.kit.bip), `${id} overlaps Bip`).toBe(false);
+    }
+    await tapRect(page, info.kit.back);
+    await waitForScene(page, 'MapScene');
   });
 
   test('[AC-12] @single-orientation an unmigrated game (Who\'s Hiding?) keeps hud-help and gets no kit', async ({ page }, testInfo) => {

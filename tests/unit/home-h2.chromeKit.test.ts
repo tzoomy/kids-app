@@ -1,7 +1,7 @@
 // PR-H2 chrome kit, pure parts (docs/specs/home-h2.md AC-01, AC-03, AC-04, AC-05).
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { baseSizeFor } from '../../src/game/baseSize';
-import { KIT_BUTTON_CSS_PX, KIT_MARGIN_CSS_PX, Wiggler, bipHelp, kitPlacement } from '../../src/ui/chromeKit';
+import { KIT_BUTTON_CSS_PX, KIT_MARGIN_CSS_PX, Wiggler, bipHelp, createHintFloor, kitPlacement } from '../../src/ui/chromeKit';
 
 const VIEWPORTS: ReadonlyArray<[number, number]> = [
   [1280, 800],
@@ -41,6 +41,37 @@ describe('[AC-01] kitPlacement', () => {
     // no overlap
     const apart = Math.abs(back.x - bip.x) >= (back.size + bip.size) / 2 || Math.abs(back.y - bip.y) >= (back.size + bip.size) / 2;
     expect(apart).toBe(true);
+  });
+});
+
+describe('[AC-01] kitPlacement on a window wider than the 1280 board', () => {
+  test('[AC-01] at 1920x1200 (1.5 CSS px per game px) both targets are still >= 96 CSS px and inside the canvas', () => {
+    const view = canvasCssWidth(1920, 1200);
+    const css = view.canvasCssWidth / view.gameWidth;
+    expect(css).toBeGreaterThan(1);
+    const { back, bip } = kitPlacement(view);
+    for (const b of [back, bip]) {
+      expect(b.size * css).toBeGreaterThanOrEqual(KIT_BUTTON_CSS_PX);
+      expect(b.x - b.size / 2).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.size / 2).toBeLessThanOrEqual(view.gameWidth);
+      expect(b.y + b.size / 2).toBeLessThanOrEqual(view.gameHeight);
+    }
+  });
+});
+
+describe('[AC-03] createHintFloor', () => {
+  test('[AC-03] the game resumes only when the LAST overlapping hint ends; a stray end is ignored', () => {
+    const log: string[] = [];
+    const floor = createHintFloor({ onDuck: () => log.push('duck'), onResume: () => log.push('resume') });
+    floor.end(); // stray
+    floor.start();
+    floor.start(); // a second tap interrupts the first clip
+    floor.end(); // the interrupted clip's late end
+    expect(log).toEqual(['duck']);
+    expect(floor.active).toBe(true);
+    floor.end();
+    expect(log).toEqual(['duck', 'resume']);
+    expect(floor.active).toBe(false);
   });
 });
 
