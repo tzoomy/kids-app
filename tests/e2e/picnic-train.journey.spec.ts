@@ -385,7 +385,7 @@ test.describe('picnic train: voice lines', () => {
     await waitForPicnicReady(page);
     await waitForSpokenLine(page, (l) => l.lineId.startsWith('picnic.ask.load.') && l.lang === 'en');
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-picnic-hint');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.help.he');
     expect(help.lang).toBe('he');
   });
 });

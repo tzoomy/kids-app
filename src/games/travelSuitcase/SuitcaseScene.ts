@@ -42,7 +42,7 @@ import {
   type SuitcasePlan,
 } from './suitcaseRound';
 import type { SuitcaseInfo } from './suitcaseTypes';
-import { homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: TravelSuitcaseContent | null = null;
 function content(): TravelSuitcaseContent {
@@ -513,7 +513,7 @@ export class SuitcaseScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('travel-suitcase', 'he', { lineId: 'suitcase.help.he', lang: 'he', text: content().helpTextHe }));
+    void this.speak(homeGameHintRequest('travel-suitcase', homeGameHintLang(this.context.languageSetting()), { lineId: 'suitcase.help.he', lang: 'he', text: content().helpTextHe }));
     this.context.shell.showHelp(content().helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();

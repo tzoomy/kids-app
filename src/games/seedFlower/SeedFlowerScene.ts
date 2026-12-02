@@ -24,7 +24,7 @@ import { applyTool, createPlant, nextTool, stageId, type PlantEvent, type PlantS
 import { bloomFor, planForLevel, seedHeLine, seedTaskLine, speaksStage, stageLine, trialForGrowth, type SeedFlowerPlan } from './seedFlowerRound';
 import type { SeedFlowerInfo } from './seedFlowerTypes';
 import { disposePlantView } from './plantView';
-import { homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: SeedToFlowerContent | null = null;
 function content(): SeedToFlowerContent {
@@ -288,7 +288,7 @@ export class SeedFlowerScene extends Phaser.Scene {
     this.session.reportInteraction();
     this.helpOpen = true;
     this.hintTimer?.remove();
-    void this.speak(homeGameHintRequest('seed-flower', 'he', seedHeLine(content(), 'help')));
+    void this.speak(homeGameHintRequest('seed-flower', homeGameHintLang(this.context.languageSetting()), seedHeLine(content(), 'help')));
     this.context.shell.showHelp(content().helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();

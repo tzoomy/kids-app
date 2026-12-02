@@ -3,6 +3,7 @@
 // The help-card text is unchanged (the scene still passes its existing help string to showHelp).
 // Pure: no Phaser. Playback goes through AudioManager; MysteryEggVoiceProvider already plays vo-* ids.
 import type { SpeechLang, SpeechRequest } from '../core/audio/types';
+import type { LanguageSetting } from '../core/storage/schema';
 import { allAssetsManifest } from './mysteryEgg/assets';
 
 /** Slug in `vo-<lang>-game-<slug>-hint`, matching the 20 Puck clips recorded for #142. */
@@ -39,6 +40,16 @@ export function homeGameHintId(game: HomeGameHintSlug, lang: SpeechLang): string
  * play from the audio manifest or as device TTS).
  * Rate is left unset so home-game help stays at the recorded pace (not the Mystery Egg 1.2x in-game rate).
  */
+
+/**
+ * Language used to look up a Puck hud-help hint.
+ * A profile locked to `en` or `fr` requests that language (and falls back when the clip is missing).
+ * The default setting `both` keeps Hebrew help, which is how hud-help worked before the hint wiring.
+ */
+export function homeGameHintLang(setting: LanguageSetting): SpeechLang {
+  return setting === 'en' || setting === 'fr' ? setting : 'he';
+}
+
 export function homeGameHintRequest(
   game: HomeGameHintSlug,
   lang: SpeechLang,

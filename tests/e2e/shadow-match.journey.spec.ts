@@ -320,7 +320,7 @@ test.describe('shadow match: hints and help', () => {
     const intro = await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.intro', 8_000);
     await page.locator('[data-testid="hud-help"]').click();
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
-    await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-shadow-match-hint', 8_000, intro.index + 1);
+    await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.help', 8_000, intro.index + 1);
     await closeHelpCard(page);
     const again = await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.intro', 10_000, intro.index + 1);
     await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.sound.en`, 10_000, again.index + 1);

@@ -27,7 +27,7 @@ import { computeColouringLayout } from './layout';
 import { fillPulse } from './colouringMotion';
 import { COLOURING_VOICE } from './voice';
 import type { ColouringAgeTrack, ColouringInfo, PageRect, ColouringRegionInfo } from './types';
-import { homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 export type { ColouringInfo, ColouringRegionInfo, ColouringSeed, PageRect } from './types';
 
@@ -262,7 +262,7 @@ export class ColouringScene extends Phaser.Scene {
     if (this.ended) return;
     this.context.sfx.tap();
     this.context.shell.showHelp(heStrings.colouring.helpText, () => this.context.audio.stopAll());
-    void this.say(homeGameHintRequest('colouring', 'he', COLOURING_VOICE.help));
+    void this.say(homeGameHintRequest('colouring', homeGameHintLang(this.context.languageSetting()), COLOURING_VOICE.help));
   }
 
   private goBack(): void {

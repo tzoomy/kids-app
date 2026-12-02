@@ -41,7 +41,7 @@ import {
   type MagnetPlan,
 } from './magnetRound';
 import type { MagnetInfo } from './magnetTypes';
-import { homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: MagicMagnetContent | null = null;
 function content(): MagicMagnetContent {
@@ -498,7 +498,7 @@ export class MagnetScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('magic-magnet', 'he', { lineId: 'magnet.help.he', lang: 'he', text: content().helpTextHe }));
+    void this.speak(homeGameHintRequest('magic-magnet', homeGameHintLang(this.context.languageSetting()), { lineId: 'magnet.help.he', lang: 'he', text: content().helpTextHe }));
     this.context.shell.showHelp(content().helpTextHe, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
