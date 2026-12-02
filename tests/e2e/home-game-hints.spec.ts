@@ -1,0 +1,35 @@
+// Home-game Puck hint wiring: tapping hud-help requests vo-he-game-<game>-hint when the clip is in the voice manifest.
+import { test, expect, type TestInfo } from '@playwright/test';
+import { enterWorldByTap, waitForBalloonReady, waitForSpokenLine } from './helpers/journey';
+import { enterPicnic, waitForPicnicReady } from './helpers/picnic';
+
+const LANDSCAPE = 'landscape-1280x800';
+
+/** @single-orientation tests run in the landscape project only (docs/PROCESS.md section 4). */
+function landscapeOnly(testInfo: TestInfo): void {
+  if (testInfo.project.name !== LANDSCAPE) test.skip();
+}
+
+test.describe('home game Puck hints', () => {
+  test('@single-orientation Picnic Train hud-help requests vo-he-game-picnic-hint', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(90_000);
+    await enterPicnic(page, 'profile-a');
+    await waitForPicnicReady(page);
+    await page.locator('[data-testid="hud-help"]').click();
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-picnic-hint', 8_000);
+    expect(help.lang).toBe('he');
+    await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
+  });
+
+  test('@single-orientation Balloon Pop hud-help requests vo-he-game-balloon-hint', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(90_000);
+    await enterWorldByTap(page, 'profile-a', 'number-garden', 'balloon-pop');
+    await waitForBalloonReady(page);
+    await page.locator('[data-testid="hud-help"]').click();
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-balloon-hint', 8_000);
+    expect(help.lang).toBe('he');
+    await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
+  });
+});

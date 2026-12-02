@@ -373,7 +373,7 @@ test.describe('picnic train: voice lines', () => {
     await enterPicnic(page, 'profile-a', { level: 2 });
     await waitForPicnicReady(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.help.he');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-picnic-hint');
     expect(help.lang).toBe('he');
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
   });
@@ -385,7 +385,7 @@ test.describe('picnic train: voice lines', () => {
     await waitForPicnicReady(page);
     await waitForSpokenLine(page, (l) => l.lineId.startsWith('picnic.ask.load.') && l.lang === 'en');
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.help.he');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-picnic-hint');
     expect(help.lang).toBe('he');
   });
 });

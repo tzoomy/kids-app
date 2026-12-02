@@ -25,6 +25,7 @@ import {
 } from './orchestraGame';
 import { computeOrchestraLayout, computeReverseBadge, type OrchestraLayout } from './orchestraLayout';
 import { OrchestraSounds } from './orchestraSounds';
+import { homeGameHintRequest } from '../homeGameHint';
 
 export interface OrchestraRoundInfo {
   /** The pattern the chef plays. */
@@ -221,7 +222,7 @@ export class OrchestraScene extends Phaser.Scene {
     const seq = ++this.speakSeq;
     this.session.reportListening(true);
     void this.context.audio
-      .play({ lineId: 'orchestra.help.he', lang: 'he', text: this.content.helpTextHe })
+      .play(homeGameHintRequest('orchestra', 'he', { lineId: 'orchestra.help.he', lang: 'he', text: this.content.helpTextHe }))
       .finally(() => {
         if (seq === this.speakSeq) this.session.reportListening(false);
       });

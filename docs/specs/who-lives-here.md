@@ -27,7 +27,7 @@ A round shows 2–4 homes (the level's `choiceCount`) in one row (two rows of tw
 4. **Wrong (no fail):** the tapped home shakes softly, home taps are locked for 400 ms (same lock as Sorting Beds), the right home pulses, the animal stays and `habitat.wrong.he` plays. The child can tap again; the first tap of a trial is the one the adaptive engine records. A wrong tap never ends the round and never reduces the leisure balance or stars. At levels with `extra.clue: 'after-miss'` the descriptive clue is spoken after the Hebrew wrong line.
 5. After the last animal the round ends: confetti, one star, a short hold, and the next round starts (language may change at the round boundary).
 
-Tapping the animal replays the request (a voluntary replay is never a hint). The back button leaves to the map; the help button opens the help card (`habitat.help.he`).
+Tapping the animal replays the request (a voluntary replay is never a hint). The back button leaves to the map; the help button opens the help card and plays `vo-he-game-habitat-hint` when that clip is in the voice manifest, otherwise `habitat.help.he`.
 
 - **Idle hint (age 2 only, `hintMode: demonstrate`, 6 s):** the animal hops part of the way toward the right home, that home pulses with a sparkle, and the request line repeats; the trial is then marked hinted. Age 5 has no idle hint (`repeat-then-demonstrate`: help comes only after a miss).
 - **Input mode per age:** tap-to-place for both ages (no drag), as in Sorting Beds. Tap targets are at least 64 CSS px.

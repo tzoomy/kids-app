@@ -22,6 +22,7 @@ import type { SpeechRequest } from '../../core/audio/types';
 import { MISSING_INTRO_HE_ID, buildHidingRound, eligibleAnimalIds, isCorrectBush, missingLines, type HidingRoundSpec } from './hidingRound';
 import { computeShadowLayout, type ShadowSlot } from './shadowLayout';
 import { animalFeetY, computeHidingLayout, BUSH_ART, type BushSlot, type HidingLayout } from './hidingLayout';
+import { homeGameHintRequest } from '../homeGameHint';
 
 export interface HidingRoundInfo {
   /**
@@ -298,7 +299,7 @@ export class HidingScene extends Phaser.Scene {
     this.introPlaying = false;
     this.helpPlaying = true;
     this.session.reportListening(true);
-    void this.context.audio.play(heLine('hiding.help')).finally(() => {
+    void this.context.audio.play(homeGameHintRequest('hiding', 'he', heLine('hiding.help'))).finally(() => {
       if (seq !== this.speakSeq) return;
       this.helpPlaying = false;
       this.session.reportListening(false);
