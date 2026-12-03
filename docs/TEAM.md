@@ -52,8 +52,8 @@ Both tools work without a UI, and GitHub authentication is the same `gh` login. 
 ## Convention files at the repository root
 
 - `AGENTS.md` — working rules for every agent: live site, privacy, branches, language, and the approved development process.
-- `CLAUDE.md` — notes for Claude (קלאודיה) as the logic, wiring, and tests-first implementer, and as the cross-reviewer of ג'מה's PRs.
-- `GEMINI.md` — notes for Gemini (ג'מה) as the implementer of art, animation, voice, and visual code, and as the cross-reviewer of קלאודיה's PRs.
+- `CLAUDE.md` — notes for Claude as lead developer (tests-first work and UI e2e).
+- `GEMINI.md` — notes for Gemini as implementer of art, animation, voice, and visual code, and as reviewer.
 - `docs/PROCESS.md` — the approved spec-driven and test-driven cycle.
 - `docs/specs/TEMPLATE.md` — template for each game spec; filled specs live in `docs/specs/<game-id>.md`.
 
