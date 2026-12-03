@@ -533,6 +533,12 @@ export class MysteryEggScene extends Phaser.Scene {
     }
   }
 
+  /** Re-read this profile's save (the parent's progress reset). */
+  reloadProgressFromStorage(): void {
+    if (!this.profileId) return;
+    this.progress = loadProgress(window.localStorage, this.profileId);
+  }
+
   private arrive(def: WorldDef): void {
     const slides = entrySlides(def.id);
     if (slides.length > 0 && !this.progress.entrySeen.includes(def.id)) {

@@ -1336,6 +1336,12 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   // ---------------------------------------------------------------- leaving
 
+  /** Re-read this profile's save (the parent's progress reset). */
+  reloadProgressFromStorage(): void {
+    if (!this.profileId) return;
+    this.progress = loadProgress(window.localStorage, this.profileId);
+  }
+
   protected goHub(): void {
     this.context.sfx.tap();
     transitionTo(this, 'MysteryEggScene', { style: 'fade' });

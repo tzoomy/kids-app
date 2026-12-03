@@ -56,7 +56,7 @@ import { MysteryEggBuildScene } from '../games/mysteryEgg/MysteryEggBuildScene';
 import { WorkshopL20Scene } from '../games/mysteryEgg/workshop/WorkshopL20Scene';
 import { PACK_SCENE_CLASSES, type WorkshopPackScene } from '../games/mysteryEgg/workshop/WorkshopPackScene';
 import type { MysteryEggInfo, MysteryEggSeed, WorkshopL20Info, WorkshopLevelInfo } from '../games/mysteryEgg/types';
-import { seedToSave, mysteryEggKey } from '../games/mysteryEgg/progress';
+import { seedToSave, mysteryEggKey, saveProgress, repairProgress } from '../games/mysteryEgg/progress';
 import type { AppContext } from './appContext';
 import { getAppScreen } from '../pwa';
 import { installWorkshopLearningClock } from './learningTime';
@@ -162,6 +162,8 @@ declare global {
       getMagnetInfo: () => MagnetInfo | null;
       /** Writes the active profile's Mystery Egg progress key only (seed only; no navigation, no game action). Call on the map. */
       seedMysteryEggProgress: (seed: MysteryEggSeed) => void;
+      /** Goes through saveProgress (the stale-tab merge), unlike seedMysteryEggProgress which writes raw. */
+      saveMysteryEggProgress: (seed: MysteryEggSeed | Record<string, unknown>) => void;
       /** Read-only snapshot of the active Mystery Egg scene (hub or mission); null when neither is active. Rectangles are page CSS px. */
       getMysteryEggInfo: () => MysteryEggInfo | WorkshopL20Info | WorkshopLevelInfo | null;
       /** Emits the workshop door zone's `pointerdown` past input hit-testing (the guard under test); a no-op returning false in phase `map` (it never navigates) or when the workshop hub or its door is not there. ?e2e=1 only. */
@@ -566,6 +568,9 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
     },
     seedMysteryEggProgress(seed) {
       window.localStorage.setItem(mysteryEggKey(context.requireProfileId()), JSON.stringify(seedToSave(seed)));
+    },
+    saveMysteryEggProgress(seed) {
+      saveProgress(window.localStorage, context.requireProfileId(), repairProgress(seed));
     },
     getPreloadInfo() {
       const scene = game.scene.getScene('PreloadScene') as PreloadScene | null;
