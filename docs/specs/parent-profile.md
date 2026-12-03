@@ -41,7 +41,7 @@ Not applicable. The page only changes where age5 games start and lets the parent
 
 ### Reset progress
 
-`resetProfileProgress` empties `skills` of `kids-app-adaptive:<profileId>` and persists. It keeps name, age track, language, difficulty, French boost, leisure balance, today's earned time, lifetime `activeSec`, stars and visit counters, the other child, and global settings.
+`resetProfileProgress` empties `skills` of `kids-app-adaptive:<profileId>` and this child's Mystery Egg / Workshop save (`kids-app-mystery-egg:<profileId>`: `workshopLevel` returns to 1, world completions, nest pieces, the egg piece, entry slides and the intro credit are cleared, and `epoch` is bumped so a stale-tab save cannot restore them). It keeps name, age track, language, difficulty, French boost, leisure balance, today's earned time, lifetime `activeSec`, stars and visit counters, the other child, and global settings.
 
 ## Difficulty curve
 
@@ -70,7 +70,7 @@ Not a game. Journey: profile select → `parent-gate-btn` (under `?e2e=1` the mu
 | AC-06 | age2 skills are never rewritten (flags set, age track switched); a lift on one profile never touches another profile's skills or storage | 1 | unit | both | |
 | AC-07 | Toggling back / off never lowers a level; no skill is created for unstarted games; unknown keys are left alone; name or language edits and unchanged re-commits rewrite nothing | 1 | unit | both | |
 | AC-08 | איפוס התקדמות sits at the bottom; one tap only asks; the confirm step resets exactly this profile once (after committing pending edits); no `window.confirm` | 1 | unit | both | |
-| AC-09 | A confirmed reset empties this child's skills (memory and storage) and keeps her settings, balance, stars and counters, the other child's data and global settings | 1 | unit | both | |
+| AC-09 | A confirmed reset empties this child's skills and her Mystery Egg / Workshop progress (memory and storage) and keeps her settings, balance, stars and counters, the other child's data and global settings | 1 | unit, e2e | both | |
 | AC-10 | Cancel (or leaving the page) after the first tap resets nothing | 1 | unit | both | |
 | AC-11 | E2E: on a real age5 profile the French boost and מאתגר lift seeded started skills in storage (fr only / all, clamped, high levels kept, age2 untouched), persist across Back and reload, and toggling back lowers nothing | 1 | e2e+seed | both | `localStorage` seed |
 | AC-12 | E2E: reset progress asks twice, cancel keeps skills, confirm clears only this child's skills and keeps her difficulty, language and balance and the other child's skills | 1 | e2e+seed | both | `localStorage` seed |
@@ -90,3 +90,4 @@ Not applicable. No new voice lines; Hebrew parent-addressed text is in `src/cont
 ## Changelog
 
 - 2026-11-24: created. Per-game level controls removed (supersedes the 2026-11-23 per-game rows); generic profile page, start-floor lift on switching ON, one child-wide progress reset.
+- `2026-12-03` — the existing איפוס התקדמות also resets this child's Workshop / Mystery Egg progress (`workshopLevel` = 1, completions, nest/egg pieces, entrySeen, intro); `#150`'s monotonic merge only applies when `epoch` matches, so a stale save cannot restore a reset. No new button — decided from the owner's bug report, no product change
