@@ -147,11 +147,76 @@ export function loadProgress(storage: Pick<StorageDriver, 'getItem'>, profileId:
   }
 }
 
-export function saveProgress(storage: Pick<StorageDriver, 'setItem'>, profileId: string, progress: MysteryEggProgress): void {
+export type ProgressSaveResult = { ok: true } | { ok: false; message: string };
+
+const lastSaves = new Map<string, ProgressSaveResult>();
+
+/** The last `saveProgress` outcome for this profile (ok or a swallowed setItem error). Parent-area debug only. */
+export function lastProgressSaveResult(profileId?: string | null): ProgressSaveResult | null {
+  if (!profileId) return null;
+  return lastSaves.get(profileId) ?? null;
+}
+
+/** Test helper: clear the recorded save results between cases. */
+export function resetLastProgressSaveResult(): void {
+  lastSaves.clear();
+}
+
+/** One-line parent debug: the active profile's resume level and the last save outcome. */
+export function formatProgressSaveDebug(
+  progress: { workshopLevel?: number } | null | undefined,
+  result: ProgressSaveResult | null,
+): string {
+  const level = progress?.workshopLevel != null ? String(progress.workshopLevel) : '—';
+  const save = result === null ? '—' : result.ok ? 'ok' : `error: ${result.message}`;
+  return `workshopLevel=${level} · save=${save}`;
+}
+
+const resumeOf = (progress: MysteryEggProgress): number => progress.workshopLevel ?? 0;
+
+/**
+ * Monotonic merge so a stale tab cannot write a lower resume level (or drop earned
+ * completions) over a newer save of the same profile.
+ */
+export function mergeProgressForSave(stored: MysteryEggProgress, incoming: MysteryEggProgress): MysteryEggProgress {
+  const workshopLevel = Math.max(resumeOf(stored), resumeOf(incoming));
+  const worldIds = new Set<(keyof MysteryEggProgress['worlds'])>([...Object.keys(stored.worlds), ...Object.keys(incoming.worlds)] as Array<keyof MysteryEggProgress['worlds']>);
+  const worlds: Record<string, { completed: number[] }> = {};
+  for (const id of worldIds) {
+    const a = stored.worlds[id]?.completed ?? [];
+    const b = incoming.worlds[id]?.completed ?? [];
+    worlds[id] = { completed: [...new Set([...a, ...b])] };
+  }
+  return repairProgress({
+    workshopLevel: workshopLevel >= 1 ? workshopLevel : undefined,
+    worlds,
+    pieces: [...new Set([...stored.pieces, ...incoming.pieces])],
+    entrySeen: [...new Set([...stored.entrySeen, ...incoming.entrySeen])],
+    introSeenVersion: Math.max(stored.introSeenVersion, incoming.introSeenVersion),
+    ...(stored.eggPiece === true || incoming.eggPiece === true ? { eggPiece: true as const } : {}),
+  });
+}
+
+export function saveProgress(
+  storage: Pick<StorageDriver, 'getItem' | 'setItem'>,
+  profileId: string,
+  progress: MysteryEggProgress,
+): void {
+  const incoming = repairProgress(progress);
+  let toSave = incoming;
   try {
-    storage.setItem(mysteryEggKey(profileId), JSON.stringify(repairProgress(progress)));
+    const raw = storage.getItem(mysteryEggKey(profileId));
+    if (raw) toSave = mergeProgressForSave(migrateProgress(JSON.parse(raw)), incoming);
   } catch {
-    // Storage full or blocked: progress is best-effort and must never break the game.
+    // Re-read failed: still attempt to write the incoming progress.
+  }
+  try {
+    storage.setItem(mysteryEggKey(profileId), JSON.stringify(toSave));
+    lastSaves.set(profileId, { ok: true });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    lastSaves.set(profileId, { ok: false, message });
+    console.warn(`mystery-egg progress save failed for ${profileId}: ${message}`);
   }
 }
 

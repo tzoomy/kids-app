@@ -18,6 +18,7 @@ import {
 import heStrings from '../content/i18n/he.json';
 import { applyPwaUpdate, pwaNeedsRefresh } from '../pwa';
 import { formatBuildInfo } from '../buildInfo';
+import { formatProgressSaveDebug, lastProgressSaveResult, loadProgress } from '../games/mysteryEgg/progress';
 
 export function renderParentGate(root: HTMLElement, onSuccess: () => void, onCancel: () => void): void {
   const a = 3 + Math.floor(Math.random() * 7);
@@ -76,6 +77,8 @@ export interface ParentSettingsCallbacks {
 export interface ParentSettingsView {
   /** Open straight on this child's profile page. */
   openProfileId?: string;
+  /** The profile that is playing (for the parent-only save debug line). */
+  currentProfileId?: string | null;
 }
 
 const LANGUAGE_OPTIONS: readonly LanguageSetting[] = ['both', 'en', 'fr'];
@@ -254,6 +257,13 @@ export function renderParentSettings(
     buildInfo.dataset.testid = 'parent-build-info';
     buildInfo.dir = 'ltr';
     body.appendChild(buildInfo);
+    const debugProgress = view.currentProfileId
+      ? loadProgress(window.localStorage, view.currentProfileId)
+      : null;
+    const saveDebug = el('p', 'shell-note', formatProgressSaveDebug(debugProgress, lastProgressSaveResult(view.currentProfileId)));
+    saveDebug.dataset.testid = 'parent-save-debug';
+    saveDebug.dir = 'ltr';
+    body.appendChild(saveDebug);
     if (pwaNeedsRefresh()) {
       const refresh = el('button', 'shell-btn', t.refreshApp);
       refresh.addEventListener('click', () => { void applyPwaUpdate(); });

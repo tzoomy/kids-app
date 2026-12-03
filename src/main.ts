@@ -132,7 +132,7 @@ function openParentSettings(onDone: () => void, openProfileId?: string): void {
         openParentSettings(onDone, profileId);
       },
     },
-    { openProfileId },
+    { openProfileId, currentProfileId: context.currentProfileId },
   );
 }
 

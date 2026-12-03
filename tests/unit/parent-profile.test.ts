@@ -10,7 +10,7 @@ let root: HTMLElement;
 let state: AppState;
 let cb: ParentSettingsCallbacks & { edits: ParentProfileEdit[] };
 
-function mount(openProfileId?: string): void {
+function mount(openProfileId?: string, currentProfileId?: string): void {
   const edits: ParentProfileEdit[] = [];
   cb = {
     edits,
@@ -24,7 +24,7 @@ function mount(openProfileId?: string): void {
       edits.push(e);
     }),
   };
-  renderParentSettings(root, state, cb, { openProfileId });
+  renderParentSettings(root, state, cb, { openProfileId, currentProfileId });
 }
 
 const q = <T extends HTMLElement = HTMLElement>(id: string): T | null => root.querySelector<T>(`[data-testid="${id}"]`);
@@ -54,7 +54,7 @@ describe('main parent settings screen', () => {
     mount();
     expect(root.querySelectorAll('select').length).toBe(0);
     expect(root.querySelectorAll('input[type="number"]').length).toBe(4);
-    for (const id of ['parent-exit-btn', 'parent-build-info', 'parent-credits-btn']) expect(q(id)).not.toBeNull();
+    for (const id of ['parent-exit-btn', 'parent-build-info', 'parent-save-debug', 'parent-credits-btn']) expect(q(id)).not.toBeNull();
     expect(q('parent-profile-page')).toBeNull();
   });
 
@@ -275,5 +275,19 @@ describe('profile page: reset progress (two-step inline confirm)', () => {
     click('parent-open-profile-b');
     expect(q('parent-profile-reset-progress')).not.toBeNull();
     expect(q('parent-profile-reset-progress-confirm')).toBeNull();
+  });
+});
+
+describe('parent save debug (workshopLevel + last save)', () => {
+  it('shows the active profile workshopLevel and last save result next to build info', () => {
+    window.localStorage.setItem(
+      'kids-app-mystery-egg:a',
+      JSON.stringify({ v: 2, workshopLevel: 3, worlds: {}, pieces: [], introSeen: true, introSeenVersion: 2, entrySeen: [] }),
+    );
+    mount(undefined, 'a');
+    const debug = must('parent-save-debug');
+    expect(debug.textContent).toContain('workshopLevel=3');
+    expect(q('parent-build-info')).not.toBeNull();
+    window.localStorage.clear();
   });
 });
