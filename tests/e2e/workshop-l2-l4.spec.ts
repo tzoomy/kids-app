@@ -190,6 +190,20 @@ test.describe('workshop L2-L4 pack', () => {
     expect(await getActiveScenes(page)).not.toContain('WorkshopL20Scene');
   });
 
+  test('[AC-10] @single-orientation a fresh load with the saved resume level 4 opens L4 from the hub by taps (never L2)', async ({ page }) => {
+    test.setTimeout(120_000);
+    // Learn the profile's storage key (the seed hook writes it), then store the exact shape a returning child's phone holds.
+    await enterHomeByTap(page, 'profile-a');
+    await page.evaluate(() => (window as unknown as { __testHooks__: { seedMysteryEggProgress: (s: { v: 2; workshopLevel: number }) => void } }).__testHooks__.seedMysteryEggProgress({ v: 2, workshopLevel: 2 }));
+    const keys = await page.evaluate(() => Object.keys(window.localStorage).filter((k) => k.startsWith('kids-app-mystery-egg:')));
+    expect(keys).toHaveLength(1);
+    await page.evaluate((k) => window.localStorage.setItem(k, JSON.stringify({ v: 2, workshopLevel: 4 })), keys[0]);
+    await enterHomeByTap(page, 'profile-a');
+    expect((await hubReady(page)).map?.workshopLevel).toBe(4);
+    await openWorkshopByTap(page, 'WorkshopL4Scene');
+    expect(await getActiveScenes(page)).not.toContain('WorkshopL2Scene');
+  });
+
   test('[AC-11] @single-orientation L2 wrong placement and hints by taps: ↙ in S1 -> the pot and the hint line; 2nd failure -> glow + ghost; a tap on Bip speaks the hint; markers from the first frame', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(180_000);

@@ -5,7 +5,8 @@
 // storage still shows the earned heart.
 import type { StorageDriver } from '../../../core/storage/store';
 import { completeMission, loadProgress, saveProgress, type MysteryEggProgress } from '../progress';
-import { advanceAfterWin, availableWorkshopLevels } from '../workshopLevels';
+import { recordWorkshopWin } from '../entryTrace';
+import { advanceAfterWin, availableWorkshopLevels, resumeLevel } from '../workshopLevels';
 
 export interface LevelWinResult {
   /** The progress after the win (in memory; also what was saved, when anything changed). */
@@ -26,6 +27,7 @@ export function applyLevelWin(
   const newlyCompleted = mission?.newlyCompleted ?? false;
   const afterMission = mission ? mission.progress : before;
   const progress = advanceAfterWin(afterMission, levelId, available);
+  recordWorkshopWin({ level: levelId, resumeBefore: resumeLevel(before, available), resumeAfter: resumeLevel(progress, available) });
   if (newlyCompleted || progress.workshopLevel !== before.workshopLevel) saveProgress(storage, profileId, progress);
   return { progress, newlyCompleted };
 }

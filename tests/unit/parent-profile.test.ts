@@ -288,6 +288,7 @@ describe('parent save debug (workshopLevel + last save)', () => {
     const debug = must('parent-save-debug');
     expect(debug.textContent).toContain('workshopLevel=3');
     expect(q('parent-build-info')).not.toBeNull();
+    expect(must('parent-entry-debug').textContent).toContain('hub-entry=');
     window.localStorage.clear();
   });
 });
