@@ -148,6 +148,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected readonly def: LevelDef;
   protected context!: AppContext;
   protected profileId = '';
+  /** True only when the Workshop hub opened this level (`{ fromHub: true }`): a `?level=N` / `#/workshop/N` launch is a preview and never moves the resume level (AC-16). */
+  private fromHub = false;
   protected progress!: MysteryEggProgress;
   protected phase: EggPhase = 'build';
   protected ready = false;
@@ -324,6 +326,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   // ---------------------------------------------------------------- lifecycle
+
+  init(data?: { fromHub?: boolean }): void {
+    this.fromHub = data?.fromHub === true;
+  }
 
   create(): void {
     setAppScreen('mystery-egg-build');
@@ -1277,7 +1283,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
    * calls this; one that only needs a mission overrides `missionId`.
    */
   protected onLevelWon(): boolean {
-    const won = applyLevelWin(window.localStorage, this.profileId, this.def.id, this.missionId());
+    const won = applyLevelWin(window.localStorage, this.profileId, this.def.id, this.missionId(), undefined, this.fromHub);
     this.progress = won.progress;
     this.events.emit('level-won', { level: this.def.id });
     return won.newlyCompleted;

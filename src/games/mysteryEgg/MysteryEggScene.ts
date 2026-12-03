@@ -557,7 +557,7 @@ export class MysteryEggScene extends Phaser.Scene {
       const resume = resumeLevel(this.progress);
       const scene = workshopSceneFor(resume);
       recordWorkshopEntry({ scene, resume });
-      transitionTo(this, scene, { style: 'fade' });
+      transitionTo(this, scene, { style: 'fade', data: { fromHub: true } });
       return;
     }
     transitionTo(this, def.gameScene, { style: 'fade' });

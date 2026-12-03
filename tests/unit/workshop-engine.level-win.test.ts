@@ -116,7 +116,7 @@ describe('[AC-28] one persist per win: mission and resume level are computed in 
     const base = readFileSync('src/games/mysteryEgg/workshop/WorkshopScene.ts', 'utf8');
     const l1 = readFileSync('src/games/mysteryEgg/MysteryEggBuildScene.ts', 'utf8');
     const win = readFileSync('src/games/mysteryEgg/workshop/levelWin.ts', 'utf8');
-    expect(base).toMatch(/applyLevelWin\(window\.localStorage, this\.profileId, this\.def\.id, this\.missionId\(\)\)/);
+    expect(base).toMatch(/applyLevelWin\(window\.localStorage, this\.profileId, this\.def\.id, this\.missionId\(\), undefined, this\.fromHub\)/);
     expect(base).toMatch(/this\.events\.emit\('level-won', \{ level: this\.def\.id \}\)/);
     expect(base).toMatch(/protected onLevelWon\(\): boolean/);
     expect(base).toMatch(/protected missionId\(\): string \| null \{\s*return null;/);
