@@ -34,6 +34,7 @@ import {
   saveProgress,
   type MysteryEggProgress,
 } from './progress';
+import { recordWorkshopEntry } from './entryTrace';
 import { resumeLevel, workshopSceneFor } from './workshopLevels';
 import { SlideOverlay, type SlideEnd } from './slideView';
 import { ENTRY_SLIDES, INTRO_SLIDES, entrySlides } from './slides';
@@ -552,7 +553,14 @@ export class MysteryEggScene extends Phaser.Scene {
       return;
     }
     this.context.audio.stopAll();
-    transitionTo(this, def.id === 'workshop' ? workshopSceneFor(resumeLevel(this.progress)) : def.gameScene, { style: 'fade' });
+    if (def.id === 'workshop') {
+      const resume = resumeLevel(this.progress);
+      const scene = workshopSceneFor(resume);
+      recordWorkshopEntry({ scene, resume });
+      transitionTo(this, scene, { style: 'fade' });
+      return;
+    }
+    transitionTo(this, def.gameScene, { style: 'fade' });
   }
 
   // ---------------------------------------------------------------- a piece flies into the nest

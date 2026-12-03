@@ -19,6 +19,7 @@ import heStrings from '../content/i18n/he.json';
 import { applyPwaUpdate, pwaNeedsRefresh } from '../pwa';
 import { formatBuildInfo } from '../buildInfo';
 import { formatProgressSaveDebug, lastProgressSaveResult, loadProgress } from '../games/mysteryEgg/progress';
+import { formatEntryDebug } from '../games/mysteryEgg/entryTrace';
 
 export function renderParentGate(root: HTMLElement, onSuccess: () => void, onCancel: () => void): void {
   const a = 3 + Math.floor(Math.random() * 7);
@@ -264,6 +265,10 @@ export function renderParentSettings(
     saveDebug.dataset.testid = 'parent-save-debug';
     saveDebug.dir = 'ltr';
     body.appendChild(saveDebug);
+    const entryDebug = el('p', 'shell-note', formatEntryDebug(window.location.search, window.location.hash));
+    entryDebug.dataset.testid = 'parent-entry-debug';
+    entryDebug.dir = 'ltr';
+    body.appendChild(entryDebug);
     if (pwaNeedsRefresh()) {
       const refresh = el('button', 'shell-btn', t.refreshApp);
       refresh.addEventListener('click', () => { void applyPwaUpdate(); });
