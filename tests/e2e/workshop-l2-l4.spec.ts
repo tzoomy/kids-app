@@ -204,6 +204,43 @@ test.describe('workshop L2-L4 pack', () => {
     expect(await getActiveScenes(page)).not.toContain('WorkshopL2Scene');
   });
 
+  test('[AC-10] @single-orientation ?level=2 / ?level=3 previews won on the profile at the resume level never move it: the resume level stays 2 and the plain URL opens L2 (the older girl\'s profile is the preview profile)', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(240_000);
+    // L1 by real taps on profile-b (age 5, the profile the preview routes play with): the resume level is now 2.
+    await enterHomeByTap(page, 'profile-b');
+    await openWorkshopByTap(page, 'MysteryEggBuildScene');
+    await tap(page, 'goBtn');
+    const build = await waitInfo(page, (i) => i.phase === 'build', 'L1 build phase never started');
+    await drag(page, centre(build.rects.partRamp as PageRect), centre(build.rects.slot as PageRect));
+    await waitInfo(page, (i) => Boolean(i.slotFilled), 'the L1 ramp did not snap');
+    await playAndWin(page);
+    const resume = () =>
+      page.evaluate(() => Object.values(Object.fromEntries(Object.keys(window.localStorage).filter((k) => k.startsWith('kids-app-mystery-egg:')).map((k) => [k, JSON.parse(window.localStorage.getItem(k) ?? '{}').workshopLevel ?? null]))));
+    await expect.poll(resume).toEqual([2]);
+
+    // The preview of the resume level, won by taps: nothing is saved. Then the preview of L3 (the next one), also won.
+    await page.goto('./?level=2&e2e=1');
+    await waitInfo(page, (i) => i.scene === 'WorkshopL2Scene' && i.phase === 'build', 'the L2 preview never opened');
+    await dragPartToSocket(page, 'ramp1', 'S1');
+    await playAndWin(page);
+    await page.waitForTimeout(500);
+    expect(await resume(), 'a won ?level=2 preview must not move the resume level').toEqual([2]);
+    await page.goto('./?level=3&e2e=1');
+    await waitInfo(page, (i) => i.scene === 'WorkshopL3Scene' && i.phase === 'build', 'the L3 preview never opened');
+    await dragPartToSocket(page, 'ramp', 'A');
+    await tap(page, 'part-ramp');
+    await waitInfo(page, (i) => i.placement?.A?.variant === 'down-right', 'the tap did not flip the ramp');
+    await playAndWin(page);
+    await page.waitForTimeout(500);
+    expect(await resume(), 'a won ?level=3 preview must not move the resume level').toEqual([2]);
+
+    // The plain URL: the hub's resume level is still 2 and the Workshop opens L2.
+    await enterHomeByTap(page, 'profile-b');
+    expect((await hubReady(page)).map?.workshopLevel).toBe(2);
+    await openWorkshopByTap(page, 'WorkshopL2Scene');
+  });
+
   test('[AC-11] @single-orientation L2 wrong placement and hints by taps: ↙ in S1 -> the pot and the hint line; 2nd failure -> glow + ghost; a tap on Bip speaks the hint; markers from the first frame', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(180_000);
