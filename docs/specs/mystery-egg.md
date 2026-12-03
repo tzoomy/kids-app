@@ -35,7 +35,7 @@ One mission (id `1.1`), four views:
 
 **Input mode:** drag (build), tap (everything else). Tap targets are at least 96 px in game coordinates on a 1280x800 canvas.
 
-**Missing media:** all art and voice files belong to the Gemini agent's PR (`feat/mystery-egg-assets`). Until they land, the game draws placeholder shapes, plays short synthesized chimes for sfx, and plays a short chime plus a visual cue (a pulsing speech bubble) for missing voice lines. The loader tolerates missing files without errors, so the real files drop in with no code change. Contract: `docs/specs/mystery-egg-assets.md`.
+**Missing media:** all art and voice files belong to the Gemini agent's PR (`feat/mystery-egg-assets`). Until they land, the game draws placeholder shapes, plays short synthesized chimes for sfx, and plays a short chime for missing voice lines. There is no speech bubble: the speaker animates while its line plays (`docs/specs/game-shell.md` AC-31). The loader tolerates missing files without errors, so the real files drop in with no code change. Contract: `docs/specs/mystery-egg-assets.md`.
 
 ## Difficulty curve
 
@@ -96,9 +96,9 @@ All media belong to the Gemini agent (`feat/mystery-egg-assets`); this change ad
 
 ### Pass 1 — working game
 
-- Placeholder behaviour for missing art: Phaser-drawn shapes. Missing sfx: short WebAudio synthesized beeps and chimes. Missing voice: a short chime plus a speech-bubble cue (no device TTS).
+- Placeholder behaviour for missing art: Phaser-drawn shapes. Missing sfx: short WebAudio synthesized beeps and chimes. Missing voice: a short chime (no device TTS, no speech bubble; the speaker animates, game-shell AC-31).
 - Animation: idle and reaction motion are Phaser tweens on whole images (bob, squash, wiggle). If a manifest entry has `kind: "sprite"` with `frames` and `fps`, it is loaded as a horizontal strip spritesheet (`w`,`h` are the single-frame size) and played.
-- **Voice table** (placeholder behaviour: a chime plus a speech-bubble cue until Gemini's file is in place; transcripts from PR #108, Hebrew lines are feminine singular and do not name the child):
+- **Voice table** (placeholder behaviour: a chime until Gemini's file is in place; the speaker animates while a line plays, no speech bubble; transcripts from PR #108, Hebrew lines are feminine singular and do not name the child):
 
 | lineId | lang | Text | Trigger |
 |---|---|---|---|

@@ -17,7 +17,7 @@ Source of geometry: `src/games/mysteryEgg/workshop/l20Level.ts` and `workshop/le
 | Anchor | **The image centre = the physics body centre** (the code positions by centre and rotates about it). Any exception is spelled out per row. |
 | Sprites | horizontal strips, `frames` equal frames, `w`,`h` = one frame (display), with `fps`. |
 | Key prefix | sfx keys start `sfx-ws-` and VO keys `vo-<lang>-ws-` (the existing `sfx-`/`vo-` prefixes kept); `ws-` = a Workshop part or character that later levels reuse; `ws-l20-` = only L20. Sleeper keys: `ws-sleeper-<id>-<state>`, with ids `moustache`, `bruno`, `plume`, `cocopom`, `pip`, `grandpere`. |
-| Missing file | Placeholder per row (art: a code-drawn shape; sfx: a synth tone; VO: a chime plus a speech-bubble cue), never a crash. This is the existing `eggAssetLoader` / `playEggSfx` / voice behaviour. |
+| Missing file | Placeholder per row (art: a code-drawn shape; sfx: a synth tone; VO: a chime; the speaker animates, no speech bubble), never a crash. This is the existing `eggAssetLoader` / `playEggSfx` / voice behaviour. |
 | Voice languages | v4 §1.6: **gags and story are French VO**; **Hebrew only for Bip's hints**, feminine singular, no child's name. |
 
 ## 2. Art: static images
