@@ -22,7 +22,7 @@ export default defineConfig({
   plugins: [
     VitePWA({
       srcDir: 'web',
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       injectRegister: 'auto',
       manifest: false, // we ship our own public/manifest.webmanifest
       workbox: {

@@ -149,16 +149,17 @@ export function loadProgress(storage: Pick<StorageDriver, 'getItem'>, profileId:
 
 export type ProgressSaveResult = { ok: true } | { ok: false; message: string };
 
-let lastSave: ProgressSaveResult | null = null;
+const lastSaves = new Map<string, ProgressSaveResult>();
 
-/** The last `saveProgress` outcome (ok or a swallowed setItem error). Parent-area debug only. */
-export function lastProgressSaveResult(): ProgressSaveResult | null {
-  return lastSave;
+/** The last `saveProgress` outcome for this profile (ok or a swallowed setItem error). Parent-area debug only. */
+export function lastProgressSaveResult(profileId?: string | null): ProgressSaveResult | null {
+  if (!profileId) return null;
+  return lastSaves.get(profileId) ?? null;
 }
 
-/** Test helper: clear the recorded save result between cases. */
+/** Test helper: clear the recorded save results between cases. */
 export function resetLastProgressSaveResult(): void {
-  lastSave = null;
+  lastSaves.clear();
 }
 
 /** One-line parent debug: the active profile's resume level and the last save outcome. */
@@ -211,10 +212,10 @@ export function saveProgress(
   }
   try {
     storage.setItem(mysteryEggKey(profileId), JSON.stringify(toSave));
-    lastSave = { ok: true };
+    lastSaves.set(profileId, { ok: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    lastSave = { ok: false, message };
+    lastSaves.set(profileId, { ok: false, message });
     console.warn(`mystery-egg progress save failed for ${profileId}: ${message}`);
   }
 }

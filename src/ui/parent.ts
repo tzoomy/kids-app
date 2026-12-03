@@ -16,6 +16,7 @@ import {
   type LanguageSetting,
 } from '../core/storage/schema';
 import heStrings from '../content/i18n/he.json';
+import { applyPwaUpdate, pwaNeedsRefresh } from '../pwa';
 import { formatBuildInfo } from '../buildInfo';
 import { formatProgressSaveDebug, lastProgressSaveResult, loadProgress } from '../games/mysteryEgg/progress';
 
@@ -259,10 +260,15 @@ export function renderParentSettings(
     const debugProgress = view.currentProfileId
       ? loadProgress(window.localStorage, view.currentProfileId)
       : null;
-    const saveDebug = el('p', 'shell-note', formatProgressSaveDebug(debugProgress, lastProgressSaveResult()));
+    const saveDebug = el('p', 'shell-note', formatProgressSaveDebug(debugProgress, lastProgressSaveResult(view.currentProfileId)));
     saveDebug.dataset.testid = 'parent-save-debug';
     saveDebug.dir = 'ltr';
     body.appendChild(saveDebug);
+    if (pwaNeedsRefresh()) {
+      const refresh = el('button', 'shell-btn', t.refreshApp);
+      refresh.addEventListener('click', () => { void applyPwaUpdate(); });
+      body.appendChild(refresh);
+    }
 
     const creditsBtn = el('button', 'shell-btn', t.creditsOpen);
     creditsBtn.dataset.testid = 'parent-credits-btn';
