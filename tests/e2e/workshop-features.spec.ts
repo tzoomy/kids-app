@@ -647,7 +647,7 @@ test.describe('workshop-features: Play yields to a part under its grown hit (768
 });
 
 test.describe('workshop-features: part-name queue dropped on Play', () => {
-  test('[AC-21] @single-orientation L4 fr: tap Bip, drag the plank within 0.4s, tap Play within 1.2s, and no part-name plays after Play', async ({ page }, testInfo) => {
+  test('[AC-21] @single-orientation L4 fr: tap Bip, drag the plank while the hint is playing, tap Play, and no part-name plays after Play', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
     await enterHomeByTap(page, 'profile-a');
@@ -674,17 +674,22 @@ test.describe('workshop-features: part-name queue dropped on Play', () => {
     }
     const ready = (await infoOf<PackInfo>(page))!;
     await page.mouse.click(centre(ready.rects.robot as Rect).x, centre(ready.rects.robot as Rect).y);
-    await page.waitForTimeout(350);
+    // Bip's L4 hint is 1.088s at the in-game rate 1.2 (~0.91s). Wait until it has started, then drag and tap Play at
+    // once so the part-name is still queued. The old fixed 350ms + 200ms + "Play within 1.2s" window often overran the
+    // hint on CI, so the name started before Play and the assertion failed as a flake.
+    const isPartName = (l: { lineId: string }) => /^vo-(en|fr|he)-part-/.test(l.lineId);
+    await expect.poll(async () => (await getSpokenLines(page)).some((l) => l.lineId === 'vo-he-ws-l04-hint')).toBe(true);
     const now = (await infoOf<PackInfo>(page))!;
     const plank = now.rects['part-plank'] as Rect;
     const p1 = now.rects['socket-P1'] as Rect | undefined;
     const dest = p1 ? centre(p1) : { x: centre(plank).x + 80, y: centre(plank).y - 200 };
     await drag(page, centre(plank), dest);
-    await page.waitForTimeout(200);
     const beforePlay = await getSpokenLines(page);
+    expect(beforePlay.filter(isPartName), `the part-name started before Play (hint already ended): ${JSON.stringify(beforePlay)}`).toEqual([]);
+    const playAt = await page.evaluate(() => Date.now());
     await page.mouse.click(centre((await infoOf<PackInfo>(page))!.rects.playBtn as Rect).x, centre((await infoOf<PackInfo>(page))!.rects.playBtn as Rect).y);
     await page.waitForTimeout(1500);
     const after = await getSpokenLines(page, beforePlay.length);
-    expect(after.filter((l) => /^vo-(en|fr|he)-part-/.test(l.lineId)), `part-name after Play: ${JSON.stringify(after)}`).toEqual([]);
+    expect(after.filter((l) => isPartName(l) && l.at >= playAt), `part-name after Play: ${JSON.stringify(after)}`).toEqual([]);
   });
 });
