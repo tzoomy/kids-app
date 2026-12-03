@@ -1,6 +1,6 @@
 // Parent-area diagnostic for the Workshop entry/win path: which level the hub opened (and from what resume point), the last win and
 // whether it moved the resume level, and the page URL's preview route (a `?level=N` / `#/workshop/N` boot does not save).
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatEntryDebug, lastWorkshopEntry, lastWorkshopWin, recordWorkshopEntry, recordWorkshopWin, resetEntryTrace } from '../../src/games/mysteryEgg/entryTrace';
 import { applyLevelWin } from '../../src/games/mysteryEgg/workshop/levelWin';
 import { resumeLevel, workshopSceneFor } from '../../src/games/mysteryEgg/workshopLevels';
@@ -50,5 +50,33 @@ describe('entry trace (parent debug)', () => {
     saveProgress(storage, 'p', repairProgress({ workshopLevel: 3 }));
     applyLevelWin(storage, 'p', 3);
     expect(lastWorkshopWin()).toEqual({ level: 3, resumeBefore: 3, resumeAfter: 4 });
+  });
+});
+
+describe('a preview launch (?level=N) never moves the resume level, even when it equals it', () => {
+  it('a preview win of the resume level (L2 while the resume level is 2) keeps 2 and saves nothing', () => {
+    const storage = memory();
+    saveProgress(storage, 'p', repairProgress({ workshopLevel: 2 }));
+    const setItem = vi.spyOn(storage, 'setItem');
+    const won = applyLevelWin(storage, 'p', 2, null, undefined, false);
+    expect(won.progress.workshopLevel).toBe(2);
+    expect(loadProgress(storage, 'p').workshopLevel).toBe(2);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it('chained previews (?level=2 then ?level=3) cannot walk the resume level from 2 to 4', () => {
+    const storage = memory();
+    saveProgress(storage, 'p', repairProgress({ workshopLevel: 2 }));
+    applyLevelWin(storage, 'p', 2, null, undefined, false);
+    applyLevelWin(storage, 'p', 3, null, undefined, false);
+    expect(loadProgress(storage, 'p').workshopLevel).toBe(2);
+  });
+
+  it('a hub win still advances by exactly one level, and a double-fired win does not advance twice', () => {
+    const storage = memory();
+    saveProgress(storage, 'p', repairProgress({ workshopLevel: 2 }));
+    applyLevelWin(storage, 'p', 2);
+    applyLevelWin(storage, 'p', 2);
+    expect(loadProgress(storage, 'p').workshopLevel).toBe(3);
   });
 });

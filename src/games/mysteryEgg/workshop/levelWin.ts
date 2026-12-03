@@ -21,12 +21,14 @@ export function applyLevelWin(
   levelId: number,
   missionId: string | null = null,
   available: readonly number[] = availableWorkshopLevels(),
+  /** False for a preview launch (`?level=N`, `#/workshop/N`): such a win never moves the resume level, even when the level equals it. */
+  advance = true,
 ): LevelWinResult {
   const before = loadProgress(storage, profileId);
   const mission = missionId === null ? null : completeMission(before, missionId);
   const newlyCompleted = mission?.newlyCompleted ?? false;
   const afterMission = mission ? mission.progress : before;
-  const progress = advanceAfterWin(afterMission, levelId, available);
+  const progress = advance ? advanceAfterWin(afterMission, levelId, available) : afterMission;
   recordWorkshopWin({ level: levelId, resumeBefore: resumeLevel(before, available), resumeAfter: resumeLevel(progress, available) });
   if (newlyCompleted || progress.workshopLevel !== before.workshopLevel) saveProgress(storage, profileId, progress);
   return { progress, newlyCompleted };
