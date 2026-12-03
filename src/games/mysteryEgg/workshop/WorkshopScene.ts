@@ -44,6 +44,9 @@ import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
 import { createPartNameVoice, type PartNameVoice } from './voice/partName';
+import { speakerOfLine, type Speaker } from './voice/speakerOf';
+import { SpeakerAnimator, type SpeakerResolution, type SpeakerSnapshot, type SpeakerTarget } from '../../../anim/speakerAnimator';
+import type { SpeechRequest } from '../../../core/audio/types';
 import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
 import { isSnapMagnet } from '../../../core/storage/schema';
 
@@ -210,6 +213,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private voice!: VoiceChainPlayer;
   /** Part names on pickup (docs/specs/workshop-features.md AC-21): made per create(), queued behind the current line. */
   protected partNames!: PartNameVoice;
+  /** The speaker bobs while its line plays (docs/specs/game-shell.md AC-31): made per create(), restores every speaker at SHUTDOWN. */
+  protected speakers: SpeakerAnimator | null = null;
   /** Touch targets (AC-18): CSS px per world px of the letterboxed board, and the 48 CSS px minimum hit side in world px. */
   protected touchScale = 1;
   protected touchMin = minHitWorld(1);
@@ -258,8 +263,11 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected abstract onFailFeedback(plan: P): void;
   /** The win finale (the Play button is already hidden, the markers cleared); `token` is current until the scene restarts or leaves. */
   protected abstract playFinale(token: number): void;
-  /** The speech cue by whoever speaks `lineId`. */
-  protected abstract speechCueFor(lineId: string): void;
+  /**
+   * The drawn characters (containers of art) that are `who` right now; none when that speaker is not on screen (a narrator, an unknown
+   * speaker): the line then plays without animation. Called when a line starts, so a view the scene swapped meanwhile is the current one.
+   */
+  protected abstract speakerTargets(who: Speaker): readonly SpeakerTarget[];
 
   /** The level is built: flag it ready for the read hook and `window.__GAME_READY__` (default: at once; L1 waits for the first update so `ready` means tappable). */
   protected markReady(): void {
@@ -385,6 +393,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     });
     this.voice = voice;
     this.partNames = createPartNameVoice({ setting: () => this.context.languageSetting(), now: () => Date.now(), speakQueued: (id, shouldStart) => this.speakQueued(id, shouldStart) });
+    this.speakers?.destroy();
+    this.speakers = new SpeakerAnimator(this, this.context.audio, (request) => this.resolveSpeaker(request));
     this.context.shell.clearChrome();
     followOrientation(this);
     fitBoard(this, this.boardColor());
@@ -400,6 +410,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off('resize', refit);
       this.alive = false;
+      this.speakers?.destroy();
+      this.speakers = null;
       this.world?.destroy();
       this.world = null;
       clearTrajectoryCache();
@@ -764,16 +776,27 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   // ---------------------------------------------------------------- voice
 
   /**
-   * Requests a manifest voice line (the file, else a chime) at the in-game rate, with a speech cue by the speaker. The voice-chain
+   * Requests a manifest voice line (the file, else a chime) at the in-game rate; the speaker animates while it plays (SpeakerAnimator). The voice-chain
    * player passes its own `rate` (gameSpeechRate of the same speed), which overrides the request's.
    */
   protected speak(lineId: string, rate?: number): Promise<boolean> {
     const built = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
     if (!built) return Promise.resolve(false);
     const request = rate === undefined ? built : { ...built, rate };
-    const done = this.context.audio.play(request).catch(() => false);
-    if (this.alive) this.speechCueFor(lineId);
-    return done;
+    return this.context.audio.play(request).catch(() => false);
+  }
+
+  /** Who is speaking `request` and which drawn characters show it (the speaker animation); null for a narrator or an unknown speaker. */
+  private resolveSpeaker(request: SpeechRequest): SpeakerResolution | null {
+    if (!this.alive) return null;
+    const who = speakerOfLine(request.lineId);
+    const targets = this.speakerTargets(who).filter((t) => t.scene !== undefined);
+    return targets.length > 0 ? { character: who, targets } : null;
+  }
+
+  /** The line a drawn character is speaking right now (the read hook), or null. */
+  protected speakingNow(): SpeakerSnapshot | null {
+    return this.speakers?.speaking() ?? null;
   }
 
   /** A manifest voice line queued behind the current clip and the lines queued before it (AudioManager.playQueued): it never cuts or overlaps a line, and an interrupt (Play, a tap on Bip, leaving) drops it. */

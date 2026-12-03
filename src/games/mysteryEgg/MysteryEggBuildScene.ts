@@ -21,7 +21,7 @@ import { IntroVoice, type VoiceAction } from './introVoice';
 import { eggSpeechRequest, voicePlayMode } from './speech';
 import { showContinueAfterVoice } from './successTiming';
 import { armReadyFlag, resetReadyFlag } from './readyFlag';
-import { drawArrowIcon, goalCard, makeButton, speechCue, type EggButton } from './ui';
+import { drawArrowIcon, goalCard, makeButton, type EggButton } from './ui';
 import type { BaseFailInput, FailPlanHook, IntroHook } from './workshop/engine/hooks/sceneHooks';
 import type { Point } from './workshop/engine/placement/sockets';
 import type { WorkshopWorld } from './workshop/engine/world';
@@ -40,6 +40,8 @@ import { celebrate, showSuccessPanel, wakeCat } from './workshop/l1Success';
 import { LEVELS } from './workshop/levels';
 import { L1_RAMP_SOCKET, l1Placement } from './workshop/levels/l1';
 import type { L1FailPlan, L1WinFinale } from './workshop/levels/l1.hooks';
+import type { SpeakerTarget } from '../../anim/speakerAnimator';
+import type { Speaker } from './workshop/voice/speakerOf';
 import { WorkshopScene, type PartView, type TrayPartDef, type WorkshopLayout } from './workshop/WorkshopScene';
 
 /** Mission 1.1 is Workshop level L1 (the marker band and the attempt counter are per level number). */
@@ -283,10 +285,12 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   /** Unused: `onFail` is L1's own (its reactions are the ball reset and the hint). */
   protected onFailFeedback(): void {}
 
-  protected speechCueFor(lineId: string): void {
-    const request = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
-    if (request?.lang === 'he' || lineId.startsWith('vo-fr-robot')) speechCue(this, this.robotView.x - 90, this.robotView.y - 190);
-    else speechCue(this, this.catView.x - 210, this.catView.y - 110);
+  /** L1's cast: Bip (hints), the waking cat (its cheer) and the bunny, the story teller who also replays the French request (the narrator lines). */
+  protected speakerTargets(who: Speaker): readonly SpeakerTarget[] {
+    if (who === 'bip') return [this.robotView];
+    if (who === 'cat' || who === 'moustache') return [this.catView];
+    if (who === 'narrator') return [this.bunnyView];
+    return [];
   }
 
   // ---------------------------------------------------------------- intro
@@ -348,8 +352,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
   // ---------------------------------------------------------------- voice and help
 
   /**
-   * Requests a manifest voice line (file if it exists, otherwise a chime) at the in-game rate and shows a speech cue by the
-   * speaker. A line interrupts the current clip, except the success line, which queues behind the cat's line (speech.ts).
+   * Requests a manifest voice line (file if it exists, otherwise a chime) at the in-game rate; its speaker animates while it plays. A line interrupts the current clip, except the success line, which queues behind the cat's line (speech.ts).
    */
   protected speak(lineId: string, _rate?: number): Promise<boolean> {
     const request = eggSpeechRequest(lineId, 'game', this.speed.gameSpeed);
@@ -357,13 +360,8 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
     // Any voice other than the intro's own French lines takes the floor: the story must not chain the request after it.
     const intro = this.hook<IntroHook>('intro');
     if (lineId !== intro.story && lineId !== intro.request) this.introVoice.otherVoice();
-    const cue = (): void => {
-      if (this.alive) this.speechCueFor(lineId);
-    };
-    if (voicePlayMode(lineId) === 'queue') return this.context.audio.playQueued(request, cue).catch(() => false);
-    const done = this.context.audio.play(request).catch(() => false);
-    cue();
-    return done;
+    if (voicePlayMode(lineId) === 'queue') return this.context.audio.playQueued(request).catch(() => false);
+    return this.context.audio.play(request).catch(() => false);
   }
 
   /** A tap on the robot (replaced the ear button, decided by Maor 2026-12-01): Hebrew help (the goal hint, `vo-he-robot-help-1`) at any time; not a ladder step. */
@@ -786,6 +784,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
       featherInNest: this.featherArrived,
       failedRuns: this.failedRuns,
       hintsGiven: this.hintsGiven,
+      speaking: this.speakingNow(),
       hintVisible: this.hintPointer !== null,
       slotFilled: this.slotTaken(),
       fx: {
