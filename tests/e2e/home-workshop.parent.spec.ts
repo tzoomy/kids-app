@@ -2,6 +2,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedIntroSeen, waitForMainThreadQuiet } from './helpers/mainThread';
 import { GATE_QUESTION, answerParentGate } from './helpers/parentGate';
+import { enterHomeByTap, waitForScene, type PageRect } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
 const HOME = '[data-testid="home-chrome"]';
@@ -86,5 +87,78 @@ test.describe('home-workshop parent button', () => {
     await page.locator(SETTINGS_EXIT).click();
     await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
+  });
+
+  test('[AC-09] @single-orientation a parent reset through the math gate clears a saved Workshop level 4; the hub then opens L1 and a stale save does not restore 4', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(120_000);
+    await page.goto('./');
+    await page.evaluate(() => {
+      window.localStorage.setItem(
+        'kids-app-mystery-egg:a',
+        JSON.stringify({
+          v: 2,
+          workshopLevel: 4,
+          introSeenVersion: 1000,
+          entrySeen: ['workshop'],
+          worlds: { workshop: { completed: [1] } },
+          pieces: ['feather'],
+        }),
+      );
+    });
+    await page.locator('[data-testid="profile-a"]').click();
+    await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
+    await waitForMainThreadQuiet(page);
+    const c = await settledCentre(page);
+    await page.mouse.click(c.x, c.y);
+    await answerParentGate(page);
+    await page.locator('[data-testid="parent-open-profile-a"]').click();
+    await expect(page.locator('[data-testid="parent-profile-page-a"]')).toBeVisible();
+    await page.locator('[data-testid="parent-profile-reset-progress"]').click();
+    await page.locator('[data-testid="parent-profile-reset-progress-confirm"]').click();
+    const afterReset = await page.evaluate(() => JSON.parse(window.localStorage.getItem('kids-app-mystery-egg:a') ?? 'null'));
+    expect(afterReset?.workshopLevel).toBe(1);
+    expect(afterReset?.epoch).toBe(1);
+    expect(afterReset?.pieces ?? []).toEqual([]);
+    expect(afterReset?.entrySeen ?? []).toEqual([]);
+    expect(afterReset?.worlds?.workshop?.completed ?? []).toEqual([]);
+    await page.locator('[data-testid="parent-profile-back"]').click();
+    await page.locator(SETTINGS_EXIT).click();
+    await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
+
+    // The real save path (not a raw setItem): a stale epoch-0 workshopLevel 4 must not come back.
+    await enterHomeByTap(page, 'profile-a');
+    await page.evaluate(() => {
+      (window as unknown as { __testHooks__: { saveMysteryEggProgress: (s: { v: 2; workshopLevel: number; epoch: number }) => void } }).__testHooks__.saveMysteryEggProgress({
+        v: 2,
+        workshopLevel: 4,
+        epoch: 0,
+      });
+    });
+    expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem('kids-app-mystery-egg:a') ?? '{}').workshopLevel)).toBe(1);
+    await enterHomeByTap(page, 'profile-a');
+    const centre = (r: PageRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+    const info = () =>
+      page.evaluate(() => {
+        const hooks = (window as unknown as { __testHooks__?: { getMysteryEggInfo?: () => { scene?: string; ready?: boolean; phase?: string; rects: Record<string, PageRect | undefined> } | null } }).__testHooks__;
+        return hooks?.getMysteryEggInfo?.() ?? null;
+      });
+    const deadline = Date.now() + 60_000;
+    let tapped = false;
+    for (;;) {
+      const i = await info();
+      if (i?.scene === 'MysteryEggBuildScene' && i.ready) break;
+      if (i?.scene === 'MysteryEggScene' && i.rects.skipBtn && (i.phase === 'intro' || i.phase === 'entry')) {
+        const s = centre(i.rects.skipBtn);
+        await page.mouse.click(s.x, s.y);
+      } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && !tapped && i.rects['world-workshop']) {
+        tapped = true;
+        const w = centre(i.rects['world-workshop']);
+        await page.mouse.click(w.x, w.y);
+      }
+      if (Date.now() > deadline) throw new Error(`L1 never opened; last info: ${JSON.stringify(i)}`);
+      await page.waitForTimeout(100);
+    }
+    await waitForScene(page, 'MysteryEggBuildScene');
   });
 });

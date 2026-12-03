@@ -122,7 +122,8 @@ function openParentSettings(onDone: () => void, openProfileId?: string): void {
         openParentSettings(onDone, profileId);
       },
       onResetProgress: (profileId) => {
-        resetProfileProgress(context.adaptive, profileId);
+        resetProfileProgress(context.adaptive, profileId, window.localStorage);
+        reloadRunningMysteryEggProgress(profileId);
         openParentSettings(onDone, profileId);
       },
       onPlusFive: (profileId) => {
@@ -218,6 +219,14 @@ function returnToProfileSelect(): void {
  * The parent area was opened from the workshop home or the games room (their top bars hold the parent button): restart the one that
  * is showing so it repaints its chrome (time earning may have changed), else start home (docs/specs/home-workshop.md AC-08).
  */
+function reloadRunningMysteryEggProgress(profileId: string): void {
+  if (!game) return;
+  for (const scene of game.scene.getScenes(false)) {
+    const s = scene as Phaser.Scene & { profileId?: string; reloadProgressFromStorage?: () => void };
+    if (s.profileId === profileId) s.reloadProgressFromStorage?.();
+  }
+}
+
 function returnFromParent(): void {
   if (!game) return;
   const active = game.scene.getScenes(true).map((s) => s.sys.settings.key);

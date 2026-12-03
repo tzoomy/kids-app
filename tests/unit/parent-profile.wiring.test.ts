@@ -5,6 +5,7 @@ import { defaultAppState, type AppState } from '@/core/storage/schema';
 import type { StorageDriver } from '@/core/storage/store';
 import { collectParentLevelGames } from '@/ui/parentLevels';
 import { commitProfileEdit, resetProfileProgress } from '@/ui/parentProfileEdits';
+import { loadProgress, repairProgress, saveProgress } from '@/games/mysteryEgg/progress';
 import type { ParentProfileEdit } from '@/ui/parent';
 import { loadAnimalRestaurant, loadLetterMonster, loadLeisureColouring, loadStickerBoard, loadTravelSuitcase, loadWordTrain, loadWorlds } from '@/content/loadContent';
 
@@ -189,5 +190,20 @@ describe('resetProfileProgress', () => {
     resetProfileProgress(adaptive, 'b');
     expect(adaptive.getSkill('b', REST('en'))).toBeUndefined();
     expect(profile('b').difficulty).toBe('challenging');
+  });
+
+  it('also clears this child\'s Workshop progress (resume level 1) and leaves the other child\'s', () => {
+    saveProgress(driver, 'b', repairProgress({ workshopLevel: 4, worlds: { workshop: { completed: [1] } }, pieces: ['feather'], entrySeen: ['workshop'] }));
+    saveProgress(driver, 'a', repairProgress({ workshopLevel: 3 }));
+    resetProfileProgress(adaptive, 'b', driver);
+    const b = loadProgress(driver, 'b');
+    expect(b.workshopLevel).toBe(1);
+    expect(b.worlds.workshop.completed).toEqual([]);
+    expect(b.pieces).toEqual([]);
+    expect(b.entrySeen).toEqual([]);
+    expect(loadProgress(driver, 'a').workshopLevel).toBe(3);
+    const stale = repairProgress({ workshopLevel: 4, epoch: 0 });
+    saveProgress(driver, 'b', stale);
+    expect(loadProgress(driver, 'b').workshopLevel).toBe(1);
   });
 });

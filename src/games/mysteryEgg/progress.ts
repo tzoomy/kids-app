@@ -64,6 +64,11 @@ export interface MysteryEggProgress {
   eggPiece?: true;
   /** The Workshop level the child resumes at (level number of the level registry/scene map); additive v2 field, absent = the first level. */
   workshopLevel?: number;
+  /**
+   * Reset generation. A save whose epoch is older than the stored one cannot restore cleared progress
+   * (a stale tab or an in-memory object from before the parent's progress reset). Missing on disk = 0.
+   */
+  epoch: number;
 }
 
 export function createProgress(): MysteryEggProgress {
@@ -112,6 +117,7 @@ export function repairProgress(input: unknown, defs: readonly WorldDef[] = WORLD
   return {
     ...(src.eggPiece === true ? { eggPiece: true as const } : {}),
     ...(typeof src.workshopLevel === 'number' && Number.isInteger(src.workshopLevel) && src.workshopLevel >= 1 ? { workshopLevel: src.workshopLevel } : {}),
+    epoch: epochOf(src),
     v: MYSTERY_EGG_SAVE_VERSION,
     worlds,
     pieces: defs.filter((d) => pieces.has(d.piece)).map((d) => d.piece),
@@ -174,11 +180,23 @@ export function formatProgressSaveDebug(
 
 const resumeOf = (progress: MysteryEggProgress): number => progress.workshopLevel ?? 0;
 
+/** The reset generation of a progress value; a missing or invalid epoch is 0. */
+export function epochOf(progress: { epoch?: unknown } | null | undefined): number {
+  const e = progress?.epoch;
+  return typeof e === 'number' && Number.isInteger(e) && e >= 0 ? e : 0;
+}
+
 /**
- * Monotonic merge so a stale tab cannot write a lower resume level (or drop earned
- * completions) over a newer save of the same profile.
+ * Merge two saves of the same profile. Same-epoch writes stay monotonic (max resume level, union of
+ * completions / pieces / entrySeen) so a stale tab cannot drop earned progress. A write whose epoch is
+ * older than the stored one is dropped (the stored data wins, so a parent reset cannot be undone). A
+ * write with a newer epoch replaces the stored data (the reset itself).
  */
 export function mergeProgressForSave(stored: MysteryEggProgress, incoming: MysteryEggProgress): MysteryEggProgress {
+  const storedEpoch = epochOf(stored);
+  const incomingEpoch = epochOf(incoming);
+  if (incomingEpoch < storedEpoch) return stored;
+  if (incomingEpoch > storedEpoch) return incoming;
   const workshopLevel = Math.max(resumeOf(stored), resumeOf(incoming));
   const worldIds = new Set<(keyof MysteryEggProgress['worlds'])>([...Object.keys(stored.worlds), ...Object.keys(incoming.worlds)] as Array<keyof MysteryEggProgress['worlds']>);
   const worlds: Record<string, { completed: number[] }> = {};
@@ -194,7 +212,22 @@ export function mergeProgressForSave(stored: MysteryEggProgress, incoming: Myste
     entrySeen: [...new Set([...stored.entrySeen, ...incoming.entrySeen])],
     introSeenVersion: Math.max(stored.introSeenVersion, incoming.introSeenVersion),
     ...(stored.eggPiece === true || incoming.eggPiece === true ? { eggPiece: true as const } : {}),
+    epoch: storedEpoch,
   });
+}
+
+/**
+ * The parent "reset progress" action for this profile's Mystery Egg / Workshop save: resume level 1,
+ * no world completions, nest pieces, egg piece, entry slides or intro credit, and a bumped epoch so a
+ * later stale save of the old blob cannot restore them.
+ */
+export function resetMysteryEggProgress(
+  storage: Pick<StorageDriver, 'getItem' | 'setItem'>,
+  profileId: string,
+): MysteryEggProgress {
+  const next = repairProgress({ workshopLevel: 1, epoch: epochOf(loadProgress(storage, profileId)) + 1 });
+  saveProgress(storage, profileId, next);
+  return loadProgress(storage, profileId);
 }
 
 export function saveProgress(
