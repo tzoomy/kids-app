@@ -21,7 +21,7 @@ describe('no speech bubble', () => {
   });
 
   it('[AC-31] the Mystery Egg scenes resolve a speaker per line instead (the shared SpeakerAnimator)', () => {
-    for (const f of ['games/mysteryEgg/workshop/WorkshopScene.ts', 'games/mysteryEgg/MysteryEggBuildScene.ts', 'games/mysteryEgg/workshop/WorkshopL20Scene.ts', 'games/mysteryEgg/workshop/WorkshopPackScene.ts']) {
+    for (const f of ['games/mysteryEgg/workshop/WorkshopScene.ts', 'games/mysteryEgg/workshop/WorkshopLevelScene.ts']) {
       expect(readFileSync(path.join(SRC, f), 'utf8'), f).toMatch(/speakerTargets|SpeakerAnimator/);
     }
   });
