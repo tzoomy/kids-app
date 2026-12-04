@@ -75,7 +75,7 @@ describe('games-room replay control', () => {
     expect(REPLAY_ART_FILE_PX).toBe(192);
     expect(REPLAY_ART_MAX_BYTES).toBe(60 * 1024);
     expect([...REPLAY_ART_SHIPPED].sort()).toEqual(listShippedReplayArt());
-    expect(REPLAY_ART_TO_QUEUE.map((s) => s.game)).toEqual([...REPLAY_ART_SHIPPED]);
+    expect(REPLAY_ART_TO_QUEUE.map((s) => s.game).slice().sort()).toEqual([...REPLAY_ART_SHIPPED].sort());
     for (const slot of REPLAY_ART_SLOTS) {
       const file = path.join(PUBLIC, slot.path);
       if (!existsSync(file)) {

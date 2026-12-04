@@ -1,5 +1,5 @@
 // Games-room replay art slots (docs/specs/game-shell.md AC-34). Each game has one image-model WebP under
-// `public/art/ui/replay-<game>.webp` (texture key `ui-replay-<game>`). Files are 192 px (2x for the 88 game-px button),
+// `public/art/ui/replay-<game>.webp` (texture key `ui-replay-<game>`). Displayed at 88 game px (files may be 192 or 512),
 // at most 60 KB, and precached with the other `art/ui/*.webp` icons. A missing file is not an error: the button falls
 // back to a plain coloured disc (no code-drawn icon). This file is Phaser-free; `queueReplayArt` lives next to the loader.
 import { REPLAY_GAME_IDS, type ReplayGameId } from './gameReplayStyle';
