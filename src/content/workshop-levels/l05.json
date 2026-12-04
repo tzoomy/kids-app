@@ -1,0 +1,271 @@
+{
+  "id": 5,
+  "title": {
+    "fr": "Le pont"
+  },
+  "markerBand": "early",
+  "theme": "bruno",
+  "world": {
+    "width": 1280,
+    "height": 800
+  },
+  "run": {
+    "settleSteps": 0,
+    "restSteps": 60,
+    "restSpeed": 0.05,
+    "restAngular": 0.005,
+    "restGraceSteps": 60,
+    "timeoutSteps": 720,
+    "jitterDefault": 0,
+    "endOnGoal": true,
+    "endEvents": false
+  },
+  "build": [
+    {
+      "fixture": {
+        "kind": "floor",
+        "y": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "rect",
+        "at": {
+          "x": 210,
+          "y": 300
+        },
+        "w": 300,
+        "h": 28,
+        "angle": 0.22
+      }
+    },
+    {
+      "fixture": {
+        "kind": "seg",
+        "a": {
+          "x": 352,
+          "y": 316
+        },
+        "b": {
+          "x": 560,
+          "y": 460
+        },
+        "thickness": 24
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 540,
+        "y0": 460,
+        "x1": 700,
+        "y1": 484,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 680,
+        "y0": 484,
+        "x1": 700,
+        "y1": 700,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 860,
+        "y0": 460,
+        "x1": 960,
+        "y1": 484,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 860,
+        "y0": 484,
+        "x1": 880,
+        "y1": 700,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 1100,
+        "y0": 200,
+        "x1": 1120,
+        "y1": 700,
+        "material": "staticWood"
+      }
+    },
+    {
+      "part": {
+        "kind": "basket",
+        "id": "basket",
+        "params": {
+          "x0": 980,
+          "x1": 1088,
+          "top": 640,
+          "bottom": 700
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "plankAt",
+        "id": "plank-G",
+        "params": {
+          "x": 780,
+          "y": 470
+        },
+        "socket": "G",
+        "socketPart": "plank"
+      }
+    }
+  ],
+  "start": {
+    "part": {
+      "kind": "ball",
+      "id": "parcel",
+      "params": {
+        "x": 150,
+        "y": 232
+      }
+    },
+    "velocity": {
+      "x": 2,
+      "y": 0
+    }
+  },
+  "sensors": [],
+  "goal": {
+    "id": "goal:basket",
+    "when": "basket:basket:*",
+    "requires": []
+  },
+  "winWhen": {
+    "all": [
+      "goal:basket"
+    ],
+    "order": []
+  },
+  "failReasons": [
+    {
+      "reason": "no-goal"
+    }
+  ],
+  "placement": {
+    "mode": "sockets",
+    "sockets": [
+      {
+        "id": "G",
+        "type": "plank",
+        "at": {
+          "x": 780,
+          "y": 470
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 130,
+        "snapAngles": [
+          "0"
+        ]
+      }
+    ]
+  },
+  "tray": [
+    {
+      "part": "plank",
+      "count": 1,
+      "flip": "none"
+    }
+  ],
+  "solutions": [
+    {
+      "G": {
+        "part": "plank"
+      }
+    }
+  ],
+  "wrongRows": [
+    {
+      "name": "empty",
+      "placement": {}
+    }
+  ],
+  "timeBudget": {
+    "p95Factor": 1.5,
+    "roundTo": 0.5,
+    "maxSec": 7.5
+  },
+  "hints": {
+    "ladder": "short-2",
+    "glowOrder": [
+      "G"
+    ]
+  },
+  "vo": {
+    "intro": [],
+    "ear": "l5-hint",
+    "win": [
+      "l5-pont",
+      "win-bravo-he"
+    ],
+    "failByReason": {}
+  },
+  "art": {
+    "bg": [
+      "bg-bruno-sky",
+      "bg-bruno-back",
+      "bg-bruno-mid"
+    ],
+    "extras": [
+      "char-bruno-asleep",
+      "char-bruno-stir",
+      "char-bruno-awake",
+      "prop-basket",
+      "prop-plank",
+      "prop-parcel"
+    ]
+  },
+  "decor": {
+    "scene": {
+      "sleeper": {
+        "who": "bruno",
+        "x": 1190,
+        "y": 655,
+        "scale": 0.4
+      },
+      "tray": [
+        {
+          "id": "plank",
+          "kind": "plank",
+          "art": "prop-plank",
+          "home": {
+            "x": 500,
+            "y": 752
+          },
+          "trayScale": 0.8,
+          "minHit": 70
+        }
+      ],
+      "startArt": "prop-parcel",
+      "releaseSfx": "sfx-ws-trapdoor",
+      "poses": [
+        {
+          "kind": "plank",
+          "angle": 0
+        }
+      ]
+    }
+  },
+  "hooks": {
+    "failPlan": "pack-fail-plan"
+  }
+}
