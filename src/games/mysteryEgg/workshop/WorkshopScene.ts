@@ -35,6 +35,7 @@ import { configFromPlacements, flippedFor, placedPartsOf, resolveSocketDrop, soc
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { rectShape, type Placed } from './freePlacement/geometry';
+import { markersVisible } from './freePlacement/markers';
 import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
@@ -48,7 +49,7 @@ import { speakerOfLine, type Speaker } from './voice/speakerOf';
 import { SpeakerAnimator, type SpeakerResolution, type SpeakerSnapshot, type SpeakerTarget } from '../../../anim/speakerAnimator';
 import type { SpeechRequest } from '../../../core/audio/types';
 import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
-import { isSnapMagnet } from '../../../core/storage/schema';
+import { isAlwaysShowMarkers, isSnapMagnet } from '../../../core/storage/schema';
 
 /** One tray part as the level draws it (the def's `tray` says how many of each kind; the subclass gives each one its art and home). */
 export interface TrayPartDef {
@@ -285,6 +286,14 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** Draw the socket markers and glows (default). A free-placement level with its own slot glow (L1) turns them off. */
   protected drawsSocketMarkers(): boolean {
     return true;
+  }
+  /** Slot / socket markers follow the level's `markerBand` and the failed-run count (the same policy the e2e hook reports). */
+  protected socketMarkersVisible(): boolean {
+    return markersVisible({
+      band: this.def.markerBand,
+      failed: this.failedRuns,
+      alwaysShow: isAlwaysShowMarkers(this.context.store.getState().settings),
+    });
   }
   /** Play cuts the keyed intro chain and silences the voice (default). L1 keeps its voice lines playing through a run. */
   protected cancelVoiceOnPlay(): boolean {
@@ -575,6 +584,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         glow.strokeRoundedRect(-22, -64, 44, 128, 12);
       }
       this.tweens.add({ targets: glow, alpha: 0.4, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      marker.setVisible(this.socketMarkersVisible());
       this.markers.set(socket.id, { socket, marker, glow });
     }
   }
@@ -1035,10 +1045,11 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private refreshMarkers(): void {
     const taken = new Set(this.occupiedSockets());
+    const show = this.socketMarkersVisible();
     if (this.hintGlow && this.glowSatisfied(this.hintGlow)) this.hintGlow = null;
     if (this.ghost && this.glowSatisfied(this.ghost.socketId)) this.setGhost(null);
     for (const [id, m] of this.markers) {
-      m.marker.setVisible(!taken.has(id));
+      m.marker.setVisible(show && !taken.has(id));
       m.glow.setVisible(this.hintGlow === id);
     }
   }

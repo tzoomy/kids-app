@@ -123,10 +123,26 @@ describe('workshop engine hints: generic next-needed', () => {
     };
     const plank = (socketId: string | null, variant = 'up'): PartState => ({ id: 'plank', kind: 'plank', socketId, variant });
     const peg = (socketId: string | null): PartState => ({ id: 'peg', kind: 'peg', socketId });
-    // The only peg already sits in the strip: the group has no mover, so the walk continues to P.
+    // The only peg already sits in the strip: the group is satisfied (`if (!first) continue`), so the walk continues to P.
     expect(nextNeeded(def, [plank(null), peg('a')])).toEqual({ partId: 'plank', kind: 'plank', socketId: 'P', variant: 'up', fromSocketId: null });
     // A peg dropped on a free socket (not in the group) still fills the missing strip slot.
     expect(nextNeeded(def, [plank('P', 'up'), peg('F')])).toMatchObject({ partId: 'peg', socketId: 'a', fromSocketId: 'F' });
+    // A missing strip slot with no peg at all: `if (!mover) continue` walks on to P (reverting that `continue` to `return null` fails this).
+    expect(nextNeeded(def, [plank(null)])).toEqual({ partId: 'plank', kind: 'plank', socketId: 'P', variant: 'up', fromSocketId: null });
+    // The only peg is locked in a satisfied named socket, and a strip slot is still missing: same `!mover` path, walk on to P.
+    const locked: LevelDef = {
+      ...def,
+      placement: {
+        mode: 'free',
+        sockets: [
+          { id: 'S1', type: 'strip', at: { x: 150, y: 100 }, accepts: ['peg'], snapRadius: 20 },
+          ...def.placement.sockets,
+        ],
+      },
+      solutions: [{ S1: { part: 'peg' }, P: { part: 'plank', variant: 'up' }, a: { part: 'peg' } }],
+      hints: { ladder: 'full-6', glowOrder: ['S1', 'strip', 'P'] },
+    };
+    expect(nextNeeded(locked, [plank(null), peg('S1')])).toEqual({ partId: 'plank', kind: 'plank', socketId: 'P', variant: 'up', fromSocketId: null });
   });
 
   it('partsFromPlacement derives tray ids from def.tray (kind for one, kind+index for several) and seats parts in placement order', () => {
