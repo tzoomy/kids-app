@@ -35,6 +35,7 @@ import { configFromPlacements, flippedFor, placedPartsOf, resolveSocketDrop, soc
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { rectShape, type Placed } from './freePlacement/geometry';
+import { markersVisible } from './freePlacement/markers';
 import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
@@ -48,7 +49,7 @@ import { speakerOfLine, type Speaker } from './voice/speakerOf';
 import { SpeakerAnimator, type SpeakerResolution, type SpeakerSnapshot, type SpeakerTarget } from '../../../anim/speakerAnimator';
 import type { SpeechRequest } from '../../../core/audio/types';
 import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
-import { isSnapMagnet } from '../../../core/storage/schema';
+import { isAlwaysShowMarkers, isSnapMagnet } from '../../../core/storage/schema';
 
 /** One tray part as the level draws it (the def's `tray` says how many of each kind; the subclass gives each one its art and home). */
 export interface TrayPartDef {
@@ -285,6 +286,14 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** Draw the socket markers and glows (default). A free-placement level with its own slot glow (L1) turns them off. */
   protected drawsSocketMarkers(): boolean {
     return true;
+  }
+  /** Slot / socket markers follow the level's `markerBand` and the failed-run count (the same policy the e2e hook reports). */
+  protected socketMarkersVisible(): boolean {
+    return markersVisible({
+      band: this.def.markerBand,
+      failed: this.failedRuns,
+      alwaysShow: isAlwaysShowMarkers(this.context.store.getState().settings),
+    });
   }
   /** Play cuts the keyed intro chain and silences the voice (default). L1 keeps its voice lines playing through a run. */
   protected cancelVoiceOnPlay(): boolean {
@@ -575,6 +584,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         glow.strokeRoundedRect(-22, -64, 44, 128, 12);
       }
       this.tweens.add({ targets: glow, alpha: 0.4, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      marker.setVisible(this.socketMarkersVisible());
       this.markers.set(socket.id, { socket, marker, glow });
     }
   }
@@ -597,7 +607,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     });
   }
 
-  /** Bip's tap target: the art grown invisibly to at least 48 CSS px at the live board scale (in the container's local px), kept on the board. */
+  /** Bip's tap target: the art grown invisibly to at least 72 CSS px at the live board scale (in the container's local px), kept on the board. */
   protected fitRobotHit(): void {
     if (!this.robotView?.input?.hitArea) return;
     const art = displaySize('robot');
@@ -641,9 +651,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.registerControl('playBtn', this.playBtn);
-    // Play's grown 48 CSS px hit can reach into the board's free area at small scales: a press that lands on a part is that part's.
+    // Play's grown 72 CSS px hit can reach into the board's free area at small scales: a press that lands on a part is that part's.
     this.playBtn.setTapGuard((pointer) => this.pressYieldsToPart(pointer));
-    // The in-level home button (docs/specs/workshop-features.md AC-19): a 58 CSS px disc whose hit matches the disc, re-fitted by refreshTouch.
+    // The in-level home button (docs/specs/workshop-features.md AC-19): a 58 CSS px disc with a hit of at least 72 CSS px, re-fitted by refreshTouch.
     const hud = hudHomePlacement(this.touchScale);
     const back = makeButton(this, hud.x, hud.y, hud.disc, hud.disc, BUTTON.home, () => this.goBack(), 0);
     back.container.setDepth(700);
@@ -706,7 +716,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.refreshLevelTouch();
   }
 
-  /** Registers Play / Continue (any in-level control except home) and fits its hit now, so it is at least 48 CSS px from its first frame. */
+  /** Registers Play / Continue (any in-level control except home) and fits its hit now, so it is 72 CSS px from its first frame. */
   protected registerControl(key: EggTarget, b: EggButton): void {
     this.buttons.set(key, b);
     b.fitHit(minControlHitWorld(this.touchScale), BOARD_BOX);
@@ -720,7 +730,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.container.setPosition(play.x, play.y);
   }
 
-  /** Play / Continue: invisible hit at least 48 CSS px, its centre nudged so the hit stays fully on the board. The art stays where it is drawn. */
+  /** Play / Continue: invisible hit at least 72 CSS px, its centre nudged so the hit stays fully on the board. The art stays where it is drawn. */
   private fitControlButtons(): void {
     const minWorld = minControlHitWorld(this.touchScale);
     for (const [key, b] of this.buttons) if (key !== 'backBtn') b.fitHit(minWorld, BOARD_BOX);
@@ -1035,10 +1045,11 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private refreshMarkers(): void {
     const taken = new Set(this.occupiedSockets());
+    const show = this.socketMarkersVisible();
     if (this.hintGlow && this.glowSatisfied(this.hintGlow)) this.hintGlow = null;
     if (this.ghost && this.glowSatisfied(this.ghost.socketId)) this.setGhost(null);
     for (const [id, m] of this.markers) {
-      m.marker.setVisible(!taken.has(id));
+      m.marker.setVisible(show && !taken.has(id));
       m.glow.setVisible(this.hintGlow === id);
     }
   }
@@ -1073,6 +1084,13 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (!part || !socket) return;
     this.hideBreakPoint();
     if (part.socketId) this.release(part);
+    // Evict any other occupant of the target socket back to the tray so two parts never stack (a decoy, or a fixed-facing wrong variant nextNeeded skipped).
+    for (const other of this.parts.values()) {
+      if (other !== part && other.socketId === socket.id) {
+        this.release(other);
+        this.returnToTray(other, false);
+      }
+    }
     part.flipped = flippedFor(this.def, part.def.kind, next.orientation);
     this.tweens.killTweensOf(part.container);
     part.container.setAngle(0);
