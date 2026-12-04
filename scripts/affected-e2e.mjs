@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 // Affected e2e selection (see docs/PROCESS.md, "CI: affected tests").
 //
-// Maps changed files to the Playwright specs that should run. Explicit map, no heuristics:
+// Maps changed files to the Playwright specs that should run. Explicit world/core map, plus
+// derived consumers so shared lists cannot drift:
 //   - a changed spec selects itself;
 //   - world-specific files (src/games/<world>/**, src/worlds/<world>*, the world's content
 //     JSON, plus that world's unit tests, helpers and art) select only tests/e2e/<world>*.spec.ts;
+//   - PICKER_SPECS is scanned from e2e specs (enterWorldByTap, game-picker-*, etc.);
+//   - an already-mapped shared helper, src module or public/art file is *widened* by
+//     the specs/worlds that import or reference it (helpers, TS imports, art-manifest keys);
 //   - core paths (engine, src/ui/shell+hud, audio, storage/save, main.ts, vite/playwright/package
 //     config, .github/**) select the full e2e suite;
 //   - any other unmapped path also selects the full suite;
@@ -26,6 +30,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { buildDerivedMaps, PICKER_HINTS } from './affected-e2e-graph.mjs';
+export { PICKER_HINTS };
 
 const E2E = 'tests/e2e/';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,38 +43,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
  */
 export const SMOKE_SPECS = ['tests/e2e/journey.spec.ts', 'tests/e2e/hud.spec.ts'];
 
-/**
- * Every spec that goes through a world picker or station trail (src/ui/picker/**): a change to the shared picker
- * (model, trail, cards, art keys) can break any of them, so it selects all of them. One rule, not one per game.
- */
-export const PICKER_SPECS = [
-  'tests/e2e/balloon-pop.floating.spec.ts',
-  'tests/e2e/balloon-pop.journey.spec.ts',
-  'tests/e2e/hiding.spec.ts',
-  'tests/e2e/kitchen-orchestra.picker.spec.ts',
-  'tests/e2e/letter-monster.journey.spec.ts',
-  'tests/e2e/magic-magnet.journey.spec.ts',
-  'tests/e2e/number-bridge.journey.spec.ts',
-  'tests/e2e/picnic-train.journey.spec.ts',
-  'tests/e2e/picnic-train.picker.spec.ts',
-  'tests/e2e/picnic-train.platform.spec.ts',
-  'tests/e2e/picnic-train.portrait-phone.spec.ts',
-  'tests/e2e/picker.press-through.spec.ts',
-  'tests/e2e/portrait-topbar.phone.spec.ts',
-  'tests/e2e/potion-lab.journey.spec.ts',
-  'tests/e2e/science-world.map.spec.ts',
-  'tests/e2e/seed-to-flower.journey.spec.ts',
-  'tests/e2e/shadow-match.journey.spec.ts',
-  'tests/e2e/sink-or-float.journey.spec.ts',
-  'tests/e2e/sorting-beds.journey.spec.ts',
-  'tests/e2e/sorting-beds.platform.spec.ts',
-  'tests/e2e/station-trail.portrait-phone.spec.ts',
-  'tests/e2e/station-trail.spec.ts',
-  'tests/e2e/travel-suitcase.journey.spec.ts',
-  'tests/e2e/who-is-hiding.journey.spec.ts',
-  'tests/e2e/who-lives-here.journey.spec.ts',
-  'tests/e2e/word-train.journey.spec.ts',
-];
+/** Filled in after the on-disk spec list is known (see buildDerivedMaps below). */
+export let PICKER_SPECS = [];
 
 /**
  * Explicit world path map, derived from the existing src/games folders, src/worlds
@@ -381,6 +357,17 @@ function specsForPrefixes(prefixes, extra = []) {
   return [...out].sort();
 }
 
+/**
+ * Picker consumers and shared-module reachability, scanned from the e2e specs
+ * and the src/public import graph so the lists cannot drift.
+ */
+const DERIVED = buildDerivedMaps(ROOT, DISK_SPECS, WORLD_PATHS, specsForPrefixes);
+PICKER_SPECS = DERIVED.pickerSpecs;
+
+function derivedSpecsFor(file) {
+  return DERIVED.specsFor(file);
+}
+
 function ruleFromWorld(world) {
   const match = [];
   if (world.game) match.push(new RegExp(`^src\\/games\\/${world.game}\\/`));
@@ -493,6 +480,13 @@ const EXTRA_RULES = [
     match: [/^src\/ui\/hud\.ts$/, /^src\/styles\/shell\.css$/],
     specs: ['tests/e2e/portrait-topbar.phone.spec.ts'],
   },
+  {
+    // parent.ts exports renderParentGate, which shell.ts uses for the in-game gate.
+    // The profile-select gate is in profileSelect.ts (core → full suite).
+    id: 'parent-gate-press-through',
+    match: [/^src\/ui\/parent\.ts$/],
+    specs: ['tests/e2e/parent-gate.press-through.spec.ts'],
+  },
 ];
 
 /** Explicit map, built from WORLD_PATHS plus the shared/feature rules above. */
@@ -554,7 +548,13 @@ export function selectAffectedE2e(changedFiles, existingSpecs) {
         for (const s of rule.specs) selected.add(s);
       }
     }
-    if (direct) continue;
+    // Widen an already-mapped helper, src module or art file with the specs/worlds
+    // that actually import or reference it. Unmapped files still fall through to the
+    // full suite; this only fills gaps in a stale extraMatch list.
+    if (direct) {
+      for (const s of derivedSpecsFor(file)) selected.add(s);
+      continue;
+    }
     if (NO_E2E.some((re) => re.test(file))) continue;
     // Unmapped code, config, scripts, tooling, unknown paths: full suite, never zero.
     wantFull = true;

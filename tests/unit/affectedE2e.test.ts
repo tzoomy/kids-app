@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   CORE_PATHS,
   GAME_RULES,
+  PICKER_HINTS,
   PICKER_SPECS,
   SMOKE_SPECS,
   WORLD_PATHS,
@@ -69,9 +70,10 @@ describe('affected e2e selection', () => {
     }
   });
 
-  it('the parent screen (shows the build info line, hosts the Workshop markers switch) selects buildInfo, the parent-profile, free-placement, features and time-economy specs', () => {
+  it('the parent screen (shows the build info line, hosts the Workshop markers switch and the in-game gate) selects buildInfo, parent-profile, free-placement, features, time-economy and parent-gate press-through specs', () => {
     expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual([
       'tests/e2e/buildInfo.spec.ts',
+      'tests/e2e/parent-gate.press-through.spec.ts',
       'tests/e2e/parent-profile.spec.ts',
       'tests/e2e/time-economy-flag.spec.ts',
       'tests/e2e/workshop-features.spec.ts',
@@ -374,7 +376,7 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['src/games/bubbles/BubblesScene.ts'])).toEqual(FULL);
   });
 
-  it('shared e2e helpers select smoke plus mapped consumers, game/picker helpers select their specs', () => {
+  it('shared e2e helpers: journey stays full-suite; mapped helpers are widened to every spec that imports them', () => {
     expect(selectAffectedE2e(['tests/e2e/helpers/journey.ts'])).toEqual(FULL);
     expect(selectAffectedE2e(['tests/e2e/helpers/pickerPressThrough.ts'])).toEqual([
       'tests/e2e/picker.press-through.spec.ts',
@@ -386,16 +388,39 @@ describe('affected e2e selection', () => {
       'tests/e2e/leisure-colouring.platform.spec.ts',
       'tests/e2e/leisure-colouring.portrait-phone.spec.ts',
     ]);
+    expect(selectAffectedE2e(['tests/e2e/helpers/picnic.ts'])).toEqual([
+      'tests/e2e/home-game-hints.spec.ts',
+      'tests/e2e/picnic-train.journey.spec.ts',
+      'tests/e2e/picnic-train.picker.spec.ts',
+      'tests/e2e/picnic-train.platform.spec.ts',
+      'tests/e2e/picnic-train.portrait-phone.spec.ts',
+    ]);
+    expect(selectAffectedE2e(['tests/e2e/helpers/mainThread.ts'])).toEqual([
+      'tests/e2e/home-workshop.journey.spec.ts',
+      'tests/e2e/home-workshop.parent.spec.ts',
+      'tests/e2e/home-workshop.progression.spec.ts',
+      'tests/e2e/parent-gate.press-through.spec.ts',
+    ]);
   });
 
   it('mixed core + game selects the full e2e suite (core wins)', () => {
     expect(selectAffectedE2e(['src/core/audio/manager.ts', 'src/games/hiding/HidingScene.ts', 'src/games/hiding/hidingRound.ts'])).toEqual(FULL);
   });
 
-  it('Shadow Match content and silhouette changes select only the Shadow Match journey and the chrome-kit spec', () => {
-    expect(selectAffectedE2e(['src/content/games/shadow-match.json', 'src/anim/silhouette.ts'])).toEqual([
+  it('Shadow Match content selects only the Shadow Match journey and the chrome-kit spec', () => {
+    expect(selectAffectedE2e(['src/content/games/shadow-match.json'])).toEqual([
       'tests/e2e/home-h2.kit.spec.ts',
       'tests/e2e/shadow-match.journey.spec.ts',
+    ]);
+  });
+
+  it('silhouette.ts is imported from src/games/hiding/, so it also selects the Who is Hiding specs that share that folder', () => {
+    expect(selectAffectedE2e(['src/anim/silhouette.ts'])).toEqual([
+      'tests/e2e/hiding.spec.ts',
+      'tests/e2e/home-h2.kit.spec.ts',
+      'tests/e2e/shadow-match.journey.spec.ts',
+      'tests/e2e/who-is-hiding.journey.spec.ts',
+      'tests/e2e/who-is-hiding.missing.spec.ts',
     ]);
   });
 
@@ -551,6 +576,81 @@ describe('affected e2e spec listing', () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe('affected e2e derived consumers', () => {
+  it('PICKER_SPECS is scanned from the specs: Leisure Corner, restaurant and the other enterWorldByTap / game-picker consumers are included', () => {
+    const must = [
+      'tests/e2e/leisure-colouring.journey.spec.ts',
+      'tests/e2e/leisure-colouring.platform.spec.ts',
+      'tests/e2e/leisure-colouring.portrait-phone.spec.ts',
+      'tests/e2e/leisure-colouring.landscape-phone.spec.ts',
+      'tests/e2e/time-economy-flag.spec.ts',
+      'tests/e2e/animal-restaurant.journey.spec.ts',
+      'tests/e2e/animal-restaurant.stretch.spec.ts',
+      'tests/e2e/kitchen-orchestra.reverse.spec.ts',
+      'tests/e2e/help-card.shell.spec.ts',
+      'tests/e2e/hud.spec.ts',
+      'tests/e2e/wardrobe.pass2.spec.ts',
+      'tests/e2e/who-is-hiding.missing.spec.ts',
+      'tests/e2e/who-lives-here.mystery.spec.ts',
+      'tests/e2e/home-h2.kit.spec.ts',
+      'tests/e2e/home-game-hints.spec.ts',
+      'tests/e2e/picker.press-through.spec.ts',
+    ];
+    for (const s of must) expect(PICKER_SPECS, s).toContain(s);
+    // Colouring art checks enter the page directly, not through a world picker.
+    expect(PICKER_SPECS).not.toContain('tests/e2e/leisure-colouring.art.spec.ts');
+  });
+
+  it('PICKER_SPECS matches on-disk usage and does not drift from a stale hand-written list', () => {
+    const helpersDir = path.join(root, 'tests', 'e2e', 'helpers');
+    const pickerHelpers = new Set(
+      fs
+        .readdirSync(helpersDir)
+        .filter((name) => name.endsWith('.ts') && name !== 'journey.ts')
+        .filter((name) => PICKER_HINTS.test(fs.readFileSync(path.join(helpersDir, name), 'utf8')))
+        .map((name) => `./helpers/${name.replace(/\.ts$/, '')}`),
+    );
+    const derived: string[] = [];
+    for (const spec of specsOnDisk) {
+      const text = fs.readFileSync(path.join(root, spec), 'utf8');
+      const imports = [...text.matchAll(/(?:from|import)\s*['"](\.[^'"]+)['"]/g)].map((m) => m[1].replace(/\.ts$/, ''));
+      if (PICKER_HINTS.test(text) || imports.some((imp) => pickerHelpers.has(imp))) derived.push(spec);
+    }
+    expect([...PICKER_SPECS].sort()).toEqual(derived.sort());
+  });
+
+  it('shared train layout and motion files select picnic-train as well as the worlds that already listed them', () => {
+    const picnic = [
+      'tests/e2e/picnic-train.journey.spec.ts',
+      'tests/e2e/picnic-train.picker.spec.ts',
+      'tests/e2e/picnic-train.platform.spec.ts',
+      'tests/e2e/picnic-train.portrait-phone.spec.ts',
+    ];
+    const sorting = ['tests/e2e/sorting-beds.journey.spec.ts', 'tests/e2e/sorting-beds.platform.spec.ts'];
+    expect(selectAffectedE2e(['src/anim/trainLayout.ts'])).toEqual([...picnic, ...sorting].sort());
+    expect(selectAffectedE2e(['src/anim/homesTrainMotion.ts'])).toEqual(
+      [
+        ...picnic,
+        ...sorting,
+        'tests/e2e/who-lives-here.journey.spec.ts',
+        'tests/e2e/who-lives-here.mystery.spec.ts',
+      ].sort(),
+    );
+  });
+
+  it('public/art/train files select picnic-train and word-train (and sorting-beds, which already listed the folder)', () => {
+    expect(selectAffectedE2e(['public/art/train/engine.svg'])).toEqual([
+      'tests/e2e/picnic-train.journey.spec.ts',
+      'tests/e2e/picnic-train.picker.spec.ts',
+      'tests/e2e/picnic-train.platform.spec.ts',
+      'tests/e2e/picnic-train.portrait-phone.spec.ts',
+      'tests/e2e/sorting-beds.journey.spec.ts',
+      'tests/e2e/sorting-beds.platform.spec.ts',
+      'tests/e2e/word-train.journey.spec.ts',
+    ]);
   });
 });
 
