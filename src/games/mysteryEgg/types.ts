@@ -113,6 +113,8 @@ export interface MysteryEggInfo {
   featherInNest: boolean;
   failedRuns: number;
   hintsGiven: number;
+  /** The voice line a drawn character is speaking right now (its speaker animates while it plays; docs/specs/game-shell.md AC-31), or null: a narrator line with no one on screen, or silence. */
+  speaking: { lineId: string; character: string; targets: number } | null;
   /** A pointer is pulsing at the empty slot. */
   hintVisible: boolean;
   slotFilled: boolean;
@@ -153,6 +155,8 @@ export interface WorkshopLevelInfo {
   phase: EggPhase;
   ready: boolean;
   failedRuns: number;
+  /** The voice line a drawn character is speaking right now (its speaker animates while it plays; docs/specs/game-shell.md AC-31), or null: a narrator line with no one on screen, or silence. */
+  speaking: { lineId: string; character: string; targets: number } | null;
   /** The level's sockets show their markers (early band: always). */
   markersVisible: boolean;
   /** The short ladder step reached: 0 none, 1 hint line, 2 glow + ghost. */

@@ -1,6 +1,6 @@
 // Game shell slide player view (docs/specs/game-shell.md AC-09..AC-11): a thin Phaser overlay over the pure SlidePlayer.
-// One picture per slide, its voice lines played in order through the Mystery Egg voice path (a missing file is a chime
-// plus a speech-bubble cue). A tap anywhere advances (and stops the current voice); a picture-only skip button ends it
+// One picture per slide, its voice lines played in order through the Mystery Egg voice path (a missing file is a chime). The
+// speakers are part of the picture, so there is no one to animate and no speech bubble. A tap anywhere advances (and stops the current voice); a picture-only skip button ends it
 // all. No video, no auto-advance.
 import Phaser from 'phaser';
 import type { AppContext } from '../../game/appContext';
@@ -9,10 +9,8 @@ import { boardRectToPage } from './boardView';
 import { BOARD } from './layout';
 import { SlidePlayer, SlideVoice, type SlideDef } from './slides';
 import { eggSpeechRequest } from './speech';
-import { holdCueWhilePlaying } from './cueTiming';
-import { eggAvailability } from './voiceProvider';
 import type { EggPageRect, SlideInfo } from './types';
-import { BUTTON, MIN_TAP, dismissCue, makeButton, speechCue } from './ui';
+import { BUTTON, MIN_TAP, makeButton } from './ui';
 import type { WorldId } from './worlds';
 
 const DEPTH = 2000;
@@ -33,8 +31,6 @@ export class SlideOverlay {
   private readonly dots: Phaser.GameObjects.Graphics;
   private picture: Phaser.GameObjects.Container | null = null;
   private readonly voice: SlideVoice;
-  private cues: Phaser.GameObjects.Container[] = [];
-  private cueCancels: (() => void)[] = [];
   private closed = false;
 
   constructor(
@@ -110,11 +106,6 @@ export class SlideOverlay {
   private stopVoice(): void {
     this.voice.stop();
     this.context.audio.stopAll();
-    // The speech cues belong to the slide whose lines they mark.
-    for (const cancel of this.cueCancels) cancel();
-    this.cueCancels = [];
-    for (const cue of this.cues) if (cue.scene) cue.destroy();
-    this.cues = [];
   }
 
   private showCurrent(): void {
@@ -138,26 +129,11 @@ export class SlideOverlay {
     }
   }
 
-  /** One clip (its file, or a chime plus a speech cue when it is missing); resolves when it ends or is cut. */
+  /** One clip (its file, or a chime when it is missing); resolves when it ends or is cut. */
   private playClip(lineId: string): Promise<unknown> {
     // Slide voice-over plays at the recorded speed (SLIDE_SPEECH_RATE), not at the in-game rate.
     const request = eggSpeechRequest(lineId, 'slide');
     if (this.closed || !request) return Promise.resolve();
-    // The bubble stays up while the clip plays (from its start to its end); without a clip (missing file) it keeps the old 1.8 s.
-    const cue = speechCue(this.scene, request.lang === 'fr' ? 420 : 860, BOARD.height - 120, Infinity).setDepth(DEPTH + 10);
-    this.cues.push(cue);
-    const played = this.context.audio.play(request).catch(() => false);
-    this.cueCancels.push(
-      holdCueWhilePlaying(played, {
-        now: () => this.scene.time.now,
-        chimed: () => eggAvailability.isMissing(lineId),
-        schedule: (fn, ms) => {
-          const timer = this.scene.time.delayedCall(ms, fn);
-          return () => timer.remove(false);
-        },
-        hide: () => dismissCue(this.scene, cue),
-      }),
-    );
-    return played;
+    return this.context.audio.play(request).catch(() => false);
   }
 }

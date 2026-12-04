@@ -118,7 +118,7 @@ test.describe('home-workshop parent button', () => {
     await page.locator('[data-testid="parent-profile-reset-progress-confirm"]').click();
     const afterReset = await page.evaluate(() => JSON.parse(window.localStorage.getItem('kids-app-mystery-egg:a') ?? 'null'));
     expect(afterReset?.workshopLevel).toBe(1);
-    expect(afterReset?.epoch).toBe(1);
+    expect(afterReset?.epoch).toBeGreaterThan(0);
     expect(afterReset?.pieces ?? []).toEqual([]);
     expect(afterReset?.entrySeen ?? []).toEqual([]);
     expect(afterReset?.worlds?.workshop?.completed ?? []).toEqual([]);

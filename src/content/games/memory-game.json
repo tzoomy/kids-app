@@ -1,0 +1,392 @@
+{
+  "id": "memory-game",
+  "world": "memory-world",
+  "levels": [
+    {
+      "level": 1,
+      "pairs": 4,
+      "mode": "identical"
+    },
+    {
+      "level": 2,
+      "pairs": 6,
+      "mode": "identical"
+    },
+    {
+      "level": 3,
+      "pairs": 8,
+      "mode": "identical"
+    },
+    {
+      "level": 4,
+      "pairs": 10,
+      "mode": "identical"
+    },
+    {
+      "level": 5,
+      "pairs": 12,
+      "mode": "identical"
+    },
+    {
+      "level": 6,
+      "pairs": 12,
+      "mode": "related"
+    },
+    {
+      "level": 7,
+      "pairs": 14,
+      "mode": "related"
+    },
+    {
+      "level": 8,
+      "pairs": 16,
+      "mode": "related"
+    }
+  ],
+  "identical": [
+    {
+      "id": "apple",
+      "art": "food-apple",
+      "he": "תפוח",
+      "fr": "la pomme"
+    },
+    {
+      "id": "banana",
+      "art": "food-banana",
+      "he": "בננה",
+      "fr": "la banane"
+    },
+    {
+      "id": "carrot",
+      "art": "food-carrot",
+      "he": "גזר",
+      "fr": "la carotte"
+    },
+    {
+      "id": "grapes",
+      "art": "food-grapes",
+      "he": "ענבים",
+      "fr": "le raisin"
+    },
+    {
+      "id": "cheese",
+      "art": "food-cheese",
+      "he": "גבינה",
+      "fr": "le fromage"
+    },
+    {
+      "id": "strawberry",
+      "art": "food-strawberry",
+      "he": "תות",
+      "fr": "la fraise"
+    },
+    {
+      "id": "broccoli",
+      "art": "food-broccoli",
+      "he": "ברוקולי",
+      "fr": "le brocoli"
+    },
+    {
+      "id": "cookie",
+      "art": "food-cookie",
+      "he": "עוגייה",
+      "fr": "le biscuit"
+    },
+    {
+      "id": "egg",
+      "art": "food-egg",
+      "he": "ביצה",
+      "fr": "l'œuf"
+    },
+    {
+      "id": "pear",
+      "art": "food-pear",
+      "he": "אגס",
+      "fr": "la poire"
+    },
+    {
+      "id": "orange",
+      "art": "food-orange",
+      "he": "תפוז",
+      "fr": "l'orange"
+    },
+    {
+      "id": "fish",
+      "art": "food-fish",
+      "he": "דג",
+      "fr": "le poisson"
+    },
+    {
+      "id": "cat",
+      "art": "memory-cat",
+      "he": "חתול",
+      "fr": "le chat"
+    },
+    {
+      "id": "dog",
+      "art": "memory-dog",
+      "he": "כלב",
+      "fr": "le chien"
+    },
+    {
+      "id": "elephant",
+      "art": "memory-elephant",
+      "he": "פיל",
+      "fr": "l'éléphant"
+    },
+    {
+      "id": "bee",
+      "art": "memory-bee",
+      "he": "דבורה",
+      "fr": "l'abeille"
+    },
+    {
+      "id": "cow",
+      "art": "memory-cow",
+      "he": "פרה",
+      "fr": "la vache"
+    }
+  ],
+  "related": [
+    {
+      "id": "car-wheel",
+      "a": {
+        "id": "car",
+        "art": "memory-car",
+        "he": "מכונית",
+        "fr": "la voiture"
+      },
+      "b": {
+        "id": "wheel",
+        "art": "memory-wheel",
+        "he": "גלגל",
+        "fr": "la roue"
+      }
+    },
+    {
+      "id": "sea-fish",
+      "a": {
+        "id": "sea",
+        "art": "memory-sea",
+        "he": "ים",
+        "fr": "la mer"
+      },
+      "b": {
+        "id": "fish",
+        "art": "food-fish",
+        "he": "דג",
+        "fr": "le poisson"
+      }
+    },
+    {
+      "id": "rain-umbrella",
+      "a": {
+        "id": "rain",
+        "art": "memory-rain",
+        "he": "גשם",
+        "fr": "la pluie"
+      },
+      "b": {
+        "id": "umbrella",
+        "art": "item-umbrella",
+        "he": "מטרייה",
+        "fr": "le parapluie"
+      }
+    },
+    {
+      "id": "cow-milk",
+      "a": {
+        "id": "cow",
+        "art": "memory-cow",
+        "he": "פרה",
+        "fr": "la vache"
+      },
+      "b": {
+        "id": "milk",
+        "art": "memory-milk",
+        "he": "חלב",
+        "fr": "le lait"
+      }
+    },
+    {
+      "id": "bee-honey",
+      "a": {
+        "id": "bee",
+        "art": "memory-bee",
+        "he": "דבורה",
+        "fr": "l'abeille"
+      },
+      "b": {
+        "id": "honey",
+        "art": "clue-icon-honeycomb",
+        "he": "דבש",
+        "fr": "le miel"
+      }
+    },
+    {
+      "id": "key-lock",
+      "a": {
+        "id": "key",
+        "art": "prop-float-key",
+        "he": "מפתח",
+        "fr": "la clé"
+      },
+      "b": {
+        "id": "lock",
+        "art": "memory-lock",
+        "he": "מנעול",
+        "fr": "le cadenas"
+      }
+    },
+    {
+      "id": "bird-nest",
+      "a": {
+        "id": "bird",
+        "art": "memory-bird",
+        "he": "ציפור",
+        "fr": "l'oiseau"
+      },
+      "b": {
+        "id": "nest",
+        "art": "memory-nest",
+        "he": "קן",
+        "fr": "le nid"
+      }
+    },
+    {
+      "id": "dog-bone",
+      "a": {
+        "id": "dog",
+        "art": "memory-dog",
+        "he": "כלב",
+        "fr": "le chien"
+      },
+      "b": {
+        "id": "bone",
+        "art": "clue-icon-bone",
+        "he": "עצם",
+        "fr": "l'os"
+      }
+    },
+    {
+      "id": "sun-sunglasses",
+      "a": {
+        "id": "sun",
+        "art": "prop-sun",
+        "he": "שמש",
+        "fr": "le soleil"
+      },
+      "b": {
+        "id": "sunglasses",
+        "art": "item-sunglasses",
+        "he": "משקפי שמש",
+        "fr": "les lunettes de soleil"
+      }
+    },
+    {
+      "id": "flower-watering-can",
+      "a": {
+        "id": "flower",
+        "art": "memory-flower",
+        "he": "פרח",
+        "fr": "la fleur"
+      },
+      "b": {
+        "id": "watering-can",
+        "art": "prop-watering-can",
+        "he": "משפך",
+        "fr": "l'arrosoir"
+      }
+    },
+    {
+      "id": "ship-anchor",
+      "a": {
+        "id": "ship",
+        "art": "memory-ship",
+        "he": "ספינה",
+        "fr": "le bateau"
+      },
+      "b": {
+        "id": "anchor",
+        "art": "memory-anchor",
+        "he": "עוגן",
+        "fr": "l'ancre"
+      }
+    },
+    {
+      "id": "pen-paper",
+      "a": {
+        "id": "pen",
+        "art": "memory-pen",
+        "he": "עט",
+        "fr": "le stylo"
+      },
+      "b": {
+        "id": "paper",
+        "art": "memory-paper",
+        "he": "דף נייר",
+        "fr": "la feuille"
+      }
+    },
+    {
+      "id": "foot-shoe",
+      "a": {
+        "id": "foot",
+        "art": "memory-foot",
+        "he": "כף רגל",
+        "fr": "le pied"
+      },
+      "b": {
+        "id": "shoe",
+        "art": "item-shoes",
+        "he": "נעל",
+        "fr": "la chaussure"
+      }
+    },
+    {
+      "id": "plate-fork",
+      "a": {
+        "id": "plate",
+        "art": "memory-plate",
+        "he": "צלחת",
+        "fr": "l'assiette"
+      },
+      "b": {
+        "id": "fork",
+        "art": "memory-fork",
+        "he": "מזלג",
+        "fr": "la fourchette"
+      }
+    },
+    {
+      "id": "train-tracks",
+      "a": {
+        "id": "train",
+        "art": "memory-train",
+        "he": "רכבת",
+        "fr": "le train"
+      },
+      "b": {
+        "id": "tracks",
+        "art": "memory-tracks",
+        "he": "מסילה",
+        "fr": "les rails"
+      }
+    },
+    {
+      "id": "bread-butter",
+      "a": {
+        "id": "bread",
+        "art": "memory-bread",
+        "he": "לחם",
+        "fr": "le pain"
+      },
+      "b": {
+        "id": "butter",
+        "art": "memory-butter",
+        "he": "חמאה",
+        "fr": "le beurre"
+      }
+    }
+  ]
+}

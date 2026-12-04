@@ -16,6 +16,7 @@ import {
   loadAnimalRestaurant,
   loadBalloonPop,
   loadKitchenOrchestra,
+  loadMemoryGame,
   loadLetterMonster,
   loadPicnicTrain,
   loadNumberBridge,
@@ -48,6 +49,7 @@ const REAL_GAMES = collectTrailGames({
   picnic: loadPicnicTrain(),
   numberBridge: loadNumberBridge(),
   hiding: loadWhosHiding(),
+  memory: loadMemoryGame(),
   seedToFlower: loadSeedToFlower(),
   whoLivesHere: loadWhoLivesHere(),
   shadow: loadShadowMatch(),
@@ -250,6 +252,7 @@ describe('station trail: data-driven station list', () => {
     expect(ids('art-studio')).toEqual(['sticker-board']);
     expect(ids('number-garden')).toEqual(['sorting-beds', 'balloon-pop', 'picnic-train', 'number-bridge']);
     expect(ids('nature-lab')).toEqual(['who-is-hiding', 'seed-to-flower', 'who-lives-here', 'shadow-match']);
+    expect(ids('memory-world')).toEqual(['memory-game']);
     expect(ids('leisure-corner')).toEqual([]);
   });
 
@@ -315,6 +318,7 @@ describe('station trail: data-driven station list', () => {
       ['travel-suitcase', 'SuitcaseScene'],
       ['word-train', 'WordTrainScene'],
       ['sticker-board', 'StickerBoardScene'],
+      ['memory-game', 'MemoryScene'],
     ]);
   });
 });

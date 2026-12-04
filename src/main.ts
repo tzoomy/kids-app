@@ -17,7 +17,7 @@ import { bootScene, parentReturnScene } from './game/homeRoutes';
 import type { PreloadScene } from './anim/PreloadScene';
 import { WORKSHOP_LEVEL_SCENES, hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
-import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadHeStrings, loadAudioManifest } from './content/loadContent';
+import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadMemoryGame, loadHeStrings, loadAudioManifest } from './content/loadContent';
 import { heLine } from './content/voiceLines';
 import { isTimeEarningEnabled } from './core/storage/schema';
 import { collectParentLevelGames } from './ui/parentLevels';
@@ -58,6 +58,7 @@ const context = new AppContext(store, audioManager, sfx, {
   potionLab: loadPotionLab(),
   sinkOrFloat: loadSinkOrFloat(),
   magicMagnet: loadMagicMagnet(),
+  memory: loadMemoryGame(),
   colouring: loadLeisureColouring(),
   stickers: loadStickerBoard(),
   shadow: loadShadowMatch(),
@@ -198,6 +199,7 @@ function returnToProfileSelect(): void {
   game?.scene.stop('StickerBoardScene');
   game?.scene.stop('ShadowScene');
   game?.scene.stop('MagnetScene');
+  game?.scene.stop('MemoryScene');
   game?.scene.stop('LetterMonsterScene');
   game?.scene.stop('SuitcaseScene');
   game?.scene.stop('SeedFlowerScene');

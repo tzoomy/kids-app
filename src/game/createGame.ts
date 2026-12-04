@@ -36,6 +36,9 @@ import { SinkFloatScene } from '../games/sinkFloat/SinkFloatScene';
 import type { SinkFloatInfo } from '../games/sinkFloat/sinkFloatTypes';
 import { loadSinkOrFloat } from '../content/loadContent';
 import { MagnetScene } from '../games/magicMagnet/MagnetScene';
+import { MemoryScene } from '../games/memory/MemoryScene';
+import type { MemoryInfo } from '../games/memory/memoryTypes';
+import { seedMemoryProgress } from '../games/memory/progress';
 import type { MagnetInfo } from '../games/magicMagnet/magnetTypes';
 import { loadMagicMagnet } from '../content/loadContent';
 import type { ColouringInfo, ColouringSeed } from '../games/colouring/types';
@@ -160,6 +163,10 @@ declare global {
       seedMagnetLevel: (level: number) => void;
       /** Current Magic Magnet state (null when MagnetScene is not active); rectangles are page CSS px. */
       getMagnetInfo: () => MagnetInfo | null;
+      /** Writes the active profile's Memory Game progress key only (the highest cleared level; seed only, no navigation). */
+      seedMemoryProgress: (cleared: number) => void;
+      /** Current Memory Game state (null when MemoryScene is not active); rectangles are page CSS px. */
+      getMemoryInfo: () => MemoryInfo | null;
       /** Writes the active profile's Mystery Egg progress key only (seed only; no navigation, no game action). Call on the map. */
       seedMysteryEggProgress: (seed: MysteryEggSeed) => void;
       /** Goes through saveProgress (the stale-tab merge), unlike seedMysteryEggProgress which writes raw. */
@@ -256,6 +263,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
   game.scene.add('WardrobeScene', WardrobeScene, false);
   game.scene.add('SinkFloatScene', SinkFloatScene, false);
   game.scene.add('MagnetScene', MagnetScene, false);
+  game.scene.add('MemoryScene', MemoryScene, false);
   game.scene.add('MysteryEggScene', MysteryEggScene, false);
   // One generic level scene per Workshop level config (src/content/workshop-levels/lNN.json), then the "you finished" end screen.
   for (const [level, key] of Object.entries(WORKSHOP_LEVEL_SCENES)) game.scene.add(key, new WorkshopLevelScene(Number(level)), false);
@@ -315,6 +323,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
       game.scene.stop('SinkFloatScene');
       game.scene.stop('WardrobeScene');
       game.scene.stop('MagnetScene');
+      game.scene.stop('MemoryScene');
       game.scene.stop('SuitcaseScene');
       game.scene.stop('NumberBridgeScene');
       game.scene.start(sceneKey);
@@ -562,6 +571,13 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
     getMagnetInfo() {
       const scene = game.scene.getScene('MagnetScene') as MagnetScene | null;
       return scene && game.scene.isActive('MagnetScene') ? scene.getMagnetInfo() : null;
+    },
+    seedMemoryProgress(cleared) {
+      seedMemoryProgress(window.localStorage, context.requireProfileId(), cleared);
+    },
+    getMemoryInfo() {
+      const scene = game.scene.getScene('MemoryScene') as MemoryScene | null;
+      return scene && game.scene.isActive('MemoryScene') ? scene.getMemoryInfo() : null;
     },
     seedMysteryEggProgress(seed) {
       window.localStorage.setItem(mysteryEggKey(context.requireProfileId()), JSON.stringify(seedToSave(seed)));

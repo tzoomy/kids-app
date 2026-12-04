@@ -34,6 +34,13 @@
       "entryGameId": "sticker-board"
     },
     {
+      "id": "memory-world",
+      "nameHe": "עולם הזיכרון",
+      "status": "open",
+      "earnsLeisure": true,
+      "entryGameId": "memory-game"
+    },
+    {
       "id": "leisure-corner",
       "nameHe": "פינת הכיף",
       "status": "leisure",
