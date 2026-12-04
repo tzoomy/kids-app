@@ -147,7 +147,7 @@ test.describe('home-workshop parent button', () => {
     let tapped = false;
     for (;;) {
       const i = await info();
-      if (i?.scene === 'MysteryEggBuildScene' && i.ready) break;
+      if (i?.scene === 'WorkshopL1Scene' && i.ready) break;
       if (i?.scene === 'MysteryEggScene' && i.rects.skipBtn && (i.phase === 'intro' || i.phase === 'entry')) {
         const s = centre(i.rects.skipBtn);
         await page.mouse.click(s.x, s.y);
@@ -159,6 +159,6 @@ test.describe('home-workshop parent button', () => {
       if (Date.now() > deadline) throw new Error(`L1 never opened; last info: ${JSON.stringify(i)}`);
       await page.waitForTimeout(100);
     }
-    await waitForScene(page, 'MysteryEggBuildScene');
+    await waitForScene(page, 'WorkshopL1Scene');
   });
 });

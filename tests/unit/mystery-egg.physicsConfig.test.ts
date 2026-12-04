@@ -1,7 +1,6 @@
 // Global Mystery Egg physics config (workshop v5.1 §1.2b): timeScale 1.25 + the Phaser-plugin resolver pin for every Matter engine.
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { FLOOR, PIT_WALL, RIGHT_WALL, SHELF, TABLE } from '../../src/games/mysteryEgg/layout';
 import {
   MIN_CATCH_FLOOR,
   PHYSICS_TIME_SCALE,
@@ -11,7 +10,6 @@ import {
   scriptedTimerSteps,
   withResolverPin,
 } from '../../src/games/mysteryEgg/physicsConfig';
-import { L1Board, l1PlacementFor, simulateL1Run } from './helpers/l1Sim';
 
 const Matter = MatterModule as unknown as { Engine: { create(): object }; Resolver: Record<string, number> };
 
@@ -46,32 +44,4 @@ describe('mystery-egg physics config (v5.1 global speed rules)', () => {
     expect({ ...R }).toEqual(saved);
   });
 
-  it('[AC-09] the mission 1.1 machine runs its engine at 1.25x and pins the resolver for every step', () => {
-    const machine = new L1Board(l1PlacementFor({ rampPlaced: true }));
-    expect(machine.world.engine.timing.timeScale).toBe(1.25);
-    machine.launch();
-    const seen: number[] = [];
-    const R = Matter.Resolver;
-    const before = R._restingThresh ?? 0;
-    for (let i = 0; i < 5; i++) {
-      machine.step();
-      seen.push(R._restingThresh ?? 0);
-    }
-    expect(seen.every((v) => v === before)).toBe(true); // restored after every step
-    machine.dispose();
-  });
-
-  it('[AC-09] mission 1.1 still wins with the ramp and fails without, at 1.25x with the pin (25 jittered starts)', () => {
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dy = -2; dy <= 2; dy++) {
-        expect(simulateL1Run({ rampPlaced: true, ballOffset: { x: dx, y: dy } }).result, `offset ${dx},${dy}`).toEqual({ status: 'success' });
-      }
-    }
-    expect(simulateL1Run({ rampPlaced: false }).result.status).toBe('fail');
-  });
-
-  it('[AC-09] catch-floor audit: every static of the mission 1.1 board is at least 20 px thick (no tunnelling at 1.25x)', () => {
-    const statics = { SHELF, TABLE, RIGHT_WALL, FLOOR, PIT_WALL };
-    for (const [name, s] of Object.entries(statics)) expect(Math.min(s.w, s.h), name).toBeGreaterThanOrEqual(MIN_CATCH_FLOOR);
-  });
 });

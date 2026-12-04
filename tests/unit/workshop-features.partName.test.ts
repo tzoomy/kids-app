@@ -145,15 +145,12 @@ describe('workshop-features part names on pickup', () => {
     expect(s.voice.onPickup('ramp', 'ramp')).toBe('vo-fr-part-ramp');
   });
 
-  it('[AC-21] every child pickup path calls it (the generic scene\'s onPartDown and L1\'s startDrag), with the scene\'s queued speaker', () => {
+  it('[AC-21] every child pickup path calls it (the generic scene\'s onPartDown), with the scene\'s queued speaker', () => {
     const base = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopScene.ts'), 'utf8');
     const onPartDown = base.slice(base.indexOf('private onPartDown('), base.indexOf('private onPartDown(') + 900);
     expect(onPartDown).toMatch(/this\.partNames\.onPickup\(part\.def\.id, part\.def\.kind\)/);
     expect(base).toMatch(/createPartNameVoice\(/);
     expect(base).toMatch(/playQueued\(/);
-    const l1 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/MysteryEggBuildScene.ts'), 'utf8');
-    const startDrag = l1.slice(l1.indexOf('private startDrag('), l1.indexOf('private startDrag(') + 900);
-    expect(startDrag).toMatch(/this\.partNames\.onPickup\(part\.def\.id, part\.def\.kind\)/);
   });
 
   it('[AC-21] drop() on Play prevents a queued name from starting after the current line ends (the name is not played, then cut)', async () => {
@@ -181,12 +178,5 @@ describe('workshop-features part names on pickup', () => {
     expect(onPlay.indexOf('this.partNames.drop()')).toBeLessThan(onPlay.indexOf('this.voice.cancel()'));
     expect(base).toMatch(/protected onWin\(\): void \{[\s\S]*?this\.partNames\.drop\(\)/);
     expect(base).toMatch(/this\.partNames\?\.drop\(\)[\s\S]*?voice\.cancel\(\)/);
-    // L1 overrides onWin (it never calls super.onWin), so it drops the queue itself, first.
-    const l1 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/MysteryEggBuildScene.ts'), 'utf8');
-    const l1Win = l1.slice(l1.indexOf('protected onWin(): void'), l1.indexOf('protected onWin(): void') + 400);
-    expect(l1Win).toMatch(/this\.partNames\.drop\(\)/);
-    expect(l1Win).toMatch(/this\.cancelVoice\(\)/);
-    expect(l1Win.indexOf('this.partNames.drop()')).toBeLessThan(l1Win.indexOf('this.cancelVoice()'));
-    expect(l1Win.indexOf('this.cancelVoice()')).toBeLessThan(l1Win.indexOf('this.recordAttempt(true)'));
   });
 });

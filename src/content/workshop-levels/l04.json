@@ -1,0 +1,359 @@
+{
+  "id": 4,
+  "title": {
+    "fr": "Le colis de Bruno"
+  },
+  "markerBand": "early",
+  "theme": "bruno",
+  "world": {
+    "width": 1280,
+    "height": 800
+  },
+  "run": {
+    "settleSteps": 0,
+    "restSteps": 60,
+    "restSpeed": 0.05,
+    "restAngular": 0.005,
+    "restGraceSteps": 60,
+    "timeoutSteps": 720,
+    "jitterDefault": 0,
+    "endOnGoal": true,
+    "endEvents": false
+  },
+  "build": [
+    {
+      "fixture": {
+        "kind": "floor",
+        "y": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "rect",
+        "at": {
+          "x": 210,
+          "y": 300
+        },
+        "w": 300,
+        "h": 28,
+        "angle": 0.22
+      }
+    },
+    {
+      "fixture": {
+        "kind": "seg",
+        "a": {
+          "x": 352,
+          "y": 316
+        },
+        "b": {
+          "x": 620,
+          "y": 500
+        },
+        "thickness": 24
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 620,
+        "y0": 500,
+        "x1": 660,
+        "y1": 524,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 1250,
+        "y0": 100,
+        "x1": 1270,
+        "y1": 700,
+        "material": "staticWood"
+      }
+    },
+    {
+      "part": {
+        "kind": "basket",
+        "id": "basket",
+        "params": {
+          "x0": 680,
+          "x1": 790,
+          "top": 640,
+          "bottom": 700
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "plankFoot",
+        "id": "plank-P1",
+        "params": {
+          "x": 802
+        },
+        "socket": "P1",
+        "socketPart": "plank"
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-P1",
+        "params": {
+          "x": 812,
+          "y": 580
+        },
+        "socket": "P1",
+        "socketPart": "ramp"
+      }
+    },
+    {
+      "part": {
+        "kind": "plankFoot",
+        "id": "plank-P2",
+        "params": {
+          "x": 500
+        },
+        "socket": "P2",
+        "socketPart": "plank"
+      }
+    },
+    {
+      "part": {
+        "kind": "plankFoot",
+        "id": "plank-P3",
+        "params": {
+          "x": 1080
+        },
+        "socket": "P3",
+        "socketPart": "plank"
+      }
+    }
+  ],
+  "start": {
+    "part": {
+      "kind": "ball",
+      "id": "parcel",
+      "params": {
+        "x": 150,
+        "y": 232
+      }
+    },
+    "velocity": {
+      "x": 2,
+      "y": 0
+    }
+  },
+  "sensors": [],
+  "goal": {
+    "id": "goal:basket",
+    "when": "basket:basket:*",
+    "requires": []
+  },
+  "winWhen": {
+    "all": [
+      "goal:basket"
+    ],
+    "order": []
+  },
+  "failReasons": [
+    {
+      "reason": "no-goal"
+    }
+  ],
+  "placement": {
+    "mode": "sockets",
+    "sockets": [
+      {
+        "id": "P1",
+        "type": "plank",
+        "at": {
+          "x": 802,
+          "y": 580
+        },
+        "accepts": [
+          "plank",
+          "ramp"
+        ],
+        "snapRadius": 90,
+        "snapAngles": [
+          "90"
+        ]
+      },
+      {
+        "id": "P2",
+        "type": "plank",
+        "at": {
+          "x": 500,
+          "y": 580
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90,
+        "snapAngles": [
+          "90"
+        ]
+      },
+      {
+        "id": "P3",
+        "type": "plank",
+        "at": {
+          "x": 1080,
+          "y": 580
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90,
+        "snapAngles": [
+          "90"
+        ]
+      }
+    ]
+  },
+  "tray": [
+    {
+      "part": "plank",
+      "count": 1,
+      "flip": "none"
+    },
+    {
+      "part": "ramp",
+      "count": 1,
+      "variants": [
+        "down-left"
+      ],
+      "flip": "none"
+    }
+  ],
+  "solutions": [
+    {
+      "P1": {
+        "part": "plank"
+      }
+    }
+  ],
+  "wrongRows": [
+    {
+      "name": "plank P2 90°",
+      "placement": {
+        "P2": {
+          "part": "plank"
+        }
+      }
+    },
+    {
+      "name": "plank P3 90°",
+      "placement": {
+        "P3": {
+          "part": "plank"
+        }
+      }
+    },
+    {
+      "name": "ramp ↙ P1",
+      "placement": {
+        "P1": {
+          "part": "ramp",
+          "variant": "down-left"
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "placement": {}
+    }
+  ],
+  "timeBudget": {
+    "p95Factor": 1.5,
+    "roundTo": 0.5,
+    "maxSec": 5
+  },
+  "hints": {
+    "ladder": "short-2",
+    "glowOrder": [
+      "P1"
+    ]
+  },
+  "vo": {
+    "intro": [],
+    "ear": "l4-hint",
+    "win": [
+      "l4-colis",
+      "win-bravo-he"
+    ],
+    "failByReason": {}
+  },
+  "art": {
+    "bg": [
+      "bg-bruno-sky",
+      "bg-bruno-back",
+      "bg-bruno-mid"
+    ],
+    "extras": [
+      "char-bruno-asleep",
+      "char-bruno-stir",
+      "char-bruno-awake",
+      "prop-basket",
+      "prop-plank",
+      "prop-parcel"
+    ]
+  },
+  "decor": {
+    "scene": {
+      "sleeper": {
+        "who": "bruno",
+        "x": 980,
+        "y": 655,
+        "scale": 0.4
+      },
+      "tray": [
+        {
+          "id": "plank",
+          "kind": "plank",
+          "art": "prop-plank",
+          "home": {
+            "x": 410,
+            "y": 752
+          },
+          "trayScale": 0.8,
+          "minHit": 70
+        },
+        {
+          "id": "ramp",
+          "kind": "ramp",
+          "art": "part-ramp",
+          "home": {
+            "x": 620,
+            "y": 752
+          },
+          "trayScale": 0.5,
+          "minHit": 80,
+          "startFlipped": true
+        }
+      ],
+      "startArt": "prop-parcel",
+      "releaseSfx": "sfx-ws-trapdoor",
+      "poses": [
+        {
+          "kind": "plank",
+          "angle": 90
+        },
+        {
+          "kind": "ramp",
+          "socket": "P1",
+          "at": {
+            "x": 812,
+            "y": 580
+          },
+          "angle": 0
+        }
+      ]
+    }
+  },
+  "hooks": {
+    "failPlan": "pack-fail-plan"
+  }
+}

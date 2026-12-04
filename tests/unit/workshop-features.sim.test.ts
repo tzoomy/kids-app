@@ -7,12 +7,11 @@ import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { STEP_MS } from '../../src/games/mysteryEgg/run';
 import { GAME_SPEEDS, frameAccumulate, maxStepsPerFrame, stepRateFor, type GameSpeed } from '../../src/games/mysteryEgg/gameSpeed';
-import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
+import type { L20Config } from './fixtures/workshop-l20/l20.constants';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
-import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
-import { L1Board, l1PlacementFor, simulateL1Run, toRunResult, type L1RunResult } from './helpers/l1Sim';
+import { l20Def, placementFrom } from './fixtures/workshop-l20/l20';
 
 const M20 = MatterModule as unknown as WorkshopMatter;
 const FRAME_MS = 1000 / 60;
@@ -34,47 +33,6 @@ function frames(speed: GameSpeed, stepOnce: () => boolean): { frames: number; st
   }
   throw new Error('run never ended');
 }
-
-describe('L1 at every speed', () => {
-  const OFFS: Array<[number, number]> = [];
-  for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) OFFS.push([dx, dy]);
-
-  function l1(speed: GameSpeed, rampPlaced: boolean, off: [number, number], ramp = 0): { result: L1RunResult; steps: number; frames: number } {
-    const board = new L1Board(l1PlacementFor({ rampPlaced, rampOffset: { x: ramp, y: ramp } }), { ballOffset: { x: off[0], y: off[1] } });
-    board.launch();
-    const r = frames(speed, () => {
-      board.step();
-      return board.world.run.state === 'running';
-    });
-    const result = toRunResult(board.world.run as { result: 'win' | 'fail'; reason: string });
-    board.dispose();
-    return { result, steps: r.steps, frames: r.frames };
-  }
-
-  for (const speed of GAME_SPEEDS) {
-    it(`[AC-07] ${speed}: the ramp in the slot wins 50/50 (25 ball offsets x 2 ramp offsets), an empty board 0/25; same steps as the headless run`, () => {
-      let wins = 0;
-      const secs: number[] = [];
-      for (const off of OFFS) {
-        for (const ramp of [0, 2]) {
-          const live = l1(speed, true, off, ramp);
-          const ref = simulateL1Run({ rampPlaced: true, ballOffset: { x: off[0], y: off[1] }, rampOffset: { x: ramp, y: ramp } });
-          expect(live.result, `${speed} ${off} ${ramp}`).toEqual(ref.result);
-          expect(live.steps).toBe(ref.steps);
-          if (live.result.status === 'success') {
-            wins++;
-            secs.push(live.frames / 60);
-          }
-        }
-      }
-      expect(wins).toBe(50);
-      let emptyWins = 0;
-      for (const off of OFFS) if (l1(speed, false, off).result.status === 'success') emptyWins++;
-      expect(emptyWins).toBe(0);
-      report.push(`L1 ${speed.padEnd(6)} 50/50, empty 0/25, bell median/p95 ${pct(secs, 0.5).toFixed(2)} / ${pct(secs, 0.95).toFixed(2)} s`);
-    });
-  }
-});
 
 describe('L20 at every speed', () => {
   const N = 50;

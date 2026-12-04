@@ -109,7 +109,7 @@ describe('workshop L2-L4 trays', () => {
         expect(resolveFreeDropForDef(def, ramp, s.at, new Set(), [], PACK_KEEP_OUTS), `${s.id} stays legal`).toMatchObject({ accepted: true });
       }
     }
-    const scene = readFileSync('src/games/mysteryEgg/workshop/WorkshopPackScene.ts', 'utf8');
+    const scene = readFileSync('src/games/mysteryEgg/workshop/WorkshopLevelScene.ts', 'utf8');
     expect(scene).toMatch(/protected freeKeepOuts\(\): readonly Placed\[\] \{\s*return PACK_KEEP_OUTS;/);
   });
 });

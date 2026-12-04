@@ -209,10 +209,10 @@ test.describe('home-workshop', () => {
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
   });
 
-  test('[AC-10] @single-orientation ?level=20 still boots Workshop L20 with no profile screen and no workshop hub', async ({ page }, testInfo) => {
+  test('[AC-10] @single-orientation ?level=2 boots Workshop L2 with no profile screen and no workshop hub', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
-    await page.goto('./?level=20&e2e=1');
-    await waitForScene(page, 'WorkshopL20Scene', 30_000);
+    await page.goto('./?level=2&e2e=1');
+    await waitForScene(page, 'WorkshopL2Scene', 30_000);
     const scenes = await getActiveScenes(page);
     expect(scenes).not.toContain('MysteryEggScene');
     expect(scenes).not.toContain('MapScene');

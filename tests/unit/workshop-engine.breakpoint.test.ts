@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREAK_RESOLVERS, chooseBreakPoint } from '../../src/games/mysteryEgg/workshop/engine/breakPoint';
 import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
-import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def, placementFrom } from './fixtures/workshop-l20/l20';
 
 const input = { reason: 'lever-not-hit', events: [], placement: placementFrom({ ramp: 'none', slots: [], scissors: 'none' }) };
 

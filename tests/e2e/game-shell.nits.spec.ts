@@ -185,14 +185,13 @@ test.describe('game-shell review nits', () => {
     await openMapByTap(page);
     await page.mouse.click(...(await centreOf(page, 'world-workshop')));
     // The walk takes a few seconds; the first-visit entry slides are already seen by the seed.
-    await waitInfo(page, (i) => i.scene === 'MysteryEggBuildScene' && i.ready && i.phase === 'intro', 'the Workshop never opened', 45_000);
+    await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && i.ready && i.phase === 'build', 'the Workshop never opened', 45_000);
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect.poll(() => getGameSize(page), { timeout: 10_000 }).toEqual({ width: 1280, height: 800 });
-    const board = await waitInfo(page, (i) => i.scene === 'MysteryEggBuildScene' && Boolean(i.rects.goBtn), 'the board never re-fitted');
-    // At 1280x800 the board is zoom 1: the Go button is the board's own 160 px wide, and the tray parts are on screen.
-    expect((board.rects.goBtn as Rect).width).toBeCloseTo(160, 0);
-    for (const target of ['goBtn', 'backBtn', 'partRamp', 'slot'] as const) {
-      const r = (board.rects[target] ?? (await info(page))?.rects[target]) as Rect | undefined;
+    const board = await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && Boolean((i.rects as Record<string, Rect | undefined>)['part-ramp1']), 'the board never re-fitted');
+    // At 1280x800 the board is zoom 1: the HUD buttons, the tray part and the hint socket are on screen.
+    for (const target of ['playBtn', 'backBtn', 'part-ramp1', 'socket-S1']) {
+      const r = ((board.rects as Record<string, Rect | undefined>)[target] ?? ((await info(page))?.rects as Record<string, Rect | undefined> | undefined)?.[target]) as Rect | undefined;
       expect(r, target).toBeDefined();
       const rr = r as Rect;
       expect(rr.x, target).toBeGreaterThanOrEqual(-0.5);

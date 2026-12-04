@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BUTTON, ROBOT_POS, workshopBoardScale, BIP_HIT_BOUNDS, BOARD_BOX, clampCenteredBoxIn } from '../../src/games/mysteryEgg/workshop/l20Hud';
+import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BUTTON, ROBOT_POS, workshopBoardScale, BIP_HIT_BOUNDS, BOARD_BOX, clampCenteredBoxIn } from '../../src/games/mysteryEgg/workshop/hud';
 import { PACK_KEEP_OUTS } from '../../src/games/mysteryEgg/workshop/packLayout';
 import { HANDLE_ART_CSS, HANDLE_MIN_CSS, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import { minControlHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
@@ -111,10 +111,9 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
     const base = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopScene.ts'), 'utf8');
     expect(base).toMatch(/hudHomePlacement\(/);
     expect(base).toMatch(/makeButton\(this, hud\.x, hud\.y, [^)]*BUTTON.home, \(\) => this\.goBack\(\), 0\)/);
-    // L1 uses the shared spot (no 96 x 96 copy of its own).
-    const l1 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/MysteryEggBuildScene.ts'), 'utf8');
-    expect(l1).not.toMatch(/HOME_POS = \{[^}]*w: 96/);
-    expect(l1).toMatch(/home: HOME_BUTTON/);
+    // Every level scene uses the shared spot (no 96 x 96 copy of its own).
+    const levels = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/packLayout.ts'), 'utf8');
+    expect(levels).toMatch(/home: HOME_BUTTON/);
   });
 
   it('[AC-19] minControlHitWorld is the 48 CSS px floor at every supported viewport (the owner dropped the 72 CSS px rule)', () => {
@@ -154,8 +153,8 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
     expect(base).toMatch(/v\.x \+ this\.robotHitOffset\.x, v\.y \+ this\.robotHitOffset\.y/);
     const fitControls = base.slice(base.indexOf('private fitControlButtons'), base.indexOf('/** The in-level home button'));
     expect(fitControls).not.toMatch(/setPosition/);
-    for (const f of ['WorkshopPackScene.ts', 'WorkshopL20Scene.ts', 'MysteryEggBuildScene.ts']) {
-      const src = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg', f.startsWith('Mystery') ? f : `workshop/${f}`), 'utf8');
+    for (const f of ['WorkshopLevelScene.ts']) {
+      const src = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop', f), 'utf8');
       expect(src, f).toMatch(/registerControl\('continueBtn', btn\)/);
       expect(src, f).not.toMatch(/buttons\.set\('continueBtn'/);
     }
@@ -169,10 +168,5 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
     expect(yields).toContain('this.onPartDown(part, pointer)');
     const ui = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/ui.ts'), 'utf8');
     expect(ui).toMatch(/if \(guard\?\.\(pointer\)\) return;/);
-    // L1 picks parts by its grab pads, so it hands the press to the pad pick the same way Bip does.
-    const l1 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/MysteryEggBuildScene.ts'), 'utf8');
-    const l1Yields = l1.slice(l1.indexOf('protected pressYieldsToPart'), l1.indexOf('private onPointerDown'));
-    expect(l1Yields).toContain('this.partUnder(pointer)');
-    expect(l1Yields).toContain('this.startDrag(part, this.worldPoint(pointer))');
   });
 });

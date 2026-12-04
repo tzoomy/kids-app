@@ -5,7 +5,7 @@ import type { Placement } from '../../src/games/mysteryEgg/workshop/engine/level
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { MAX_TRAJECTORY_CACHE, clearTrajectoryCache, trajectoryCacheSize, trajectoryFor } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
-import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def } from './fixtures/workshop-l20/l20';
 
 const M = MatterModule as unknown as WorkshopMatter;
 

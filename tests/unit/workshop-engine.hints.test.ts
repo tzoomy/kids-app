@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { nextNeeded, partsFromPlacement, rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type PartState } from '../../src/games/mysteryEgg/workshop/engine/hints';
 import { hookIds, lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registry';
 import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
-import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
-import * as l20Hooks from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
+import { l20Def } from './fixtures/workshop-l20/l20';
+import * as l20Hooks from './fixtures/workshop-l20/l20.hooks';
 
 /** A tiny non-L20 def: a plank-ramp socket, then two strip-like sockets, in a 'free' glow order (no group id). */
 const tiny: LevelDef = {

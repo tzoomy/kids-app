@@ -69,7 +69,6 @@ export const WORLD_PATHS = [
       /^src\/games\/mysteryEgg\/homeDoor\.ts$/,
       /^src\/games\/mysteryEgg\/workshopLevels\.ts$/,
       /^src\/games\/mysteryEgg\/MysteryEggScene\.ts$/,
-      /^src\/games\/mysteryEgg\/MysteryEggBuildScene\.ts$/,
       /^src\/games\/mysteryEgg\/workshop\/WorkshopScene\.ts$/,
       /^src\/games\/mysteryEgg\/(progress|types)\.ts$/,
       /^src\/game\/previewRoute\.ts$/,
@@ -215,7 +214,8 @@ export const WORLD_PATHS = [
     ],
   },
   {
-    // Mystery Egg / Workshop: one folder, several spec prefixes (shell, preview, workshop packs).
+    // Mystery Egg / Workshop: one folder, several spec prefixes (shell, preview, workshop packs). The Workshop level configs
+    // (src/content/workshop-levels/) and the engine test fixture (tests/unit/fixtures/workshop-l20/, the former L20 def) select it too.
     id: 'mystery-egg',
     game: 'mysteryEgg',
     specPrefix: ['mystery-egg', 'game-shell', 'workshop-', 'preview-route'],
@@ -225,7 +225,8 @@ export const WORLD_PATHS = [
       /^src\/game\/previewRoute\.ts$/,
       /^public\/manifest\.json$/,
       /^tests\/e2e\/preview-route\.spec\.ts$/,
-      /^tests\/unit\/workshop-l20[^/]*$/,
+      /^src\/content\/workshop-levels\//,
+      /^tests\/unit\/fixtures\/workshop-l20\//,
       /^public\/(art|audio)\/mystery-egg\//,
       /^tests\/unit\/(mystery-egg|game-shell)[^/]*$/,
       /^tests\/(unit|e2e)\/workshop-free-placement/,

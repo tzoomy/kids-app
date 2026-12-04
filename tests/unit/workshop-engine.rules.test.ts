@@ -6,7 +6,7 @@ import { evaluateFail, evaluateRun, evaluateRunSafe, evaluateWin, firstStep, mat
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import type { WorldEvent } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
-import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def, placementFrom } from './fixtures/workshop-l20/l20';
 
 const M = MatterModule as unknown as WorkshopMatter;
 const ev = (...xs: Array<[string, number]>): WorldEvent[] => xs.map(([id, step]) => ({ id, step }));

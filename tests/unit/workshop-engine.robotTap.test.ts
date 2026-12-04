@@ -6,15 +6,14 @@ import { describe, expect, it } from 'vitest';
 import { hitSide, minHitWorld, robotHitSize } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 import { padsFor, pickPart, robotPressAction, robotTapYieldsToPart } from '../../src/games/mysteryEgg/workshop/freePlacement/grabPad';
 import { ROBOT_TAP_LINE_ID } from '../../src/games/mysteryEgg/run';
-import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def } from './fixtures/workshop-l20/l20';
 import { VO_LINES } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
 
 const SRC = path.resolve(__dirname, '../../src/games/mysteryEgg');
 const read = (rel: string): string => readFileSync(path.join(SRC, rel), 'utf8');
 const SCENES = {
   workshop: read('workshop/WorkshopScene.ts'),
-  l20: read('workshop/WorkshopL20Scene.ts'),
-  l1: read('MysteryEggBuildScene.ts'),
+  level: read('workshop/WorkshopLevelScene.ts'),
 };
 
 /** Ear leftovers in a source text: the removed button key, icon, layout slot, constants and handler. */
@@ -35,9 +34,9 @@ function methodBody(src: string, name: string): string {
 }
 
 describe('[AC-22] no ear button is rendered', () => {
-  it('[AC-22] neither the generic scene, the L20 scene, the L1 build scene, the L20 HUD layout nor the UI helpers keep an ear button', () => {
+  it('[AC-22] neither the generic scene, the level scene, the HUD layout nor the UI helpers keep an ear button', () => {
     for (const [name, src] of Object.entries(SCENES)) expect(earLeftovers(src), name).toEqual([]);
-    expect(earLeftovers(read('workshop/l20Hud.ts')), 'l20Hud').toEqual([]);
+    expect(earLeftovers(read('workshop/hud.ts')), 'hud').toEqual([]);
     expect(earLeftovers(read('ui.ts')), 'ui').toEqual([]);
     expect(read('ui.ts')).not.toMatch(/drawEarIcon/);
     expect(earLeftovers(read('run.ts')), 'run').toEqual([]);
@@ -67,26 +66,17 @@ describe('[AC-22] tapping Bip gives the goal hint', () => {
     for (const banned of ['failedRuns', 'hintRung', 'hintsGiven', 'runToken', 'planFailure']) expect(body, banned).not.toContain(banned);
   });
 
-  it('[AC-22] the L1 build scene gets its robot wiring from the generic scene (P2 T6: it extends WorkshopScene, drawRobot wires pointerdown) and overrides onRobotPress / onRobotTap: it speaks ROBOT_TAP_LINE_ID (not a ladder step)', () => {
-    expect(SCENES.l1).toMatch(/extends WorkshopScene</);
-    expect(methodBody(SCENES.l1, 'onRobotPress')).toContain('this.onRobotTap()');
-    const body = methodBody(SCENES.l1, 'onRobotTap');
-    expect(body).toContain('this.speak(ROBOT_TAP_LINE_ID)');
-    expect(body).toContain('this.wiggleRobot()');
-    for (const banned of ['failedRuns', 'tracker', 'recordRun', 'hintActive']) expect(body, banned).not.toContain(banned);
-  });
-
   it('[AC-22] mutation proof: the scans fail when the wiring or a body line is removed', () => {
     expect(SCENES.workshop.replace(/robotView\.on\('pointerdown'/, "robotView.on('pointerup'")).not.toMatch(/robotView\.on\('pointerdown',\s*\(pointer[^)]*\)\s*=>\s*this\.onRobotPress\(pointer\)\)/);
     expect(methodBody(SCENES.workshop, 'onRobotTap').replace('this.voiceEpoch.bump()', '')).not.toContain('this.voiceEpoch.bump()');
     expect(methodBody(`${SCENES.workshop}`.replace('protected onRobotTap', 'protected onOther'), 'onRobotTap')).toBe('');
   });
 
-  it('[AC-22] a wiggle that is already running is not stacked (both scenes share the one guarded wiggleRobot of the generic scene; L1 inherits it)', () => {
+  it('[AC-22] a wiggle that is already running is not stacked (the level scene inherits the one guarded wiggleRobot of the generic scene)', () => {
     const body = methodBody(SCENES.workshop, 'wiggleRobot');
     expect(body).toContain('isPlaying()');
     expect(body).toMatch(/angle:\s*\{\s*from:\s*-5,\s*to:\s*5\s*\}/);
-    expect(methodBody(SCENES.l1, 'wiggleRobot'), 'L1 has no second copy').toBe('');
+    expect(methodBody(SCENES.level, 'wiggleRobot'), 'no second copy').toBe('');
     // Bip's placement tween uses the same guarded wiggle instead of its own tween.
     expect(methodBody(SCENES.workshop, 'bipPlace')).toContain('this.wiggleRobot()');
     expect(methodBody(SCENES.workshop, 'bipPlace')).not.toMatch(/targets:\s*this\.robotView/);
@@ -154,25 +144,6 @@ describe('[AC-22] a part under Bip wins the press (final review 2: a ramp droppe
     for (const phase of ['intro', 'playing', 'feedback', 'success'] as const) expect(robotPressAction({ phase, dragging: false, partUnderId: 'ramp' })).toBe('hint');
   });
 
-  it('[AC-22] L1 scene: onRobotPress owns every press on Bip (the global pointerdown bails on any object over the press), starts the drag itself when a part is under him and never hints on that press', () => {
-    const down = methodBody(SCENES.l1, 'onPointerDown');
-    expect(down).toContain('over.length > 0');
-    expect(down).not.toContain('this.robotView');
-    expect(down).toContain('this.partUnder(pointer)');
-    const press = methodBody(SCENES.l1, 'onRobotPress');
-    expect(press).toContain('robotPressAction(');
-    expect(press).toContain('this.partUnder(pointer)');
-    expect(press).toContain('this.phase');
-    expect(press).toContain('this.dragging !== null');
-    expect(press).toContain('this.pointerGuard.start(pointer.id)');
-    expect(press).toContain('this.startDrag(');
-    // The drag branch returns before the hint: the one onRobotTap call comes after the drag's return.
-    expect(press.indexOf('return;')).toBeGreaterThan(press.indexOf('this.startDrag('));
-    expect(press.indexOf('this.onRobotTap()')).toBeGreaterThan(press.indexOf('return;'));
-    expect(press.match(/this\.onRobotTap\(\)/g)).toHaveLength(1);
-    expect(methodBody(SCENES.l1, 'partUnder')).toContain('pickPart(');
-  });
-
   it('[AC-22] generic scene: placed parts sit at depth 14, under Bip (25), so Bip yields by picking the part itself (onPartDown) when one is under the press', () => {
     const press = methodBody(SCENES.workshop, 'onRobotPress');
     expect(press).toContain('robotTapYieldsToPart(');
@@ -183,15 +154,4 @@ describe('[AC-22] a part under Bip wins the press (final review 2: a ramp droppe
     expect(methodBody(SCENES.workshop, 'partIdAt')).toContain('nearestHit(');
   });
 
-  it('[AC-22] mutation proof: each ownership scan fails when its piece is removed', () => {
-    const press = methodBody(SCENES.l1, 'onRobotPress');
-    const down = methodBody(SCENES.l1, 'onPointerDown');
-    // Restoring the old `over.some((o) => o !== this.robotView)` early return trips the scan.
-    expect(down.replace('over.length > 0', 'over.some((o) => o !== this.robotView)')).not.toContain('over.length > 0');
-    expect(down.replace('over.length > 0', 'over.some((o) => o !== this.robotView)')).toContain('this.robotView');
-    expect(press.replace('this.startDrag(', 'this.noDrag(')).not.toContain('this.startDrag(');
-    expect(press.replace('robotPressAction(', 'noAction(')).not.toContain('robotPressAction(');
-    expect(methodBody(SCENES.workshop, 'onRobotPress').replace('this.onPartDown(', 'this.noop(')).not.toContain('this.onPartDown(');
-    expect(methodBody(SCENES.workshop.replace('protected onRobotPress', 'protected other'), 'onRobotPress')).toBe('');
-  });
 });

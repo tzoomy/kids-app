@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { facingOf, flipToggle, pickFlipPart } from '../../src/games/mysteryEgg/workshop/engine/placement/facing';
 import { flippedFor, variantOf } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
-import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def } from './fixtures/workshop-l20/l20';
 import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
-import { toL20 } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
+import { toL20 } from './fixtures/workshop-l20/l20.hooks';
 
 describe('workshop engine facing and flip owner', () => {
   it('[AC-17] facingOf: a fixed boardScaleX ignores the flip; otherwise a flipped part faces -1 and an unflipped one 1', () => {

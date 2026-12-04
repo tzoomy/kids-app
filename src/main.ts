@@ -15,7 +15,7 @@ import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGam
 import { LAUNCH_STOP_SCENES, launchPlan } from './game/launchScenes';
 import { bootScene, parentReturnScene } from './game/homeRoutes';
 import type { PreloadScene } from './anim/PreloadScene';
-import { WORKSHOP_PACK_SCENES, hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
+import { WORKSHOP_LEVEL_SCENES, hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
 import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadMemoryGame, loadHeStrings, loadAudioManifest } from './content/loadContent';
 import { heLine } from './content/voiceLines';
@@ -208,9 +208,8 @@ function returnToProfileSelect(): void {
   game?.scene.stop('BubblesScene');
   game?.scene.stop('BalloonScene');
   game?.scene.stop('MysteryEggScene');
-  game?.scene.stop('MysteryEggBuildScene');
-  game?.scene.stop('WorkshopL20Scene');
-  for (const key of Object.values(WORKSHOP_PACK_SCENES)) game?.scene.stop(key);
+  game?.scene.stop('WorkshopFinishedScene');
+  for (const key of Object.values(WORKSHOP_LEVEL_SCENES)) game?.scene.stop(key);
   game?.scene.stop('MapScene');
   context.currentProfileId = null;
   shell.clearChrome();
@@ -270,14 +269,14 @@ function pickProfile(profileId: string, startScene?: string): void {
   }
 }
 
-// Preview route (`?level=20` / `#/workshop/20`): straight into Workshop level 20 with the age-5 profile (else the first), no profile screen,
+// Preview route (`?level=N` / `#/workshop/N`): straight into Workshop level N with the age-5 profile (else the first), no profile screen,
 // intro or map. Without it the app starts on the profile select exactly as before.
 const previewRoute = parsePreviewRoute(window.location.search, window.location.hash);
 const previewProfile = launchProfileId(null, store.getState().profiles);
 if (previewRoute && previewProfile) pickProfile(previewProfile, previewRoute.scene);
 else showProfileSelectScreen();
 
-// A hash-only change (`#/workshop/20`; the launchQueue consumer below navigates to such a URL without reloading the page) opens the
+// A hash-only change (`#/workshop/2`; the launchQueue consumer below navigates to such a URL without reloading the page) opens the
 // level in the running app. Any other hash is ignored.
 window.addEventListener('hashchange', () => {
   const route = hashRoute(window.location.hash);
@@ -287,7 +286,7 @@ window.addEventListener('hashchange', () => {
 });
 
 // Launch queue (manifest `launch_handler` focus-existing): an icon tap only focuses the open app; a shortcut or link that asks for a
-// level (`?level=20`) is delivered here and navigates the open window to it. A plain start_url launch does nothing. Feature-detected.
+// level (`?level=2`) is delivered here and navigates the open window to it. A plain start_url launch does nothing. Feature-detected.
 const launchQueue = (window as unknown as { launchQueue?: { setConsumer(fn: (params: { targetURL?: string }) => void): void } }).launchQueue;
 // A cold shortcut launch delivers the page's own URL: no navigation then (it would be one extra reload). Never breaks boot.
 try {
