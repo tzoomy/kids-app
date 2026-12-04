@@ -7,11 +7,11 @@ import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { STEP_MS } from '../../src/games/mysteryEgg/run';
 import { GAME_SPEEDS, frameAccumulate, maxStepsPerFrame, stepRateFor, type GameSpeed } from '../../src/games/mysteryEgg/gameSpeed';
-import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
+import type { L20Config } from './fixtures/workshop-l20/l20.constants';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
-import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def, placementFrom } from './fixtures/workshop-l20/l20';
 import { L1Board, l1PlacementFor, simulateL1Run, toRunResult, type L1RunResult } from './helpers/l1Sim';
 
 const M20 = MatterModule as unknown as WorkshopMatter;

@@ -39,7 +39,7 @@ import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
-import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement } from './l20Hud';
+import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement } from './hud';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';

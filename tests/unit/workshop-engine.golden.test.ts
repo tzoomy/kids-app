@@ -5,14 +5,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import type { L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
+import type { L20Config } from './fixtures/workshop-l20/l20.constants';
 import type { TrajectoryPoint } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
 import { trajectoryFor as engineTrajectoryFor } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
 import { parseLevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
-import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def, placementFrom } from './fixtures/workshop-l20/l20';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
 
 const GOLDEN_PATH = resolve(__dirname, '__golden__/workshop-l20.world.json');

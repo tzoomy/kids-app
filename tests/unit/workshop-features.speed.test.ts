@@ -15,7 +15,7 @@ import { PHYSICS_TIME_SCALE, applyPhysicsConfig } from '../../src/games/mysteryE
 import { RUN_TIMEOUT_STEPS, STEP_MS } from '../../src/games/mysteryEgg/run';
 // The live L20 world is the engine's WorkshopWorld: its fixed step and the L20 def's timeout.
 import { STEP_MS as L20_STEP_MS, WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
-import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def, placementFrom } from './fixtures/workshop-l20/l20';
 import { GAME_SPEECH_RATE, SLIDE_SPEECH_RATE, VOICE_RATE_BY_SPEED, eggSpeechRequest, gameSpeechRate } from '../../src/games/mysteryEgg/speech';
 import { L1Board, l1PlacementFor } from './helpers/l1Sim';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';

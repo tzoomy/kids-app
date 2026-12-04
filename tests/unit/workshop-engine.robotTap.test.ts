@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { hitSide, minHitWorld, robotHitSize } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 import { padsFor, pickPart, robotPressAction, robotTapYieldsToPart } from '../../src/games/mysteryEgg/workshop/freePlacement/grabPad';
 import { ROBOT_TAP_LINE_ID } from '../../src/games/mysteryEgg/run';
-import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def } from './fixtures/workshop-l20/l20';
 import { VO_LINES } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
 
 const SRC = path.resolve(__dirname, '../../src/games/mysteryEgg');

@@ -7,8 +7,8 @@ import { RAMP_SLOT } from '../../src/games/mysteryEgg/layout';
 import { l1RampContext, resolveL1Drop } from '../../src/games/mysteryEgg/workshop/freePlacement/l1Board';
 import { magnetRadiusBoard } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
 import { resolveSocketDrop, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
-import { L20_SOCKETS, type L20PartKind, type L20Socket } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
-import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { L20_SOCKETS, type L20PartKind, type L20Socket } from './fixtures/workshop-l20/l20.constants';
+import { l20Def } from './fixtures/workshop-l20/l20';
 import type { SlotDef } from '../../src/games/mysteryEgg/snap';
 
 // Adapter (Task 13a): the old resolveL20Drop signature over the engine's resolveSocketDrop; the L20 socket table maps by id to the

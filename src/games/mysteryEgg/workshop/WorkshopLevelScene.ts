@@ -1,4 +1,6 @@
-// Workshop pack levels L2-L4 (docs/specs/workshop-l2-l4.md) on the generic WorkshopScene: one scene class for the three level defs.
+// The generic Workshop level scene (data-driven levels, Maor's 30-level plan): one scene class for every level config in
+// src/content/workshop-levels/lNN.json (physics in the LevelDef, scene-only bits in `decor.scene`, see levelScene.ts). createGame adds
+// one instance per config under the key `WorkshopL<n>Scene`. Born as the L2-L4 pack scene (docs/specs/workshop-l2-l4.md).
 // The level art is the shared library (bg-moustache-* / bg-bruno-*, the sleepers, the props); the machine's fixtures are drawn in code
 // from the def (floor, boxes, chute, slide, shelf) so the board always matches the physics. Kid parts are static once placed: only the
 // ball (L4: the parcel) moves in a run. Hints come from `pack-fail-plan`; the finale wakes the sleeper and offers Continue.
@@ -8,6 +10,7 @@ import { eggArt } from '../art';
 import { playEggSfx } from '../eggSound';
 import { BALL_ART_SCALE } from '../layout';
 import { showContinueAfterVoice } from '../successTiming';
+import { MISSIONS } from '../progress';
 import type { WorkshopLevelInfo } from '../types';
 import { BUTTON, makeButton, speechCue, type EggButton } from '../ui';
 import type { BaseFailInput, SceneFailPlan } from './engine/hooks/sceneHooks';
@@ -18,9 +21,10 @@ import type { WorldEvent } from './engine/partTypes';
 import type { Point } from './engine/placement/sockets';
 import type { WorkshopWorld } from './engine/world';
 import { markersVisible } from './freePlacement/markers';
-import { LEVELS } from './levels';
 import { packFailInputFor } from './levels/pack.hooks';
-import { PACK_KEEP_OUTS, PACK_LAYOUT, PACK_TRAYS, packBoardPose, type PackLevel } from './packLayout';
+import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
+import { boardPoseOf, levelSceneConfig, trayViewsOf, type LevelSceneConfig } from './levelScene';
+import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
 import { isAlwaysShowMarkers } from '../../../core/storage/schema';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -28,17 +32,10 @@ import { basketFactory } from './parts/basket';
 import { rampFactory } from './parts/ramp';
 import { WorkshopScene, type TrayPartDef, type WorkshopLayout } from './WorkshopScene';
 
-type Sleeper = 'moustache' | 'bruno';
 type FixtureEntry = Extract<LevelDef['build'][number], { fixture: unknown }>['fixture'];
 type PartEntry = Extract<LevelDef['build'][number], { part: unknown }>['part'];
 type SleeperState = WorkshopLevelInfo['sleeper'];
 
-/** The sleeper of each level, where he sleeps and how big he is drawn (the art is 320x220 / 220x240). */
-const SLEEPERS: Record<PackLevel, { who: Sleeper; x: number; y: number; scale: number }> = {
-  2: { who: 'moustache', x: 1200, y: 640, scale: 0.5 },
-  3: { who: 'moustache', x: 150, y: 640, scale: 0.5 },
-  4: { who: 'bruno', x: 980, y: 655, scale: 0.4 },
-};
 /** The props drawn over a basket part (the paint pot in L2 / L3, Bruno's basket in L4). */
 const BASKET_ART: Record<string, string> = { pot: 'prop-paint-pot', basket: 'prop-basket' };
 const WOOD = 0xb07a46;
@@ -54,8 +51,9 @@ function voiceIdOf(key: string): string | null {
   return own && 'assetId' in own ? own.assetId : null;
 }
 
-export class WorkshopPackScene extends WorkshopScene {
-  protected readonly level: PackLevel;
+export class WorkshopLevelScene extends WorkshopScene {
+  protected readonly level: number;
+  private readonly cfg: LevelSceneConfig;
   private ballView!: Phaser.GameObjects.Container;
   private bellView: Phaser.GameObjects.Container | null = null;
   private sleeperView!: Phaser.GameObjects.Container;
@@ -64,15 +62,18 @@ export class WorkshopPackScene extends WorkshopScene {
   private continueBtn: EggButton | null = null;
   private cancelContinue: (() => void) | null = null;
 
-  constructor(level: PackLevel) {
-    super({ key: `WorkshopL${String(level)}Scene`, def: LEVELS[level] });
+  constructor(level: number) {
+    const def = LEVELS[level];
+    if (!def) throw new Error(`Workshop level ${String(level)} has no config`);
+    super({ key: levelSceneKey(level), def });
     this.level = level;
+    this.cfg = levelSceneConfig(def);
   }
 
   // ---------------------------------------------------------------- template methods: setup
 
   protected artIds(): string[] {
-    const sleeper = SLEEPERS[this.level].who;
+    const sleeper = this.cfg.sleeper.who;
     return [
       'part-ramp',
       'part-ball',
@@ -94,11 +95,11 @@ export class WorkshopPackScene extends WorkshopScene {
   }
 
   protected partViews(): readonly TrayPartDef[] {
-    return PACK_TRAYS[this.level];
+    return trayViewsOf(this.def);
   }
 
   protected boardPose(def: TrayPartDef, socketId: string, at: Point): { x: number; y: number; angle: number } {
-    return packBoardPose(this.level, def.kind, socketId, at);
+    return boardPoseOf(this.def, def.kind, socketId, at);
   }
 
   protected freeKeepOuts(): readonly Placed[] {
@@ -199,7 +200,7 @@ export class WorkshopPackScene extends WorkshopScene {
   protected drawLevel(): void {
     const sensor = this.def.sensors[0];
     if (sensor) this.bellView = eggArt(this, 'part-bell', sensor.at.x, sensor.at.y).setDepth(12).setScale((BELL.r * 2 + 8) / displaySize('part-bell').w);
-    const s = SLEEPERS[this.level];
+    const s = this.cfg.sleeper;
     this.sleeperView = eggArt(this, `char-${s.who}-asleep`, s.x, s.y).setDepth(9).setScale(s.scale);
     this.tweens.add({ targets: this.sleeperView, scaleY: s.scale * 1.03, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.ballView = this.makeBallView();
@@ -210,7 +211,7 @@ export class WorkshopPackScene extends WorkshopScene {
   /** The start object's view: the ball (L2, L3) or Bruno's parcel (L4), sized to its body. */
   private makeBallView(): Phaser.GameObjects.Container {
     const { x, y } = this.startPos();
-    if (this.level === 4) {
+    if (this.cfg.startArt === 'prop-parcel') {
       const r = BALL_KINDS.std.r;
       return eggArt(this, 'prop-parcel', x, y).setDepth(30).setScale((r * 2) / displaySize('prop-parcel').w);
     }
@@ -259,7 +260,7 @@ export class WorkshopPackScene extends WorkshopScene {
   }
 
   protected onRelease(): void {
-    playEggSfx(this.level === 4 ? 'sfx-ws-trapdoor' : 'sfx-ball-roll');
+    playEggSfx(this.cfg.releaseSfx);
   }
 
   protected onWorldEvent(e: WorldEvent): void {
@@ -292,7 +293,7 @@ export class WorkshopPackScene extends WorkshopScene {
   private setSleeper(state: SleeperState): void {
     if (state === this.sleeperState || !this.sleeperView) return;
     this.sleeperState = state;
-    const s = SLEEPERS[this.level];
+    const s = this.cfg.sleeper;
     const old = this.sleeperView;
     this.tweens.killTweensOf(old);
     this.sleeperView = eggArt(this, `char-${s.who}-${state}`, s.x, s.y).setDepth(9).setScale(s.scale);
@@ -322,7 +323,7 @@ export class WorkshopPackScene extends WorkshopScene {
     this.setSleeper('awake');
     this.robot.cheer();
     playEggSfx('sfx-success');
-    if (this.level === 3) this.flyWhisk(token);
+    if (this.cfg.reward) this.flyReward(this.cfg.reward.art, token);
     const voices = this.def.vo.win.map(voiceIdOf).filter((id): id is string => id !== null);
     const done = this.playFinaleVoices({ voices, voiceGapMs: FINALE_GAP_MS }, token);
     this.cancelContinue?.();
@@ -332,10 +333,10 @@ export class WorkshopPackScene extends WorkshopScene {
     });
   }
 
-  /** L3: Monsieur Moustache hands his whisk to Bip (cosmetic, not saved). */
-  private flyWhisk(token: number): void {
-    const s = SLEEPERS[this.level];
-    const whisk = eggArt(this, 'prop-whisk', s.x + 40, s.y - 60).setDepth(40).setScale(0.8);
+  /** The sleeper hands Bip a reward (L3: Monsieur Moustache's whisk; cosmetic, not saved). */
+  private flyReward(art: string, token: number): void {
+    const s = this.cfg.sleeper;
+    const whisk = eggArt(this, art, s.x + 40, s.y - 60).setDepth(40).setScale(0.8);
     this.tweens.add({
       targets: whisk,
       x: this.robotView.x - 40,
@@ -359,6 +360,11 @@ export class WorkshopPackScene extends WorkshopScene {
     this.registerControl('continueBtn', btn);
   }
 
+  /** The mission this level records on a win (mission 1.1 = Workshop level 1; progress.ts MISSIONS). */
+  protected missionId(): string | null {
+    return MISSIONS.find((m) => m.world === 'workshop' && m.level === this.level)?.id ?? null;
+  }
+
   // ---------------------------------------------------------------- e2e read hook
 
   /** ?e2e=1 read hook (docs/specs/workshop-l2-l4.md): state and page-px rectangles of everything the child taps or drags. Reads only. */
@@ -376,7 +382,7 @@ export class WorkshopPackScene extends WorkshopScene {
     });
     const { run, events } = this.runSnapshot();
     return {
-      scene: `WorkshopL${String(this.level)}Scene` as WorkshopLevelInfo['scene'],
+      scene: levelSceneKey(this.level) as WorkshopLevelInfo['scene'],
       level: this.level,
       phase: this.phase,
       ready: this.ready,
@@ -402,22 +408,3 @@ export class WorkshopPackScene extends WorkshopScene {
     };
   }
 }
-
-export class WorkshopL2Scene extends WorkshopPackScene {
-  constructor() {
-    super(2);
-  }
-}
-export class WorkshopL3Scene extends WorkshopPackScene {
-  constructor() {
-    super(3);
-  }
-}
-export class WorkshopL4Scene extends WorkshopPackScene {
-  constructor() {
-    super(4);
-  }
-}
-
-/** The pack scene classes by key (createGame registers them). */
-export const PACK_SCENE_CLASSES = { WorkshopL2Scene, WorkshopL3Scene, WorkshopL4Scene } as const;

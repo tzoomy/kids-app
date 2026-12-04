@@ -2,7 +2,6 @@
 import type { PartKind } from './snap';
 import type { ProgressSeed } from './progress';
 import type { FriendId, WorldId } from './worlds';
-import type { L20Config, L20PartKind, SleeperId } from './workshop/levels/l20.constants';
 import type { WorldEvent, WorldRun } from './workshop/engine/partTypes';
 import type { BreakKind } from './workshop/engine/breakPoint';
 
@@ -103,7 +102,7 @@ export interface MapInfo {
 
 /** Read-only snapshot for the e2e hook `getMysteryEggInfo` (page CSS px rectangles; a target that is not on screen is absent). */
 export interface MysteryEggInfo {
-  scene: 'MysteryEggScene' | 'MysteryEggBuildScene';
+  scene: 'MysteryEggScene';
   phase: EggPhase;
   /** The scene finished loading its assets and drew its view. */
   ready: boolean;
@@ -140,77 +139,17 @@ export interface MysteryEggInfo {
   map?: MapInfo;
 }
 
-/** Read-only snapshot of the Workshop L20 scene (`getMysteryEggInfo()` returns it while `WorkshopL20Scene` is active). Rectangles are page CSS px. */
-export interface WorkshopL20Info {
-  scene: 'WorkshopL20Scene';
-  level: 20;
-  phase: EggPhase;
+/** Read-only snapshot of the Workshop "you finished" end screen (`getMysteryEggInfo()` while `WorkshopFinishedScene` is active). */
+export interface WorkshopFinishedInfo {
+  scene: 'WorkshopFinishedScene';
   ready: boolean;
-  /** The intro voice (story, then the goal hint) finished or was cut. */
-  introDone: boolean;
-  failedRuns: number;
-  hintsGiven: number;
-  /** Persisted: the final shell piece is earned. */
-  eggPiece: boolean;
-  eggLevel: number;
-  /** The profile playing this level (read-only; locks in that a hash launch keeps the selected profile). */
-  profileId: string;
-  /** Parent switches read when the level started (docs/specs/workshop-features.md). */
-  snapMagnet: boolean;
-  speed: { gameSpeed: 'slow' | 'normal' | 'fast'; stepRate: number; timeScale: number };
-  /** What the placements make right now (the physics config the next Play uses). */
-  config: L20Config;
-  /** The L20 ramp's flip handle (AC-15): shown only while the ramp sits in its socket; `rect` is its page rectangle (CSS px). */
-  flipHandle: { visible: boolean; rect: EggPageRect | null; artInUse: boolean };
-  /** Every typed socket: its type, what it accepts, centre (world px), what sits in it, and its page rectangle. */
-  sockets: Array<{ id: string; type: 'ramp' | 'strip' | 'string'; accepts: L20PartKind; x: number; y: number; occupiedBy: string | null; glowing: boolean; rect: EggPageRect }>;
-  /** Every tray part: where it is (world px), which socket holds it, the ramp's direction. */
-  parts: Array<{ id: string; kind: L20PartKind; x: number; y: number; socketId: string | null; inTray: boolean; flipped: boolean; /** The container's x scale (negative = facing left; the scissors are negative on the board and while dragged). */ scaleX: number; rect: EggPageRect }>;
-  /** The last drop result: `{accepted, reason}` for a part that did not snap. */
-  lastDrop: { part: string; accepted: boolean; reason: string | null; socketId: string | null } | null;
-  /** The engine's WorldRun (L20 reasons: goal, lever-not-hit, empty-hook, wrong-string, no-goal). */
-  run: WorldRun;
-  /** Events of the current/last run (v4 §1.9): snip:A|B, domino:<x>:fallen, bell:coco:<body>, bell:morning:<body>, ... */
-  events: WorldEvent[];
-  /** Each friend's window state and the states it went through. */
-  sleepers: Record<SleeperId, { state: 'asleep' | 'awake'; history: string[] }>;
-  /** Which background shows: `morning` once the town woke. */
-  background: 'dawn' | 'morning';
-  capybara: 'idle' | 'ring' | 'facepalm' | 'cheer';
-  /** The last failed run's feedback (null before any): the friends who woke and fell asleep again, the mime, the voice lines. */
-  feedback: { kind: 'one-bell' | 'no-bell'; sleepersFallAsleep: SleeperId[]; capybara: string; sfx: string | null; voices: string[] } | null;
-  /** The glowing socket of the hint ladder (rung 3), or null. */
-  hintGlow: string | null;
-  /** The ladder step reached (the failed-run count up to 6): 3 glowing socket, 4 trajectory, 5 ghost part, 6 Bip places one part. */
-  hintRung: number;
-  /** Step 5: the translucent ghost of the next needed part (part id, socket, orientation) until it is placed, or null. */
-  ghost: { part: string; socketId: string; orientation: 'down-right' | 'down-left' | 'upright' } | null;
-  /**
-   * Step 4 and later: the dotted trajectory of the current setup (read-only). `points` = the sampled ball positions of the headless
-   * run, `visible` = the dots are on screen (false while a run plays), `first`/`last` = the release point and the final resting
-   * position. null until the 4th failure.
-   */
-  trajectory: { points: number; visible: boolean; first: { x: number; y: number }; last: { x: number; y: number } } | null;
-  /** Step 6: the parts Bip placed, one per step-6 failure (`run` = the failed-run count that triggered it). */
-  bipPlaced: Array<{ part: string; socketId: string; run: number }>;
-  /** The pulsing circle where the chain first stopped after a failed run (hidden once the board is touched or Play is tapped). */
-  breakPoint: { x: number; y: number; kind: BreakKind } | null;
-  /** v5.1 one chain: the lever tripped (the cord link fired) in the current or last run. */
-  leverTripped: boolean;
-  /** v5.1: the scissors closed (only when the lever trips with scissors on a string). */
-  scissorsClosed: boolean;
-  /** The egg piece flew to the nest and the egg glows (the win finale reached its end). */
-  eggPieceInNest: boolean;
-  partsInTrayCount: number;
-  rects: Partial<Record<EggTarget, EggPageRect>>;
-  /** In-level Workshop scenes: page rect of the DRAWN home disc (`rects.backBtn` is its larger invisible hit; workshop-features AC-20). */
-  drawnRects?: { backBtn?: EggPageRect };
+  rects: { homeBtn?: EggPageRect };
 }
 
-/** Read-only snapshot of a Workshop pack level scene, L2-L4 (`getMysteryEggInfo()` while `WorkshopL2Scene`..`WorkshopL4Scene` is active; docs/specs/workshop-l2-l4.md). Rectangles are page CSS px. */
+/** Read-only snapshot of a Workshop level scene (`getMysteryEggInfo()` while a `WorkshopL<n>Scene` is active; one per level config). Rectangles are page CSS px. */
 export interface WorkshopLevelInfo {
-  scene: 'WorkshopL2Scene' | 'WorkshopL3Scene' | 'WorkshopL4Scene';
-  level: 2 | 3 | 4;
+  scene: `WorkshopL${number}Scene`;
+  level: number;
   phase: EggPhase;
   ready: boolean;
   failedRuns: number;

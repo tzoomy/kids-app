@@ -7,9 +7,9 @@ import { defaultLevelDefDeps, validateLevelDef } from '../../src/games/mysteryEg
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { usePartFactory } from './helpers/partFactoryGuard';
 import { l1Def } from '../../src/games/mysteryEgg/workshop/levels/l1';
-import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def } from './fixtures/workshop-l20/l20';
 import '../../src/games/mysteryEgg/workshop/levels/l1.hooks'; // registers the l1-* hook ids l1Def names
-import { l20WinFinale } from '../../src/games/mysteryEgg/workshop/levels/l20.hooks';
+import { l20WinFinale } from './fixtures/workshop-l20/l20.hooks';
 import { VO_REGISTRY } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
 
 const deps = {
