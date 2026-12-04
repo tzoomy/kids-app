@@ -1,9 +1,10 @@
 // Workshop levels, data-driven (Maor's 30-level plan): every level is one JSON config in src/content/workshop-levels/lNN.json, read
 // here and played by the one generic level scene (WorkshopLevelScene). Adding a level = adding a JSON file; no scene, no route line.
 // Every config is parsed and validated at module load (engine/loadDef.ts): unknown part kind / factory params / hook / VO key / art id
-// fail at import, in the app and in tests. Pure data, no Phaser.
+// fail at import, in the app and in tests, and so does a bad `decor.scene` or two configs with one id. Pure data, no Phaser.
 import { validateLevelDef } from '../engine/loadDef';
 import { levelDef, type LevelDef } from '../engine/levelDef';
+import { levelSceneConfig } from '../levelScene';
 import './pack.hooks'; // registers the pack-* hook ids the configs name, before validation
 
 const FILES = import.meta.glob<{ default: unknown }>('../../../../content/workshop-levels/l*.json', { eager: true });
@@ -12,12 +13,18 @@ function load(path: string, raw: unknown): LevelDef {
   const def = validateLevelDef(levelDef.parse(raw));
   const fromName = Number(/l(\d+)\.json$/.exec(path)?.[1]);
   if (def.id !== fromName) throw new Error(`${path}: the file name says level ${String(fromName)}, the config says ${String(def.id)}`);
+  // The schema keeps `hooks.failPlan` optional (engine test defs have none); a playable level needs one, else its first failed run throws.
+  if (!def.hooks.failPlan) throw new Error(`${path}: hooks.failPlan is required for a level config`);
+  levelSceneConfig(def); // a bad `decor.scene` fails at import, not when createGame builds the scene
   return def;
 }
 
 const DEFS: readonly LevelDef[] = Object.entries(FILES)
   .map(([path, mod]) => load(path, mod.default))
   .sort((a, b) => a.id - b.id);
+for (let i = 1; i < DEFS.length; i++) {
+  if (DEFS[i].id === DEFS[i - 1].id) throw new Error(`workshop-levels: two configs for level ${String(DEFS[i].id)} (e.g. l2.json and l02.json)`);
+}
 
 export const LEVELS: Record<number, LevelDef> = Object.fromEntries(DEFS.map((def) => [def.id, def]));
 
