@@ -99,9 +99,16 @@ describe('LevelDef schema and load checks', () => {
     expect(parseLevelDef(sockets, deps).placement.mode).toBe('sockets');
   });
 
-  it('[AC-01] rejects markerBand that disagrees with markers.ts', () => {
-    const bad = mutated((d) => { d.markerBand = 'early'; });
+  it('[AC-01] markerBand is the source of truth: a band that disagrees with the L1-L12 / L13-L30 default is accepted, an unknown band is rejected', () => {
+    const early = mutated((d) => { d.markerBand = 'early'; });
+    expect(parseLevelDef(early, deps).markerBand).toBe('early');
+    const bad = mutated((d) => { d.markerBand = 'expert'; });
     expect(() => parseLevelDef(bad, deps)).toThrow(/markerBand/);
+  });
+
+  it('[AC-01] the level id is 1-30', () => {
+    for (const id of [1, 24, 30]) expect(parseLevelDef(mutated((d) => { d.id = id; }), deps).id).toBe(id);
+    for (const id of [0, 31, 2.5]) expect(() => parseLevelDef(mutated((d) => { d.id = id; }), deps), String(id)).toThrow();
   });
 
   it('[AC-01] rejects a solution that puts a part in a socket that does not accept it', () => {
