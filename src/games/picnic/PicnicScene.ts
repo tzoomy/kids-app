@@ -605,7 +605,7 @@ export class PicnicScene extends Phaser.Scene {
 
   /** The replay button: repeats the ask in a live, ready train while the help card is closed (a voluntary replay, never a hint). */
   private onReplayButton(): void {
-    if (!canReplay({ hasRound: this.plan !== null, done: Boolean(this.tracker?.isRecorded), ready: this.ready, helpOpen: this.helpOpen })) return;
+    if (!canReplay({ hasRound: this.plan !== null, done: this.round === null || this.round.phase === 'depart', ready: this.ready, helpOpen: this.helpOpen })) return;
     this.replayAsk();
   }
 

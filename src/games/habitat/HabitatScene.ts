@@ -542,7 +542,7 @@ export class HabitatScene extends Phaser.Scene {
 
   /** The replay button: repeats the request in a live, ready round while the help card is closed (a voluntary replay, never a hint). */
   private onReplayButton(): void {
-    if (!canReplay({ hasRound: this.plan !== null, done: Boolean(this.tracker?.isRecorded), ready: this.ready, helpOpen: this.helpOpen })) return;
+    if (!canReplay({ hasRound: this.plan !== null, done: this.current === null, ready: this.ready, helpOpen: this.helpOpen })) return;
     this.replay();
   }
 

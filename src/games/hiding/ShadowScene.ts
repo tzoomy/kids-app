@@ -80,6 +80,8 @@ export class ShadowScene extends Phaser.Scene {
   private introPlaying = false;
   /** Bip's hint clip is playing (delivered clips only): idle hints wait. */
   private hintPlaying = false;
+  /** A voluntary replay already took the floor during Bip's hint: `onBipHintEnd` must not start a second cue. */
+  private skipHintResume = false;
   private readonly hintFloor = createHintFloor({ onDuck: () => this.onBipHintStart(), onResume: () => this.onBipHintEnd() });
   private correctCount = 0;
   private lastBalanceSec = 0;
@@ -110,6 +112,7 @@ export class ShadowScene extends Phaser.Scene {
     this.introPending = true;
     this.introPlaying = false;
     this.hintPlaying = false;
+    this.skipHintResume = false;
     this.correctCount = 0;
     this.earnedPending = false;
     this.speakSeq = 0;
@@ -244,6 +247,11 @@ export class ShadowScene extends Phaser.Scene {
   private onBipHintEnd(): void {
     this.hintPlaying = false;
     this.session.reportListening(false);
+    // A replay during the hint already started the cue; starting another speakPrompt would cut it off.
+    if (this.skipHintResume) {
+      this.skipHintResume = false;
+      return;
+    }
     if (this.round && !this.round.done && this.ready) {
       const intro = this.introPending ? { lineId: INTRO_LINE_ID, lang: 'he' as const, text: this.context.content.shadow.introHe } : undefined;
       this.introPending = false;
@@ -338,6 +346,7 @@ export class ShadowScene extends Phaser.Scene {
   /** A voluntary replay (the replay button): not a hint, never touches the tracker. */
   private replay(): void {
     if (!this.round || !canReplay({ hasRound: Boolean(this.round), done: Boolean(this.round?.done), ready: this.ready, helpOpen: false })) return;
+    if (this.hintPlaying) this.skipHintResume = true;
     this.session.reportInteraction();
     // A voluntary replay restarts the age-2 idle clock instead of letting a pending hint talk over it.
     this.hintTimer?.remove();
