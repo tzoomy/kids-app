@@ -72,12 +72,23 @@ describe('affected e2e selection', () => {
     }
   });
 
-  it('the parent screen (shows the build info line, hosts the Workshop markers switch and the in-game gate) selects buildInfo, parent-profile, free-placement, features, time-economy and parent-gate press-through specs', () => {
+  it('the parent screen selects every e2e spec that reaches parent.ts (its test ids, gate copy, or parentGate helper), plus the time-economy flag spec', () => {
     expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual([
+      'tests/e2e/balloon-pop.journey.spec.ts',
       'tests/e2e/buildInfo.spec.ts',
+      'tests/e2e/credits.spec.ts',
+      'tests/e2e/home-workshop.parent.spec.ts',
+      'tests/e2e/journey.spec.ts',
+      'tests/e2e/leisure-colouring.platform.spec.ts',
       'tests/e2e/parent-gate.press-through.spec.ts',
+      'tests/e2e/parent-gate.spec.ts',
       'tests/e2e/parent-profile.spec.ts',
+      'tests/e2e/picnic-train.platform.spec.ts',
+      'tests/e2e/shadow-match.journey.spec.ts',
+      'tests/e2e/sorting-beds.platform.spec.ts',
       'tests/e2e/time-economy-flag.spec.ts',
+      'tests/e2e/who-is-hiding.journey.spec.ts',
+      'tests/e2e/who-lives-here.journey.spec.ts',
       'tests/e2e/workshop-features.spec.ts',
       'tests/e2e/workshop-free-placement.spec.ts',
     ]);

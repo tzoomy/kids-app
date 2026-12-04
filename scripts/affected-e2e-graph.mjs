@@ -6,6 +6,12 @@
 // test id, or the shell-game-picker DOM. Importing journey.ts alone is not enough:
 // almost every spec imports it for unrelated helpers.
 //
+// A spec also reaches a src module when it (or a non-journey helper it imports)
+// uses a data-testid or a distinctive i18n string that only that module defines.
+// Shared test ids such as hud-back are ignored, so colouring/sticker chrome does
+// not pull in every game that uses the shared HUD. renderParentGate has no test
+// id, so the gate title / question strings are what connect those specs to parent.ts.
+//
 // Shared src modules and public/art files are resolved through TypeScript imports
 // and art-manifest keys, then mapped to WORLD_PATHS via the src/games/<folder>
 // that reaches them. The selector only *widens* an existing world/helper rule
@@ -83,6 +89,76 @@ function collectImports(text) {
   return out;
 }
 
+function extractTestIds(text) {
+  const ids = new Set();
+  for (const m of text.matchAll(/dataset\.testid\s*=\s*'([^']+)'/g)) ids.add(m[1]);
+  for (const m of text.matchAll(/dataset\.testid\s*=\s*"([^"]+)"/g)) ids.add(m[1]);
+  for (const m of text.matchAll(/dataset\.testid\s*=\s*`([^`$]*)/g)) {
+    if (m[1]) ids.add(m[1]);
+  }
+  for (const m of text.matchAll(/data-testid=["']([^"']+)["']/g)) ids.add(m[1]);
+  return ids;
+}
+
+function lookupPath(obj, parts) {
+  let cur = obj;
+  for (const part of parts) {
+    if (cur == null || typeof cur !== 'object') return undefined;
+    cur = cur[part];
+  }
+  return cur;
+}
+
+/** Distinctive visible copy: skip short/generic labels such as Cancel / Save. */
+function distinctiveNeedles(value) {
+  if (typeof value !== 'string') return [];
+  const needles = [];
+  const before = value.split('{')[0].trim();
+  const stripped = value.replace(/\{[^}]+\}/g, '').replace(/\s+/g, ' ').trim();
+  if (value.includes('{') && before.length >= 5) needles.push(before);
+  if (stripped.length >= 8) needles.push(stripped);
+  return needles;
+}
+
+function extractI18nNeedles(text, he) {
+  const aliases = new Map();
+  for (const m of text.matchAll(/import\s+(\w+)\s+from\s+['"][^'"]*i18n\/he\.json['"]/g)) {
+    aliases.set(m[1], []);
+  }
+  for (const m of text.matchAll(/\b(?:const|let|var)\s+(\w+)\s*=\s*(\w+)((?:\.\w+)+)/g)) {
+    const prefix = aliases.get(m[2]);
+    if (!prefix) continue;
+    aliases.set(m[1], [...prefix, ...m[3].slice(1).split('.')]);
+  }
+  const needles = new Set();
+  for (const [alias, prefix] of aliases) {
+    const re = new RegExp(`\\b${alias}((?:\\.\\w+)+)`, 'g');
+    for (const m of text.matchAll(re)) {
+      const val = lookupPath(he, [...prefix, ...m[1].slice(1).split('.')]);
+      for (const needle of distinctiveNeedles(val)) needles.add(needle);
+    }
+  }
+  return needles;
+}
+
+function ownersOfNeedles(entries) {
+  const owners = new Map();
+  for (const [file, needles] of entries) {
+    for (const needle of needles) {
+      if (!owners.has(needle)) owners.set(needle, []);
+      owners.get(needle).push(file);
+    }
+  }
+  const unique = new Map();
+  for (const [needle, files] of owners) {
+    if (new Set(files).size !== 1) continue;
+    const file = files[0];
+    if (!unique.has(file)) unique.set(file, []);
+    unique.get(file).push(needle);
+  }
+  return unique;
+}
+
 /**
  * @param {string} root
  * @param {string[]} allSpecs
@@ -118,6 +194,36 @@ export function buildDerivedMaps(root, allSpecs, worldPaths, specsForPrefixes) {
 
   const srcFiles = walkFiles(root, 'src', (_p, name) => name.endsWith('.ts') || name.endsWith('.tsx') || name.endsWith('.json'));
   const srcText = new Map(srcFiles.map((f) => [f, read(root, f)]));
+  let heStrings = {};
+  try {
+    heStrings = JSON.parse(srcText.get('src/content/i18n/he.json') || '{}');
+  } catch {
+    heStrings = {};
+  }
+  const srcModules = srcFiles.filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
+  const uniqueSignals = ownersOfNeedles(
+    srcModules.map((f) => {
+      const src = srcText.get(f) ?? '';
+      return [f, [...extractTestIds(src), ...extractI18nNeedles(src, heStrings)]];
+    }),
+  );
+  const specHaystack = new Map();
+  for (const spec of allSpecs) {
+    const text = specText.get(spec) ?? '';
+    const helpers = collectImports(text)
+      .map((s) => helperImport(spec, s))
+      .filter((h) => h && h !== 'tests/e2e/helpers/journey.ts');
+    specHaystack.set(spec, [text, ...helpers.map((h) => helperText.get(h) ?? '')].join('\n'));
+  }
+  const signalConsumers = new Map();
+  for (const [file, needles] of uniqueSignals) {
+    const consumers = [];
+    for (const spec of allSpecs) {
+      const haystack = specHaystack.get(spec) ?? '';
+      if (needles.some((n) => haystack.includes(n))) consumers.push(spec);
+    }
+    if (consumers.length) signalConsumers.set(file, consumers.sort());
+  }
   const reverse = new Map();
   for (const file of srcFiles) {
     for (const spec of collectImports(srcText.get(file) ?? '')) {
@@ -195,6 +301,7 @@ export function buildDerivedMaps(root, allSpecs, worldPaths, specsForPrefixes) {
   function specsFor(file) {
     const selected = new Set();
     for (const s of helperConsumers.get(file) ?? []) selected.add(s);
+    for (const s of signalConsumers.get(file) ?? []) selected.add(s);
     // Only anim modules (not the barrel) and public art are widened this way.
     // Applying it to src/ui or src/game would follow appContext into every world.
     const animModule = file.startsWith('src/anim/') && !file.endsWith('/index.ts');
