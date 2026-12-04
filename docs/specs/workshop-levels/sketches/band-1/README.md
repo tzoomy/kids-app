@@ -7,7 +7,7 @@ and no file here is a stand-in.
 | File | Level | What it shows |
 |---|---|---|
 | `l01.webp` | L1 "Premier essai" | One chunky ↘ ramp with a clear slope, a brass bell, a simple chute, the wide hint socket, an uncluttered bakery background, Moustache asleep; no paint pot. |
-| `l05.webp` | L5 "Le pont" | A long horizontal plank (a bridge, not the standing L4 stopper) over a visible gap in Bruno's mailroom counter, the parcel at the start, the basket at the end, Bruno asleep. |
-| `l06.webp` | L6 "Le chapeau du boulanger" | The bakery board with the hint socket and the paint pot, the tray with a ramp (shown ↙) and an obvious plank decoy, Moustache asleep, and the reward prop (one object: a baker's hat). |
+| `l05.webp` | L5 "Le pont" | A long horizontal plank (a bridge, not the standing L4 stopper) over a visible gap in Bruno's mailroom counter, the parcel at the start, the basket at the right end of the counter past the gap, Bruno asleep. |
+| `l06.webp` | L6 "Le chapeau du boulanger" | The bakery board with the hint socket and the paint pot, the tray with a ramp (shown ↙) and an obvious plank decoy, Moustache asleep (wearing his toque), and the reward prop: a spare baker's hat hanging on a wall hook. A single-ramp path, no fixed second ramp. |
 
 L2, L3 and L4 need no sketch (existing art; L4 only loses its decoy and two spots).

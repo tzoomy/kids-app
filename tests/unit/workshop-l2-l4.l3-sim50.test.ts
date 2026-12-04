@@ -1,6 +1,7 @@
 // Workshop L3 "La tour en zigzag" (docs/specs/workshop-l2-l4.md AC-02): 50 jittered runs per row on the engine, against the notes sim
 // (sim/levels.cjs X.L3, bell (740,630) v5.1; results-v5.1.1-ts125.txt: A flipped ↘ 50/50 1.65 / 1.7 s, A ↙ 0/50, C 0/50, empty 0/50).
-// Also L6 "Le chapeau du boulanger" (AC-18, Band 1 recap): L3's board without C, sockets mode, ramp (arrives ↙) + plank decoy.
+// Also L6 "Le chapeau du boulanger" (AC-18, Band 1 recap): a single-ramp bakery path (chute, hint socket A, paint pot, bell; no fixed
+// ramp B), sockets mode, ramp (arrives ↙, tap flips) + plank decoy.
 import { describe, expect, it } from 'vitest';
 import { resolveSocketDrop } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';

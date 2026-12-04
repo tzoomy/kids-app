@@ -124,8 +124,8 @@ Profile → the Workshop hub (`MysteryEggScene`) → tap the Workshop (`world-wo
 | AC-14 | Both orientations: L2 loads and is playable (ramp to S1, Play, win) at 1280×800 and 800×1280 | 1 | e2e | both | `getMysteryEggInfo` |
 | AC-15 | Device check (Maor, tablet, after merge): touch drag and the magnet, the flip tap, the plank on its spot, audible lines, art and layout in both orientations | 1 | device | both | |
 | AC-16 | Band 1 L1 sim50 ("Premier essai", `docs/specs/workshop-levels/band-1.md`): the one ↘ ramp in S1 wins 50/50 within 1.5 s; the empty board 0/50 (`no-goal`, the only fail reason); sockets mode, S1 radius 150, no paint pot, one tray ramp, no decoy | 1 | unit | @single-orientation | |
-| AC-17 | Band 1 L5 sim50 ("Le pont"): the plank laid flat (`plankAt` 0°, socket G `snapAngles: ['0']`) wins 50/50 within 7.5 s (`goal:basket`); the gap left empty 0/50 (`no-goal`) | 1 | unit | @single-orientation | |
-| AC-18 | Band 1 L6 sim50 ("Le chapeau du boulanger"): the ramp flipped ↘ in A wins 50/50 within 3.0 s; ↙ in A 0/50 (every ball in the pot); empty 0/50; the plank decoy on A springs back (`wrong-part`); the reward is `prop-baker-hat` | 1 | unit | @single-orientation | |
+| AC-17 | Band 1 L5 sim50 ("Le pont"): the plank laid flat (`plankAt` 0°, socket G `snapAngles: ['0']`) wins 50/50 within 7.0 s (`goal:basket`; the basket at the counter's right end, past the gap); the gap left empty 0/50 (`no-goal`) | 1 | unit | @single-orientation | |
+| AC-18 | Band 1 L6 sim50 ("Le chapeau du boulanger", a single-ramp bakery path): the ramp flipped ↘ in A wins 50/50 within 1.5 s; ↙ in A 0/50 (every ball in the pot); empty 0/50; the plank decoy on A springs back (`wrong-part`); the reward is `prop-baker-hat` | 1 | unit | @single-orientation | |
 
 ### Deferred to PR-R (not criteria of this pack)
 

@@ -104,14 +104,24 @@
       }
     },
     {
+      "fixture": {
+        "kind": "box",
+        "x0": 960,
+        "y0": 584,
+        "x1": 1092,
+        "y1": 608,
+        "material": "staticWood"
+      }
+    },
+    {
       "part": {
         "kind": "basket",
         "id": "basket",
         "params": {
-          "x0": 980,
-          "x1": 1088,
-          "top": 640,
-          "bottom": 700
+          "x0": 972,
+          "x1": 1080,
+          "top": 520,
+          "bottom": 584
         }
       }
     },
@@ -202,7 +212,7 @@
   "timeBudget": {
     "p95Factor": 1.5,
     "roundTo": 0.5,
-    "maxSec": 7.5
+    "maxSec": 7
   },
   "hints": {
     "ladder": "short-2",

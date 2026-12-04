@@ -15,7 +15,7 @@
     "restSpeed": 0.05,
     "restAngular": 0.005,
     "restGraceSteps": 60,
-    "timeoutSteps": 720,
+    "timeoutSteps": 600,
     "jitterDefault": 0,
     "endOnGoal": true,
     "endEvents": false
@@ -29,6 +29,26 @@
     },
     {
       "fixture": {
+        "kind": "box",
+        "x0": 760,
+        "y0": 560,
+        "x1": 1100,
+        "y1": 584,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 1100,
+        "y0": 450,
+        "x1": 1124,
+        "y1": 584,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
         "kind": "chute",
         "x": 640,
         "top": 40,
@@ -36,45 +56,14 @@
       }
     },
     {
-      "fixture": {
-        "kind": "box",
-        "x0": 20,
-        "y0": 300,
-        "x1": 40,
-        "y1": 700,
-        "material": "staticWood"
-      }
-    },
-    {
-      "part": {
-        "kind": "ramp",
-        "id": "ramp-B",
-        "params": {
-          "x": 880,
-          "y": 580,
-          "flip": true
-        }
-      }
-    },
-    {
-      "fixture": {
-        "kind": "box",
-        "x0": 920,
-        "y0": 200,
-        "x1": 944,
-        "y1": 540,
-        "material": "staticWood"
-      }
-    },
-    {
       "part": {
         "kind": "basket",
         "id": "pot",
         "params": {
-          "x0": 360,
-          "x1": 470,
-          "top": 430,
-          "bottom": 520
+          "x0": 270,
+          "x1": 380,
+          "top": 630,
+          "bottom": 700
         }
       }
     },
@@ -84,7 +73,7 @@
         "id": "ramp-A",
         "params": {
           "x": 640,
-          "y": 290
+          "y": 380
         },
         "socket": "A"
       }
@@ -96,7 +85,7 @@
       "id": "std",
       "params": {
         "x": 640,
-        "y": 95
+        "y": 115
       }
     },
     "velocity": {
@@ -108,8 +97,8 @@
     {
       "id": "bell",
       "at": {
-        "x": 740,
-        "y": 630
+        "x": 880,
+        "y": 520
       },
       "r": 44,
       "minSpeed": 0.2,
@@ -144,7 +133,7 @@
         "type": "ramp",
         "at": {
           "x": 640,
-          "y": 290
+          "y": 380
         },
         "accepts": [
           "ramp"
@@ -195,7 +184,7 @@
   "timeBudget": {
     "p95Factor": 1.5,
     "roundTo": 0.5,
-    "maxSec": 3
+    "maxSec": 1.5
   },
   "hints": {
     "ladder": "short-2",
@@ -231,9 +220,9 @@
     "scene": {
       "sleeper": {
         "who": "moustache",
-        "x": 150,
-        "y": 640,
-        "scale": 0.5
+        "x": 180,
+        "y": 554,
+        "scale": 1
       },
       "tray": [
         {
