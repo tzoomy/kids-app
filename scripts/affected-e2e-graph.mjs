@@ -110,13 +110,16 @@ function lookupPath(obj, parts) {
   return cur;
 }
 
-/** Distinctive visible copy: skip short/generic labels such as Cancel / Save. */
+/** Distinctive visible copy: skip short/generic labels such as Cancel / Save.
+ * Prefixes must be at least 7 characters so a short lead-in like the gate's
+ * "כמה זה" (also in number-bridge copy) is not treated as unique to parent.ts.
+ */
 function distinctiveNeedles(value) {
   if (typeof value !== 'string') return [];
   const needles = [];
   const before = value.split('{')[0].trim();
   const stripped = value.replace(/\{[^}]+\}/g, '').replace(/\s+/g, ' ').trim();
-  if (value.includes('{') && before.length >= 5) needles.push(before);
+  if (value.includes('{') && before.length >= 7) needles.push(before);
   if (stripped.length >= 8) needles.push(stripped);
   return needles;
 }

@@ -212,7 +212,7 @@ export function buildTrain(params: BuildTrainParams): TrainPlan {
   let served: string[] = [];
   if (levers.task === 'missing') {
     const missing =
-      params.missing === undefined
+      params.missing === undefined || !Number.isFinite(params.missing)
         ? undefined
         : Math.max(1, Math.min(size - 1, Math.floor(params.missing)));
     const k =
