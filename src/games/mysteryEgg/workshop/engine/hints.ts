@@ -1,5 +1,5 @@
 // Workshop engine hint ladder: the failed-run -> rung map and the generic "next needed part" driven by a LevelDef's
-// hints.glowOrder and solutions (design §4.2). Pure TS, no Phaser. The L20 failure plan that uses it is levels/l20.hooks.ts.
+// hints.glowOrder and solutions (design §4.2). Pure TS, no Phaser. Its users: the short ladder `pack-fail-plan` and the full ladder `full6-fail-plan` (levels/).
 import type { LevelDef, Placement } from './levelDef';
 
 /** Ladder steps (the failed-run count that reaches them). v4 §1.8 numbers the trajectory "rung 2"; the team lead moved it after the glow. */
@@ -64,14 +64,18 @@ const needed = (part: PartState, socketId: string, need: Need): NextNeeded =>
  * with the largest overlap with what is already placed wins (ties go to def order), and its first missing socket (in socket
  * declaration order, so the last strip slot comes last) is needed. A part from the tray is used before one that has to be lifted
  * from a wrong socket. null when the setup already satisfies every entry, or when no part is left to move.
+ * `opts.fixedFacing(kind)`: that kind's facing cannot be changed by a tap (tray `flip` other than 'tap'), so only a copy that already
+ * has the needed variant may be moved (L2: the ↘ ramp, never the ↙ decoy turned around). Default: every part can turn (L20).
  */
-export function nextNeeded(def: LevelDef, parts: readonly PartState[]): NextNeeded | null {
+export function nextNeeded(def: LevelDef, parts: readonly PartState[], opts: { fixedFacing?: (kind: string) => boolean } = {}): NextNeeded | null {
   const sockets = def.placement.sockets;
+  const movable = (need: Need): PartState[] =>
+    parts.filter((p) => p.kind === need.part && (need.variant === undefined || !opts.fixedFacing?.(need.part) || p.variant === need.variant));
   for (const entry of def.hints.glowOrder) {
     if (sockets.some((s) => s.id === entry)) {
       const need = def.solutions.map((sol) => sol[entry]).find((n): n is Need => n !== undefined);
       if (!need || sits(parts, entry, need)) continue;
-      const ofKind = parts.filter((p) => p.kind === need.part);
+      const ofKind = movable(need);
       const mover = ofKind.find((p) => p.socketId === entry) ?? ofKind.find((p) => p.socketId === null) ?? ofKind[0];
       if (!mover) continue;
       return needed(mover, entry, need);
@@ -85,7 +89,7 @@ export function nextNeeded(def: LevelDef, parts: readonly PartState[]): NextNeed
     const first = missing[0];
     if (!first) continue;
     const [socketId, need] = first;
-    const ofKind = parts.filter((p) => p.kind === need.part);
+    const ofKind = movable(need);
     const wrong = ofKind.find((p) => p.socketId !== null && group.includes(p.socketId) && !target.some(([id]) => id === p.socketId));
     const mover = ofKind.find((p) => p.socketId === null) ?? wrong;
     if (!mover) return null;

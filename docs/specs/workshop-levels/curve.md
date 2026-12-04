@@ -116,10 +116,10 @@ Markers become per-level as part of the band work (team lead, 2026-12-04), not i
 
 | Gap | Today | Needed | Blocks |
 |---|---|---|---|
-| Short ladder hints only the first socket | `pack-fail-plan` glows / ghosts `hints.glowOrder[0]` (throws without a solution there) | point the ladder at the next needed socket across every `glowOrder` socket (`nextNeeded`) | **Band 2** (L7, the first two-part chain) |
+| ~~Short ladder hints only the first socket~~ **Done (lane E2)** | `pack-fail-plan` glows / ghosts the next needed socket across every `glowOrder` entry (`nextNeeded`, per failure, from the current parts); an entry without a solution is skipped | — | was **Band 2** (L7) |
 | Start object / release sound enums | `decor.scene.startArt` is `part-ball` \| `prop-parcel`, `releaseSfx` is `sfx-ball-roll` \| `sfx-ws-trapdoor` | add new start objects / sounds as their art lands | Band 2 if a band-2 level needs a new start object (otherwise later) |
 | Hard-coded marker table | `freePlacement/markers.ts`: advanced = L13-L20, L21-L23 `early`, throws past 23; `validateLevelDef` forces `markerBand` to match that table | `def.markerBand` is the source of truth (`early` L1-L12, `advanced` L13-L30); drop the table and the load-time re-derivation | **Band 3** (works for L13-L18 by luck; Band 4 L21-L23 would be wrongly `early`, so **Band 4** at the latest) |
-| No generic `full-6` fail plan | the full ladder ran through L20's own `l20-fail-plan` hook (now a test fixture); the generic levels only have `pack-fail-plan` (`short-2`) | a generic full-6 fail plan (glow, ghost, trajectory, break point, Bip places one part, never the last) | **Band 3** (L14) |
+| ~~No generic `full-6` fail plan~~ **Done (lane E2)** | `full6-fail-plan` (`levels/full6.hooks.ts`), opted into with `hints.ladder: 'full-6'` + `hooks.failPlan: 'full6-fail-plan'` (authoring §7); Bip places one part, never the last. A level that wants the break-point marker still needs a `BREAK_RESOLVERS` entry for its chain | — | was **Band 3** (L14) |
 | Per-level legal area for free placement (optional) | legality = bounds, fixtures, keep-outs, other parts | a per-level legal region if a level needs to fence the free part | Band 3 (only if a design asks for it) |
 | Level id cap | `levelDef.id` is `max(23)` | `max(30)` | **Band 4** (L24) |
 | Sleeper enum | `decor.scene.sleeper.who` is `moustache` \| `bruno` | add the Band 4 sleeper (art first) | **Band 4** |

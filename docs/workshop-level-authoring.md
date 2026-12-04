@@ -70,10 +70,19 @@ Materials come from `engine/materials.ts` (density, never a computed mass).
 
 ## 7. Hints
 
-- `hints.ladder`: `short-2` (L1) or `full-6` (L20). Rungs follow the failed-run count (`engine/hints.ts` `rungFor`): 3 glowing socket, 4 trajectory (`RUNG_TRAJECTORY`), 5 ghost part (`RUNG_GHOST`), 6 Bip places one part (`RUNG_BIP`).
-- `hints.glowOrder`: socket ids or socket types (L20: `R1`, `string-A`, `strip`), walked by `nextNeeded`. A level whose next part cannot be derived this way registers a `nextNeeded` hook.
-- `hints.breakPoint`: a resolver from `engine/breakPoint.ts` `BREAK_RESOLVERS` with params (L20: `ramp-then-domino-row`).
-- Failure lines and the mime come from the `failPlan` hook when the level needs more than `vo.failByReason` (L20: `l20-fail-plan`).
+- `hints.ladder` picks the fail plan, and `hooks.failPlan` must name the matching hook (`levels/index.ts` throws at load otherwise; the generic scene builds that hook's input in `WorkshopLevelScene.failInput`):
+  - `short-2` + `pack-fail-plan` (Bands 1-2, `levels/pack.hooks.ts`): 1st failure the hint line, 2nd+ glow + ghost of the next needed part (see §11).
+  - `full-6` + `full6-fail-plan` (Bands 3-5, `levels/full6.hooks.ts`): rungs follow the failed-run count (`engine/hints.ts` `rungFor`): 1 the reason's lines (`vo.failByReason[reason]`), else the hint line (`vo.ear`); 2 the hint line; 3 the next needed socket glows (`vo-he-hint-look` + Bip's breathe once); 4 + the dotted trajectory (`RUNG_TRAJECTORY`, a beep, no line); 5 + a ghost of the next needed part (`RUNG_GHOST`, `vo-he-hint-look`); 6 Bip places ONE part, the next needed (`RUNG_BIP`, `vo-fr-robot-aide`). **Bip never places the last part**: when placing it would leave nothing wrong or missing, or Bip already placed one in this visit, rung 6 stays on the ghost + glow, so the child always finishes. The break-point marker shows after every failed run when `hints.breakPoint` names a resolver (as in L20).
+
+  ```json
+  "hints": { "ladder": "full-6", "glowOrder": ["R1", "P1"], "breakPoint": { "resolver": "<a BREAK_RESOLVERS id>", "params": {} } },
+  "hooks": { "failPlan": "full6-fail-plan" },
+  "vo": { "ear": "<level hint key>", "failByReason": { "no-goal": ["<optional reason hint key>"] } }
+  ```
+
+- `hints.glowOrder`: socket ids or socket types (a group, e.g. `strip`), in the order the chain needs them, walked by `nextNeeded`. **Next needed** = the first entry that is not yet correctly filled (part and variant of a solution), computed from the parts of THIS failure, so on a multi-part level the glow / ghost / Bip move to the second socket once the first part sits right, and back to the first if it is moved away or turned. A part whose facing is fixed (tray `flip` other than `tap`) is only chosen when it already faces right. List **every** socket the solution fills: "the last part" is judged against glowOrder, so a socket missing from it is invisible to the ladder. An entry no solution fills is skipped (it no longer throws), but at least one entry must have a solution. A level whose next part cannot be derived this way registers a `nextNeeded` hook.
+- `hints.breakPoint`: a resolver from `engine/breakPoint.ts` `BREAK_RESOLVERS` with params. Today only `ramp-then-domino-row` (the old L20 machine) exists; a Band 3-5 level that wants the marker adds a resolver for its own chain. Without `breakPoint` there is no marker.
+- No level-specific lines in the ladder: every line comes from the config's VO keys or the shared lines above.
 
 ## 8. Tests and e2e
 
@@ -101,6 +110,6 @@ Materials come from `engine/materials.ts` (density, never a computed mass).
 - **Progression.** Available levels = every level config (L1-L4 today). A win of the resume level advances it; a win of the last level marks the Workshop finished (`workshopLevel` = last + 1) and the hub opens the end screen. No per-level save code: the base `onWin` → `onLevelWon` → `advanceAfterWin` does it.
 - **Engine seams.** Any event matching `goal.when` (a basket observer, not only a bell) emits `goal.id` right after it, and `run.endOnGoal` ends the run on that step. `partInst.socketPart` builds a socketed entry only when the Placement puts that tray part there (L4 P1: plank or ramp). `ramp` takes `flip: true` for a fixed ↙ ramp (L3 ramp B). `plankFoot` stands by default (`deg: 90`); the angle handle is PR-R.
 - **Scene seams.** `TrayPartDef.startFlipped` (a part that waits ↙ in the tray and returns there ↙); `boardPose(def, socketId, at)` (where a placed part sits and its angle: the L4 plank at 90°, the decoy ramp at the sim pose); `notePlacedPose` keeps Bip's placement pose in free mode.
-- **Short hint ladder.** `pack-fail-plan` (`levels/pack.hooks.ts`): 1st failure the level's hint line (`def.vo.ear`), 2nd+ glow + ghost of the solution part in its facing with `vo-he-hint-look`, the 3rd adds the breathe line once; never a trajectory or a Bip placement. The scene feeds it `packFailInputFor(def, base)`.
+- **Short hint ladder.** `pack-fail-plan` (`levels/pack.hooks.ts`): 1st failure the level's hint line (`def.vo.ear`), 2nd+ glow + ghost of the next needed part (§7) in its facing with `vo-he-hint-look`, the 3rd adds the breathe line once; never a trajectory or a Bip placement. The scene feeds it `packFailInputFor(def, base)` on every failure. With one glowOrder entry (L1-L4) that is the solution socket; when it already sits right the glow names it anyway and the scene drops it at once.
 - **Run settings and sim50.** Each config's `run` block mirrors lib4 `run()` (rest 0.05 / 0.005 for 60 steps after 60, no settle, no default jitter, end on goal); set `timeoutSteps` per level. `tests/unit/helpers/packSim50.ts` runs a 50-row table; `budgetOf(p95)` gives `timeBudget.maxSec`.
 - **Free sweep.** `tests/unit/workshop-l2-l4.free-sweep.test.ts`: a 30 px grid of legal cells, both facings. Lesson learned: the mirrored ramp polygon has a short down-right lip at its top, so a ↙ ramp a little left of a chute can still send the ball right; guard the slot, report the rest.

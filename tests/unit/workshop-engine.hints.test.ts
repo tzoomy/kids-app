@@ -1,10 +1,13 @@
 // Workshop engine hint ladder + generic next-needed (engine/hints.ts) and the l20-fail-plan hook registration. The L20 behaviour is
 // covered by the [AC-07] [AC-09] [AC-13] [AC-14] [AC-17] tests of the L20 spec (workshop-l20.hints / rungs tests, re-pointed to the
 // engine). These tests carry no AC tag: the engine spec has no hint AC.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nextNeeded, partsFromPlacement, rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type PartState } from '../../src/games/mysteryEgg/workshop/engine/hints';
 import { hookIds, lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registry';
 import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
+import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
+import { full6FailInputFor, full6FailPlan, planFull6Failure } from '../../src/games/mysteryEgg/workshop/levels/full6.hooks';
 import { l20Def } from './fixtures/workshop-l20/l20';
 import * as l20Hooks from './fixtures/workshop-l20/l20.hooks';
 
@@ -96,5 +99,107 @@ describe('workshop engine hints: the l20-fail-plan hook', () => {
     expect(hookIds().has('l20-fail-plan')).toBe(true);
     expect(lookup('l20-fail-plan')).toBe(l20Hooks.l20FailPlan);
     expect(l20Hooks.l20FailPlan.planFailure).toBe(l20Hooks.planFailure);
+  });
+});
+
+// Engine gap "no generic full-6 fail plan" (curve.md): `full6-fail-plan`, the L20 ladder driven only by the config. Rungs by failed run:
+// 1 reason lines / hint line, 2 hint line, 3 glow (+ breathe), 4 trajectory (beep), 5 ghost, 6 Bip places ONE part, never the last.
+describe('workshop engine hints: the full6-fail-plan hook', () => {
+  const sock = (id: string, type: 'ramp' | 'plank', x: number) => ({ id, type, at: { x, y: 400 }, accepts: [type], snapRadius: 60 });
+  const three: LevelDef = {
+    ...LEVELS[4],
+    placement: { mode: 'sockets', sockets: [sock('R1', 'ramp', 200), sock('P1', 'plank', 400), sock('P2', 'plank', 600)] },
+    tray: [{ part: 'ramp', count: 1, variants: ['down-right', 'down-left'], flip: 'tap' }, { part: 'plank', count: 2, flip: 'none' }],
+    solutions: [{ R1: { part: 'ramp', variant: 'down-right' }, P1: { part: 'plank' }, P2: { part: 'plank' } }],
+    hints: { ladder: 'full-6', glowOrder: ['R1', 'P1', 'P2'] },
+    vo: { ...LEVELS[4].vo, ear: 'l2-hint', failByReason: { 'no-goal': ['l3-hint'] } },
+    hooks: { failPlan: 'full6-fail-plan' },
+  };
+  const HINT = 'vo-he-ws-l02-hint';
+  const st = (ramp: string | null, p1: string | null, p2: string | null, variant = 'down-right'): PartState[] => [
+    { id: 'ramp', kind: 'ramp', socketId: ramp, variant },
+    { id: 'plank1', kind: 'plank', socketId: p1 },
+    { id: 'plank2', kind: 'plank', socketId: p2 },
+  ];
+  const plan = (failedRuns: number, parts = st(null, null, null), reason = 'run:at-rest', bipUsed = false) =>
+    planFull6Failure(full6FailInputFor(three, { failedRuns, reason, parts }, bipUsed));
+
+  it('is registered under full6-fail-plan on import', () => {
+    expect(lookup('full6-fail-plan')).toBe(full6FailPlan);
+  });
+
+  it('rung 1: the reason lines when the config has them, else the hint line; no glow, ghost, trajectory or Bip', () => {
+    expect(plan(1, undefined, 'no-goal')).toMatchObject({ rung: 1, hint: { lineId: 'vo-he-ws-l03-hint', glow: null }, voices: ['vo-he-ws-l03-hint'] });
+    const p = plan(1);
+    expect(p).toMatchObject({ rung: 1, hint: { lineId: HINT, glow: null }, voices: [HINT], ghost: null, bip: null, trajectory: false });
+  });
+
+  it('rung 2: the hint line again, still no glow', () => {
+    expect(plan(2, undefined, 'no-goal')).toMatchObject({ rung: 2, hint: { lineId: HINT, glow: null }, voices: [HINT], ghost: null, trajectory: false });
+  });
+
+  it('rung 3: the next needed socket glows, « look » + breathe once', () => {
+    expect(plan(3)).toMatchObject({ rung: 3, hint: { lineId: 'vo-he-hint-look', glow: 'R1' }, voices: ['vo-he-hint-look', 'vo-he-robot-breathe'], ghost: null, trajectory: false });
+  });
+
+  it('rung 4: + the trajectory, a beep and no new line', () => {
+    expect(plan(4)).toMatchObject({ rung: 4, trajectory: true, trajectorySfx: 'sfx-robot-beep-1', voices: [], ghost: null, bip: null, hint: { glow: 'R1' } });
+  });
+
+  it('rung 5: + a ghost of the next needed part (following the current parts), « look »', () => {
+    expect(plan(5)).toMatchObject({ rung: 5, trajectory: true, trajectorySfx: null, ghost: { partId: 'ramp', socketId: 'R1', orientation: 'down-right' }, bip: null, voices: ['vo-he-hint-look'] });
+    expect(plan(5, st('R1', null, null)).ghost).toEqual({ partId: 'plank1', socketId: 'P1', orientation: 'upright' });
+  });
+
+  it('rung 6: Bip places exactly one part, the next needed (a wrong facing is fixed in place)', () => {
+    expect(plan(6)).toMatchObject({ rung: 6, bip: { partId: 'ramp', socketId: 'R1', orientation: 'down-right' }, bipSfx: 'sfx-robot-beep-1', ghost: null, voices: ['vo-fr-robot-aide'], trajectory: true });
+    expect(plan(9, st('R1', null, null)).bip).toEqual({ partId: 'plank1', socketId: 'P1', orientation: 'upright' });
+    expect(plan(6, st('R1', null, null, 'down-left')).bip).toEqual({ partId: 'ramp', socketId: 'R1', orientation: 'down-right' });
+  });
+
+  it('rung 6: Bip never places the last part; the ladder stays on the ghost + glow', () => {
+    const p = plan(6, st('R1', 'P1', null));
+    expect(p.bip).toBeNull();
+    expect(p.bipSfx).toBeNull();
+    expect(p.ghost).toEqual({ partId: 'plank2', socketId: 'P2', orientation: 'upright' });
+    expect(p.hint?.glow).toBe('P2');
+    expect(p.voices).toEqual(['vo-he-hint-look']);
+    // a wrong facing as the only thing left is the last part too
+    expect(plan(7, st('R1', 'P1', 'P2', 'down-left')).bip).toBeNull();
+  });
+
+  it('rung 6: Bip places at most one part per visit (bipUsed falls back to the ghost)', () => {
+    const p = plan(7, st('R1', null, null), 'run:at-rest', true);
+    expect(p.bip).toBeNull();
+    expect(p.ghost).toEqual({ partId: 'plank1', socketId: 'P1', orientation: 'upright' });
+  });
+
+  it('never a Bip placement that completes the setup, for every arrangement of the parts', () => {
+    const spots = [null, 'R1', 'P1', 'P2'];
+    for (const r of spots) for (const a of spots) for (const b of spots) for (const v of ['down-right', 'down-left']) {
+      if ((a !== null && (a === b || a === r)) || (b !== null && b === r)) continue;
+      const parts = st(r, a, b, v);
+      const bip = plan(6, parts).bip;
+      if (!bip) continue;
+      const after = parts.map((p) => (p.id === bip.partId ? { ...p, socketId: bip.socketId, variant: p.kind === 'ramp' ? bip.orientation : undefined } : p.socketId === bip.socketId ? { ...p, socketId: null } : p));
+      expect(nextNeeded(three, after), JSON.stringify(parts)).not.toBeNull();
+    }
+  });
+
+  it('a two-part chain never gets a Bip placement once one part is right', () => {
+    const two: LevelDef = { ...three, placement: { ...three.placement, sockets: three.placement.sockets.slice(0, 2) }, tray: [three.tray[0], { part: 'plank', count: 1, flip: 'none' }], solutions: [{ R1: { part: 'ramp', variant: 'down-right' }, P1: { part: 'plank' } }], hints: { ladder: 'full-6', glowOrder: ['R1', 'P1'] } };
+    const parts: PartState[] = [{ id: 'ramp', kind: 'ramp', socketId: 'R1', variant: 'down-right' }, { id: 'plank', kind: 'plank', socketId: null }];
+    for (let f = 6; f <= 9; f++) expect(planFull6Failure(full6FailInputFor(two, { failedRuns: f, reason: 'run:at-rest', parts })).bip).toBeNull();
+  });
+
+  it('everything right: no glow, ghost or Bip (the trajectory stays on)', () => {
+    const p = plan(6, st('R1', 'P1', 'P2'));
+    expect(p).toMatchObject({ ghost: null, bip: null, trajectory: true, hint: { lineId: HINT, glow: null } });
+  });
+
+  it('the generic level scene feeds full-6 levels their input, and every level config names the hook its ladder needs', () => {
+    const scene = readFileSync('src/games/mysteryEgg/workshop/WorkshopLevelScene.ts', 'utf8');
+    expect(scene).toMatch(/hints\.ladder === 'full-6' \? full6FailInputFor\(this\.def, base, this\.bipPlaced\.length > 0\) : packFailInputFor\(this\.def, base\)/);
+    for (const def of Object.values(LEVELS)) expect(def.hooks.failPlan).toBe(def.hints.ladder === 'full-6' ? 'full6-fail-plan' : 'pack-fail-plan');
   });
 });

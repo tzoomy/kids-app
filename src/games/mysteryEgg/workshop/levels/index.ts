@@ -6,6 +6,10 @@ import { validateLevelDef } from '../engine/loadDef';
 import { levelDef, type LevelDef } from '../engine/levelDef';
 import { levelSceneConfig } from '../levelScene';
 import './pack.hooks'; // registers the pack-* hook ids the configs name, before validation
+import './full6.hooks'; // registers full6-fail-plan (the generic `full-6` ladder)
+
+/** The fail plan each hint ladder needs: the generic scene builds that hook's input (WorkshopLevelScene.failInput). */
+const LADDER_HOOK: Record<LevelDef['hints']['ladder'], string> = { 'short-2': 'pack-fail-plan', 'full-6': 'full6-fail-plan' };
 
 const FILES = import.meta.glob<{ default: unknown }>('../../../../content/workshop-levels/l*.json', { eager: true });
 
@@ -15,6 +19,8 @@ function load(path: string, raw: unknown): LevelDef {
   if (def.id !== fromName) throw new Error(`${path}: the file name says level ${String(fromName)}, the config says ${String(def.id)}`);
   // The schema keeps `hooks.failPlan` optional (engine test defs have none); a playable level needs one, else its first failed run throws.
   if (!def.hooks.failPlan) throw new Error(`${path}: hooks.failPlan is required for a level config`);
+  const want = LADDER_HOOK[def.hints.ladder];
+  if (def.hooks.failPlan !== want) throw new Error(`${path}: hints.ladder "${def.hints.ladder}" needs hooks.failPlan "${want}", not "${def.hooks.failPlan}"`);
   levelSceneConfig(def); // a bad `decor.scene` fails at import, not when createGame builds the scene
   return def;
 }
