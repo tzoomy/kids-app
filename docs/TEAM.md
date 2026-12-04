@@ -26,7 +26,7 @@ See the roles table in [`docs/PROCESS.md` §1](PROCESS.md#1-team-roles-and-branc
 2. **One branch per task.** Names: `docs/…`, `feat/…`, `fix/…`, `chore/…`. Do not work directly on `main`.
 3. **Pull request.** The description is in English. The PR links to the issue, explains how to test, and states whether the change will affect the live site after merge.
 4. **Review.** Cross-review per [`AGENTS.md`](../AGENTS.md#cross-review-and-merge): a full review against the spec (the Gemini expert reviews Claude's PRs via `agy -p` with a read-only prompt in English; Claude reviews the Gemini expert's PRs with Claude Code). The verdict, APPROVE or blocking issues, is posted as a PR comment; a copy under `docs/reviews/` is optional. Fix what is convincing; unclear points and disagreements go to Maor via the team lead.
-5. **CI.** Must be green. Scope: affected tests only, plus a smoke set (journey+hud) for shared code; full suite via `workflow_dispatch`. Docs-only changes skip CI. The full ready-for-merge gate is in `docs/PROCESS.md` §5.
+5. **CI.** Must be green. Scope: affected tests only — a world path runs that world's e2e specs, core or unmapped paths run the full e2e suite; full suite also via `workflow_dispatch`. Docs-only changes skip CI. The full ready-for-merge gate is in `docs/PROCESS.md` §5.
 6. **Merge.** See [`AGENTS.md`](../AGENTS.md#cross-review-and-merge).
 7. **Publish.** A merge to `main` triggers a build and publish to GitHub Pages.
 

@@ -26,7 +26,7 @@ Approved by Maor on 2026-11-11.
 | Grok Bot | Team lead: writes specs with Claude or Gemini, derives plans and tasks, opens issues, assigns work, summarizes reviews, updates Maor, and merges per [`AGENTS.md`](../AGENTS.md#cross-review-and-merge). |
 | Claude (`claude`) | Logic, wiring, test handles and hooks, and tests-first work (Vitest and Playwright) on a dedicated branch; may launch sub-agents within the task. Cross-reviews the Gemini expert's PRs with Claude Code (full review). |
 | Gemini expert (`agy`) | Art, SVG, animation, voice line design, and visual code. Cross-reviews Claude's PRs and the screenshots with `agy` (full review) against the spec and the visual bar in `GEMINI.md`. |
-| GitHub Actions | CI on PRs: affected tests only, plus a smoke set (journey+hud) for shared code; e2e in 4 shards behind one `e2e` check, skipped on draft PRs; full suite via `workflow_dispatch` and nightly; docs-only changes skip CI. Unit tests, AC coverage check, build, Playwright journeys (one retry in CI, flaky tests reported), merged Playwright report and screenshots as artifacts. |
+| GitHub Actions | CI on PRs: affected tests only — a world path runs that world's e2e specs, core or unmapped paths run the full e2e suite, docs-only changes skip CI; e2e in 4 shards behind one `e2e` check, skipped on draft PRs; full suite also via `workflow_dispatch` and nightly. Unit tests, AC coverage check, build, Playwright journeys (one retry in CI, flaky tests reported), merged Playwright report and screenshots as artifacts. |
 | Maor | Approves specs, decides product questions, new games, force-push, and disagreements, runs the functional tablet check, reports feedback from use at home, and sets the conversion ratio, caps, and world order. |
 
 Branch rules:
@@ -117,15 +117,16 @@ A merge to `main` publishes to GitHub Pages, so this gate comes before merge. Fo
 CI (`.github/workflows/ci.yml`) runs only what the change affects. PRs that touch only `*.md` or `docs/**` do not trigger it.
 
 - **Unit tests:** `vitest run --changed <base>` (Vitest's own import graph). `<base>` is the PR base SHA on `pull_request`, and `github.event.before` on push to `main`. Zero related tests is fine for a usable base. `tests/unit/affectedE2e.test.ts` always runs as well, so a PR that only adds a spec still hits the orphan check. **If the base is empty, all zeros, or not a fetchable commit, CI runs the full unit suite (`npm test`) and prints a `::warning::`** (decided by `scripts/unit-tests-mode.mjs`); it is never a vacuous pass. `npm run check:ac` and `npm run build` always run in `test-and-build`.
-- **E2E:** `scripts/affected-e2e.mjs` maps changed files to Playwright specs with an explicit table (`GAME_RULES`):
-  - a game's folder, content JSON, unit tests and e2e helpers select that game's specs;
+- **E2E:** `scripts/affected-e2e.mjs` maps changed files to Playwright specs with an explicit world path map (`WORLD_PATHS`) plus shared/feature rules (`GAME_RULES`):
+  - a world's folder (`src/games/<world>/**`), `src/worlds/<world>*`, content JSON, unit tests and e2e helpers select only that world's specs (`tests/e2e/<world>*.spec.ts`);
+  - `PICKER_SPECS` is scanned from the e2e specs (`enterWorldByTap`, `game-picker-*`, and related helpers). A mapped shared helper, `src/anim/*` module or `public/art/` file is *widened* by the specs/worlds that import or reference it, so those lists cannot drift;
   - a changed spec selects itself;
-  - shared code (`src/core`, `src/ui`, `src/game`, `src/worlds`, `src/anim`, `src/main.ts`, `web/`, `public/`, `package*.json`, configs, shared e2e helpers, `scripts/affected-e2e.mjs`, `scripts/unit-tests-mode.mjs`, the workflow) selects the smoke set only: `journey.spec.ts` and `hud.spec.ts`;
-  - **an unmapped changed path (new top-level trees, `tools/`, other `scripts/*`, odd config names, unknown paths) also falls back to the smoke set**; a code change never selects zero specs;
-  - only `*.md`, `docs/**`, root prototype files (`index.html`, `app.js`, `style.css`, `sw.js`, `manifest.json`, icons) and unit-only tests (`tests/unit/**` not mapped to a game) select nothing, and then Playwright is not installed or run;
-  - **a missing/all-zeros diff base or a failing `git diff` (`base...HEAD`) selects the smoke set and prints a `::warning::`; it is never `run=false`**. The script handles this itself (`selectAffectedE2eOrSmokeOnDiffFailure`), so the workflow has no skip branch;
-  - the parent screen (`src/ui/parent.ts`) and build info files map to `buildInfo.spec.ts` (parent also selects smoke).
-  - A unit test (`tests/unit/affectedE2e.test.ts`) fails if a `tests/e2e/*.spec.ts` is not reachable from the map, so add every new spec to `GAME_RULES` (or the smoke set).
+  - **core paths** — the engine (`src/game/createGame.ts` and boot files, `src/games/templates/`, `MapScene`, `PreloadScene`, `src/pwa*`, `src/main.ts`), `src/ui/shell.ts` + `src/ui/hud.ts` (and the shell-adjacent press guard / profile select / `shell.css`), audio (`src/core/audio/`), storage/save (`src/core/storage/`), feature flags (`src/config/`), vite/playwright/package/tsconfig, and `.github/**` — select the **full e2e suite**;
+  - **an unmapped changed path (new top-level trees, `tools/`, other `scripts/*`, odd config names, unknown paths) also selects the full e2e suite**;
+  - only `*.md`, `docs/**`, root prototype files (`index.html`, `app.js`, `style.css`, `sw.js`, `manifest.json`, icons) and unit-only tests (`tests/unit/**` not mapped to a world or to core) select nothing, and then Playwright is not installed or run;
+  - **a missing/all-zeros diff base or a failing `git diff` (`base...HEAD`) selects the full e2e suite and prints a `::warning::`; it is never `run=false`**. The script handles this itself (`selectAffectedE2eOrFullOnDiffFailure`), so the workflow has no skip branch;
+  - the parent screen (`src/ui/parent.ts`) maps to `buildInfo.spec.ts`, the parent-profile / workshop-switch specs, and `parent-gate.press-through.spec.ts` (it exports `renderParentGate` for the in-game gate).
+  - A unit test (`tests/unit/affectedE2e.test.ts`) fails if a `tests/e2e/*.spec.ts` is not reachable from the map, so add every new spec to `WORLD_PATHS` / `GAME_RULES` (or the named smoke pair, which is no longer a fallback).
   - Try it locally: `node scripts/affected-e2e.mjs --base origin/main`, or `node scripts/affected-e2e.mjs --files src/games/sorting/sortingLogic.ts`.
 - **E2E jobs:** `select` (the selection above) → `e2e-shard` (a 4-way matrix, `npx playwright test <specs> --shard=N/4`, `fail-fast: false`) → `e2e`. The **`e2e` job is the single check to require**: it merges the shards' blob reports, publishes the report and flaky summary, and fails unless every shard passed. When e2e is not needed (draft PR, or no affected specs) it prints "e2e skipped (no affected specs or draft PR)" and is green. A shard that gets no tests from a small selection passes.
 - **Draft PRs:** only `test-and-build` runs (unit tests, check:ac, build); e2e is skipped. Marking the PR ready for review (`ready_for_review`) triggers the real e2e run.
@@ -138,6 +139,7 @@ CI (`.github/workflows/ci.yml`) runs only what the change affects. PRs that touc
 
 #### CI changelog
 
+- **2026-12-04:** e2e selection is scoped per world. A world's own paths run only that world's specs; core paths (engine, shell+hud, audio, storage, main.ts, vite/playwright/package config, `.github/**`) and unmapped paths run the full e2e suite; docs-only changes still select none. An unusable diff base also runs the full e2e suite (with a `::warning::`). The workflow shape is unchanged: `select` → 4 shards → one required `e2e` gate (green when nothing is selected).
 - **2026-12-02:** one retry and `maxFailures: 10` in CI with a flaky-test summary (`scripts/e2e-flaky-summary.mjs`) and a merged HTML report; e2e split into 4 shards behind a single `e2e` check; draft PRs skip e2e until `ready_for_review`; superseded PR runs are cancelled; nightly full suite at 01:00 UTC.
 
 ## 6. Merge
