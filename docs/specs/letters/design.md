@@ -37,7 +37,7 @@ Every play session is a finite **3–5 minute** arc (untimed: there is still no 
 | | Track A: younger child (2.5) | Track B: older child (5) |
 |---|---|---|
 | Knows | recognises some letters; understands Hebrew and French | letters and many sounds; kindergarten level |
-| Starts at | find a letter among 2–3, hear its name, trace big, match a letter to its picture by **shape** | first letter with look-alike distractors, building 2–3 letter words |
+| Starts at | find a letter among 2–3, hear its name, trace big, match a letter card to the matching letter tile by **shape** | first letter with look-alike distractors, building 2–3 letter words |
 | Reaches | the first letter groups by name/sound, first letter of a picture word (no look-alikes), big-letter tracing, a visual letter match | final forms, nikud syllables, building and reading 2–4 letter words, a two-word phrase |
 | Never | look-alike first-letter drills, reading words, a timer, a score on screen | a fail sound |
 
@@ -79,7 +79,7 @@ Track A **caps at L5**, below look-alike first-letter matching (L6) and the lett
 
 | L | Level | Knob | Track |
 |---|---|---|---|
-| 1 | **Meet**: tap any door of the open group (4 letters); the owl says name, sound and a word ("ב, בֶּ, בלון"). No wrong answer | baseline | A |
+| 1 | **Meet**: tap any door of the open group (4 letters); the owl says name, sound and a word ("ב, בֶּ, בובה"). No wrong answer | baseline | A |
 | 2 | Find the letter by its name, 2 doors, far shapes | new task | A |
 | 3 | Find by name, 3 doors, pool grows (next group when mastered) | choices | A |
 | 4 | Find by **sound** (the owl says "בֶּ") among 3 | new task | A |
@@ -116,7 +116,7 @@ Track A starts on a **visual letter / picture-match** (shape only, no phoneme), 
 | 1 | **Visual match:** a card that shows a big letter is dropped onto the matching letter tile (2 tiles). Shape only; the owl does not ask for a sound | baseline | A |
 | 2 | First letter of a picture word, 2 tiles | new task | A |
 | 3 | First letter, 3 tiles | choices | B start |
-| 4 | **Build a 2-letter word** (דג, אב) from its picture; ghost letters in the slots | new task | B |
+| 4 | **Build a 2-letter word** (דג, שן) from its picture; ghost letters in the slots | new task | B |
 | 5 | Build a 3-letter word (קוף, ירח), ghost letters, 1 distractor tile | length | B |
 | 6 | Build a 3-letter word, no ghost, 2 distractors | support | B |
 | 7 | **Syllables**: a consonant tile + vowel tile (קָמָץ/פַּתָּח) says "בָּ"; hear and pick | new task | B |
@@ -127,7 +127,7 @@ Track A starts on a **visual letter / picture-match** (shape only, no phoneme), 
 | 12 | Read common 2–3 letter words **without** nikud | support | B |
 | 13 | Read a 2-word mini phrase (**אבא בא**) and pick the matching scene (`scene-aba-ba`) | new task | B |
 
-Totals: **33 levels** across 3 games (younger child reaches 10 of them: doors 5 + trace 3 + workshop 2; older child reaches all 33). **Open decision for the owner:** one quick sketch per *screen layout* (about 11: meet door, find doors, picture + letter doors, hunt scene, sort doors, trace board, visual letter match, tile bench first-letter, build, syllable, read-and-pick, phrase scene) instead of per level (33)? Recommended: per layout; Maor's gate before a game's config merges.
+Totals: **33 levels** across 3 games (younger child reaches 10 of them: doors 5 + trace 3 + workshop 2; older child reaches all 33). **Open decision for the owner:** one quick sketch per *screen layout* (12: meet door, find doors, picture + letter doors, hunt scene, sort doors, trace board, visual letter match, tile bench first-letter, build, syllable, read-and-pick, phrase scene) instead of per level (33)? Recommended: per layout; Maor's gate before a game's config merges.
 
 ## 5. Item pools and adaptivity
 
@@ -141,13 +141,13 @@ Totals: **33 levels** across 3 games (younger child reaches 10 of them: doors 5 
 
 ## 6. Voice (primary: Hebrew)
 
-Pipeline = the existing `generate_voice.py` (Gemini flash-tts, Leda, free tier; the script defaults `--max-requests 8` under the ~10 requests/day free-tier cap) feeding `audio-manifest.json`; new lines would go into `scripts/tts/game-lines.json`. That file already lists 2,294 lines, and `src/content/audio-manifest.json` has 299 recorded clips. A full letters launch of ~185 new clips plus a full math launch of ~174 would be about 359 new clips on top of that queue. Single letters, sounds and nikud syllables are the risky part for TTS (the text is sent pointed, with nikud), and **every new clip would be listened to** by the Gemini review lane before it ships (`verified-splits.json` for bad cuts). Device Hebrew voices are unreliable on tablets, which is why a first recorded wave of names and sounds is the priority *if* recording is approved.
+Pipeline = the existing `generate_voice.py` (Gemini flash-tts, Leda, free tier; the script defaults `--max-requests 8` under the ~10 requests/day free-tier cap) feeding `audio-manifest.json`; new lines would go into `scripts/tts/game-lines.json`. That file already lists 2,294 lines, and `src/content/audio-manifest.json` has 299 recorded clips. A full letters launch of ~167 new clips plus a full math launch of ~174 would be about 341 new clips on top of that queue. Single letters, sounds and nikud syllables are the risky part for TTS (the text is sent pointed, with nikud), and **every new clip would be listened to** by the Gemini review lane before it ships (`verified-splits.json` for bad cuts). Device Hebrew voices are unreliable on tablets, which is why a first recorded wave of names and sounds is the priority *if* recording is approved.
 
 **Open decision for the owner (pending Maor's decision; he has not chosen device TTS):** the following **Pass 1 / Pass 2** plan is a **proposal** only. It is not decided.
 
 - **Pass 1 (proposal):** games ship with **device TTS** plus any already-recorded Hebrew guidance (`he.praise.*`, `he.retry.*`). A game's config may merge without new clips.
 - **Pass 2, wave 1 (proposal):** **22 letter names + 22 letter sounds** (44 clips), first, because tablet Hebrew voices are unreliable for isolated letters.
-- **Pass 2, wave 2 (proposal):** the 53 word clips, the helper lines, and the phrase `אבא בא`. The **30 launch syllables** (6 consonants × 5 vowels, matching L8) may be deferred to a later wave; a later expansion to 10 × 5 = 50 is optional and not in the launch budget.
+- **Pass 2, wave 2 (proposal):** the 54 word clips, the helper lines, and the phrase `אבא בא`. The **30 launch syllables** (6 consonants × 5 vowels, matching L8) may be deferred to a later wave; a later expansion to 10 × 5 = 50 is optional and not in the launch budget.
 
 The full wish list, for when recorded clips are approved, is:
 
@@ -164,7 +164,7 @@ The full wish list, for when recorded clips are approved, is:
 
 ## 7. Art (image model only)
 
-All slots are WebP, about 512 px on the long side, at most 60 KB, with transparent backgrounds except backgrounds, cards and the phrase scene. Files live in `public/art/letters/<id>.webp`, are precached, and are switched on through `src/content/lettersAssets.json` (`delivered`), as the Memory world does; an undelivered slot draws a plain placeholder. Word pictures that already exist in `public/art/memory/` are reused by id (no copy) and are not slots. Labels below match `src/content/memory-pairs.json` (so `memory-rocket` is **חללית**, `memory-chicken` is **תרנגולת**, and umbrella is **מטרייה**). The reuse list was audited against `memoryAssets.json` `delivered` for this draft; a pending Memory slot would count as new before the art lane starts. Parents are drawn as generic figures, not family portraits.
+All slots are WebP, about 512 px on the long side, at most 60 KB, with transparent backgrounds except backgrounds, cards and the phrase scene. Files live in `public/art/letters/<id>.webp`, are precached, and are switched on through `src/content/lettersAssets.json` (`delivered`), as the Memory world does; an undelivered slot draws a plain placeholder. Word pictures that already exist in `public/art/memory/` are reused by id (no copy) and are not slots. Labels below match `src/content/memory-pairs.json` (so `memory-chicken` is **תרנגולת**, and umbrella is **מטרייה**), with one exception: Letters reuses `memory-rocket` under the word **טיל**. That overrides the Memory label **חללית**, which starts with ח, not ט. The reuse list was audited against `memoryAssets.json` `delivered` for this draft; a pending Memory slot would count as new before the art lane starts. Parents are drawn as generic figures, not family portraits.
 
 | Group | Slot ids | Count |
 |---|---|---|
@@ -189,7 +189,7 @@ Word bank — first-letter words (two per letter). "memory-x" means the delivere
 | ו | ורד | **new** | וילון | **new** |
 | ז | זברה | **new** | זנב | **new** |
 | ח | חתול | memory-cat | חלב | memory-milk |
-| ט | חללית | memory-rocket | טלפון | **new** |
+| ט | טיל | memory-rocket | טלפון | **new** |
 | י | ירח | memory-moon | יונה | **new** |
 | כ | כלב | memory-dog | כתר | memory-crown |
 | ל | לב | **new** | לימון | **new** |
@@ -204,7 +204,7 @@ Word bank — first-letter words (two per letter). "memory-x" means the delivere
 | ש | שרביט | memory-magic-wand | שמש | **new** |
 | ת | תרנגולת | memory-chicken | תינוק | memory-baby |
 
-That is **13 new** first-letter pictures and **31 reused** Memory faces (22 letters × 2 = 44 first-letter words). Add 5 words for final forms (מלך ך, לחם ם, גן ן, כף ף, עץ ץ), 4 for build/read (אבא, אמא, ספר, שן), and the L11 near-miss **כבל**, all **new**: 13 + 5 + 4 + 1 = **23 new word pictures**. Plus the L13 scene `scene-aba-ba`. (שרביט is stored as `memory-magic-wand`, Hebrew label "שרביט קסמים" in `memory-pairs.json`; the short name is fine on the tile.) The image-model quota is the bottleneck (the Memory art arrived over several quota windows); order: owl and tiles, doors, the 13 first-letter words, then the rest, then the phrase scene.
+That is **13 new** first-letter pictures and **31 reused** Memory faces (22 letters × 2 = 44 first-letter words). Add 5 words for final forms (מלך ך, לחם ם, גן ן, כף ף, עץ ץ), 4 for build/read (אבא, אמא, ספר, שן), and the L11 near-miss **כבל**, all **new**: 13 + 5 + 4 + 1 = **23 new word pictures**. Plus the L13 scene `scene-aba-ba`. (שרביט is stored as `memory-magic-wand`, Hebrew label "שרביט קסמים" in `memory-pairs.json`; the short name is fine on the tile. `memory-rocket` is used as **טיל** here, overriding the Memory label **חללית**.) The image-model quota is the bottleneck (the Memory art arrived over several quota windows); order: owl and tiles, doors, the 13 first-letter words, then the rest, then the phrase scene.
 
 ## 8. Execution plan
 
@@ -232,7 +232,7 @@ Rough size: L-E1 L, L-E2 L, each config PR S-M, art 40 slots over several quota 
 
 1. World name: בית העץ של האותיות (recommended) or עיר האותיות? Is a treehouse theme OK?
 2. Font glyphs, nikud and stroke guides as typography, not art (§3)?
-3. One sketch per layout (about 11) or per level (33)?
+3. One sketch per layout (12) or per level (33)?
 4. An optional name word typed by the parent in the profile and kept only on the device (letters shown as tiles, no clip), or no name features at all? Nothing about the girls' names ever goes into the repo.
 5. Letter order and the 4-letter groups of §5 — OK, or should the older child's known letters come from you?
 6. **Letter Treehouse stays Hebrew-only, or it later replaces or absorbs Letter Monster and Word Train?** Shipping later EN/FR `LetterSet` packs while leaving those games unchanged would duplicate first/last-letter, reading and word-building across two worlds. (If it stays Hebrew-only, the "after Hebrew has been played" vs "in parallel" timing question does not arise.)
@@ -241,4 +241,5 @@ Rough size: L-E1 L, L-E2 L, each config PR S-M, art 40 slots over several quota 
 ## Changelog
 
 - 2026-12-04 — first draft (docs-only).
+- 2026-12-04 — apply Gemini's PR #170 re-review (comment 7412556279): ט row uses טיל with `memory-rocket` (Letters overrides the Memory label חללית); art counts unchanged; 54 word clips; VO totals ~167 / ~341; meet/build examples use bank words (בובה, דג, שן); layout count is 12.
 - 2026-12-04 — apply Gemini's PR #170 review (comment 7412149947): VO Pass 1 / Pass 2 marked as a proposal pending Maor's decision, merge gate on clips removed, syllable budget aligned to L8 (6 × 5 = 30), Word Train English clips not assumed reusable; Track A word-workshop starts on visual shape-match and letter-doors caps at L5; L11 adds כבל and L13 adds the אבא בא scene and clip; owner question on Hebrew-only vs absorbing Letter Monster / Word Train; letter groups "2 in the last"; more Memory reuse (egg, princess, pencil, anchor, magic-wand, baby) and labels aligned to `memory-pairs.json`; French boost does not apply to Hebrew letter skills; 40 art slots.

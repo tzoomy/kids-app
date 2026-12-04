@@ -163,7 +163,7 @@ Totals: **37 levels** across 4 games (younger child reaches 11 of them: 4 + 4 + 
 
 ## 6. Voice (primary: French numbers)
 
-Pipeline = the existing `generate_voice.py` (Gemini flash-tts, Leda, free tier; the script defaults `--max-requests 8` under the ~10 requests/day free-tier cap) feeding `audio-manifest.json`; new lines would go into `scripts/tts/game-lines.json`. That file already lists 2,294 lines, and `src/content/audio-manifest.json` has 299 recorded clips. A full math launch of ~174 new clips plus a full letters launch of ~185 would be about 359 new clips on top of that queue — more than 2–3 free-tier days.
+Pipeline = the existing `generate_voice.py` (Gemini flash-tts, Leda, free tier; the script defaults `--max-requests 8` under the ~10 requests/day free-tier cap) feeding `audio-manifest.json`; new lines would go into `scripts/tts/game-lines.json`. That file already lists 2,294 lines, and `src/content/audio-manifest.json` has 299 recorded clips. A full math launch of ~174 new clips plus a full letters launch of ~167 would be about 341 new clips on top of that queue — more than 2–3 free-tier days.
 
 **Open decision for the owner (pending Maor's decision; he has not chosen device TTS):** the following **Pass 1 / Pass 2** plan is a **proposal** only. It is not decided.
 
@@ -243,4 +243,5 @@ Rough size: E1 L, E2 M, E3 M-L, each config PR S-M, art 56 slots over several qu
 ## Changelog
 
 - 2026-12-04 — first draft (docs-only).
+- 2026-12-04 — apply Gemini's PR #170 re-review (comment 7412556279): align the combined VO total with the letters wish list (~174 + ~167 = ~341).
 - 2026-12-04 — apply Gemini's PR #170 review (comment 7412149947): snap/slice block buddies; feed-the-plush drag-in, spoken +/− and place-value build with no regrouping; number-train digit recognition + windowed 1–100 path and separate skip-count levels; coin-shop Track B only, two items; 3–5 minute session and collectible reward; count-aloud in every game; retry is `he.retry.*` and never a harsh SFX; quantity pieces are image-model sprites (56 slots); VO Pass 1 / Pass 2 marked as a proposal pending Maor's decision; `number-bridge` numbers are 1–20.
