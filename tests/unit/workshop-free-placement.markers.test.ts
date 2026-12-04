@@ -1,6 +1,6 @@
 // Marker band, attempt counter, parent switch reader and the headless level controller (docs/specs/workshop-free-placement.md).
 import { describe, expect, it } from 'vitest';
-import { createAttemptCounter, markerBand, markersVisible } from '../../src/games/mysteryEgg/workshop/freePlacement/markers';
+import { createAttemptCounter, markerBandForLevel, markersVisible } from '../../src/games/mysteryEgg/workshop/freePlacement/markers';
 import { createLevelMarkers } from '../../src/games/mysteryEgg/workshop/freePlacement/levelMarkers';
 import { alwaysShowMarkers } from '../../src/games/mysteryEgg/workshop/freePlacement/markerSetting';
 import { DEFAULT_SETTINGS, STORAGE_KEY, defaultAppState, normalizeSettings, type LeisureSettings } from '../../src/core/storage/schema';
@@ -9,27 +9,24 @@ import { loadAppState, type StorageDriver } from '../../src/core/storage/store';
 const ramp = (x: number, y: number, state = 'down-right') => ({ id: 'ramp', x, y, state });
 
 describe('marker band', () => {
-  it('[AC-06] L1-L12 and the bonus levels L21-L23 are early, L13-L20 advanced', () => {
-    for (let n = 1; n <= 12; n++) expect(markerBand(n), `L${n}`).toBe('early');
-    for (let n = 13; n <= 20; n++) expect(markerBand(n), `L${n}`).toBe('advanced');
-    for (let n = 21; n <= 23; n++) expect(markerBand(n), `L${n}`).toBe('early');
+  it('[AC-06] the authoring default: L1-L12 are early, L13-L30 advanced', () => {
+    for (let n = 1; n <= 12; n++) expect(markerBandForLevel(n), `L${n}`).toBe('early');
+    for (let n = 13; n <= 30; n++) expect(markerBandForLevel(n), `L${n}`).toBe('advanced');
   });
 
-  it('[AC-06] out-of-range or non-integer level numbers are an error', () => {
-    for (const bad of [0, -1, 24, 3.5, Number.NaN]) expect(() => markerBand(bad), String(bad)).toThrow();
+  it('[AC-06] the default throws for out-of-range or non-integer level numbers', () => {
+    for (const bad of [0, -1, 31, 3.5, Number.NaN]) expect(() => markerBandForLevel(bad), String(bad)).toThrow();
   });
 
-  it('[AC-06] markersVisible: early always, advanced only from the 2nd failed attempt, the parent switch shows them everywhere', () => {
-    expect(markersVisible({ levelNo: 1, failed: 0, alwaysShow: false })).toBe(true);
-    expect(markersVisible({ levelNo: 12, failed: 0, alwaysShow: false })).toBe(true);
-    expect(markersVisible({ levelNo: 21, failed: 0, alwaysShow: false })).toBe(true);
-    expect(markersVisible({ levelNo: 13, failed: 0, alwaysShow: false })).toBe(false);
-    expect(markersVisible({ levelNo: 13, failed: 1, alwaysShow: false })).toBe(false);
-    expect(markersVisible({ levelNo: 13, failed: 2, alwaysShow: false })).toBe(true);
-    expect(markersVisible({ levelNo: 20, failed: 1, alwaysShow: false })).toBe(false);
-    expect(markersVisible({ levelNo: 20, failed: 5, alwaysShow: false })).toBe(true);
-    expect(markersVisible({ levelNo: 13, failed: 0, alwaysShow: true })).toBe(true);
-    expect(markersVisible({ levelNo: 20, failed: 0, alwaysShow: true })).toBe(true);
+  it('[AC-06] markersVisible follows the config band: early always, advanced only from the 2nd failed attempt, the parent switch shows them everywhere', () => {
+    expect(markersVisible({ band: 'early', failed: 0, alwaysShow: false })).toBe(true);
+    expect(markersVisible({ band: 'early', failed: 3, alwaysShow: false })).toBe(true);
+    expect(markersVisible({ band: 'advanced', failed: 0, alwaysShow: false })).toBe(false);
+    expect(markersVisible({ band: 'advanced', failed: 1, alwaysShow: false })).toBe(false);
+    expect(markersVisible({ band: 'advanced', failed: 2, alwaysShow: false })).toBe(true);
+    expect(markersVisible({ band: 'advanced', failed: 5, alwaysShow: false })).toBe(true);
+    expect(markersVisible({ band: 'advanced', failed: 0, alwaysShow: true })).toBe(true);
+    expect(markersVisible({ band: 'early', failed: 0, alwaysShow: true })).toBe(true);
   });
 });
 
@@ -133,24 +130,23 @@ describe('parent switch: the setting', () => {
   });
 });
 
-describe('level controller (L13-L20 readiness)', () => {
+describe('level controller (advanced-band readiness)', () => {
   const fail = (x: number) => ({ goal: false, partsOnBoard: 1, layout: [ramp(x, 400)] });
 
-  it('[AC-13] in every advanced level the markers are hidden at first and appear on the 2nd failed attempt', () => {
-    for (let levelNo = 13; levelNo <= 20; levelNo++) {
-      const level = createLevelMarkers({ levelNo, alwaysShow: false });
-      expect(level.visible(), `L${levelNo} first frame`).toBe(false);
-      level.recordPlay(fail(300));
-      expect(level.failed).toBe(1);
-      expect(level.visible(), `L${levelNo} after 1`).toBe(false);
-      level.recordPlay(fail(500));
-      expect(level.failed).toBe(2);
-      expect(level.visible(), `L${levelNo} after 2`).toBe(true);
-    }
+  it('[AC-13] in an advanced-band level the markers are hidden at first and appear on the 2nd failed attempt', () => {
+    const level = createLevelMarkers({ band: 'advanced', alwaysShow: false });
+    expect(level.band).toBe('advanced');
+    expect(level.visible(), 'first frame').toBe(false);
+    level.recordPlay(fail(300));
+    expect(level.failed).toBe(1);
+    expect(level.visible(), 'after 1').toBe(false);
+    level.recordPlay(fail(500));
+    expect(level.failed).toBe(2);
+    expect(level.visible(), 'after 2').toBe(true);
   });
 
   it('[AC-13] an exact repeat or an empty Play does not reveal them', () => {
-    const level = createLevelMarkers({ levelNo: 15, alwaysShow: false });
+    const level = createLevelMarkers({ band: 'advanced', alwaysShow: false });
     level.recordPlay(fail(300));
     level.recordPlay(fail(300));
     level.recordPlay({ goal: false, partsOnBoard: 0, layout: [] });
@@ -158,7 +154,7 @@ describe('level controller (L13-L20 readiness)', () => {
   });
 
   it('[AC-13] once revealed the markers stay for the visit, even after a win; leaving the level hides them again', () => {
-    const level = createLevelMarkers({ levelNo: 18, alwaysShow: false });
+    const level = createLevelMarkers({ band: 'advanced', alwaysShow: false });
     level.recordPlay(fail(300));
     level.recordPlay(fail(500));
     expect(level.visible()).toBe(true);
@@ -170,13 +166,13 @@ describe('level controller (L13-L20 readiness)', () => {
     expect(level.visible()).toBe(false);
   });
 
-  it('[AC-13] early levels always show them; the parent switch shows them in every level from the first frame', () => {
-    for (const levelNo of [1, 5, 12, 21, 23]) expect(createLevelMarkers({ levelNo, alwaysShow: false }).visible(), `L${levelNo}`).toBe(true);
-    for (let levelNo = 1; levelNo <= 23; levelNo++) expect(createLevelMarkers({ levelNo, alwaysShow: true }).visible(), `L${levelNo}`).toBe(true);
+  it('[AC-13] early-band levels always show them; the parent switch shows them in either band from the first frame', () => {
+    expect(createLevelMarkers({ band: 'early', alwaysShow: false }).visible()).toBe(true);
+    for (const band of ['early', 'advanced'] as const) expect(createLevelMarkers({ band, alwaysShow: true }).visible(), band).toBe(true);
   });
 
   it('[AC-13] the switch can change between visits: a new controller reads the new value', () => {
-    expect(createLevelMarkers({ levelNo: 14, alwaysShow: false }).visible()).toBe(false);
-    expect(createLevelMarkers({ levelNo: 14, alwaysShow: true }).visible()).toBe(true);
+    expect(createLevelMarkers({ band: 'advanced', alwaysShow: false }).visible()).toBe(false);
+    expect(createLevelMarkers({ band: 'advanced', alwaysShow: true }).visible()).toBe(true);
   });
 });

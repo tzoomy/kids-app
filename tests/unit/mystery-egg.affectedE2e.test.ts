@@ -34,6 +34,13 @@ describe('mystery-egg affected e2e mapping', () => {
     for (const f of ['src/games/mysteryEgg/workshop/lever.ts', 'src/content/workshopAssets.json', 'src/content/workshopLibraryAssets.json', 'src/content/workshopVoiceAssets.json', 'src/content/workshopFeatureIcons.json', 'src/content/workshop-levels/l01.json', 'src/game/previewRoute.ts', 'tests/unit/fixtures/workshop-l20/l20.ts']) {
       expect(selectAffectedE2e([f]), f).toContain(PACK_SPEC);
     }
+    // The H1 progression reads the level list (workshopLevels.ts -> previewRoute.ts -> levels/index.ts -> the configs): a level config
+    // alone selects the home-workshop specs next to every Workshop spec.
+    const HOME = ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'];
+    for (const f of ['src/content/workshop-levels/l01.json', 'src/games/mysteryEgg/workshop/levels/index.ts', 'src/game/previewRoute.ts']) {
+      const picked = selectAffectedE2e([f]);
+      for (const s of [...HOME, FREE_SPEC, FEATURES_SPEC, PACK_SPEC, ROUTE_SPEC]) expect(picked, `${f} -> ${s}`).toContain(s);
+    }
   });
 
   it('[AC-16] a changed Mystery Egg or game shell spec selects itself', () => {
