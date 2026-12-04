@@ -3,13 +3,15 @@
 //
 // Maps changed files to the Playwright specs that should run. Explicit map, no heuristics:
 //   - a changed spec selects itself;
-//   - game-specific files (game folder, content JSON, unit tests, helpers) select that game's specs;
-//   - any other changed path (shared runtime code, config, scripts, tooling, unknown paths)
-//     falls back to the smoke set (plus any direct mappings that also match);
-//   - only docs, markdown, prototype files and unit-only tests select nothing.
-// A changed code path never selects zero specs. A missing diff base or a failed `git diff`
-// selects the smoke set with a `::warning::` line, never zero specs.
-// The full e2e suite is never selected; run it with `npm run test:e2e` or workflow_dispatch.
+//   - world-specific files (src/games/<world>/**, src/worlds/<world>*, the world's content
+//     JSON, plus that world's unit tests, helpers and art) select only tests/e2e/<world>*.spec.ts;
+//   - core paths (engine, src/ui/shell+hud, audio, storage/save, main.ts, vite/playwright/package
+//     config, .github/**) select the full e2e suite;
+//   - any other unmapped path also selects the full suite;
+//   - docs-only changes (*.md, docs/**), root prototype files and unmapped unit-only tests
+//     select nothing.
+// A missing diff base or a failed `git diff` selects the full e2e suite with a `::warning::`
+// line, never zero specs.
 //
 // Usage:
 //   node scripts/affected-e2e.mjs --base <sha> [--head <ref>]   changed files = git diff base...head
@@ -26,17 +28,14 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const E2E = 'tests/e2e/';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Approved smoke set, run for any shared (non game-specific) runtime change. */
+/**
+ * The original smoke pair (journey + hud). No longer a fallback: core and unmapped
+ * paths select the full suite. Kept so the map-coverage check still treats these
+ * two specs as reachable (they also select themselves and ride along in the full suite).
+ */
 export const SMOKE_SPECS = ['tests/e2e/journey.spec.ts', 'tests/e2e/hud.spec.ts'];
-
-const COLOURING_SPECS = [
-  'tests/e2e/leisure-colouring.art.spec.ts',
-  'tests/e2e/leisure-colouring.journey.spec.ts',
-  'tests/e2e/leisure-colouring.landscape-phone.spec.ts',
-  'tests/e2e/leisure-colouring.platform.spec.ts',
-  'tests/e2e/leisure-colouring.portrait-phone.spec.ts',
-];
 
 /**
  * Every spec that goes through a world picker or station trail (src/ui/picker/**): a change to the shared picker
@@ -71,173 +70,127 @@ export const PICKER_SPECS = [
   'tests/e2e/word-train.journey.spec.ts',
 ];
 
-/** Explicit map. Every tests/e2e/*.spec.ts must appear in some `specs` list or in SMOKE_SPECS. */
-export const GAME_RULES = [
+/**
+ * Explicit world path map, derived from the existing src/games folders, src/worlds
+ * files, content JSON and tests/e2e/<world>*.spec.ts names. A change under
+ * src/games/<game>/**, src/worlds/<world>*, or the world's content JSON selects
+ * only the specs whose filename starts with specPrefix (plus extraSpecs).
+ * Folder names and spec prefixes differ on purpose (e.g. restaurant → animal-restaurant).
+ *
+ * extraMatch / extraSpecs cover that world's unit tests, art, helpers and sibling
+ * modules; they do not list core paths (those select the full suite).
+ *
+ * @type {{ id: string, game?: string, world?: string, content?: string, specPrefix: string | string[], extraSpecs?: string[], extraMatch?: RegExp[] }[]}
+ */
+export const WORLD_PATHS = [
   {
-    // The workshop home and its door to the games room (docs/specs/home-workshop.md): its navigation, door, backdrop and learning-time
-    // modules and its own tests select its two specs. MysteryEggScene, MapScene, main.ts and the HUD are covered by their own rules / smoke.
     id: 'home-workshop',
-    match: [
+    world: 'gamesRoomBackdrop',
+    specPrefix: 'home-workshop',
+    extraMatch: [
       /^src\/game\/homeRoutes\.ts$/,
       /^src\/game\/learningTime\.ts$/,
       /^src\/games\/mysteryEgg\/homeDoor\.ts$/,
       /^src\/games\/mysteryEgg\/workshopLevels\.ts$/,
-      /^src\/worlds\/gamesRoomBackdrop\.ts$/,
-      /^src\/worlds\/MapScene\.ts$/,
-      /^src\/ui\/hud\.ts$/,
-      /^src\/ui\/shell\.ts$/,
-      /^src\/game\/createGame\.ts$/,
-      /^src\/pwa\.ts$/,
-      // Already mapped elsewhere (so their smoke selection is unchanged); the boot path and the hub also select the H1 specs.
       /^src\/games\/mysteryEgg\/MysteryEggScene\.ts$/,
       /^src\/games\/mysteryEgg\/MysteryEggBuildScene\.ts$/,
       /^src\/games\/mysteryEgg\/workshop\/WorkshopScene\.ts$/,
       /^src\/games\/mysteryEgg\/(progress|types)\.ts$/,
       /^src\/game\/previewRoute\.ts$/,
       /^tests\/e2e\/helpers\/mainThread\.ts$/,
-      /^tests\/e2e\/helpers\/parentGate\.ts$/,
-      /^src\/main\.ts$/,
-      /^src\/anim\/PreloadScene\.ts$/,
       /^tests\/(unit|e2e)\/home-workshop/,
     ],
-    specs: ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'],
-  },
-  {
-    // The shared picker and station trail are the way into every world with 2+ games (and the coming-soon picker for a world with none).
-    id: 'picker',
-    match: [/^src\/ui\/picker\//],
-    specs: PICKER_SPECS,
   },
   {
     id: 'animal-restaurant',
-    match: [
-      /^src\/games\/restaurant\//,
-      /^src\/content\/games\/animal-restaurant\.json$/,
-      /^tests\/unit\/(restaurant|animal-restaurant|trialTracker)[^/]*$/,
-    ],
-    specs: ['tests/e2e/animal-restaurant.journey.spec.ts', 'tests/e2e/animal-restaurant.stretch.spec.ts'],
+    game: 'restaurant',
+    content: 'animal-restaurant',
+    specPrefix: 'animal-restaurant',
+    extraMatch: [/^tests\/unit\/(restaurant|animal-restaurant|trialTracker)[^/]*$/],
   },
   {
     id: 'who-is-hiding',
-    match: [
-      /^src\/games\/hiding\//,
-      /^src\/content\/games\/who-is-hiding\.json$/,
-      /^tests\/unit\/(hiding|who-is-hiding)[^/]*$/,
-    ],
-    specs: ['tests/e2e/hiding.spec.ts', 'tests/e2e/who-is-hiding.journey.spec.ts', 'tests/e2e/who-is-hiding.missing.spec.ts'],
+    game: 'hiding',
+    content: 'who-is-hiding',
+    specPrefix: 'who-is-hiding',
+    extraSpecs: ['tests/e2e/hiding.spec.ts'],
+    extraMatch: [/^tests\/unit\/(hiding|who-is-hiding)[^/]*$/],
   },
   {
     // Shadow Match is the silhouette variant of Who's Hiding? (same folder, so hiding changes select both).
     id: 'shadow-match',
-    match: [
-      /^src\/games\/hiding\//,
-      /^src\/anim\/silhouette\.ts$/,
-      /^src\/content\/games\/(shadow-match|who-is-hiding)\.json$/,
-      /^tests\/unit\/shadow-match[^/]*$/,
-    ],
-    specs: ['tests/e2e/shadow-match.journey.spec.ts', 'tests/e2e/home-h2.kit.spec.ts'],
-  },
-  {
-    // The shared Workshop chrome kit (docs/specs/home-h2.md), proved on Shadow Match.
-    id: 'home-h2',
-    match: [/^src\/ui\/chromeKit(Overlay)?\.ts$/, /^src\/content\/gameHints\.ts$/, /^tests\/(unit|e2e)\/home-h2/],
-    specs: ['tests/e2e/home-h2.kit.spec.ts', 'tests/e2e/shadow-match.journey.spec.ts'],
+    game: 'hiding',
+    content: 'shadow-match',
+    specPrefix: 'shadow-match',
+    extraSpecs: ['tests/e2e/home-h2.kit.spec.ts'],
+    extraMatch: [/^src\/anim\/silhouette\.ts$/, /^src\/content\/games\/who-is-hiding\.json$/, /^tests\/unit\/shadow-match[^/]*$/],
   },
   {
     id: 'who-lives-here',
-    match: [
-      /^src\/games\/habitat\//,
-      /^src\/content\/games\/who-lives-here\.json$/,
+    game: 'habitat',
+    content: 'who-lives-here',
+    specPrefix: 'who-lives-here',
+    extraMatch: [
       /^src\/anim\/homesTrainMotion\.ts$/,
       /^public\/art\/(homes|scenes\/habitats)\//,
       /^tests\/unit\/who-lives-here[^/]*$/,
     ],
-    specs: ['tests/e2e/who-lives-here.journey.spec.ts', 'tests/e2e/who-lives-here.mystery.spec.ts'],
   },
   {
     id: 'kitchen-orchestra',
-    match: [
-      /^src\/games\/orchestra\//,
-      /^src\/content\/games\/kitchen-orchestra\.json$/,
-      /^public\/art\/instruments\//,
-      /^tests\/unit\/(orchestra|kitchen-orchestra)[^/]*$/,
-    ],
-    specs: ['tests/e2e/kitchen-orchestra.picker.spec.ts', 'tests/e2e/kitchen-orchestra.reverse.spec.ts'],
+    game: 'orchestra',
+    content: 'kitchen-orchestra',
+    specPrefix: 'kitchen-orchestra',
+    extraMatch: [/^public\/art\/instruments\//, /^tests\/unit\/(orchestra|kitchen-orchestra)[^/]*$/],
   },
   {
     id: 'word-train',
-    match: [
-      /^src\/games\/wordTrain\//,
-      /^src\/content\/games\/word-train\.json$/,
-      /^public\/art\/word-train\//,
-      /^tests\/unit\/word-train[^/]*$/,
-    ],
-    specs: ['tests/e2e/word-train.journey.spec.ts'],
+    game: 'wordTrain',
+    content: 'word-train',
+    specPrefix: 'word-train',
+    extraMatch: [/^public\/art\/word-train\//, /^tests\/unit\/word-train[^/]*$/],
   },
   {
     id: 'travel-suitcase',
-    match: [
-      /^src\/games\/travelSuitcase\//,
-      /^src\/content\/games\/travel-suitcase\.json$/,
+    game: 'travelSuitcase',
+    content: 'travel-suitcase',
+    specPrefix: 'travel-suitcase',
+    extraMatch: [
       /^src\/anim\/sortPackMotion\.ts$/,
       /^public\/art\/props\/suitcase-(back|front)\.svg$/,
-      /^tests\/e2e\/helpers\/journey\.ts$/,
       /^tests\/unit\/travel-suitcase[^/]*$/,
     ],
-    specs: ['tests/e2e/travel-suitcase.journey.spec.ts'],
-  },
-  {
-    id: 'picker-press-through',
-    match: [
-      /^tests\/e2e\/helpers\/pickerPressThrough\.ts$/,
-    ],
-    specs: ['tests/e2e/picker.press-through.spec.ts'],
   },
   {
     id: 'station-trail',
-    match: [
-      /^src\/worlds\/worldTrail\.ts$/,
-      /^tests\/unit\/station-trail[^/]*$/,
-    ],
-    specs: ['tests/e2e/station-trail.spec.ts', 'tests/e2e/station-trail.portrait-phone.spec.ts'],
-  },
-  {
-    id: 'picker-layout',
-    // The picker and station-trail layout (portrait rows, landscape 4:5 cards, header) lives in shell.css.
-    match: [/^src\/styles\/shell\.css$/],
-    specs: [
-      'tests/e2e/station-trail.portrait-phone.spec.ts',
-      'tests/e2e/station-trail.spec.ts',
-      'tests/e2e/kitchen-orchestra.picker.spec.ts',
-      'tests/e2e/picnic-train.picker.spec.ts',
-    ],
+    world: 'worldTrail',
+    specPrefix: 'station-trail',
+    extraMatch: [/^tests\/unit\/station-trail[^/]*$/],
   },
   {
     id: 'letter-monster',
-    match: [
-      /^src\/games\/letterMonster\//,
-      /^src\/content\/games\/letter-monster\.json$/,
-      /^public\/art\/props\/monster-[a-z]+\.svg$/,
-      /^tests\/unit\/letter-monster[^/]*$/,
-    ],
-    specs: ['tests/e2e/letter-monster.journey.spec.ts'],
+    game: 'letterMonster',
+    content: 'letter-monster',
+    specPrefix: 'letter-monster',
+    extraMatch: [/^public\/art\/props\/monster-[a-z]+\.svg$/, /^tests\/unit\/letter-monster[^/]*$/],
   },
   {
     id: 'seed-to-flower',
-    match: [
-      /^src\/games\/seedFlower\//,
-      /^src\/content\/games\/seed-to-flower\.json$/,
+    game: 'seedFlower',
+    content: 'seed-to-flower',
+    specPrefix: 'seed-to-flower',
+    extraMatch: [
       /^public\/art\/props\/(seed|sprout|flower-bud|watering-can|sun)\.svg$/,
       /^tests\/unit\/seed-to-flower[^/]*$/,
     ],
-    specs: ['tests/e2e/seed-to-flower.journey.spec.ts'],
   },
   {
     id: 'leisure-colouring',
-    match: [
-      /^src\/games\/colouring\//,
+    game: 'colouring',
+    content: 'leisure-colouring',
+    specPrefix: 'leisure-colouring',
+    extraMatch: [
       /^src\/core\/colouring\//,
-      /^src\/content\/games\/leisure-colouring\.json$/,
       /^src\/ui\/colouringChrome\.ts$/,
       /^src\/assets\/art\/(colouringManifest|puppetColor)\.ts$/,
       /^src\/anim\/puppetColorMotion\.ts$/,
@@ -245,69 +198,52 @@ export const GAME_RULES = [
       /^tests\/shared\/leisureColouringPages\.ts$/,
       /^tests\/fixtures\/colouring\//,
       /^tests\/e2e\/helpers\/colouringArtCheck\.ts$/,
-      // Phone chrome reflow (portrait H1/H2 and landscape phones), shared with Sticker Board.
       /^src\/ui\/phoneChromeLayout\.ts$/,
       /^tests\/e2e\/helpers\/phoneChromeCheck\.ts$/,
       /^tests\/unit\/phoneChromeLayout[^/]*$/,
       /^tests\/unit\/(leisure-colouring|puppetColorMotion)[^/]*$/,
     ],
-    specs: COLOURING_SPECS,
   },
   {
     id: 'sorting-beds',
-    match: [
-      /^src\/games\/sorting\//,
-      /^src\/content\/games\/sorting-beds\.json$/,
+    game: 'sorting',
+    content: 'sorting-beds',
+    specPrefix: 'sorting-beds',
+    extraMatch: [
       /^src\/anim\/(homesTrainMotion|sortPackMotion|trainLayout)\.ts$/,
       /^public\/art\/(homes|train)\//,
       /^tests\/unit\/(sorting-beds|sortPackMotion|homesTrainMotion|trainLayout)[^/]*$/,
     ],
-    specs: ['tests/e2e/sorting-beds.journey.spec.ts', 'tests/e2e/sorting-beds.platform.spec.ts'],
   },
   {
     id: 'picnic-train',
-    match: [
-      /^src\/games\/picnic\//,
-      /^src\/content\/games\/picnic-train\.json$/,
-      /^tests\/e2e\/helpers\/picnic\.ts$/,
-      /^tests\/unit\/picnic-train[^/]*$/,
-    ],
-    specs: [
-      'tests/e2e/picnic-train.journey.spec.ts',
-      'tests/e2e/picnic-train.picker.spec.ts',
-      'tests/e2e/picnic-train.platform.spec.ts',
-      'tests/e2e/picnic-train.portrait-phone.spec.ts',
-    ],
+    game: 'picnic',
+    content: 'picnic-train',
+    specPrefix: 'picnic-train',
+    extraMatch: [/^tests\/e2e\/helpers\/picnic\.ts$/, /^tests\/unit\/picnic-train[^/]*$/],
   },
   {
     id: 'sticker-board',
-    match: [
-      /^src\/games\/stickers\//,
+    game: 'stickers',
+    content: 'sticker-board',
+    specPrefix: 'sticker-board',
+    extraMatch: [
       /^src\/core\/stickers\//,
-      /^src\/content\/games\/sticker-board\.json$/,
       /^src\/ui\/stickerBoardChrome\.ts$/,
       /^src\/assets\/art\/stickerBoardManifest\.ts$/,
       /^public\/art\/(stickers|scenes\/sticker-board)\//,
       /^tests\/unit\/sticker-board[^/]*$/,
-      // Phone chrome reflow (portrait H1/H2 and landscape phones), shared with Colouring Time.
       /^src\/ui\/phoneChromeLayout\.ts$/,
       /^tests\/e2e\/helpers\/phoneChromeCheck\.ts$/,
       /^tests\/unit\/phoneChromeLayout[^/]*$/,
     ],
-    specs: [
-      'tests/e2e/sticker-board.journey.spec.ts',
-      'tests/e2e/sticker-board.landscape-phone.spec.ts',
-      'tests/e2e/sticker-board.portrait-phone.spec.ts',
-    ],
   },
   {
-    // Mystery Egg prototype (docs/specs/mystery-egg.md) and its game shell (docs/specs/game-shell.md): the folder, asset
-    // manifest, media (added by the Gemini PR) and unit tests select both journeys (the shell map is the entry of the
-    // Workshop game). The map button lives in shared files (MapScene, hud, shell.css) that already select the smoke set.
-    // Workshop level 20 (docs/specs/workshop-l20.md) lives in the same folder and shares its modules, so it selects its spec too.
+    // Mystery Egg / Workshop: one folder, several spec prefixes (shell, preview, workshop packs).
     id: 'mystery-egg',
-    match: [
-      /^src\/games\/mysteryEgg\//,
+    game: 'mysteryEgg',
+    specPrefix: ['mystery-egg', 'game-shell', 'workshop-', 'preview-route'],
+    extraMatch: [
       /^src\/content\/(mysteryEgg|workshop|workshopLibrary|workshopVoice)Assets\.json$/,
       /^src\/content\/workshopFeatureIcons\.json$/,
       /^src\/game\/previewRoute\.ts$/,
@@ -318,293 +254,105 @@ export const GAME_RULES = [
       /^tests\/unit\/(mystery-egg|game-shell)[^/]*$/,
       /^tests\/(unit|e2e)\/workshop-free-placement/,
       /^tests\/(unit|e2e)\/workshop-features/,
-      // The Workshop L2-L4 pack (docs/specs/workshop-l2-l4.md) lives in the same folder.
       /^tests\/(unit|e2e)\/workshop-l2-l4/,
     ],
-    specs: [
-      'tests/e2e/mystery-egg.journey.spec.ts',
-      'tests/e2e/game-shell.journey.spec.ts',
-      'tests/e2e/game-shell.nits.spec.ts',
-      'tests/e2e/game-shell.speaker.spec.ts',
-      'tests/e2e/workshop-l20.spec.ts',
-      'tests/e2e/preview-route.spec.ts',
-      'tests/e2e/workshop-free-placement.spec.ts',
-      'tests/e2e/workshop-features.spec.ts',
-      'tests/e2e/workshop-l2-l4.spec.ts',
-    ],
-  },
-  {
-    // Workshop free placement (docs/specs/workshop-free-placement.md): its engine folder is covered by the mystery-egg rule; the
-    // parent screen (the "always show markers" switch) and the settings schema (its default and coercion) select its spec too.
-    id: 'workshop-free-placement',
-    match: [/^src\/ui\/parent\.ts$/, /^src\/core\/storage\/schema\.ts$/, /^tests\/e2e\/helpers\/parentGate\.ts$/, /^tests\/(unit|e2e)\/workshop-free-placement/],
-    specs: ['tests/e2e/workshop-free-placement.spec.ts'],
-  },
-  {
-    // Workshop features (docs/specs/workshop-features.md): the parent switches (parent screen, settings schema), the first-boot launch
-    // race (main.ts, PreloadScene, the launch scene list) and its own tests select its spec; the engine is under the mystery-egg rule.
-    id: 'workshop-features',
-    match: [
-      /^src\/ui\/parent\.ts$/,
-      /^src\/core\/storage\/schema\.ts$/,
-      /^src\/main\.ts$/,
-      /^src\/anim\/PreloadScene\.ts$/,
-      /^src\/game\/launchScenes\.ts$/,
-      /^tests\/e2e\/helpers\/parentGate\.ts$/,
-      /^tests\/(unit|e2e)\/workshop-features/,
-    ],
-    specs: ['tests/e2e/workshop-features.spec.ts'],
   },
   {
     id: 'science-world',
-    // Science World map area: its building art and its entry (one game: direct; none: coming-soon picker). MapScene stays smoke-only.
-    match: [
-      /^public\/art\/buildings\//,
-      /^tests\/unit\/science-world[^/]*$/,
-    ],
-    specs: ['tests/e2e/science-world.map.spec.ts'],
+    specPrefix: 'science-world',
+    extraMatch: [/^public\/art\/buildings\//, /^tests\/unit\/science-world[^/]*$/],
   },
   {
     id: 'potion-lab',
-    match: [
-      /^src\/games\/potionLab\//,
-      /^src\/content\/games\/potion-lab\.json$/,
+    game: 'potionLab',
+    content: 'potion-lab',
+    specPrefix: 'potion-lab',
+    extraSpecs: ['tests/e2e/science-world.map.spec.ts'],
+    extraMatch: [
       /^public\/art\/props\/mixing-bowl\.svg$/,
       /^public\/art\/palette\/pot-(red|yellow|blue)\.svg$/,
       /^tests\/unit\/potion-lab[^/]*$/,
     ],
-    specs: ['tests/e2e/potion-lab.journey.spec.ts', 'tests/e2e/science-world.map.spec.ts'],
   },
   {
-    // Wardrobe (docs/specs/wardrobe.md): HUD entry, scene, pure model, content and art. hud.ts and
-    // appContext.ts are shared and fall back to the smoke set on their own; they are not listed here.
-    // Pass 2 (outfit on the bear on the map and in games): the shared dress helper lives in
-    // src/core/wardrobe/ (already matched) and the map mascot in src/worlds/mapBear.ts. MapScene.ts,
-    // Character.ts and the game scenes are NOT listed: a MapScene-only change keeps selecting the smoke set.
     id: 'wardrobe',
-    match: [
+    game: 'wardrobe',
+    world: 'mapBear',
+    specPrefix: 'wardrobe',
+    extraMatch: [
       /^src\/core\/wardrobe\//,
       /^src\/content\/wardrobe\//,
-      /^src\/games\/wardrobe\//,
       /^src\/ui\/wardrobeChrome\.ts$/,
       /^src\/assets\/art\/wardrobeManifest\.ts$/,
-      /^src\/worlds\/mapBear\.ts$/,
       /^public\/art\/wardrobe\//,
       /^tests\/unit\/wardrobe[^/]*$/,
     ],
-    specs: ['tests/e2e/wardrobe.journey.spec.ts', 'tests/e2e/wardrobe.pass2.spec.ts'],
   },
   {
     id: 'sink-or-float',
-    match: [
-      /^src\/games\/sinkFloat\//,
-      /^src\/content\/games\/sink-or-float\.json$/,
-      /^public\/art\/props\/(water-tank|float-[a-z]+)\.svg$/,
-      /^tests\/unit\/sink-or-float[^/]*$/,
-    ],
-    specs: ['tests/e2e/sink-or-float.journey.spec.ts', 'tests/e2e/science-world.map.spec.ts'],
+    game: 'sinkFloat',
+    content: 'sink-or-float',
+    specPrefix: 'sink-or-float',
+    extraSpecs: ['tests/e2e/science-world.map.spec.ts'],
+    extraMatch: [/^public\/art\/props\/(water-tank|float-[a-z]+)\.svg$/, /^tests\/unit\/sink-or-float[^/]*$/],
   },
   {
     id: 'magic-magnet',
-    match: [
-      /^src\/games\/magicMagnet\//,
-      /^src\/content\/games\/magic-magnet\.json$/,
-      /^public\/art\/magnet\//,
-      /^tests\/unit\/magic-magnet[^/]*$/,
-    ],
-    specs: ['tests/e2e/magic-magnet.journey.spec.ts', 'tests/e2e/science-world.map.spec.ts'],
-  },
-  {
-    id: 'home-game-hints',
-    match: [
-      /^src\/games\/homeGameHint\.ts$/,
-      /^tests\/unit\/home-game-hint[^/]*$/,
-    ],
-    specs: [
-      'tests/e2e/home-game-hints.spec.ts',
-      'tests/e2e/picnic-train.journey.spec.ts',
-      'tests/e2e/balloon-pop.journey.spec.ts',
-    ],
+    game: 'magicMagnet',
+    content: 'magic-magnet',
+    specPrefix: 'magic-magnet',
+    extraSpecs: ['tests/e2e/science-world.map.spec.ts'],
+    extraMatch: [/^public\/art\/magnet\//, /^tests\/unit\/magic-magnet[^/]*$/],
   },
   {
     id: 'balloon-pop',
-    match: [
-      /^src\/games\/balloon\//,
-      /^src\/content\/games\/balloon-pop\.json$/,
-      /^tests\/unit\/balloon-pop[^/]*$/,
-    ],
-    specs: ['tests/e2e/balloon-pop.journey.spec.ts', 'tests/e2e/balloon-pop.floating.spec.ts'],
+    game: 'balloon',
+    content: 'balloon-pop',
+    specPrefix: 'balloon-pop',
+    extraMatch: [/^tests\/unit\/balloon-pop[^/]*$/],
   },
   {
     id: 'number-bridge',
-    match: [
-      /^src\/games\/numberBridge\//,
-      /^src\/content\/games\/number-bridge\.json$/,
+    game: 'numberBridge',
+    content: 'number-bridge',
+    specPrefix: 'number-bridge',
+    extraMatch: [
       /^public\/art\/props\/(bridge-stone|stone-pile)\.svg$/,
       /^tests\/unit\/number-bridge[^/]*$/,
     ],
-    specs: ['tests/e2e/number-bridge.journey.spec.ts'],
-  },
-  {
-    id: 'credits',
-    match: [
-      /^src\/content\/credits[^/]*$/,
-      /^src\/ui\/credits\.ts$/,
-      /^tests\/unit\/credits[^/]*$/,
-    ],
-    specs: ['tests/e2e/credits.spec.ts'],
-  },
-  {
-    id: 'build-info',
-    // The parent screen shows the build info line, so parent.ts also selects the smoke set (shared UI).
-    match: [
-      /^src\/buildInfo\.ts$/,
-      /^build\/buildDefines\.ts$/,
-      /^src\/ui\/parent\.ts$/,
-      /^tests\/unit\/buildInfo[^/]*$/,
-    ],
-    specs: ['tests/e2e/buildInfo.spec.ts'],
-  },
-  {
-    // The per-child parent profile page (name, age track, language, age5 French-higher / difficulty, reset progress).
-    // Its pure helpers (schema, adaptive start level / start-floor lift) are shared runtime code and select the smoke set by default.
-    id: 'parent-profile',
-    match: [
-      /^src\/ui\/parent\.ts$/,
-      /^src\/ui\/parentLevels\.ts$/,
-      /^src\/ui\/parentProfileEdits\.ts$/,
-      /^src\/styles\/shell\.css$/,
-      /^tests\/unit\/(parent-profile|profileLanguage|startingLevel|startFloor)[^/]*$/,
-    ],
-    specs: ['tests/e2e/parent-profile.spec.ts'],
-  },
-  {
-    id: 'help-card',
-    // The shell is also shared code, so shell.ts additionally selects the smoke set.
-    match: [/^src\/ui\/shell\.ts$/],
-    specs: ['tests/e2e/help-card.shell.spec.ts'],
-  },
-  {
-    id: 'press-guard',
-    // The shell stops every press on its DOM (screens, gate, pickers, top bars) from reaching Phaser's window listeners
-    // (src/ui/pressGuard.ts): the press-through specs press DOM buttons that sit over map buildings. Both files also select the smoke set.
-    match: [/^src\/ui\/pressGuard\.ts$/, /^src\/ui\/shell\.ts$/],
-    specs: ['tests/e2e/parent-gate.press-through.spec.ts', 'tests/e2e/picker.press-through.spec.ts'],
-  },
-  {
-    id: 'parent-gate',
-    // The parent button (tap -> multiplication gate) lives on the profile select and the HUD top bars: those shared files
-    // (and shell.css) also select the smoke set via ALSO_SMOKE. Its unit tests select only the gate spec. The gate helper is also used
-    // by the workshop parent-switch specs and the workshop parent-button spec (their rules list it too).
-    match: [
-      /^src\/ui\/profileSelect\.ts$/,
-      /^src\/ui\/hud\.ts$/,
-      /^src\/styles\/shell\.css$/,
-      /^tests\/unit\/parent-gate[^/]*$/,
-      /^tests\/e2e\/helpers\/parentGate\.ts$/,
-    ],
-    specs: ['tests/e2e/parent-gate.spec.ts'],
-  },
-  {
-    // The build-time time-economy flag (src/config/features.ts): the flag-off spec runs with the economy paused, and the config
-    // folder also selects the smoke set (ALSO_SMOKE) because the flag changes what every screen shows. The parent screen and the
-    // settings schema read the flag (parent time UI, the gate), so they select the flag spec too.
-    id: 'time-economy-flag',
-    match: [
-      /^src\/config\//,
-      /^src\/ui\/parent\.ts$/,
-      /^src\/core\/storage\/schema\.ts$/,
-      /^tests\/unit\/timeEconomy[^/]*$/,
-      /^tests\/setup\/timeEconomyOn\.ts$/,
-    ],
-    specs: ['tests/e2e/time-economy-flag.spec.ts'],
-  },
-  {
-    // The game HUD top bar (RestaurantHud) and the prompt bubble live in hud.ts and shell.css; their phone-portrait and
-    // landscape geometry is pinned by one spec that enters 8 games by real taps.
-    id: 'game-topbar',
-    match: [/^src\/ui\/hud\.ts$/, /^src\/styles\/shell\.css$/],
-    specs: ['tests/e2e/portrait-topbar.phone.spec.ts'],
   },
 ];
 
 /**
- * The only paths that select nothing: clearly non-runtime. Everything else that changed
- * (src, web, public, config, scripts, tools, build, workflows, unknown paths) selects the smoke set.
+ * Core / shared runtime and build config: a change here can break any world, so
+ * the selector returns the full e2e suite.
  */
-const NO_E2E = [
-  /\.md$/i,
-  /^docs\//,
-  // Prototype files at the repository root (not built by Vite).
-  /^(index\.html|app\.js|style\.css|sw\.js|manifest\.json|icon[^/]*)$/,
-  // Unit-only tests (game-mapped ones are handled by GAME_RULES before this point).
-  /^tests\/unit\//,
-];
-
-/** Directly mapped files that are also shared runtime code. */
-const ALSO_SMOKE = [
+export const CORE_PATHS = [
+  // Engine / boot
+  /^src\/game\/(createGame|appContext|launchScenes|baseSize)\.ts$/,
+  /^src\/games\/templates\//,
   /^src\/worlds\/MapScene\.ts$/,
-  /^src\/game\/createGame\.ts$/,
-  /^src\/pwa\.ts$/,
-  /^src\/ui\/shell\.ts$/,
-  /^src\/ui\/pressGuard\.ts$/,
-  /^src\/ui\/picker\//,
-  /^src\/ui\/parent\.ts$/,
-  /^src\/core\/storage\/schema\.ts$/,
-  /^tests\/e2e\/helpers\/journey\.ts$/,
-  /^src\/ui\/profileSelect\.ts$/,
-  /^src\/config\//,
-  /^src\/ui\/hud\.ts$/,
+  /^src\/anim\/PreloadScene\.ts$/,
+  /^src\/pwa(\.ts|\/)/,
+  /^src\/main\.ts$/,
+  // Shell + HUD (and the shell-adjacent press guard / profile select)
+  /^src\/ui\/(shell|hud|pressGuard|profileSelect)\.ts$/,
   /^src\/styles\/shell\.css$/,
+  // Audio
+  /^src\/core\/audio\//,
+  // Storage / save
+  /^src\/core\/storage\//,
+  // Shared feature flags
+  /^src\/config\//,
+  // vite / playwright / package / tsconfig
+  /^package(-lock)?\.json$/,
+  /^vite\.config\./,
+  /^vitest\.config\./,
+  /^playwright\.config\./,
+  /^tsconfig(\..+)?\.json$/,
+  // Workflows and CI config
+  /^\.github\//,
 ];
-
-const norm = (f) => f.trim().replace(/\\/g, '/').replace(/^\.\//, '');
-
-export function parseChangedFiles(text) {
-  return text
-    .split(/\r?\n/)
-    .map(norm)
-    .filter(Boolean);
-}
-
-/**
- * @param {string[]} changedFiles repo-relative paths
- * @param {string[]} [existingSpecs] when given, selected specs not in this list (deleted) are dropped
- * @returns {string[]} sorted, de-duplicated spec paths
- */
-export function selectAffectedE2e(changedFiles, existingSpecs) {
-  const selected = new Set();
-  for (const raw of changedFiles) {
-    const file = norm(raw);
-    if (!file) continue;
-
-    if (file.startsWith(E2E) && file.endsWith('.spec.ts')) {
-      selected.add(file);
-      continue;
-    }
-
-    let direct = false;
-    for (const rule of GAME_RULES) {
-      if (rule.match.some((re) => re.test(file))) {
-        direct = true;
-        for (const s of rule.specs) selected.add(s);
-      }
-    }
-
-    // Game-specific files select only their game. Shared UI that also has a direct mapping
-    // (shell help, game picker) additionally selects the smoke set.
-    if (direct && !ALSO_SMOKE.some((re) => re.test(file))) continue;
-    if (NO_E2E.some((re) => re.test(file))) continue;
-    // Anything else (shared runtime, config, scripts, tooling, unknown paths): smoke, never zero.
-    for (const s of SMOKE_SPECS) selected.add(s);
-  }
-  let result = [...selected];
-  if (existingSpecs) {
-    const keep = new Set(existingSpecs);
-    result = result.filter((s) => keep.has(s));
-  }
-  return result.sort();
-}
 
 /** Recursively lists tests/e2e/**\/*.spec.ts (repo-relative, forward slashes, sorted). */
 export function listSpecs(root) {
@@ -620,27 +368,224 @@ export function listSpecs(root) {
   return out.sort();
 }
 
+const DISK_SPECS = listSpecs(ROOT);
+
+function specsForPrefixes(prefixes, extra = []) {
+  const prefs = Array.isArray(prefixes) ? prefixes : [prefixes];
+  const out = new Set(extra);
+  for (const s of DISK_SPECS) {
+    if (!s.startsWith(E2E) || !s.endsWith('.spec.ts')) continue;
+    const name = s.slice(E2E.length);
+    if (prefs.some((p) => name.startsWith(p))) out.add(s);
+  }
+  return [...out].sort();
+}
+
+function ruleFromWorld(world) {
+  const match = [];
+  if (world.game) match.push(new RegExp(`^src\\/games\\/${world.game}\\/`));
+  if (world.world) match.push(new RegExp(`^src\\/worlds\\/${world.world}`));
+  if (world.content) match.push(new RegExp(`^src\\/content\\/games\\/${world.content}\\.json$`));
+  if (world.extraMatch) match.push(...world.extraMatch);
+  return {
+    id: world.id,
+    match,
+    specs: specsForPrefixes(world.specPrefix, world.extraSpecs ?? []),
+  };
+}
+
+/**
+ * Shared / feature rules that are not a single world path. Every tests/e2e/*.spec.ts
+ * must appear in some `specs` list or in SMOKE_SPECS.
+ */
+const EXTRA_RULES = [
+  {
+    // The shared picker and station trail are the way into every world with 2+ games (and the coming-soon picker for a world with none).
+    id: 'picker',
+    match: [/^src\/ui\/picker\//],
+    specs: PICKER_SPECS,
+  },
+  {
+    // The shared Workshop chrome kit (docs/specs/home-h2.md), proved on Shadow Match.
+    id: 'home-h2',
+    match: [/^src\/ui\/chromeKit(Overlay)?\.ts$/, /^src\/content\/gameHints\.ts$/, /^tests\/(unit|e2e)\/home-h2/],
+    specs: ['tests/e2e/home-h2.kit.spec.ts', 'tests/e2e/shadow-match.journey.spec.ts'],
+  },
+  {
+    id: 'picker-press-through',
+    match: [/^tests\/e2e\/helpers\/pickerPressThrough\.ts$/],
+    specs: ['tests/e2e/picker.press-through.spec.ts'],
+  },
+  {
+    // Workshop free placement (docs/specs/workshop-free-placement.md): its engine folder is covered by the mystery-egg rule; the
+    // parent screen (the "always show markers" switch) selects its spec too. schema.ts is core (full suite).
+    id: 'workshop-free-placement',
+    match: [/^src\/ui\/parent\.ts$/, /^tests\/(unit|e2e)\/workshop-free-placement/],
+    specs: ['tests/e2e/workshop-free-placement.spec.ts'],
+  },
+  {
+    // Workshop features (docs/specs/workshop-features.md): the parent switches and its own tests select its spec;
+    // main.ts / PreloadScene / launchScenes / schema.ts are core (full suite).
+    id: 'workshop-features',
+    match: [/^src\/ui\/parent\.ts$/, /^tests\/(unit|e2e)\/workshop-features/],
+    specs: ['tests/e2e/workshop-features.spec.ts'],
+  },
+  {
+    id: 'home-game-hints',
+    match: [/^src\/games\/homeGameHint\.ts$/, /^tests\/unit\/home-game-hint[^/]*$/],
+    specs: [
+      'tests/e2e/home-game-hints.spec.ts',
+      'tests/e2e/picnic-train.journey.spec.ts',
+      'tests/e2e/balloon-pop.journey.spec.ts',
+    ],
+  },
+  {
+    id: 'credits',
+    match: [/^src\/content\/credits[^/]*$/, /^src\/ui\/credits\.ts$/, /^tests\/unit\/credits[^/]*$/],
+    specs: ['tests/e2e/credits.spec.ts'],
+  },
+  {
+    id: 'build-info',
+    match: [/^src\/buildInfo\.ts$/, /^build\/buildDefines\.ts$/, /^src\/ui\/parent\.ts$/, /^tests\/unit\/buildInfo[^/]*$/],
+    specs: ['tests/e2e/buildInfo.spec.ts'],
+  },
+  {
+    // The per-child parent profile page (name, age track, language, age5 French-higher / difficulty, reset progress).
+    id: 'parent-profile',
+    match: [
+      /^src\/ui\/parent\.ts$/,
+      /^src\/ui\/parentLevels\.ts$/,
+      /^src\/ui\/parentProfileEdits\.ts$/,
+      /^tests\/unit\/(parent-profile|profileLanguage|startingLevel|startFloor)[^/]*$/,
+    ],
+    specs: ['tests/e2e/parent-profile.spec.ts'],
+  },
+  {
+    id: 'help-card',
+    // shell.ts is core (full suite); the rule keeps this spec reachable in the map.
+    match: [/^src\/ui\/shell\.ts$/],
+    specs: ['tests/e2e/help-card.shell.spec.ts'],
+  },
+  {
+    id: 'press-guard',
+    // pressGuard.ts and shell.ts are core (full suite); the rule keeps these specs reachable in the map.
+    match: [/^src\/ui\/pressGuard\.ts$/, /^src\/ui\/shell\.ts$/],
+    specs: ['tests/e2e/parent-gate.press-through.spec.ts', 'tests/e2e/picker.press-through.spec.ts'],
+  },
+  {
+    id: 'parent-gate',
+    // profileSelect.ts, hud.ts and shell.css are core (full suite). Unit tests and the
+    // parent-profile-adjacent files still select only the gate spec.
+    match: [/^tests\/unit\/parent-gate[^/]*$/],
+    specs: ['tests/e2e/parent-gate.spec.ts'],
+  },
+  {
+    id: 'time-economy-flag',
+    // src/config/** and schema.ts are core (full suite). Parent UI and the flag unit tests
+    // still select the flag-off spec.
+    match: [/^src\/ui\/parent\.ts$/, /^tests\/unit\/timeEconomy[^/]*$/, /^tests\/setup\/timeEconomyOn\.ts$/],
+    specs: ['tests/e2e/time-economy-flag.spec.ts'],
+  },
+  {
+    // Listed so the spec stays in the map; hud.ts and shell.css are core (full suite),
+    // and the picker rule already includes this spec.
+    id: 'game-topbar',
+    match: [/^src\/ui\/hud\.ts$/, /^src\/styles\/shell\.css$/],
+    specs: ['tests/e2e/portrait-topbar.phone.spec.ts'],
+  },
+];
+
+/** Explicit map, built from WORLD_PATHS plus the shared/feature rules above. */
+export const GAME_RULES = [...WORLD_PATHS.map(ruleFromWorld), ...EXTRA_RULES];
+
+/**
+ * The only paths that select nothing: clearly non-runtime. Unmapped code, config
+ * and tooling fall through to the full suite instead.
+ */
+const NO_E2E = [
+  /\.md$/i,
+  /^docs\//,
+  // Prototype files at the repository root (not built by Vite).
+  /^(index\.html|app\.js|style\.css|sw\.js|manifest\.json|icon[^/]*)$/,
+  // Unit-only tests (game-mapped ones are handled by GAME_RULES / CORE_PATHS before this point).
+  /^tests\/unit\//,
+];
+
+const norm = (f) => f.trim().replace(/\\/g, '/').replace(/^\.\//, '');
+
+export function parseChangedFiles(text) {
+  return text
+    .split(/\r?\n/)
+    .map(norm)
+    .filter(Boolean);
+}
+
+function allSpecs(existingSpecs) {
+  if (existingSpecs) return [...existingSpecs].sort();
+  return [...DISK_SPECS].sort();
+}
+
+/**
+ * @param {string[]} changedFiles repo-relative paths
+ * @param {string[]} [existingSpecs] when given, selected specs not in this list (deleted) are dropped
+ * @returns {string[]} sorted, de-duplicated spec paths
+ */
+export function selectAffectedE2e(changedFiles, existingSpecs) {
+  const selected = new Set();
+  let wantFull = false;
+  for (const raw of changedFiles) {
+    const file = norm(raw);
+    if (!file) continue;
+
+    if (file.startsWith(E2E) && file.endsWith('.spec.ts')) {
+      selected.add(file);
+      continue;
+    }
+
+    if (CORE_PATHS.some((re) => re.test(file))) {
+      wantFull = true;
+      continue;
+    }
+
+    let direct = false;
+    for (const rule of GAME_RULES) {
+      if (rule.match.some((re) => re.test(file))) {
+        direct = true;
+        for (const s of rule.specs) selected.add(s);
+      }
+    }
+    if (direct) continue;
+    if (NO_E2E.some((re) => re.test(file))) continue;
+    // Unmapped code, config, scripts, tooling, unknown paths: full suite, never zero.
+    wantFull = true;
+  }
+  if (wantFull) return allSpecs(existingSpecs);
+  let result = [...selected];
+  if (existingSpecs) {
+    const keep = new Set(existingSpecs);
+    result = result.filter((s) => keep.has(s));
+  }
+  return result.sort();
+}
+
 const ZERO_SHA = /^0+$/;
 
 /**
  * Selects specs for `git diff base...head`. Never selects zero specs because the diff is unavailable:
- * a missing/all-zeros base or a throwing `diff` returns the smoke set plus a `::warning::` line.
+ * a missing/all-zeros base or a throwing `diff` returns the full e2e suite plus a `::warning::` line.
  *
  * @param {{ base?: string, head?: string, diff: (range: string) => string, existingSpecs?: string[] }} opts
  *   `diff(range)` returns `git diff --name-only <range>` output and may throw.
  * @returns {{ changed: string[], specs: string[], warning: string | null }}
  */
-export function selectAffectedE2eOrSmokeOnDiffFailure({ base, head = 'HEAD', diff, existingSpecs }) {
-  const smoke = () => {
-    const keep = existingSpecs ? new Set(existingSpecs) : null;
-    return SMOKE_SPECS.filter((s) => !keep || keep.has(s)).sort();
-  };
+export function selectAffectedE2eOrFullOnDiffFailure({ base, head = 'HEAD', diff, existingSpecs }) {
+  const full = () => allSpecs(existingSpecs);
   const trimmed = (base ?? '').trim();
   if (!trimmed || ZERO_SHA.test(trimmed)) {
     return {
       changed: [],
-      specs: smoke(),
-      warning: '::warning::affected-e2e: diff base was missing or unusable (empty or all zeros); running the smoke e2e set instead of skipping.',
+      specs: full(),
+      warning: '::warning::affected-e2e: diff base was missing or unusable (empty or all zeros); running the full e2e suite instead of skipping.',
     };
   }
   const range = `${trimmed}...${head}`;
@@ -651,12 +596,15 @@ export function selectAffectedE2eOrSmokeOnDiffFailure({ base, head = 'HEAD', dif
     const reason = String(err && err.message ? err.message : err).split('\n')[0];
     return {
       changed: [],
-      specs: smoke(),
-      warning: `::warning::affected-e2e: git diff failed for ${range} (${reason}); running the smoke e2e set instead of skipping.`,
+      specs: full(),
+      warning: `::warning::affected-e2e: git diff failed for ${range} (${reason}); running the full e2e suite instead of skipping.`,
     };
   }
   return { changed, specs: selectAffectedE2e(changed, existingSpecs), warning: null };
 }
+
+/** @deprecated Use selectAffectedE2eOrFullOnDiffFailure. Kept as an alias. */
+export const selectAffectedE2eOrSmokeOnDiffFailure = selectAffectedE2eOrFullOnDiffFailure;
 
 function git(root, args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' });
@@ -700,8 +648,8 @@ function main() {
     changed = opts.files.map(norm).filter(Boolean);
     specs = selectAffectedE2e(changed, existingSpecs);
   } else if (opts.base !== null && opts.base !== undefined) {
-    // Missing base or a failed diff selects the smoke set with a warning, never zero specs.
-    const r = selectAffectedE2eOrSmokeOnDiffFailure({
+    // Missing base or a failed diff selects the full suite with a warning, never zero specs.
+    const r = selectAffectedE2eOrFullOnDiffFailure({
       base: opts.base,
       head: opts.head,
       diff: (range) => git(root, ['diff', '--name-only', range]),
