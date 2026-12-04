@@ -2,7 +2,6 @@
 // A bad def fails at module load and in unit tests, never silently at runtime. `settings` is deliberately not part of a def
 // (magnet / game speed come from storage).
 import { z } from 'zod';
-import { markerBand } from '../freePlacement/markers';
 
 const pt = z.object({ x: z.number(), y: z.number() });
 const box = z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() });
@@ -83,9 +82,9 @@ export const failRule = z.object({
 });
 
 export const levelDef = z.object({
-  id: z.number().int().min(1).max(23),
+  id: z.number().int().min(1).max(30),
   title: z.object({ fr: z.string(), he: z.string().optional(), en: z.string().optional() }),
-  markerBand: z.enum(['early', 'advanced']), // must equal freePlacement/markers.ts markerBand(id)
+  markerBand: z.enum(['early', 'advanced']), // source of truth for the markers; authoring rule: early L1-L12, advanced L13-L30 (markers.ts markerBandForLevel)
   theme: z.string(), // §8.3 vocabulary
   world: z.object({ width: z.literal(1280), height: z.literal(800) }),
   run: z.object({
@@ -206,9 +205,6 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
   for (const id of [...def.art.bg, ...def.art.extras]) {
     if (!deps.artIds.has(id)) throw new Error(`${tag}: art id "${id}" is not in the art manifest`);
   }
-
-  const expectedBand = markerBand(def.id);
-  if (def.markerBand !== expectedBand) throw new Error(`${tag}: markerBand "${def.markerBand}" disagrees with markers.ts markerBand(${String(def.id)}) = "${expectedBand}"`);
 
   def.solutions.forEach((placement, i) => { checkPlacement(`${tag} solutions[${String(i)}]`, placement, accepts); });
   def.wrongRows.forEach((row) => { checkPlacement(`${tag} wrongRows "${row.name}"`, row.placement, accepts); });

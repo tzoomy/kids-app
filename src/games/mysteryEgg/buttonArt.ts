@@ -52,7 +52,7 @@ export function isDeliveredUiButton(id: UiButtonId): boolean {
 
 export type PlaqueColours = { plate: number; outline: number };
 
-/** Plain rounded plaque, centred on (0, 0): fill, a soft bottom shade, and an outline. No icon. */
+/** Plain rounded plaque, centred on (0, 0): fill, a soft bottom shade, and an outline. The plate only; callers add the role glyph. */
 export function drawPlaque(g: G, w: number, h: number, kind: PlaqueKind = 'rect', colours: PlaqueColours = BUTTON_ART): void {
   const r = Math.min(w, h) / 2;
   const radius = Math.min(30, r * 0.45);
