@@ -7,6 +7,7 @@ import { lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registr
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
 import { packFailInputFor, planPackFailure, type PackFailInput } from '../../src/games/mysteryEgg/workshop/levels/pack.hooks';
 import type { PartState } from '../../src/games/mysteryEgg/workshop/engine/hints';
+import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 
 const HINT: Record<number, string> = { 2: 'vo-he-ws-l02-hint', 3: 'vo-he-ws-l03-hint', 4: 'vo-he-ws-l04-hint' };
 const TRAY: Record<number, PartState[]> = {
@@ -90,7 +91,52 @@ describe('workshop L2-L4 fail feedback: no yawn sound', () => {
   });
 
   it('[AC-08] no fail path (base scene, generic level scene, fail hooks) names sfx-ws-yawn', () => {
-    const sources = ['WorkshopScene.ts', 'WorkshopLevelScene.ts', 'levels/pack.hooks.ts'];
+    const sources = ['WorkshopScene.ts', 'WorkshopLevelScene.ts', 'levels/pack.hooks.ts', 'levels/full6.hooks.ts'];
     for (const f of sources) expect(readFileSync(`src/games/mysteryEgg/workshop/${f}`, 'utf8'), f).not.toMatch(/sfx-ws-yawn/);
+  });
+});
+
+// Engine gap "short ladder hints only the first socket" (curve.md): the glow + ghost point at the NEXT needed socket across every
+// glowOrder entry, from the parts of this failure, so a two-part chain (Band 2) hints the second part once the first sits right.
+describe('workshop pack hint ladder: the next needed socket (multi-part levels)', () => {
+  const sock = (id: string, type: 'ramp' | 'plank', x: number) => ({ id, type, at: { x, y: 400 }, accepts: [type], snapRadius: 60 });
+  const twoPart: LevelDef = {
+    ...LEVELS[4],
+    placement: { mode: 'sockets', sockets: [sock('R2', 'ramp', 200), sock('R1', 'ramp', 300), sock('P1', 'plank', 500)] },
+    tray: [{ part: 'ramp', count: 1, variants: ['down-right', 'down-left'], flip: 'tap' }, { part: 'plank', count: 1, flip: 'none' }],
+    solutions: [{ R1: { part: 'ramp', variant: 'down-right' }, P1: { part: 'plank' } }],
+    // R2 is a hint socket no solution fills: glowOrder[0] without a solution no longer throws while a later entry has one.
+    hints: { ladder: 'short-2', glowOrder: ['R2', 'R1', 'P1'] },
+  };
+  const ramp = (socketId: string | null, variant = 'down-right'): PartState => ({ id: 'ramp', kind: 'ramp', socketId, variant });
+  const plank = (socketId: string | null): PartState => ({ id: 'plank', kind: 'plank', socketId });
+  const plan = (parts: PartState[], failedRuns = 2) => planPackFailure(packFailInputFor(twoPart, { failedRuns, reason: 'no-goal', parts }));
+
+  it('[AC-08] nothing placed: the first needed socket glows and ghosts its part', () => {
+    const p = plan([ramp(null), plank(null)]);
+    expect(p.hint).toEqual({ lineId: 'vo-he-hint-look', glow: 'R1' });
+    expect(p.ghost).toEqual({ partId: 'ramp', socketId: 'R1', orientation: 'down-right' });
+  });
+
+  it('[AC-08] the first part sits right: the second socket glows and ghosts the second part', () => {
+    const p = plan([ramp('R1'), plank(null)]);
+    expect(p.hint).toEqual({ lineId: 'vo-he-hint-look', glow: 'P1' });
+    expect(p.ghost).toEqual({ partId: 'plank', socketId: 'P1', orientation: 'upright' });
+  });
+
+  it('[AC-08] the target follows the current parts on every failure (a ramp turned the wrong way is hinted again)', () => {
+    expect(plan([ramp('R1'), plank(null)], 3).ghost?.socketId).toBe('P1');
+    expect(plan([ramp('R1', 'down-left'), plank('P1')], 4).ghost).toEqual({ partId: 'ramp', socketId: 'R1', orientation: 'down-right' });
+  });
+
+  it('[AC-08] everything right: no ghost; the glow names the first hinted socket (the scene drops a satisfied glow at once)', () => {
+    const p = plan([ramp('R1'), plank('P1')]);
+    expect(p.ghost).toBeNull();
+    expect(p.hint?.glow).toBe('R1');
+  });
+
+  it('[AC-08] a glowOrder with no solution anywhere is an authoring error', () => {
+    const bad: LevelDef = { ...twoPart, hints: { ladder: 'short-2', glowOrder: ['R2'] } };
+    expect(() => packFailInputFor(bad, { failedRuns: 2, reason: 'no-goal', parts: [] })).toThrow(/no solution for any hints.glowOrder entry/);
   });
 });
