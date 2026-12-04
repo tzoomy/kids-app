@@ -98,6 +98,9 @@ export function makeButton(
   const stopWatching = (): void => {
     scene.load.off(Phaser.Loader.Events.FILE_COMPLETE, onFileComplete);
     scene.load.off(Phaser.Loader.Events.COMPLETE, onLoadComplete);
+    // If the button is destroyed first (resize remakes Back, Skip in an overlay), also
+    // drop the once(SHUTDOWN) registration so it cannot accumulate on a long-lived scene.
+    scene.events.off(Phaser.Scenes.Events.SHUTDOWN, stopWatching);
   };
   if (artId) {
     scene.load.on(Phaser.Loader.Events.FILE_COMPLETE, onFileComplete);
