@@ -117,7 +117,12 @@ describe('[AC-08] aliases', () => {
     expect(assetEntry('capybara')).toBe(allAssetsManifest()['capybara']);
     expect(() => assetEntry('char-nobody-asleep')).toThrow(/Unknown/);
     expect(() => resolveAssetId('char-nobody-asleep')).toThrow(/Unknown/);
-    for (const e of Object.values(allAssetsManifest())) expect(e.aliases).toBeUndefined();
+    // The one shipped alias: Band 1's reward `prop-baker-hat` resolves to the whisk until Gemini's WebP lands
+    // (docs/specs/workshop-levels/band-1.md, Implementation notes); then it becomes its own entry and this list is empty again.
+    const aliases = Object.entries(allAssetsManifest()).flatMap(([id, e]) => (e.aliases ?? []).map((a) => [a, id]));
+    expect(aliases).toEqual([['prop-baker-hat', 'prop-whisk']]);
+    expect(resolveAssetId('prop-baker-hat')).toBe('prop-whisk');
+    expect(allAssetsManifest()['prop-baker-hat']).toBeUndefined();
   });
 });
 
