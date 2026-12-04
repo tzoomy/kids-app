@@ -155,11 +155,33 @@ export interface TrainPlan {
   capacity?: number;
 }
 
+export interface PicnicBuildSeed {
+  /** Force the engine size id (`n9` / `n10` on L8). */
+  sizeId?: string;
+  /** For a missing-task train: how many items are still missing (clamped to 1 .. size-1). */
+  missing?: number;
+}
+
+/** One-shot e2e seed for the next `buildTrain` (cleared when taken). */
+let picnicBuildSeed: PicnicBuildSeed | null = null;
+
+export function seedPicnicBuild(seed: PicnicBuildSeed | null): void {
+  picnicBuildSeed = seed;
+}
+
+export function takePicnicBuildSeed(): PicnicBuildSeed | null {
+  const seed = picnicBuildSeed;
+  picnicBuildSeed = null;
+  return seed;
+}
+
 export interface BuildTrainParams {
   levers: LevelLevers;
   /** The engine's choice, `n<size>` (see trainSizeCandidates), or `add-a-b` / `sub-a-b` on stretch levels. */
   sizeId: string;
   random: () => number;
+  /** When set, a missing-task train uses this missing count instead of a random one. */
+  missing?: number;
 }
 
 /** Fisher-Yates shuffle of a copy. */
@@ -183,7 +205,14 @@ export function buildTrain(params: BuildTrainParams): TrainPlan {
 
   let served: string[] = [];
   if (levers.task === 'missing') {
-    const k = 1 + Math.min(size - 2, Math.floor(random() * (size - 1))); // 1 .. size - 1
+    const missing =
+      params.missing === undefined
+        ? undefined
+        : Math.max(1, Math.min(size - 1, Math.floor(params.missing)));
+    const k =
+      missing === undefined
+        ? 1 + Math.min(size - 2, Math.floor(random() * (size - 1))) // 1 .. size - 1
+        : size - missing;
     const order = new Map(passengers.map((p, i) => [p.id, i]));
     served = shuffled(passengers.map((p) => p.id), random)
       .slice(0, k)

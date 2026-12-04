@@ -10,6 +10,7 @@ import type { SortingInfo } from '../games/sorting/types';
 import { seedAdaptiveLevel } from '../games/sorting/seedLevel';
 import { PicnicScene } from '../games/picnic/PicnicScene';
 import type { PicnicInfo } from '../games/picnic/types';
+import { seedPicnicBuild as setPicnicBuildSeed, type PicnicBuildSeed } from '../games/picnic/picnicLogic';
 import { HabitatScene } from '../games/habitat/HabitatScene';
 import type { HabitatInfo } from '../games/habitat/types';
 import { ColouringScene } from '../games/colouring/ColouringScene';
@@ -93,6 +94,8 @@ declare global {
       seedTimeEarningEnabled: (enabled: boolean) => void;
       /** Seeds the active profile's persisted Picnic Train level (level, cleanStreak 0, recent []) for every language. Call before entering. */
       seedPicnicLevel: (level: number) => void;
+      /** One-shot seed for the next train's size id and (for a missing task) missing count. Call before entering. */
+      seedPicnicBuild: (seed: PicnicBuildSeed) => void;
       /** Current Picnic Train (null when PicnicScene is not active or has no train); rectangles are page CSS px. */
       getPicnicInfo: () => PicnicInfo | null;
       /** Current Sorting Beds round (null when SortingScene is not active or has no round); rectangles are page CSS px. */
@@ -408,6 +411,9 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
         level,
         localDayKey(new Date(context.nowMs())),
       );
+    },
+    seedPicnicBuild(seed) {
+      setPicnicBuildSeed(seed);
     },
     getPicnicInfo() {
       const scene = game.scene.getScene('PicnicScene') as PicnicScene | null;
