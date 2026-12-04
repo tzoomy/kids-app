@@ -50,6 +50,18 @@ export function isDeliveredUiButton(id: UiButtonId): boolean {
   return Object.keys(UI_BUTTON_WEBP).some((path) => path.endsWith(`/${id}.webp`));
 }
 
+/**
+ * Display size of a button face, keeping the source aspect (pills stay pills, never squashed into the
+ * requested box). Sizes by height when that fits the box, otherwise by width.
+ */
+export function fitArtDisplaySize(boxW: number, boxH: number, texW: number, texH: number): { w: number; h: number } {
+  if (!(texW > 0 && texH > 0 && boxW > 0 && boxH > 0)) return { w: boxW, h: boxH };
+  const aspect = texW / texH;
+  const byHeight = { w: boxH * aspect, h: boxH };
+  if (byHeight.w <= boxW + 0.01) return byHeight;
+  return { w: boxW, h: boxW / aspect };
+}
+
 export type PlaqueColours = { plate: number; outline: number };
 
 /** Plain rounded plaque, centred on (0, 0): fill, a soft bottom shade, and an outline. No icon. */

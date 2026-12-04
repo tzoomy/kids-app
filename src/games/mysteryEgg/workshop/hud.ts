@@ -104,10 +104,17 @@ export function hudHomePlacement(cssPerWorld: number): { disc: number; hit: numb
 }
 
 export const PLAY_BUTTON: ButtonSpot = { x: 955, y: 750, w: 210, h: 100 };
+/** Source aspect of `public/art/ui/ui-play.webp` (512x302). Keep in sync with the file. */
+export const PLAY_ART_ASPECT = 512 / 302;
+/**
+ * Smallest visible Play height in CSS px. The fixed 100 board-px plaque was only ~32 CSS px tall at
+ * 412x915 portrait; 60 sits in the 56–64 target and stays 100 board px in landscape (already larger).
+ */
+export const PLAY_MIN_CSS = 60;
 /** The home button's keep-out: the largest hit (smallest supported board scale), already clamped on the board. */
 const HOME_AT_MIN = hudHomePlacement(MIN_SUPPORTED_SCALE);
 export const HOME_BUTTON: ButtonSpot = { x: HOME_AT_MIN.x, y: HOME_AT_MIN.y, w: HOME_AT_MIN.hit, h: HOME_AT_MIN.hit };
-export const TRAY_PANEL: Box = { x0: 230, y0: 704, x1: 830, y1: 796 };
+export const TRAY_PANEL: Box = { x0: 230, y0: 704, x1: 790, y1: 796 };
 export const ROBOT_POS = { x: 1190, y: 748 } as const;
 /**
  * Where Bip's control hit may sit (board px) on the L20 and pack boards: the whole board, but kept left of the lever cord's end P0
@@ -117,6 +124,25 @@ export const ROBOT_POS = { x: 1190, y: 748 } as const;
 export const BIP_HIT_BOUNDS: Box = { x0: 0, y0: 0, x1: 1224, y1: BOARD.height };
 /** Bip's drawn size on the L20 and pack boards (`displaySize('robot')` 140×180 at scale 0.55). */
 export const ROBOT_DRAW = { w: 140 * 0.55, h: 180 * 0.55 } as const;
+
+/** Gap, board px, kept between Play and the tray / Bip. */
+const PLAY_GAP = 10;
+
+/**
+ * Live Play placement: at least `PLAY_MIN_CSS` tall, width from the pill's aspect, bottom pinned to
+ * the board edge, centred in the tray–Bip gap when the grown plaque would overlap either.
+ */
+export function playButtonPlacement(cssPerWorld: number): ButtonSpot {
+  const s = Number.isFinite(cssPerWorld) && cssPerWorld > 0 ? cssPerWorld : 1;
+  const h = Math.max(PLAY_BUTTON.h, PLAY_MIN_CSS / s);
+  const w = h * PLAY_ART_ASPECT;
+  const y = BOARD.height - h / 2;
+  const minX = TRAY_PANEL.x1 + PLAY_GAP + w / 2;
+  const maxX = ROBOT_POS.x - ROBOT_DRAW.w / 2 - PLAY_GAP - w / 2;
+  const x = minX <= maxX ? Math.min(maxX, Math.max(minX, PLAY_BUTTON.x)) : (TRAY_PANEL.x1 + ROBOT_POS.x - ROBOT_DRAW.w / 2) / 2;
+  const at = clampCenteredBox(x, y, w, h);
+  return { x: at.x, y: at.y, w, h };
+}
 
 /** The keep-out that covers every live Bip hit (the 48 CSS px floor or the art, whichever is larger, at every supported scale), already inside `BIP_HIT_BOUNDS`. */
 function robotLiveBox(cssPerWorld: number): Box {
