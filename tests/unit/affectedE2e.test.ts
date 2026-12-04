@@ -702,18 +702,21 @@ describe('affected e2e world path map and core paths', () => {
   });
 
   it('a change to a games-room scene also selects the shared replay spec', () => {
-    const scenes = [
-      'src/games/restaurant/RestaurantScene.ts',
-      'src/games/hiding/HidingScene.ts',
-      'src/games/hiding/ShadowScene.ts',
-      'src/games/balloon/BalloonScene.ts',
-      'src/games/picnic/PicnicScene.ts',
-      'src/games/sorting/SortingScene.ts',
-      'src/games/habitat/HabitatScene.ts',
-      'src/games/orchestra/OrchestraScene.ts',
-    ];
-    expect(new Set(scenes.map((f) => f.split('/')[2]))).toEqual(GAMES_ROOM_REPLAY_GAMES);
-    for (const f of scenes) {
+    function listFiles(dir: string, prefix: string): string[] {
+      const out: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const rel = `${prefix}/${entry.name}`;
+        if (entry.isDirectory()) out.push(...listFiles(path.join(dir, entry.name), rel));
+        else out.push(rel);
+      }
+      return out;
+    }
+    // Call sites, not GAMES_ROOM_REPLAY_GAMES, so a new or dropped createReplayButton is caught.
+    const sites = listFiles(path.join(root, 'src', 'games'), 'src/games').filter((f) =>
+      fs.readFileSync(path.join(root, f), 'utf8').includes('createReplayButton('),
+    );
+    expect(new Set(sites.map((f) => f.split('/')[2]))).toEqual(GAMES_ROOM_REPLAY_GAMES);
+    for (const f of sites) {
       expect(selectAffectedE2e([f]), f).toContain(GAMES_ROOM_REPLAY_SPEC);
     }
     // World-only helpers and art listed in extraMatch stay off the shared replay spec.

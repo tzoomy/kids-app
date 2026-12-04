@@ -9,8 +9,9 @@
 // A spec also reaches a src module when it (or a non-journey helper it imports)
 // uses a data-testid or a distinctive i18n string that only that module defines.
 // Shared test ids such as hud-back are ignored, so colouring/sticker chrome does
-// not pull in every game that uses the shared HUD. renderParentGate has no test
-// id, so the gate title / question strings are what connect those specs to parent.ts.
+// not pull in every game that uses the shared HUD. renderParentGate exposes
+// data-testid="parent-gate-screen", which (along with the gate title) connects those
+// specs to parent.ts.
 //
 // Shared src modules and public/art files are resolved through TypeScript imports
 // and art-manifest keys, then mapped to WORLD_PATHS via the src/games/<folder>
@@ -109,13 +110,16 @@ function lookupPath(obj, parts) {
   return cur;
 }
 
-/** Distinctive visible copy: skip short/generic labels such as Cancel / Save. */
+/** Distinctive visible copy: skip short/generic labels such as Cancel / Save.
+ * Prefixes must be at least 7 characters so a short lead-in like the gate's
+ * "כמה זה" (also in number-bridge copy) is not treated as unique to parent.ts.
+ */
 function distinctiveNeedles(value) {
   if (typeof value !== 'string') return [];
   const needles = [];
   const before = value.split('{')[0].trim();
   const stripped = value.replace(/\{[^}]+\}/g, '').replace(/\s+/g, ' ').trim();
-  if (value.includes('{') && before.length >= 5) needles.push(before);
+  if (value.includes('{') && before.length >= 7) needles.push(before);
   if (stripped.length >= 8) needles.push(stripped);
   return needles;
 }

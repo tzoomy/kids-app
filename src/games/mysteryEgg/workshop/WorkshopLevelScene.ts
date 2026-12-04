@@ -3,7 +3,7 @@
 // one instance per config under the key `WorkshopL<n>Scene`. Born as the L2-L4 pack scene (docs/specs/workshop-l2-l4.md).
 // The level art is the shared library (bg-moustache-* / bg-bruno-*, the sleepers, the props); the machine's fixtures are drawn in code
 // from the def (floor, boxes, chute, slide, shelf) so the board always matches the physics. Kid parts are static once placed: only the
-// ball (L4: the parcel) moves in a run. Hints come from `pack-fail-plan`; the finale wakes the sleeper and offers Continue.
+// ball (L4: the parcel) moves in a run. Hints come from `pack-fail-plan` (`short-2`) or `full6-fail-plan` (`full-6`); the finale wakes the sleeper and offers Continue.
 import Phaser from 'phaser';
 import { displaySize } from '../assets';
 import { eggArt } from '../art';
@@ -20,13 +20,12 @@ import type { WorkshopBody } from './engine/matter';
 import type { WorldEvent } from './engine/partTypes';
 import type { Point } from './engine/placement/sockets';
 import type { WorkshopWorld } from './engine/world';
-import { markersVisible } from './freePlacement/markers';
+import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
 import { boardPoseOf, levelSceneConfig, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
-import { isAlwaysShowMarkers } from '../../../core/storage/schema';
 import { VO_REGISTRY } from './voice/voRegistry';
 import type { Speaker } from './voice/speakerOf';
 import type { SpeakerTarget } from '../../../anim/speakerAnimator';
@@ -310,8 +309,9 @@ export class WorkshopLevelScene extends WorkshopScene {
 
   // ---------------------------------------------------------------- failure
 
+  /** The ladder's facts for this failure: `short-2` -> `pack-fail-plan`, `full-6` -> `full6-fail-plan` (levels/index.ts pins the pair). */
   protected failInput(_w: WorkshopWorld, base: BaseFailInput): unknown {
-    return packFailInputFor(this.def, base);
+    return this.def.hints.ladder === 'full-6' ? full6FailInputFor(this.def, base, this.bipPlaced.length > 0) : packFailInputFor(this.def, base);
   }
 
   /** The sleeper stirs, then falls asleep again (no sound: the yawn sfx is muted); Bip speaks the plan's lines (the base scene plays them). */
@@ -377,7 +377,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   /** ?e2e=1 read hook (docs/specs/workshop-l2-l4.md): state and page-px rectangles of everything the child taps or drags. Reads only. */
   getWorkshopLevelInfo(): WorkshopLevelInfo {
     const rects: WorkshopLevelInfo['rects'] = this.buttonRects();
-    const showMarkers = markersVisible({ band: this.def.markerBand, failed: this.failedRuns, alwaysShow: isAlwaysShowMarkers(this.context.store.getState().settings) });
+    const showMarkers = this.socketMarkersVisible();
     const parts: WorkshopLevelInfo['parts'] = this.partSnapshots().map(({ part, rect, inTray }) => {
       const c = part.container;
       rects[`part-${part.def.id}`] = rect;

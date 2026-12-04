@@ -26,6 +26,7 @@ export function renderParentGate(root: HTMLElement, onSuccess: () => void, onCan
   const b = 3 + Math.floor(Math.random() * 7);
 
   const screen = el('div', 'shell-fullscreen');
+  screen.dataset.testid = 'parent-gate-screen';
   const card = el('div', 'shell-card');
   card.appendChild(el('h2', undefined, heStrings.parent.gateTitle));
   card.appendChild(el('p', undefined, heStrings.parent.gateQuestion.replace('{a}', String(a)).replace('{b}', String(b))));

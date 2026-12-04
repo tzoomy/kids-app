@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { parseLevelDef, partKind, type LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
+import { levelSceneConfig } from '../../src/games/mysteryEgg/workshop/levelScene';
 import { lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registry';
 import { defaultLevelDefDeps, validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
@@ -102,8 +103,30 @@ describe('LevelDef schema and load checks', () => {
   it('[AC-01] markerBand is the source of truth: a band that disagrees with the L1-L12 / L13-L30 default is accepted, an unknown band is rejected', () => {
     const early = mutated((d) => { d.markerBand = 'early'; });
     expect(parseLevelDef(early, deps).markerBand).toBe('early');
+    const advancedOnL1 = mutated((d) => { d.id = 1; d.markerBand = 'advanced'; });
+    expect(parseLevelDef(advancedOnL1, deps).id).toBe(1);
+    expect(parseLevelDef(advancedOnL1, deps).markerBand).toBe('advanced');
     const bad = mutated((d) => { d.markerBand = 'expert'; });
     expect(() => parseLevelDef(bad, deps)).toThrow(/markerBand/);
+  });
+
+  it('[AC-01] rejects an unknown sleeper.who, startArt or releaseSfx in decor.scene', () => {
+    const scene = {
+      sleeper: { who: 'moustache', x: 100, y: 200, scale: 1 },
+      tray: [{ id: 'r1', kind: 'ramp', art: 'part-ramp', home: { x: 0, y: 0 }, trayScale: 1, minHit: 48 }],
+    };
+    const withScene = (change: (scene: Record<string, any>) => void): LevelDef => {
+      const next = structuredClone(scene);
+      change(next);
+      return parseLevelDef(mutated((d) => { d.decor = { scene: next }; }), deps);
+    };
+    expect(() => levelSceneConfig(withScene((sc) => { sc.sleeper.who = 'capybara'; }))).toThrow(/capybara/);
+    expect(() => levelSceneConfig(withScene((sc) => { sc.startArt = 'prop-egg'; }))).toThrow(/prop-egg/);
+    expect(() => levelSceneConfig(withScene((sc) => { sc.releaseSfx = 'sfx-honk'; }))).toThrow(/sfx-honk/);
+    const ok = levelSceneConfig(withScene(() => {}));
+    expect(ok.sleeper.who).toBe('moustache');
+    expect(ok.startArt).toBe('part-ball');
+    expect(ok.releaseSfx).toBe('sfx-ball-roll');
   });
 
   it('[AC-01] the level id is 1-30', () => {

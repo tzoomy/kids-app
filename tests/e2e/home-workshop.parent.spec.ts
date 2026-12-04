@@ -1,7 +1,7 @@
 // PR-H1 (docs/specs/home-workshop.md AC-08): the parent button on the workshop (home) screen. No `?e2e=1`: the real gate is active.
 import { test, expect, type Page } from '@playwright/test';
 import { seedIntroSeen, waitForMainThreadQuiet } from './helpers/mainThread';
-import { GATE_QUESTION, answerParentGate } from './helpers/parentGate';
+import { PARENT_GATE, answerParentGate } from './helpers/parentGate';
 import { enterHomeByTap, waitForScene, type PageRect } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
@@ -45,11 +45,11 @@ test.describe('home-workshop parent button', () => {
     await openWorkshop(page);
     const c = await settledCentre(page);
     await page.mouse.click(c.x, c.y);
-    await expect(page.getByText(GATE_QUESTION)).toBeVisible();
+    await expect(page.locator(PARENT_GATE)).toBeVisible();
     await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
     await page.getByRole('button', { name: 'ביטול' }).click();
     await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
+    await expect(page.locator(PARENT_GATE)).toHaveCount(0);
   });
 
   test('[AC-08] @single-orientation the parent button mounts only once the workshop art is decoded (a stall while it decodes cannot swallow a tap)', async ({ page }, testInfo) => {
@@ -75,7 +75,7 @@ test.describe('home-workshop parent button', () => {
     await waitForMainThreadQuiet(page);
     const c = await settledCentre(page);
     await page.mouse.click(c.x, c.y);
-    await expect(page.getByText(GATE_QUESTION)).toBeVisible();
+    await expect(page.locator(PARENT_GATE)).toBeVisible();
   });
 
   test('[AC-08] @single-orientation a tap and the correct answer open the parent settings; exit returns to the workshop', async ({ page }, testInfo) => {
@@ -86,7 +86,7 @@ test.describe('home-workshop parent button', () => {
     await answerParentGate(page);
     await page.locator(SETTINGS_EXIT).click();
     await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
+    await expect(page.locator(PARENT_GATE)).toHaveCount(0);
   });
 
   test('[AC-09] @single-orientation a parent reset through the math gate clears a saved Workshop level 4; the hub then opens L1 and a stale save does not restore 4', async ({ page }, testInfo) => {
