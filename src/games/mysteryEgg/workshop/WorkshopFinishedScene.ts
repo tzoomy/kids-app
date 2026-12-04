@@ -13,6 +13,8 @@ import { followOrientation } from '../orientation';
 import { eggSpeechRequest } from '../speech';
 import type { WorkshopFinishedInfo } from '../types';
 import { BUTTON, makeButton, type EggButton } from '../ui';
+import { availableWorkshopLevels, workshopLevelScenes } from '../workshopLevels';
+import { hudHomePlacement, playButtonPlacement } from './hud';
 import { VO_REGISTRY } from './voice/voRegistry';
 
 export const FINISHED_SCENE_KEY = 'WorkshopFinishedScene';
@@ -25,6 +27,7 @@ export class WorkshopFinishedScene extends Phaser.Scene {
   private ready = false;
   private robot: RobotView | null = null;
   private homeBtn: EggButton | null = null;
+  private playBtn: EggButton | null = null;
 
   constructor() {
     super(FINISHED_SCENE_KEY);
@@ -37,11 +40,14 @@ export class WorkshopFinishedScene extends Phaser.Scene {
     this.ready = false;
     this.robot = null;
     this.homeBtn = null;
+    this.playBtn = null;
     this.context.shell.clearChrome();
     followOrientation(this);
     fitBoard(this, '#f1dcc2');
     const refit = (): void => {
-      if (this.alive) fitBoard(this, '#f1dcc2');
+      if (!this.alive) return;
+      fitBoard(this, '#f1dcc2');
+      this.fitButtons();
     };
     this.scale.on('resize', refit);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -67,10 +73,13 @@ export class WorkshopFinishedScene extends Phaser.Scene {
     this.robot.cheer(4000);
     playEggSfx('sfx-success');
     this.sayBravo();
-    const btn = makeButton(this, 640, 200, 150, 150, BUTTON.home, () => this.goHub());
-    btn.container.setDepth(1000);
-    this.tweens.add({ targets: btn.container, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.homeBtn = btn;
+    // Same sizes as the in-level HUD (58 CSS px home in the top-right corner, a Play pill of at least 60 CSS px at the bottom), at the live board scale.
+    this.homeBtn = makeButton(this, 0, 0, 1, 1, BUTTON.home, () => this.goHub(), 0);
+    this.playBtn = makeButton(this, 0, 0, 1, 1, BUTTON.play, () => this.replay(), 0);
+    this.homeBtn.container.setDepth(1000);
+    this.playBtn.container.setDepth(1000);
+    this.fitButtons();
+    this.time.addEvent({ delay: 500, loop: true, callback: () => this.fitButtons() });
     this.ready = true;
     window.__GAME_READY__ = true;
   }
@@ -80,6 +89,33 @@ export class WorkshopFinishedScene extends Phaser.Scene {
     const own = line?.slots[line.lang];
     const request = own && 'assetId' in own ? eggSpeechRequest(own.assetId, 'game') : null;
     if (request) void this.context.audio.play(request).catch(() => false);
+  }
+
+  /** CSS px per board px right now (the board is letterboxed; in portrait one board px is fewer CSS px). */
+  private boardScale(): number {
+    return boardRectToPage(this, 0, 0, 1, 1).width;
+  }
+
+  private fitButtons(): void {
+    const s = this.boardScale();
+    if (!this.alive || !this.homeBtn || !this.playBtn || !Number.isFinite(s) || s <= 0) return;
+    const home = hudHomePlacement(s);
+    this.homeBtn.setArtSize(home.disc, home.disc);
+    this.homeBtn.fitHit(home.hit);
+    this.homeBtn.container.setPosition(home.x, home.y);
+    const play = playButtonPlacement(s);
+    this.playBtn.setArtSize(play.w, play.h);
+    this.playBtn.container.setPosition(640, play.y);
+  }
+
+  /** Play again from the first level; the resume point stays past the last level (a replay once finished changes nothing). */
+  private replay(): void {
+    const first = availableWorkshopLevels()[0];
+    const scene = first === undefined ? undefined : workshopLevelScenes()[first];
+    if (!scene) return;
+    this.context.sfx.tap();
+    this.context.audio.stopAll();
+    transitionTo(this, scene, { style: 'fade', data: { fromHub: true } });
   }
 
   private goHub(): void {
@@ -92,6 +128,8 @@ export class WorkshopFinishedScene extends Phaser.Scene {
     const rects: WorkshopFinishedInfo['rects'] = {};
     const b = this.homeBtn;
     if (b && b.container.visible) rects.homeBtn = boardRectToPage(this, b.container.x + b.hitOffsetX, b.container.y + b.hitOffsetY, b.hitWidth, b.hitHeight);
+    const p = this.playBtn;
+    if (p && p.container.visible) rects.playBtn = boardRectToPage(this, p.container.x + p.hitOffsetX, p.container.y + p.hitOffsetY, p.hitWidth, p.hitHeight);
     return { scene: FINISHED_SCENE_KEY, ready: this.ready, rects };
   }
 }
