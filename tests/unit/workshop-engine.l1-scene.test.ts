@@ -63,7 +63,7 @@ describe('[AC-28] the L1 scene runs on the engine', () => {
     expect(SCENE).toContain('resetReadyFlag(window)');
   });
 
-  it('[AC-28] L1 opts out of the generic 48 CSS px growth of its parts (growsHitTargets is false); in-level controls still get the 72 CSS px floor', () => {
+  it('[AC-28] L1 opts out of the generic 48 CSS px growth of its parts (growsHitTargets is false); in-level controls still use minControlHitWorld', () => {
     expect(methodBody(BASE, 'growsHitTargets')).toContain('return true');
     expect(methodBody(SCENE, 'growsHitTargets')).toContain('return false');
     expect(methodBody(BASE, 'fitRobotHit')).toContain('minControlHitWorld');

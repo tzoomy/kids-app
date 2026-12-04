@@ -9,7 +9,7 @@ import { robotHitSize, minControlHitWorld } from '../../src/games/mysteryEgg/wor
 import { socketZoneSize } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 
 type P = { x: number; y: number };
-// Bip's tap box: ROBOT_BOX is the largest live hit (72 CSS px at the smallest supported scale 0.5 = 145 board px, nudged inside BIP_HIT_BOUNDS,
+// Bip's tap box: ROBOT_BOX is the largest live hit (the 48 CSS px floor at the smallest supported scale 0.5, nudged inside BIP_HIT_BOUNDS,
 // left of the lever cord); every live hit at every viewport is inside it, so clearing it clears them all.
 const ear = ROBOT_BOX;
 const inside = (b: Box, p: P): boolean => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
@@ -23,13 +23,13 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 const box = (x: number, y: number, w: number, h: number): Box => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 });
 
 describe('workshop L20 HUD layout', () => {
-  it('[AC-18] Bip (tap target, scale 0.55) is >= 72 CSS px on its shortest side at every supported viewport, and ROBOT_BOX covers every live hit (nudged inside BIP_HIT_BOUNDS, art stays at ROBOT_POS)', () => {
+  it('[AC-18] Bip (tap target, scale 0.55) is at least 48 CSS px on its shortest side at every supported viewport, and ROBOT_BOX covers every live hit (nudged inside BIP_HIT_BOUNDS, art stays at ROBOT_POS)', () => {
     for (const v of HUD_VIEWPORTS) {
       const s = workshopBoardScale(v);
       const hit = robotHitSize(140, 180, 0.55, minControlHitWorld(s));
       const w = hit.w * 0.55;
       const h = hit.h * 0.55;
-      expect(Math.min(w, h) * s, JSON.stringify(v)).toBeGreaterThanOrEqual(72);
+      expect(Math.min(w, h) * s, JSON.stringify(v)).toBeGreaterThanOrEqual(48);
       const at = clampCenteredBoxIn(ROBOT_POS.x, ROBOT_POS.y, w, h, BIP_HIT_BOUNDS);
       const live: Box = { x0: at.x - w / 2, y0: at.y - h / 2, x1: at.x + w / 2, y1: at.y + h / 2 };
       expect(live.x0, JSON.stringify(v)).toBeGreaterThanOrEqual(ROBOT_BOX.x0 - 0.01);

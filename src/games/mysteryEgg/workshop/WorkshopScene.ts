@@ -704,7 +704,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     for (const [key, b] of this.buttons) if (key !== 'backBtn') b.fitHit(minWorld, BOARD_BOX);
   }
 
-  /** The in-level home button at the live board scale (AC-19): 58 CSS px disc, >= 72 CSS px hit fully on the board. */
+  /** The in-level home button at the live board scale (AC-19): 58 CSS px disc, hit matches the disc, fully on the board. */
   private fitHomeButton(): void {
     const back = this.buttons.get('backBtn');
     if (!back) return;
@@ -730,7 +730,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   /**
-   * A press on Play whose grown 72 CSS px hit overlaps a part (the same rule as Bip): the part wins, picked up through `onPartDown`,
+   * A press on Play whose hit overlaps a part (the same rule as Bip): the part wins, picked up through `onPartDown`,
    * and Play stays silent. True when the press was handed to a part.
    */
   protected pressYieldsToPart(pointer: Phaser.Input.Pointer): boolean {

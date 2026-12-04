@@ -1,8 +1,8 @@
 // Workshop L20 win screen (docs/specs/workshop-l20.md AC-19): Continue must not look like Play.
 import { describe, expect, it } from 'vitest';
-import { CONTINUE_COLOURS, drawContinueIcon } from '../../src/games/mysteryEgg/workshop/l20Icons';
+import { BUTTON_ART, CONTINUE_COLOURS, drawContinueIcon } from '../../src/games/mysteryEgg/workshop/l20Icons';
 
-/** Play's base fill (ui.ts drawPlayIcon): green. */
+/** The old flat Material green Play plate, which Continue must still never use. */
 const PLAY_GREEN = 0x4caf50;
 
 type Call = [string, ...unknown[]];
@@ -20,8 +20,10 @@ describe('workshop L20 Continue button', () => {
     drawContinueIcon(next.g, 180, 112);
     const GREEN = [0x4caf50, 0x2e7d32];
     for (const c of colours(next.calls)) expect(GREEN, `colour ${c.toString(16)}`).not.toContain(c);
-    // The base colour (the first fill) differs from Play's.
-    expect(next.calls.find(([n]) => n === 'fillStyle')![1]).toBe(CONTINUE_COLOURS.base);
+    // The plaque is the shared cream; the door is violet; neither is Play's old green.
+    expect(colours(next.calls)).toContain(BUTTON_ART.plate);
+    expect(colours(next.calls)).toContain(BUTTON_ART.door);
+    expect(CONTINUE_COLOURS.base).toBe(BUTTON_ART.plate);
     expect(CONTINUE_COLOURS.base).not.toBe(PLAY_GREEN);
     // A door (a filled rectangle) and an arrow (a triangle head + a shaft), drawn inside the button.
     expect(next.calls.filter(([n]) => n === 'fillRect' || n === 'fillRoundedRect').length).toBeGreaterThanOrEqual(3);

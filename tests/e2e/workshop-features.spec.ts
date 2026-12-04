@@ -295,7 +295,7 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
     expect(r).toMatchObject({ visible: false, handle: null, angles: [0] });
   });
 
-  test('[AC-14] a rotatable ramp: hidden in the tray, a 72 px handle hit after placing (hint pulse once), tap steps and wraps, drag snaps, an illegal step is rejected with the cue', async ({ page }) => {
+  test('[AC-14] a rotatable ramp: hidden in the tray, a 48 px handle hit after placing (hint pulse once), tap steps and wraps, drag snaps, an illegal step is rejected with the cue', async ({ page }) => {
     test.setTimeout(180_000);
     await reachL1(page);
     await seedRampAngles(page, ANGLES);
@@ -304,7 +304,7 @@ test.describe('workshop-features: rotate handle (L1 fixture)', () => {
     await dragRampTo(page, { x: 640, y: 250 });
     await l1(page, (i) => Boolean(i.rotate?.visible), 'the handle never appeared after placing the rotatable ramp');
     r = await rotateInfo(page);
-    expect(Math.min(r.handle!.width, r.handle!.height), 'handle hit side in CSS px').toBeGreaterThanOrEqual(72);
+    expect(Math.min(r.handle!.width, r.handle!.height), 'handle hit side in CSS px').toBeGreaterThanOrEqual(48);
     expect(r.hintShown).toBe(true);
     expect(r.artInUse, "Gemini's ui-rotate-handle texture is drawn (not the code-drawn fallback)").toBe(true);
     // The hint is exactly 3 pulses (the handle breathes three times), once per visit.
@@ -371,7 +371,7 @@ test.describe('workshop-features: handle art fallback', () => {
     await l1(page, (i) => i.rotate?.visible === true, 'the handle never appeared without its texture');
     const r = await rotateInfo(page);
     expect(r.artInUse, 'the texture is missing: the code-drawn handle is used').toBe(false);
-    expect(Math.min(r.handle!.width, r.handle!.height)).toBeGreaterThanOrEqual(72);
+    expect(Math.min(r.handle!.width, r.handle!.height)).toBeGreaterThanOrEqual(48);
     await page.waitForTimeout(400);
     const h = centre((await rotateInfo(page)).handle!);
     await page.mouse.click(h.x, h.y);
@@ -431,7 +431,7 @@ test.describe('workshop-features: rotate drag leaving the canvas', () => {
 
 test.describe('workshop-features: L20 flip handle', () => {
   test.setTimeout(90_000);
-  test('[AC-15] the placed ramp shows a 72 px flip-handle hit that flips it down-right / down-left; none for a ramp in the tray, the dominoes or the scissors', async ({ page }) => {
+  test('[AC-15] the placed ramp shows a 48 px flip-handle hit that flips it down-right / down-left; none for a ramp in the tray, the dominoes or the scissors', async ({ page }) => {
     await openL20(page);
     let i = await l20(page, (x) => Boolean(x.rects.partRamp), 'ramp');
     expect(i.flipHandle).toMatchObject({ visible: false, rect: null });
@@ -439,7 +439,7 @@ test.describe('workshop-features: L20 flip handle', () => {
     await dragPartToSocket(page, 'domino1', 'slot-460');
     await dragPartToSocket(page, 'scissors', 'string-A');
     i = await l20(page, (x) => x.flipHandle.visible, 'the flip handle never appeared');
-    expect(Math.min(i.flipHandle.rect!.width, i.flipHandle.rect!.height)).toBeGreaterThanOrEqual(72);
+    expect(Math.min(i.flipHandle.rect!.width, i.flipHandle.rect!.height)).toBeGreaterThanOrEqual(48);
     expect(i.config.ramp).toBe('down-right');
     // The handle sits on the corner of the ramp sprite's own bounds (not a fixed 240 x 140 box): its centre is the top-right corner of
     // the ramp's page rectangle, and the box follows the sprite when the ramp is flipped.
@@ -528,7 +528,7 @@ test.describe('workshop-features: hash launches keep the right scene and profile
 const activeScenesNow = (page: Page): Promise<string[]> =>
   page.evaluate(() => (window as unknown as { __testHooks__: { getActiveScenes: () => string[] } }).__testHooks__.getActiveScenes());
 
-/** The home button: its hit (rects.backBtn) is at least 72 CSS px, its drawn disc (drawnRects.backBtn) 56-60 CSS px, both on one centre. */
+/** The home button: its hit (rects.backBtn) matches the drawn disc (drawnRects.backBtn, 56-60 CSS px), both on one centre, and stays on screen. */
 function onScreenSize(r: Rect, vp: { width: number; height: number }): { w: number; h: number } {
   const x0 = Math.max(0, r.x);
   const y0 = Math.max(0, r.y);
@@ -540,41 +540,44 @@ function onScreenSize(r: Rect, vp: { width: number; height: number }): { w: numb
 function expectHitOnScreen(hit: Rect | undefined, vp: { width: number; height: number }, where: string): void {
   expect(hit, `${where}: missing hit`).toBeTruthy();
   const on = onScreenSize(hit!, vp);
-  expect(Math.min(hit!.width, hit!.height), `${where} hit`).toBeGreaterThanOrEqual(72);
-  expect(Math.min(on.w, on.h), `${where} on-screen hit ${JSON.stringify(hit)} in ${JSON.stringify(vp)}`).toBeGreaterThanOrEqual(72);
+  expect(Math.min(hit!.width, hit!.height), `${where} hit`).toBeGreaterThanOrEqual(48);
+  expect(Math.min(on.w, on.h), `${where} on-screen hit ${JSON.stringify(hit)} in ${JSON.stringify(vp)}`).toBeGreaterThanOrEqual(48);
 }
 
 function expectHudHome(hit: Rect | undefined, drawn: Rect | undefined, where: string, vp?: { width: number; height: number }): void {
   expect(hit, `${where}: rects.backBtn`).toBeTruthy();
   expect(drawn, `${where}: drawnRects.backBtn`).toBeTruthy();
-  expect(Math.min(hit!.width, hit!.height), `${where} hit`).toBeGreaterThanOrEqual(72);
+  expect(Math.min(hit!.width, hit!.height), `${where} hit`).toBeGreaterThanOrEqual(48);
   for (const side of [drawn!.width, drawn!.height]) {
     expect(side, `${where} drawn`).toBeGreaterThanOrEqual(56);
     expect(side, `${where} drawn`).toBeLessThanOrEqual(60);
   }
+  // The hit matches the drawn disc (no oversized invisible ring).
+  expect(Math.abs(hit!.width - drawn!.width), `${where} hit width vs disc`).toBeLessThanOrEqual(4);
+  expect(Math.abs(hit!.height - drawn!.height), `${where} hit height vs disc`).toBeLessThanOrEqual(4);
   expect(Math.abs(centre(hit!).x - centre(drawn!).x)).toBeLessThan(1);
   expect(Math.abs(centre(hit!).y - centre(drawn!).y)).toBeLessThan(1);
   if (vp) expectHitOnScreen(hit, vp, `${where} home`);
 }
 
-/** A real tap inside the hit square but outside the drawn disc (its bottom-left corner, 4 CSS px in): the invisible hit works. */
-async function tapHitCorner(page: Page, hit: Rect): Promise<void> {
-  await page.mouse.click(hit.x + 4, hit.y + hit.height - 4);
+/** A real tap on the home disc (its centre): the hit now matches the disc, so the old "corner off the disc" press is gone. */
+async function tapHomeDisc(page: Page, hit: Rect): Promise<void> {
+  await page.mouse.click(hit.x + hit.width / 2, hit.y + hit.height / 2);
 }
 
 test.describe('workshop-features: in-level HUD size', () => {
-  test('[AC-20] L20: the home button draws a 56-60 CSS px disc with an invisible hit of at least 72 CSS px, and a tap in the hit corner (off the disc) leaves the level', async ({ page }) => {
+  test('[AC-20] L20: the home button draws a 56-60 CSS px disc whose hit matches the disc, and a tap on the disc leaves the level', async ({ page }) => {
     const i = await openL20(page);
     expectHudHome(i.rects.backBtn as Rect | undefined, i.drawnRects?.backBtn as Rect | undefined, 'L20');
-    await tapHitCorner(page, i.rects.backBtn as Rect);
+    await tapHomeDisc(page, i.rects.backBtn as Rect);
     await expect.poll(() => activeScenesNow(page), { timeout: 15_000 }).toContain('MysteryEggScene');
   });
 
-  test('[AC-20] L1 (reached through the map): the same home button sizes, and a tap in the hit corner (off the disc) leaves the level', async ({ page }) => {
+  test('[AC-20] L1 (reached through the map): the same home button sizes, and a tap on the disc leaves the level', async ({ page }) => {
     test.setTimeout(90_000);
     const i = await reachL1(page);
     expectHudHome(i.rects.backBtn as Rect | undefined, i.drawnRects?.backBtn as Rect | undefined, 'L1');
-    await tapHitCorner(page, i.rects.backBtn as Rect);
+    await tapHomeDisc(page, i.rects.backBtn as Rect);
     await expect.poll(async () => (await infoOf<MysteryEggInfo>(page))?.scene, { timeout: 15_000 }).toBe('MysteryEggScene');
   });
 });
@@ -612,7 +615,7 @@ for (const vp of [
   test.describe(`workshop-features: in-level control hits at ${vp.width}x${vp.height}`, () => {
     test.use({ viewport: vp });
 
-    test(`[AC-20] @single-orientation L20 Play, Bip, home and the flip handle have a >= 72 CSS px hit fully on screen at ${vp.width}x${vp.height}`, async ({ page }, testInfo) => {
+    test(`[AC-20] @single-orientation L20 Play, Bip, home and the flip handle have a >= 48 CSS px hit fully on screen at ${vp.width}x${vp.height}`, async ({ page }, testInfo) => {
       landscapeOnly(testInfo);
       test.setTimeout(90_000);
       const i = await openL20(page);
@@ -631,12 +634,12 @@ test.describe('workshop-features: Play yields to a part under its grown hit (768
     test.setTimeout(120_000);
     await reachL1(page);
     await l1(page, (i) => i.phase === 'build', 'no build');
-    // A legal floor spot right of the right wall: the ramp's lower part lies under Play's 72 CSS px hit (y >= ~652 board px at this scale).
-    const drop = { x: 1050, y: 630 };
+    // A legal floor spot right of the right wall: the ramp's lower part lies under Play's art-sized hit (the bottom of the board, under the Play plate).
+    const drop = { x: 1050, y: 700 };
     await dragRampTo(page, drop);
     const placed = await l1(page, (i) => i.ramp !== null && i.ramp !== undefined && i.ramp.snapped === false, 'the ramp was not placed');
     const play = await rectOf(page, 'playBtn');
-    const press = await boardToPage(page, { x: drop.x, y: drop.y + 55 });
+    const press = await boardToPage(page, { x: drop.x, y: drop.y + 30 });
     expect(press.y, 'the press is inside the Play hit').toBeGreaterThan(play.y);
     expect(press.x).toBeGreaterThan(play.x);
     expect(press.x).toBeLessThan(play.x + play.width);
