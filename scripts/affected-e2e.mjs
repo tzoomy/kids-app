@@ -325,6 +325,7 @@ export const GAME_RULES = [
       'tests/e2e/mystery-egg.journey.spec.ts',
       'tests/e2e/game-shell.journey.spec.ts',
       'tests/e2e/game-shell.nits.spec.ts',
+      'tests/e2e/game-shell.speaker.spec.ts',
       'tests/e2e/workshop-l20.spec.ts',
       'tests/e2e/preview-route.spec.ts',
       'tests/e2e/workshop-free-placement.spec.ts',

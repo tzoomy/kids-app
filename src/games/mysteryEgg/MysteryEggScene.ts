@@ -646,6 +646,7 @@ export class MysteryEggScene extends Phaser.Scene {
       featherInNest: this.piecesInNest.has('feather'),
       failedRuns: 0,
       hintsGiven: 0,
+      speaking: null,
       hintVisible: false,
       slotFilled: false,
       ballAtStart: true,

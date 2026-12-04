@@ -187,6 +187,25 @@ export function epochOf(progress: { epoch?: unknown } | null | undefined): numbe
 }
 
 /**
+ * The next reset epoch: at least `storedEpoch + 1` and at least `nowMs`, and strictly above
+ * `minExclusive` (the last epoch this process issued). Two overlapping resets that both read the
+ * same stale epoch cannot collide, even in the same millisecond.
+ */
+export function nextProgressEpoch(storedEpoch: number, nowMs: number = Date.now(), minExclusive = 0): number {
+  const stored = typeof storedEpoch === 'number' && Number.isInteger(storedEpoch) && storedEpoch >= 0 ? storedEpoch : 0;
+  const now = typeof nowMs === 'number' && Number.isInteger(nowMs) && nowMs >= 0 ? nowMs : 0;
+  const floor = typeof minExclusive === 'number' && Number.isInteger(minExclusive) && minExclusive >= 0 ? minExclusive : 0;
+  return Math.max(stored + 1, now, floor + 1);
+}
+
+/** Test helper: forget the last issued reset epoch between cases. */
+export function resetLastIssuedProgressEpoch(): void {
+  lastIssuedProgressEpoch = 0;
+}
+
+let lastIssuedProgressEpoch = 0;
+
+/**
  * Merge two saves of the same profile. Same-epoch writes stay monotonic (max resume level, union of
  * completions / pieces / entrySeen) so a stale tab cannot drop earned progress. A write whose epoch is
  * older than the stored one is dropped (the stored data wins, so a parent reset cannot be undone). A
@@ -224,8 +243,11 @@ export function mergeProgressForSave(stored: MysteryEggProgress, incoming: Myste
 export function resetMysteryEggProgress(
   storage: Pick<StorageDriver, 'getItem' | 'setItem'>,
   profileId: string,
+  nowMs: number = Date.now(),
 ): MysteryEggProgress {
-  const next = repairProgress({ workshopLevel: 1, epoch: epochOf(loadProgress(storage, profileId)) + 1 });
+  const epoch = nextProgressEpoch(epochOf(loadProgress(storage, profileId)), nowMs, lastIssuedProgressEpoch);
+  lastIssuedProgressEpoch = epoch;
+  const next = repairProgress({ workshopLevel: 1, epoch });
   saveProgress(storage, profileId, next);
   return loadProgress(storage, profileId);
 }

@@ -12,8 +12,10 @@ import { BALL_ART_SCALE } from '../layout';
 import { eggLevel, recordEggPieceAndSave } from '../progress';
 import { showContinueAfterVoice } from '../successTiming';
 import type { WorkshopL20Info } from '../types';
-import { makeButton, speechCue, type EggButton } from '../ui';
+import { makeButton, type EggButton } from '../ui';
 import { eggAvailability } from '../voiceProvider';
+import type { Speaker } from './voice/speakerOf';
+import type { SpeakerTarget } from '../../../anim/speakerAnimator';
 import type { BaseFailInput } from './engine/hooks/sceneHooks';
 import type { Placement } from './engine/levelDef';
 import type { WorkshopBody } from './engine/matter';
@@ -311,11 +313,15 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
 
   // ---------------------------------------------------------------- voice and ambience
 
-  protected speechCueFor(lineId: string): void {
-    if (lineId === 'vo-fr-ws-l20-one-bell') speechCue(this, 300, 120);
-    else if (lineId === 'vo-fr-ws-l20-bonjour') speechCue(this, 640, 110);
-    else if (lineId.startsWith('vo-he-') || lineId.startsWith('vo-fr-robot')) speechCue(this, this.robotView.x - 70, this.robotView.y - 90);
-    else speechCue(this, this.bunny.x + 60, this.bunny.y - 100);
+  /** L20's cast: Bip, the bunny (the story teller: the narrator lines), the capybara, and the six friends of the town (one, or all of them for the chorus). */
+  protected speakerTargets(who: Speaker): readonly SpeakerTarget[] {
+    if (who === 'bip') return [this.robotView];
+    if (who === 'narrator') return this.bunny ? [this.bunny] : [];
+    if (who === 'capybara') return this.capy ? [this.capy] : [];
+    if (who === 'everyone') return [...this.sleepers.values()].map((s) => s.container);
+    const sleeper: SleeperId | null = who === 'coco' || who === 'pom' ? 'cocopom' : who === 'moustache' || who === 'bruno' || who === 'plume' || who === 'pip' || who === 'grandpere' ? who : null;
+    const view = sleeper ? this.sleepers.get(sleeper) : undefined;
+    return view ? [view.container] : [];
   }
 
   /** Soft snoring now and then while the town sleeps (low volume; stops on the win). */
@@ -775,6 +781,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
       introDone: this.introDone,
       failedRuns: this.failedRuns,
       hintsGiven: this.hintsGiven,
+      speaking: this.speakingNow(),
       eggPiece: this.progress?.eggPiece === true,
       eggLevel: this.progress ? eggLevel(this.progress) : 0,
       profileId: this.profileId,

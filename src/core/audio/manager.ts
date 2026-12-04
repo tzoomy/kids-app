@@ -2,6 +2,16 @@ import type { AudioProvider, SpeechRequest } from './types';
 import type { SpeechObserver } from './speechLog';
 
 /**
+ * Hears when a line is the one being played: `onLineStart` when its clip is requested (a queued line: when it takes its turn, not while it
+ * waits), `onLineEnd` when it settled, was interrupted by another line, or stopAll() cut it. Always paired, once per started line.
+ * Used to animate the speaker; it only watches and never changes playback.
+ */
+export interface LineListener {
+  onLineStart(request: SpeechRequest): void;
+  onLineEnd(request: SpeechRequest): void;
+}
+
+/**
  * Tries providers in priority order (static files first, device TTS fallback) and
  * stops at the first one that actually plays.
  *
@@ -24,12 +34,30 @@ export class AudioManager {
   /** Settles when the latest started or queued line is done. */
   private tail: Promise<unknown> = Promise.resolve();
   private observer: SpeechObserver | null = null;
+  private readonly lineListeners = new Set<LineListener>();
+  /** The line that is playing right now (its end has not been announced yet). */
+  private activeLine: SpeechRequest | null = null;
 
   constructor(private readonly providers: AudioProvider[]) {}
 
   /** Attaches a passive observer (e2e speech spy). It only watches; it never changes playback. */
   setObserver(observer: SpeechObserver | null): void {
     this.observer = observer;
+  }
+
+  /** Subscribes to line start / end (see LineListener). Returns the unsubscribe. */
+  addLineListener(listener: LineListener): () => void {
+    this.lineListeners.add(listener);
+    return () => {
+      this.lineListeners.delete(listener);
+    };
+  }
+
+  private endActiveLine(): void {
+    const line = this.activeLine;
+    if (!line) return;
+    this.activeLine = null;
+    for (const l of [...this.lineListeners]) l.onLineEnd(line);
   }
 
   warmup(): void {
@@ -43,6 +71,7 @@ export class AudioManager {
 
   /** Silences every provider and supersedes a line that is still trying (does not touch the queue). */
   private halt(): void {
+    this.endActiveLine();
     this.generation++;
     for (const p of this.providers) p.stop();
   }
@@ -75,17 +104,24 @@ export class AudioManager {
     this.observer?.onRequest(request);
     onStart?.();
     const gen = this.generation;
-    for (const provider of this.providers) {
-      if (gen !== this.generation) return false;
-      if (!provider.isAvailable()) continue;
-      this.observer?.onAttempt(request, provider.id);
-      const played = await provider.play(request);
-      if (played) {
-        const source = provider.playedSource?.();
-        if (source) this.observer?.onOutcome?.(request, provider.id, source);
-        return true;
+    this.activeLine = request;
+    for (const l of [...this.lineListeners]) l.onLineStart(request);
+    try {
+      for (const provider of this.providers) {
+        if (gen !== this.generation) return false;
+        if (!provider.isAvailable()) continue;
+        this.observer?.onAttempt(request, provider.id);
+        const played = await provider.play(request);
+        if (played) {
+          const source = provider.playedSource?.();
+          if (source) this.observer?.onOutcome?.(request, provider.id, source);
+          return true;
+        }
       }
+      return false;
+    } finally {
+      // A line that was superseded already announced its end (halt); only the line that is still the active one ends here.
+      if (this.activeLine === request) this.endActiveLine();
     }
-    return false;
   }
 }
