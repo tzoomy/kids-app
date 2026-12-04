@@ -3,9 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { BOUNDS, type LegalityContext } from '../../src/games/mysteryEgg/workshop/freePlacement/legality';
 import { rectShape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
 import { resolveFreeDrop } from '../../src/games/mysteryEgg/workshop/freePlacement/magnet';
-import { RAMP_SLOT } from '../../src/games/mysteryEgg/layout';
-import { l1RampContext, resolveL1Drop } from '../../src/games/mysteryEgg/workshop/freePlacement/l1Board';
-import { magnetRadiusBoard } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
 import { resolveSocketDrop, type SocketDef } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 import { L20_SOCKETS, type L20PartKind, type L20Socket } from './fixtures/workshop-l20/l20.constants';
 import { l20Def } from './fixtures/workshop-l20/l20';
@@ -49,14 +46,6 @@ describe('snap magnet off: resolveFreeDrop never snaps', () => {
     expect(resolveFreeDrop('ramp', { x: 430, y: 310 }, slots, new Set(), 60, { ...ctx, fixtures: [{ shape: rectShape(20, 20), at: { x: 460, y: 310 } }] })).toMatchObject({ kind: 'snap' });
   });
 
-  it('[AC-01] L1: a ramp released 30 board px from the slot snaps with the magnet on and stays with it off; the decoys still return', () => {
-    const radius = magnetRadiusBoard(0.8);
-    const drop = { x: RAMP_SLOT.x + 30, y: RAMP_SLOT.y + 5 };
-    expect(resolveL1Drop('ramp', drop, radius)).toMatchObject({ kind: 'snap' });
-    expect(resolveL1Drop('ramp', drop, radius, { magnet: false })).toEqual({ kind: 'free', x: drop.x, y: drop.y });
-    expect(resolveL1Drop('ball', drop, radius, { magnet: false })).toEqual({ kind: 'return', reason: 'wrong-part' });
-    expect(l1RampContext().part.kind).toBe('poly');
-  });
 });
 
 describe('L20 sockets with the magnet off', () => {

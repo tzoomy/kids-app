@@ -34,9 +34,9 @@
   },
   "shortcuts": [
     {
-      "name": "סדנה – שלב 20",
-      "short_name": "שלב 20",
-      "url": "/kids-app/?level=20",
+      "name": "סדנה – שלב 2",
+      "short_name": "שלב 2",
+      "url": "/kids-app/?level=2",
       "icons": [
         {
           "src": "icon-192.png",

@@ -41,7 +41,7 @@ describe('resetMysteryEggProgress', () => {
     const after = resetMysteryEggProgress(storage, 'p');
     expect(after.workshopLevel).toBe(1);
     expect(resumeLevel(after)).toBe(1);
-    expect(workshopSceneFor(resumeLevel(after))).toBe('MysteryEggBuildScene');
+    expect(workshopSceneFor(resumeLevel(after))).toBe('WorkshopL1Scene');
     expect(after.worlds.workshop.completed).toEqual([]);
     expect(after.pieces).toEqual([]);
     expect(after.eggPiece).toBeUndefined();

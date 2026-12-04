@@ -1,4 +1,4 @@
-// Workshop L2-L4 pack (docs/specs/workshop-l2-l4.md AC-10..AC-14). Real taps and real pointer drags only; the ?e2e=1 hooks read state
+// Workshop levels L1-L4, data-driven (docs/specs/workshop-l2-l4.md AC-10..AC-14). Real taps and real pointer drags only; the ?e2e=1 hooks read state
 // (getMysteryEggInfo, getSpokenLines, getActiveScenes) or seed the persisted resume level (seedMysteryEggProgress) before the hub is
 // entered again by taps. Every level is entered from the Workshop hub, never through goToScreen; ?level=N is only checked as a preview.
 import { test, expect, type Page } from '@playwright/test';
@@ -145,23 +145,20 @@ async function playAndFail(page: Page, failedRuns: number): Promise<Info> {
 const spoken = async (page: Page): Promise<string[]> => (await getSpokenLines(page)).map((l) => l.lineId);
 
 test.describe('workshop L2-L4 pack', () => {
-  test('[AC-10] @single-orientation journey by taps: L1 win -> L2 (↘ ramp to S1) -> L3 (ramp to A, flipped by a tap) -> L4 (plank on P1) -> the Workshop stays on L4; each win moves the resume level and a reload resumes there', async ({ page }, testInfo) => {
+  test('[AC-10] @single-orientation journey by taps: L1 (ramp to S1) -> L2 (↘ ramp to S1) -> L3 (ramp to A, flipped by a tap) -> L4 (plank on P1) -> the end screen; each win moves the resume level and a reload resumes there', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(300_000);
     await enterHomeByTap(page, 'profile-a');
     expect((await hubReady(page)).map?.workshopLevel).toBe(1);
 
-    // L1 by real taps.
-    await openWorkshopByTap(page, 'MysteryEggBuildScene');
-    await tap(page, 'goBtn');
-    const build = await waitInfo(page, (i) => i.phase === 'build', 'L1 build phase never started');
-    await drag(page, centre(build.rects.partRamp as PageRect), centre(build.rects.slot as PageRect));
-    await waitInfo(page, (i) => Boolean(i.slotFilled), 'the L1 ramp did not snap');
+    // L1 (the data-driven placeholder config) by real taps: its one ↘ ramp into S1.
+    await openWorkshopByTap(page, 'WorkshopL1Scene');
+    await dragPartToSocket(page, 'ramp1', 'S1');
     await playAndWin(page);
 
     // L2 (resume level 2, also after a reload): the ↘ ramp (ramp1) into S1.
     await resumeAfterWin(page, 2, 'WorkshopL2Scene');
-    expect(await getActiveScenes(page)).not.toContain('MysteryEggBuildScene');
+    expect(await getActiveScenes(page)).not.toContain('WorkshopL1Scene');
     const l2 = await dragPartToSocket(page, 'ramp1', 'S1');
     expect(l2.placement?.S1).toMatchObject({ part: 'ramp', variant: 'down-right' });
     await playAndWin(page);
@@ -185,9 +182,12 @@ test.describe('workshop L2-L4 pack', () => {
     await playAndWin(page);
     await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-fr-ws-l04-colis');
 
-    // The last pack level stays: the resume level is still 4 (after a reload too) and the Workshop opens L4 again, never L20.
-    await resumeAfterWin(page, 4, 'WorkshopL4Scene');
-    expect(await getActiveScenes(page)).not.toContain('WorkshopL20Scene');
+    // A win of the last level finishes the Workshop: the hub (also after a reload) opens the "you finished" end screen, never L4
+    // again; its home button goes back to the hub.
+    await resumeAfterWin(page, 4, 'WorkshopFinishedScene');
+    expect(await getActiveScenes(page)).not.toContain('WorkshopL4Scene');
+    await tap(page, 'homeBtn');
+    await waitForScene(page, 'MysteryEggScene');
   });
 
   test('[AC-10] @single-orientation a fresh load with the saved resume level 4 opens L4 from the hub by taps (never L2)', async ({ page }) => {
@@ -209,11 +209,8 @@ test.describe('workshop L2-L4 pack', () => {
     test.setTimeout(240_000);
     // L1 by real taps on profile-b (age 5, the profile the preview routes play with): the resume level is now 2.
     await enterHomeByTap(page, 'profile-b');
-    await openWorkshopByTap(page, 'MysteryEggBuildScene');
-    await tap(page, 'goBtn');
-    const build = await waitInfo(page, (i) => i.phase === 'build', 'L1 build phase never started');
-    await drag(page, centre(build.rects.partRamp as PageRect), centre(build.rects.slot as PageRect));
-    await waitInfo(page, (i) => Boolean(i.slotFilled), 'the L1 ramp did not snap');
+    await openWorkshopByTap(page, 'WorkshopL1Scene');
+    await dragPartToSocket(page, 'ramp1', 'S1');
     await playAndWin(page);
     const resume = () =>
       page.evaluate(() => Object.values(Object.fromEntries(Object.keys(window.localStorage).filter((k) => k.startsWith('kids-app-mystery-egg:')).map((k) => [k, JSON.parse(window.localStorage.getItem(k) ?? '{}').workshopLevel ?? null]))));

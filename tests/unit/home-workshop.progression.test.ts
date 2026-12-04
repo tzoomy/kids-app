@@ -1,13 +1,15 @@
 // Workshop level progression per profile (docs/specs/home-workshop.md AC-13, AC-14, AC-16 unit half). Pure logic, no Phaser.
 import { describe, expect, it } from 'vitest';
-import { PREVIEW_LEVELS, WORKSHOP_PACK_SCENES } from '../../src/game/previewRoute';
+import { WORKSHOP_LEVEL_SCENES } from '../../src/game/previewRoute';
 import {
-  L1_SCENE,
+  FINISHED_SCENE,
   advanceAfterWin,
   availableWorkshopLevels,
   nextAvailableLevel,
   recordWorkshopWinAndSave,
   resumeLevel,
+  workshopFinished,
+  workshopHubScene,
   workshopLevelScenes,
   workshopSceneFor,
 } from '../../src/games/mysteryEgg/workshopLevels';
@@ -29,28 +31,34 @@ function memory(): { getItem(k: string): string | null; setItem(k: string, v: st
 }
 
 describe('workshop level registry', () => {
-  it('[AC-13] L1 plus every registered level, sorted ascending, no hardcoded 20', () => {
-    expect(workshopLevelScenes()).toEqual({ 1: L1_SCENE, ...WORKSHOP_PACK_SCENES });
-    expect(availableWorkshopLevels({ 20: 'A', 7: 'B', 1: L1_SCENE })).toEqual([1, 7, 20]);
-    expect(workshopLevelScenes({ 7: 'S7' })).toEqual({ 1: L1_SCENE, 7: 'S7' });
+  it('[AC-13] every level config is a level, sorted ascending, no hardcoded 20', () => {
+    expect(workshopLevelScenes()).toEqual({ ...WORKSHOP_LEVEL_SCENES });
+    expect(availableWorkshopLevels({ 20: 'A', 7: 'B', 1: 'C' })).toEqual([1, 7, 20]);
+    expect(workshopLevelScenes({ 7: 'S7' })).toEqual({ 7: 'S7' });
   });
 
-  it('[AC-13] next available level: 1 -> next registered; {1,7,20}: 1 -> 7 -> 20; the last level stays', () => {
+  it('[AC-13] next available level: 1 -> next registered; {1,7,20}: 1 -> 7 -> 20; past the last level = finished (last + 1)', () => {
     expect(nextAvailableLevel(1, availableWorkshopLevels())).toBe(Math.min(...availableWorkshopLevels().filter((l) => l > 1)));
     expect(nextAvailableLevel(1, [1, 7, 20])).toBe(7);
     expect(nextAvailableLevel(7, [1, 7, 20])).toBe(20);
-    expect(nextAvailableLevel(20, [1, 7, 20])).toBe(20);
-    expect(nextAvailableLevel(1, [1])).toBe(1);
+    expect(nextAvailableLevel(20, [1, 7, 20])).toBe(21);
+    expect(nextAvailableLevel(1, [1])).toBe(2);
     expect(nextAvailableLevel(5, [1, 7, 20])).toBe(7);
-    expect(nextAvailableLevel(25, [1, 7, 20])).toBe(20);
+    expect(nextAvailableLevel(25, [1, 7, 20])).toBe(26);
   });
 
-  it('[AC-13] workshopSceneFor maps a level to its scene, falling back to L1', () => {
-    expect(workshopSceneFor(1)).toBe('MysteryEggBuildScene');
+  it('[AC-13] workshopSceneFor maps a level to its scene, falling back to the first level', () => {
+    expect(workshopSceneFor(1)).toBe('WorkshopL1Scene');
     expect(workshopSceneFor(4)).toBe('WorkshopL4Scene');
-    expect(workshopSceneFor(20, { 1: L1_SCENE, ...PREVIEW_LEVELS })).toBe('WorkshopL20Scene');
-    expect(workshopSceneFor(7, { 1: L1_SCENE, 7: 'S7' })).toBe('S7');
-    expect(workshopSceneFor(99)).toBe(L1_SCENE);
+    expect(workshopSceneFor(7, { 1: 'S1', 7: 'S7' })).toBe('S7');
+    expect(workshopSceneFor(99)).toBe('WorkshopL1Scene');
+  });
+
+  it('[AC-13] the hub opens the resume level, and the end screen once every level is won', () => {
+    expect(workshopHubScene(createProgress(), { 1: 'S1', 7: 'S7' })).toBe('S1');
+    expect(workshopHubScene(repairProgress({ workshopLevel: 7 }), { 1: 'S1', 7: 'S7' })).toBe('S7');
+    expect(workshopFinished(repairProgress({ workshopLevel: 8 }), [1, 7])).toBe(true);
+    expect(workshopHubScene(repairProgress({ workshopLevel: 8 }), { 1: 'S1', 7: 'S7' })).toBe(FINISHED_SCENE);
   });
 });
 
@@ -62,6 +70,7 @@ describe('resume level and persistence', () => {
 
   it('[AC-14] a stored level that is not available falls back to the largest available level below it, else the first', () => {
     expect(resumeLevel(repairProgress({ workshopLevel: 9 }), [1, 7, 20])).toBe(7);
+    // Past the last level (finished) resume is the last level; the hub shows the end screen instead (workshopHubScene).
     expect(resumeLevel(repairProgress({ workshopLevel: 30 }), [1, 7, 20])).toBe(20);
     expect(resumeLevel(repairProgress({ workshopLevel: 3 }), [5, 7])).toBe(5);
   });
@@ -92,15 +101,21 @@ describe('resume level and persistence', () => {
 });
 
 describe('advance after a win', () => {
-  it('[AC-13] winning the resume level moves to the next available one; the last stays', () => {
+  it('[AC-13] winning the resume level moves to the next available one; a win of the last level marks the Workshop finished', () => {
     const a = advanceAfterWin(createProgress(), 1, [1, 7, 20]);
     expect(a.workshopLevel).toBe(7);
     const b = advanceAfterWin(a, 7, [1, 7, 20]);
     expect(b.workshopLevel).toBe(20);
-    expect(advanceAfterWin(b, 20, [1, 7, 20]).workshopLevel).toBe(20);
+    const c = advanceAfterWin(b, 20, [1, 7, 20]);
+    expect(c.workshopLevel).toBe(21);
+    expect(workshopFinished(c, [1, 7, 20])).toBe(true);
+    // Finished: a replay of any level changes nothing; a level config added later is where the child resumes.
+    expect(advanceAfterWin(c, 20, [1, 7, 20])).toBe(c);
+    expect(resumeLevel(c, [1, 7, 20, 21])).toBe(21);
+    expect(workshopFinished(c, [1, 7, 20, 21])).toBe(false);
   });
 
-  it('[AC-16] a win of a level other than the resume level (a ?level=20 preview) leaves the resume point unchanged', () => {
+  it('[AC-16] a win of a level other than the resume level (a ?level=N preview) leaves the resume point unchanged', () => {
     const fresh = createProgress();
     expect(advanceAfterWin(fresh, 20, [1, 20])).toBe(fresh);
     const at7 = repairProgress({ workshopLevel: 7 });

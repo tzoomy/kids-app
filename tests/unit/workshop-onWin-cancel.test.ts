@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 const SCENES = [
   'src/games/mysteryEgg/workshop/WorkshopScene.ts',
-  'src/games/mysteryEgg/MysteryEggBuildScene.ts',
 ] as const;
 
 describe('Workshop onWin cancels in-flight voice', () => {

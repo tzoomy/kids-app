@@ -90,7 +90,6 @@ export const GAME_RULES = [
       /^src\/pwa\.ts$/,
       // Already mapped elsewhere (so their smoke selection is unchanged); the boot path and the hub also select the H1 specs.
       /^src\/games\/mysteryEgg\/MysteryEggScene\.ts$/,
-      /^src\/games\/mysteryEgg\/MysteryEggBuildScene\.ts$/,
       /^src\/games\/mysteryEgg\/workshop\/WorkshopScene\.ts$/,
       /^src\/games\/mysteryEgg\/(progress|types)\.ts$/,
       /^src\/game\/previewRoute\.ts$/,
@@ -304,7 +303,7 @@ export const GAME_RULES = [
     // Mystery Egg prototype (docs/specs/mystery-egg.md) and its game shell (docs/specs/game-shell.md): the folder, asset
     // manifest, media (added by the Gemini PR) and unit tests select both journeys (the shell map is the entry of the
     // Workshop game). The map button lives in shared files (MapScene, hud, shell.css) that already select the smoke set.
-    // Workshop level 20 (docs/specs/workshop-l20.md) lives in the same folder and shares its modules, so it selects its spec too.
+    // The Workshop level configs (src/content/workshop-levels/lNN.json) are played by the generic level scene in the same folder.
     id: 'mystery-egg',
     match: [
       /^src\/games\/mysteryEgg\//,
@@ -313,7 +312,8 @@ export const GAME_RULES = [
       /^src\/game\/previewRoute\.ts$/,
       /^public\/manifest\.json$/,
       /^tests\/e2e\/preview-route\.spec\.ts$/,
-      /^tests\/unit\/workshop-l20[^/]*$/,
+      /^src\/content\/workshop-levels\//,
+      /^tests\/unit\/fixtures\/workshop-l20\//,
       /^public\/(art|audio)\/mystery-egg\//,
       /^tests\/unit\/(mystery-egg|game-shell)[^/]*$/,
       /^tests\/(unit|e2e)\/workshop-free-placement/,
@@ -325,7 +325,6 @@ export const GAME_RULES = [
       'tests/e2e/mystery-egg.journey.spec.ts',
       'tests/e2e/game-shell.journey.spec.ts',
       'tests/e2e/game-shell.nits.spec.ts',
-      'tests/e2e/workshop-l20.spec.ts',
       'tests/e2e/preview-route.spec.ts',
       'tests/e2e/workshop-free-placement.spec.ts',
       'tests/e2e/workshop-features.spec.ts',

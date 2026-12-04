@@ -213,7 +213,7 @@ function seedWardrobeStateForProfile(profileId: string, seed: WardrobeSeed): voi
   saveWardrobeState(window.localStorage, profileId, applyWardrobeSeed(seed));
 }
 
-/** `startScene` boots straight into a scene after preload (the `?level=20` preview route); the default is the workshop home (PR-H1). */
+/** `startScene` boots straight into a scene after preload (the `?level=N` preview route); the default is the workshop home (PR-H1). */
 export function createGame(parent: HTMLElement, context: AppContext, startScene?: string): Phaser.Game {
   const { width, height } = pickBaseSize();
   registerProjectArt();

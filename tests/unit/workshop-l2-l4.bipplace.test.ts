@@ -41,10 +41,10 @@ describe('Bip places a part in free mode (Grok nit)', () => {
   it('[AC-06] after Bip\'s placement the Placement entry carries the pose (and the angle the scene supplies)', () => {
     const freeAt = new Map<string, { x: number; y: number }>();
     // What bipPlace does: the release dropped any old pose, then the pose of the socket Bip chose is noted before the part is placed.
-    freeAt.delete('ramp-slot');
-    notePlacedPose(freeDef.placement.mode, freeAt, 'ramp-slot', { x: 440, y: 430 });
-    const placed = placedPartsOf(freeDef, [{ kind: 'ramp', socketId: 'ramp-slot', flipped: false }], freeAt, () => 0);
-    expect(configFromPlacements(placed)).toEqual({ 'ramp-slot': { part: 'ramp', at: { x: 440, y: 430 }, angle: 0 } });
+    freeAt.delete('S1');
+    notePlacedPose(freeDef.placement.mode, freeAt, 'S1', { x: 440, y: 430 });
+    const placed = placedPartsOf(freeDef, [{ kind: 'ramp', socketId: 'S1', flipped: false }], freeAt, () => 0);
+    expect(configFromPlacements(placed)).toEqual({ S1: { part: 'ramp', variant: 'down-right', at: { x: 440, y: 430 }, angle: 0 } });
   });
 
   it('[AC-06] the base scene\'s bipPlace notes the pose after the release and before place()', () => {

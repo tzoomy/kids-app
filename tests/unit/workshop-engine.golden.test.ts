@@ -178,7 +178,8 @@ describe('workshop engine: L20 as a LevelDef', () => {
       'string-B': { part: 'scissors' },
     });
     expect(placementFrom({ ramp: 'none', slots: [], scissors: 'none' })).toEqual({});
-    expect(LEVELS[20]).toBe(l20Def);
+    // L20 is no longer a game level (deleted in the data-driven engine PR): its def lives on as an engine fixture only.
+    expect(LEVELS[20]).toBeUndefined();
   });
 
   it('[AC-03] the L20 def passes the schema checks (sockets, solutions, wrong rows, markerBand) and matches the golden configs', () => {

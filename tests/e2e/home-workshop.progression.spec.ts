@@ -1,18 +1,22 @@
 // PR-H1 (docs/specs/home-workshop.md AC-15, AC-16): the Workshop world resumes at the next available level per profile.
 // Real taps and real pointer drags only; hooks read state (getMysteryEggInfo, getActiveScenes).
+import { readdirSync, readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { PREVIEW_LEVELS } from '../../src/game/previewRoute';
-import { availableWorkshopLevels, nextAvailableLevel, workshopLevelScenes } from '../../src/games/mysteryEgg/workshopLevels';
 import { enterHomeByTap, getActiveScenes, waitForScene, type PageRect } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
 
-// The level the Workshop resumes at after a win of level 1, and its scene: from the same registry production uses (L1 plus the
-// progression levels, WORKSHOP_PACK_SCENES: L2-L4 since docs/specs/workshop-l2-l4.md), so a level pack moves these with it. Never a
-// hardcoded number. L20 is a preview-only level (?level=20): never a resume level until levels 5-19 exist.
-// The full chain L1 -> L2 -> L3 -> L4 by taps (with a reload after each win) is tests/e2e/workshop-l2-l4.spec.ts AC-10.
-const NEXT_LEVEL = nextAvailableLevel(1, availableWorkshopLevels());
-const NEXT_SCENE = workshopLevelScenes()[NEXT_LEVEL];
+// The level the Workshop resumes at after a win of level 1, and its scene: read from the same level configs production uses
+// (src/content/workshop-levels/l<NN>.json, one generic scene `WorkshopL<n>Scene` each), so adding a level config moves these with it.
+// Never a hardcoded number. (The e2e runner cannot evaluate Vite's import.meta.glob, so the files are read from disk here.)
+// The full chain L1 -> L2 -> L3 -> L4 -> the end screen by taps (with a reload after each win) is tests/e2e/workshop-l2-l4.spec.ts AC-10.
+const LEVELS_DIR = new URL('../../src/content/workshop-levels/', import.meta.url);
+const LEVEL_IDS = readdirSync(LEVELS_DIR)
+  .filter((f) => /^l\d+\.json$/.test(f))
+  .map((f) => (JSON.parse(readFileSync(new URL(f, LEVELS_DIR), 'utf8')) as { id: number }).id)
+  .sort((a, b) => a - b);
+const NEXT_LEVEL = LEVEL_IDS.find((n) => n > 1) ?? 1;
+const NEXT_SCENE = `WorkshopL${String(NEXT_LEVEL)}Scene`;
 
 function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
   if (testInfo.project.name !== LANDSCAPE) test.skip();
@@ -22,7 +26,7 @@ interface Info {
   scene: string;
   ready: boolean;
   phase: string;
-  slotFilled: boolean;
+  parts?: Array<{ id: string; socketId: string | null }>;
   rects: Record<string, PageRect | undefined>;
   map?: { workshopLevel: number };
 }
@@ -100,13 +104,12 @@ test.describe('home-workshop progression', () => {
     expect(first.map?.workshopLevel).toBe(1);
 
     // Workshop level 1 by real taps.
-    await openWorkshopByTap(page, 'MysteryEggBuildScene');
-    await tap(page, 'goBtn');
-    const build = await waitInfo(page, (i) => i.phase === 'build', 'build phase never started');
-    await drag(page, centre(build.rects.partRamp as PageRect), centre(build.rects.slot as PageRect));
-    await waitInfo(page, (i) => i.slotFilled, 'the ramp did not snap into the slot');
+    const build = await openWorkshopByTap(page, 'WorkshopL1Scene');
+    await waitInfo(page, (i) => i.phase === 'build' && Boolean(i.rects['part-ramp1']) && Boolean(i.rects['socket-S1']), 'the L1 board never showed');
+    await drag(page, centre(build.rects['part-ramp1'] as PageRect), centre(build.rects['socket-S1'] as PageRect));
+    await waitInfo(page, (i) => i.parts?.find((p) => p.id === 'ramp1')?.socketId === 'S1', 'the ramp did not land in S1');
     await tap(page, 'playBtn');
-    await waitInfo(page, (i) => i.phase === 'success' && Boolean(i.rects.continueBtn), 'the ball never rang the bell', 45_000);
+    await waitInfo(page, (i) => i.phase === 'success' && Boolean(i.rects.continueBtn), 'the level was never won', 45_000);
     await tap(page, 'continueBtn');
     await waitForScene(page, 'MysteryEggScene');
 
@@ -114,7 +117,7 @@ test.describe('home-workshop progression', () => {
     const after = await hubReady(page);
     expect(after.map?.workshopLevel).toBe(NEXT_LEVEL);
     await openWorkshopByTap(page, NEXT_SCENE);
-    expect(await getActiveScenes(page)).not.toContain('MysteryEggBuildScene');
+    expect(await getActiveScenes(page)).not.toContain('WorkshopL1Scene');
 
     // Reload, pick the profile: still the next level.
     await enterHomeByTap(page, 'profile-a');
@@ -122,9 +125,8 @@ test.describe('home-workshop progression', () => {
     expect(reloaded.map?.workshopLevel).toBe(NEXT_LEVEL);
     await openWorkshopByTap(page, NEXT_SCENE);
 
-    // The preview routes (the next level, and L20, which is preview-only) open their scene (with the age-5 profile, not necessarily
-    // this one) and leave every profile's stored resume point as it was. That a WIN of a non-resume level never moves it is AC-16's unit
-    // half (winning L20 by taps is out of e2e reach).
+    // The preview route of the next level opens its scene (with the age-5 profile, not necessarily this one) and leaves every
+    // profile's stored resume point as it was. That a WIN of a non-resume level never moves it is AC-16's unit half.
     const resumePoints = () =>
       page.evaluate(() =>
         Object.fromEntries(
@@ -139,14 +141,5 @@ test.describe('home-workshop progression', () => {
     await waitForScene(page, NEXT_SCENE);
     await page.waitForTimeout(1500);
     expect(await resumePoints()).toEqual(beforePreview);
-    // The preview-only levels (routable, not in the progression: L20 today) never become a resume level by opening them.
-    const previewOnly = Object.keys(PREVIEW_LEVELS).map(Number).filter((n) => !availableWorkshopLevels().includes(n));
-    expect(previewOnly.length).toBeGreaterThan(0);
-    for (const n of previewOnly) {
-      await page.goto(`./?level=${String(n)}&e2e=1`);
-      await waitForScene(page, PREVIEW_LEVELS[n]);
-      await page.waitForTimeout(1500);
-      expect(await resumePoints()).toEqual(beforePreview);
-    }
   });
 });

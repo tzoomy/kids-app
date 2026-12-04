@@ -6,9 +6,7 @@ import { lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registr
 import { defaultLevelDefDeps, validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { usePartFactory } from './helpers/partFactoryGuard';
-import { l1Def } from '../../src/games/mysteryEgg/workshop/levels/l1';
 import { l20Def } from './fixtures/workshop-l20/l20';
-import '../../src/games/mysteryEgg/workshop/levels/l1.hooks'; // registers the l1-* hook ids l1Def names
 import { l20WinFinale } from './fixtures/workshop-l20/l20.hooks';
 import { VO_REGISTRY } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
 
@@ -139,10 +137,6 @@ describe('[AC-12] validateLevelDef: factories, params and registries at load', (
     expect(validateLevelDef(l20Def)).toBe(l20Def);
   });
 
-  it('[AC-12] the real L1 def passes validateLevelDef with the default (real) registries and keeps its identity', () => {
-    expect(validateLevelDef(l1Def)).toBe(l1Def);
-  });
-
   it('[AC-12] a part kind with no factory throws, naming the def and the part', () => {
     usePartFactory('ramp', undefined);
     expect(() => validateLevelDef(l20Def)).toThrow(/LevelDef 20: part "ramp" has kind "ramp" with no factory/);
@@ -198,11 +192,11 @@ describe('[AC-12] validateLevelDef: factories, params and registries at load', (
     }
   });
 
-  it('[AC-12] the app path goes through the validated LEVELS: WorkshopL20Scene reads LEVELS[20], never l20Def directly', () => {
-    // Nothing else in src imports levels/index, so the scene is the app's only route to load-time validation. A static check keeps Phaser out.
-    const src = readFileSync('src/games/mysteryEgg/workshop/WorkshopL20Scene.ts', 'utf8');
+  it('[AC-12] the app path goes through the validated LEVELS: the generic level scene reads LEVELS[level]', () => {
+    // The level configs reach the app only through levels/index (load-time validation). A static check keeps Phaser out.
+    const src = readFileSync('src/games/mysteryEgg/workshop/WorkshopLevelScene.ts', 'utf8');
     const code = src.split('\n').filter((line) => !line.trimStart().startsWith('//')).join('\n');
     expect(code).toMatch(/import \{[^}]*\bLEVELS\b[^}]*\} from '\.\/levels'/);
-    expect(code).not.toMatch(/\bl20Def\b/);
+    expect(code).toMatch(/LEVELS\[level\]/);
   });
 });

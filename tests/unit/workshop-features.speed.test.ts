@@ -17,7 +17,6 @@ import { RUN_TIMEOUT_STEPS, STEP_MS } from '../../src/games/mysteryEgg/run';
 import { STEP_MS as L20_STEP_MS, WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { l20Def, placementFrom } from './fixtures/workshop-l20/l20';
 import { GAME_SPEECH_RATE, SLIDE_SPEECH_RATE, VOICE_RATE_BY_SPEED, eggSpeechRequest, gameSpeechRate } from '../../src/games/mysteryEgg/speech';
-import { L1Board, l1PlacementFor } from './helpers/l1Sim';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 
 const L20_TIMEOUT_STEPS = l20Def.run.timeoutSteps;
@@ -40,10 +39,6 @@ describe('game speed: a playback rate over the certified physics', () => {
       expect(info.stepRate).toBe(SPEED_STEP_RATE[speed]);
     }
     const Matter = MatterModule as unknown as WorkshopMatter;
-    const l1 = new L1Board(l1PlacementFor({ rampPlaced: true }));
-    expect(l1.ball).toBeDefined();
-    expect(l1.world.engine.timing.timeScale).toBe(1.25);
-    l1.dispose();
     expect(new WorkshopWorld(MatterModule as unknown as WorkshopMatter, l20Def, placementFrom({ ramp: 'down-right', slots: [460, 620], scissors: 'A' })).engine.timing.timeScale).toBe(1.25);
     const e2 = Matter.Engine.create();
     applyPhysicsConfig(e2);
@@ -109,8 +104,8 @@ describe('the voice rate follows the game speed through ONE table (confirmed by 
   it('[AC-09] the table is the only speed-dependent voice rule: the voice provider never reads the speed, and the game speed module never touches the voice rate', () => {
     expect(readFileSync('src/games/mysteryEgg/voiceProvider.ts', 'utf8')).not.toMatch(/gameSpeed|stepRate|VOICE_RATE_BY_SPEED/);
     expect(readFileSync('src/games/mysteryEgg/gameSpeed.ts', 'utf8')).not.toMatch(/playbackRate|VOICE_RATE/);
-    // both scenes pass the speed they read at level start (the Workshop's speak() lives in the generic WorkshopScene since Task 13b)
-    for (const f of ['src/games/mysteryEgg/MysteryEggBuildScene.ts', 'src/games/mysteryEgg/workshop/WorkshopScene.ts']) {
+    // the Workshop scenes pass the speed they read at level start (speak() lives in the generic WorkshopScene since Task 13b)
+    for (const f of ['src/games/mysteryEgg/workshop/WorkshopScene.ts']) {
       expect(readFileSync(f, 'utf8'), f).toMatch(/eggSpeechRequest\(lineId, 'game', this\.speed\.gameSpeed\)/);
     }
   });

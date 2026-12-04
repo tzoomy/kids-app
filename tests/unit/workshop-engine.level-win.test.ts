@@ -83,7 +83,7 @@ describe('[AC-28] one persist per win: mission and resume level are computed in 
     expect(storage.writes).toEqual([]);
   });
 
-  it('[AC-28] a mission-less win (the generic path, L20 today): the resume level advances with ONE write; the last level or a preview rewrites nothing', () => {
+  it('[AC-28] a mission-less win (the generic path): the resume level advances with ONE write; a win of the last level marks it finished; a preview or a replay once finished rewrites nothing', () => {
     const available = [1, 7, 20];
     const storage = seeded(7);
     const res = applyLevelWin(storage, PROFILE, 7, null, available);
@@ -92,13 +92,17 @@ describe('[AC-28] one persist per win: mission and resume level are computed in 
     expect(storage.writes).toHaveLength(1);
     expect(stored(storage).workshopLevel).toBe(20);
     storage.writes.length = 0;
-    expect(applyLevelWin(storage, PROFILE, 20, null, available).progress.workshopLevel).toBe(20); // won the last level
     expect(applyLevelWin(storage, PROFILE, 7, null, available).progress.workshopLevel).toBe(20); // a ?level=7 preview
     expect(storage.writes).toEqual([]);
-    // L20 on today's registry: resume 20, win 20: nothing to write, no mission touched.
-    const l20 = seeded(20);
-    expect(applyLevelWin(l20, PROFILE, 20, null).progress).toEqual(loadProgress(l20, PROFILE));
-    expect(l20.writes).toEqual([]);
+    expect(applyLevelWin(storage, PROFILE, 20, null, available).progress.workshopLevel).toBe(21); // won the last level: finished
+    expect(storage.writes).toHaveLength(1);
+    storage.writes.length = 0;
+    expect(applyLevelWin(storage, PROFILE, 20, null, available).progress.workshopLevel).toBe(21); // a replay once finished
+    expect(storage.writes).toEqual([]);
+    // A preview win (advance = false) of the resume level moves nothing.
+    const at7 = seeded(7);
+    expect(applyLevelWin(at7, PROFILE, 7, null, available, false).progress).toEqual(loadProgress(at7, PROFILE));
+    expect(at7.writes).toEqual([]);
   });
 
   it('[AC-28] a blocked storage (setItem throws) still returns the earned heart and the advanced level in memory', () => {
@@ -112,17 +116,16 @@ describe('[AC-28] one persist per win: mission and resume level are computed in 
     expect(res.progress.worlds).not.toEqual(createProgress().worlds);
   });
 
-  it('[AC-28] wiring (source-level): the base onWin calls onLevelWon, which uses applyLevelWin and emits level-won with def.id; L1 only names its mission and never saves or emits itself', () => {
+  it('[AC-28] wiring (source-level): the base onWin calls onLevelWon, which uses applyLevelWin and emits level-won with def.id; the level scene only names its mission (L1: 1.1) and never saves or emits itself', () => {
     const base = readFileSync('src/games/mysteryEgg/workshop/WorkshopScene.ts', 'utf8');
-    const l1 = readFileSync('src/games/mysteryEgg/MysteryEggBuildScene.ts', 'utf8');
+    const l1 = readFileSync('src/games/mysteryEgg/workshop/WorkshopLevelScene.ts', 'utf8');
     const win = readFileSync('src/games/mysteryEgg/workshop/levelWin.ts', 'utf8');
     expect(base).toMatch(/applyLevelWin\(window\.localStorage, this\.profileId, this\.def\.id, this\.missionId\(\), undefined, this\.fromHub\)/);
     expect(base).toMatch(/this\.events\.emit\('level-won', \{ level: this\.def\.id \}\)/);
     expect(base).toMatch(/protected onLevelWon\(\): boolean/);
     expect(base).toMatch(/protected missionId\(\): string \| null \{\s*return null;/);
     expect(base).not.toContain('recordWorkshopWinAndSave');
-    expect(l1).toMatch(/protected missionId\(\): string \| null \{\s*return MISSION_ID;/);
-    expect(l1).toMatch(/MISSION_ID = '1\.1'/);
+    expect(l1).toMatch(/protected missionId\(\): string \| null \{\s*return MISSIONS\.find\(/);
     for (const forbidden of ['recordMissionAndSave', 'advanceAfterWin', 'saveProgress', 'recordWorkshopWinAndSave', "emit('level-won'", 'protected onLevelWon']) expect(l1).not.toContain(forbidden);
     expect(win).not.toContain('recordWorkshopWinAndSave');
     expect(win).toMatch(/saveProgress\(/);
