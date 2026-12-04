@@ -3,6 +3,23 @@
 import { z } from 'zod';
 import type { LevelDef } from './engine/levelDef';
 import type { TrayPartDef } from './WorkshopScene';
+import type { VoLine } from './voice/voRegistry';
+
+// The closed lists a level config picks from. Extending one is a one-line change here plus what the new value needs elsewhere:
+/** Sleepers (`decor.scene.sleeper.who`): a new one also needs its art (`char-<who>-asleep|stir|awake`, `bg-<who>-fg`) and its VO lines
+ * (voice/voRegistry.ts, whose cast must name it: the guard below fails tsc otherwise). The scene's speaker is whoever the config names. */
+export const SLEEPERS = ['moustache', 'bruno'] as const;
+export type SleeperId = (typeof SLEEPERS)[number];
+/** Start-object art (`decor.scene.startArt`): a new one also needs its scale in WorkshopLevelScene's START_VIEW_SCALE (tsc enforces the row). */
+export const START_ARTS = ['part-ball', 'prop-parcel'] as const;
+export type StartArt = (typeof START_ARTS)[number];
+/** Release sounds (`decor.scene.releaseSfx`), played by playEggSfx when the start object is released. */
+export const RELEASE_SFX = ['sfx-ball-roll', 'sfx-ws-trapdoor'] as const;
+export type ReleaseSfx = (typeof RELEASE_SFX)[number];
+
+/** Every sleeper is a voiced character (compile-time guard). */
+const SLEEPERS_ARE_VO_CAST: readonly VoLine['character'][] = SLEEPERS;
+void SLEEPERS_ARE_VO_CAST;
 
 const point = z.object({ x: z.number(), y: z.number() });
 
@@ -20,12 +37,12 @@ const trayPart = z.object({
 
 const sceneConfig = z.object({
   /** Who sleeps in the level (art `char-<who>-asleep|stir|awake`, `bg-<who>-fg`), where and how big. */
-  sleeper: z.object({ who: z.enum(['moustache', 'bruno']), x: z.number(), y: z.number(), scale: z.number() }),
+  sleeper: z.object({ who: z.enum(SLEEPERS), x: z.number(), y: z.number(), scale: z.number() }),
   /** One view per def tray copy. */
   tray: z.array(trayPart).min(1),
   /** The start object's art (the ball, Bruno's parcel). */
-  startArt: z.enum(['part-ball', 'prop-parcel']).default('part-ball'),
-  releaseSfx: z.enum(['sfx-ball-roll', 'sfx-ws-trapdoor']).default('sfx-ball-roll'),
+  startArt: z.enum(START_ARTS).default('part-ball'),
+  releaseSfx: z.enum(RELEASE_SFX).default('sfx-ball-roll'),
   /** A cosmetic reward the sleeper hands Bip on the win (L3: the whisk). */
   reward: z.object({ art: z.string() }).optional(),
   /** Board poses that are not the drop pose: by part kind, optionally only on one socket, a fixed point and/or an angle (degrees, clockwise). */

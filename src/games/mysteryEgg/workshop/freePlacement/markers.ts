@@ -3,10 +3,10 @@
 
 export type MarkerBand = 'early' | 'advanced';
 
-/** First level of the advanced band (decided by the owner 2026-11-29: L13-L20; the bonus levels L21-L23 follow the early rule). */
+/** The authoring rule for a new level's `markerBand` (owner, 2026-12-04): L1-L12 early, L13-L30 advanced. The level config's
+ * `markerBand` is the source of truth at runtime; these numbers only feed the `markerBandForLevel` default. */
 export const ADVANCED_FIRST = 13;
-export const ADVANCED_LAST = 20;
-export const LAST_LEVEL = 23;
+export const LAST_LEVEL = 30;
 /** The advanced band reveals its markers from this many failed attempts. */
 export const REVEAL_AFTER_FAILED = 2;
 /** A Reset or Stop within this long after Play is not an attempt. */
@@ -14,14 +14,17 @@ export const CANCEL_WINDOW_MS = 2000;
 /** An attempt that repeats the previous failed one: every part within this many board px, same states. */
 export const REPEAT_TOLERANCE = 8;
 
-export function markerBand(levelNo: number): MarkerBand {
+/** Authoring aid / default only: the band the L1-L12 / L13-L30 rule gives a level number. A level config's own `markerBand`
+ * wins (a config that disagrees is not rejected); use this only where no config exists. Throws outside 1-30. */
+export function markerBandForLevel(levelNo: number): MarkerBand {
   if (!Number.isInteger(levelNo) || levelNo < 1 || levelNo > LAST_LEVEL) throw new RangeError(`Workshop level ${String(levelNo)} is not between 1 and ${LAST_LEVEL}`);
-  return levelNo >= ADVANCED_FIRST && levelNo <= ADVANCED_LAST ? 'advanced' : 'early';
+  return levelNo >= ADVANCED_FIRST ? 'advanced' : 'early';
 }
 
-export function markersVisible(args: { levelNo: number; failed: number; alwaysShow: boolean }): boolean {
+/** `band` is the level config's `markerBand`: early always shows the markers, advanced from the 2nd failed attempt. */
+export function markersVisible(args: { band: MarkerBand; failed: number; alwaysShow: boolean }): boolean {
   if (args.alwaysShow) return true;
-  return markerBand(args.levelNo) === 'early' || args.failed >= REVEAL_AFTER_FAILED;
+  return args.band === 'early' || args.failed >= REVEAL_AFTER_FAILED;
 }
 
 /** One kid part as it stood when Play was pressed. */

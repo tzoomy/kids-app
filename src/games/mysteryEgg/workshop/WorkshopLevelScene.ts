@@ -24,7 +24,7 @@ import { markersVisible } from './freePlacement/markers';
 import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, levelSceneConfig, trayViewsOf, type LevelSceneConfig } from './levelScene';
+import { boardPoseOf, levelSceneConfig, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
 import { isAlwaysShowMarkers } from '../../../core/storage/schema';
@@ -53,6 +53,12 @@ function voiceIdOf(key: string): string | null {
   const own = line?.slots[line.lang];
   return own && 'assetId' in own ? own.assetId : null;
 }
+
+/** The scale of each start object's art (levelScene.ts START_ARTS), sized to the start body. A new START_ARTS entry needs a row here. */
+const START_VIEW_SCALE: Readonly<Record<StartArt, () => number>> = {
+  'part-ball': () => BALL_ART_SCALE,
+  'prop-parcel': () => (BALL_KINDS.std.r * 2) / displaySize('prop-parcel').w,
+};
 
 export class WorkshopLevelScene extends WorkshopScene {
   protected readonly level: number;
@@ -211,14 +217,11 @@ export class WorkshopLevelScene extends WorkshopScene {
     eggArt(this, `bg-${s.who}-fg`, 640, 400).setDepth(12.5);
   }
 
-  /** The start object's view: the ball (L2, L3) or Bruno's parcel (L4), sized to its body. */
+  /** The start object's view (`decor.scene.startArt`: the ball, Bruno's parcel), sized to its body. */
   private makeBallView(): Phaser.GameObjects.Container {
     const { x, y } = this.startPos();
-    if (this.cfg.startArt === 'prop-parcel') {
-      const r = BALL_KINDS.std.r;
-      return eggArt(this, 'prop-parcel', x, y).setDepth(30).setScale((r * 2) / displaySize('prop-parcel').w);
-    }
-    return eggArt(this, 'part-ball', x, y).setDepth(30).setScale(BALL_ART_SCALE);
+    const art = this.cfg.startArt;
+    return eggArt(this, art, x, y).setDepth(30).setScale(START_VIEW_SCALE[art]());
   }
 
   private startPos(): Point {
@@ -228,10 +231,10 @@ export class WorkshopLevelScene extends WorkshopScene {
 
   // ---------------------------------------------------------------- voice
 
-  /** L2-L4's cast: Bip (the hints) and the level's sleeper, whose reaction line it speaks (the sleeper view is the current one, asleep or awake). */
+  /** The level's cast: Bip (the hints) and the sleeper the config names (`decor.scene.sleeper.who`), whose reaction line it speaks (the sleeper view is the current one, asleep or awake). */
   protected speakerTargets(who: Speaker): readonly SpeakerTarget[] {
     if (who === 'bip') return [this.robotView];
-    if (who === 'moustache' || who === 'bruno') return this.sleeperView ? [this.sleeperView] : [];
+    if (who === this.cfg.sleeper.who) return this.sleeperView ? [this.sleeperView] : [];
     return [];
   }
 
@@ -376,7 +379,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   /** ?e2e=1 read hook (docs/specs/workshop-l2-l4.md): state and page-px rectangles of everything the child taps or drags. Reads only. */
   getWorkshopLevelInfo(): WorkshopLevelInfo {
     const rects: WorkshopLevelInfo['rects'] = this.buttonRects();
-    const showMarkers = markersVisible({ levelNo: this.level, failed: this.failedRuns, alwaysShow: isAlwaysShowMarkers(this.context.store.getState().settings) });
+    const showMarkers = markersVisible({ band: this.def.markerBand, failed: this.failedRuns, alwaysShow: isAlwaysShowMarkers(this.context.store.getState().settings) });
     const parts: WorkshopLevelInfo['parts'] = this.partSnapshots().map(({ part, rect, inTray }) => {
       const c = part.container;
       rects[`part-${part.def.id}`] = rect;
