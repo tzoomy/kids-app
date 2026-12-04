@@ -91,7 +91,7 @@ describe('workshop L2-L4 fail feedback: no yawn sound', () => {
   });
 
   it('[AC-08] no fail path (base scene, generic level scene, fail hooks) names sfx-ws-yawn', () => {
-    const sources = ['WorkshopScene.ts', 'WorkshopLevelScene.ts', 'levels/pack.hooks.ts'];
+    const sources = ['WorkshopScene.ts', 'WorkshopLevelScene.ts', 'levels/pack.hooks.ts', 'levels/full6.hooks.ts'];
     for (const f of sources) expect(readFileSync(`src/games/mysteryEgg/workshop/${f}`, 'utf8'), f).not.toMatch(/sfx-ws-yawn/);
   });
 });

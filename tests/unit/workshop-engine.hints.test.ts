@@ -83,6 +83,52 @@ describe('workshop engine hints: generic next-needed', () => {
     expect(nextNeeded(def, planked([peg('peg1', 'a'), peg('peg2', 'b')]))).toMatchObject({ partId: 'peg2', socketId: 'c', fromSocketId: 'b' });
   });
 
+  it('does not steal a same-kind part that already sits in a correct socket (ramp at R1, plank1 at P1, plank2 at P3)', () => {
+    const sock = (id: string, type: 'ramp' | 'plank', x: number) => ({ id, type, at: { x, y: 400 }, accepts: [type], snapRadius: 60 });
+    const def: LevelDef = {
+      ...LEVELS[4],
+      placement: { mode: 'sockets', sockets: [sock('R1', 'ramp', 200), sock('P1', 'plank', 400), sock('P2', 'plank', 600), sock('P3', 'plank', 800)] },
+      tray: [{ part: 'ramp', count: 1, variants: ['down-right', 'down-left'], flip: 'tap' }, { part: 'plank', count: 2, flip: 'none' }],
+      solutions: [{ R1: { part: 'ramp', variant: 'down-right' }, P1: { part: 'plank' }, P2: { part: 'plank' } }],
+      hints: { ladder: 'full-6', glowOrder: ['R1', 'P1', 'P2'] },
+      hooks: { failPlan: 'full6-fail-plan' },
+    };
+    const parts: PartState[] = [
+      { id: 'ramp', kind: 'ramp', socketId: 'R1', variant: 'down-right' },
+      { id: 'plank1', kind: 'plank', socketId: 'P1' },
+      { id: 'plank2', kind: 'plank', socketId: 'P3' },
+    ];
+    expect(nextNeeded(def, parts)).toEqual({ partId: 'plank2', kind: 'plank', socketId: 'P2', fromSocketId: 'P3' });
+    // Placing plank2 into P2 completes the glowOrder, so it is the last part: Bip must not move it.
+    const p = planFull6Failure(full6FailInputFor(def, { failedRuns: 6, reason: 'run:at-rest', parts }));
+    expect(p.bip).toBeNull();
+    expect(p.ghost).toEqual({ partId: 'plank2', socketId: 'P2', orientation: 'upright' });
+  });
+
+  it('a group entry with no mover walks on; a free drop outside the group can still fill it', () => {
+    const def: LevelDef = {
+      ...tiny,
+      placement: {
+        mode: 'free',
+        sockets: [
+          { id: 'P', type: 'plank', at: { x: 100, y: 100 }, accepts: ['plank'], snapRadius: 50 },
+          { id: 'a', type: 'strip', at: { x: 200, y: 100 }, accepts: ['peg'], snapRadius: 20 },
+          { id: 'c', type: 'strip', at: { x: 300, y: 100 }, accepts: ['peg'], snapRadius: 20 },
+          { id: 'F', type: 'free', at: { x: 400, y: 100 }, accepts: ['peg'], snapRadius: 20 },
+        ],
+      },
+      tray: [{ part: 'plank', count: 1, variants: ['up', 'down'], flip: 'tap' }, { part: 'peg', count: 1, flip: 'none' }],
+      solutions: [{ P: { part: 'plank', variant: 'up' }, a: { part: 'peg' } }],
+      hints: { ladder: 'full-6', glowOrder: ['strip', 'P'] },
+    };
+    const plank = (socketId: string | null, variant = 'up'): PartState => ({ id: 'plank', kind: 'plank', socketId, variant });
+    const peg = (socketId: string | null): PartState => ({ id: 'peg', kind: 'peg', socketId });
+    // The only peg already sits in the strip: the group has no mover, so the walk continues to P.
+    expect(nextNeeded(def, [plank(null), peg('a')])).toEqual({ partId: 'plank', kind: 'plank', socketId: 'P', variant: 'up', fromSocketId: null });
+    // A peg dropped on a free socket (not in the group) still fills the missing strip slot.
+    expect(nextNeeded(def, [plank('P', 'up'), peg('F')])).toMatchObject({ partId: 'peg', socketId: 'a', fromSocketId: 'F' });
+  });
+
   it('partsFromPlacement derives tray ids from def.tray (kind for one, kind+index for several) and seats parts in placement order', () => {
     const parts = partsFromPlacement(tiny, { P: { part: 'plank', variant: 'down' }, S2: { part: 'peg' } });
     expect(parts).toEqual([
@@ -200,6 +246,7 @@ describe('workshop engine hints: the full6-fail-plan hook', () => {
   it('the generic level scene feeds full-6 levels their input, and every level config names the hook its ladder needs', () => {
     const scene = readFileSync('src/games/mysteryEgg/workshop/WorkshopLevelScene.ts', 'utf8');
     expect(scene).toMatch(/hints\.ladder === 'full-6' \? full6FailInputFor\(this\.def, base, this\.bipPlaced\.length > 0\) : packFailInputFor\(this\.def, base\)/);
+    expect(readFileSync('src/games/mysteryEgg/workshop/levels/index.ts', 'utf8')).toMatch(/firstHintSocket\(def,/);
     for (const def of Object.values(LEVELS)) expect(def.hooks.failPlan).toBe(def.hints.ladder === 'full-6' ? 'full6-fail-plan' : 'pack-fail-plan');
   });
 });

@@ -5,7 +5,7 @@
 import { validateLevelDef } from '../engine/loadDef';
 import { levelDef, type LevelDef } from '../engine/levelDef';
 import { levelSceneConfig } from '../levelScene';
-import './pack.hooks'; // registers the pack-* hook ids the configs name, before validation
+import { firstHintSocket } from './pack.hooks'; // also registers the pack-* hook ids the configs name, before validation
 import './full6.hooks'; // registers full6-fail-plan (the generic `full-6` ladder)
 
 /** The fail plan each hint ladder needs: the generic scene builds that hook's input (WorkshopLevelScene.failInput). */
@@ -21,6 +21,7 @@ function load(path: string, raw: unknown): LevelDef {
   if (!def.hooks.failPlan) throw new Error(`${path}: hooks.failPlan is required for a level config`);
   const want = LADDER_HOOK[def.hints.ladder];
   if (def.hooks.failPlan !== want) throw new Error(`${path}: hints.ladder "${def.hints.ladder}" needs hooks.failPlan "${want}", not "${def.hooks.failPlan}"`);
+  firstHintSocket(def, path); // a glowOrder that hints no solution socket fails at import, not on the first failed run
   levelSceneConfig(def); // a bad `decor.scene` fails at import, not when createGame builds the scene
   return def;
 }

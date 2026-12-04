@@ -58,41 +58,75 @@ const needed = (part: PartState, socketId: string, need: Need): NextNeeded =>
     ? { partId: part.id, kind: part.kind, socketId, fromSocketId: part.socketId }
     : { partId: part.id, kind: part.kind, socketId, variant: need.variant, fromSocketId: part.socketId };
 
+/** Group sockets named by a glowOrder type, with the parts each solution requires there. */
+function groupRequired(def: LevelDef, entry: string): [string, Need][][] {
+  const group = def.placement.sockets.filter((s) => s.type === entry).map((s) => s.id);
+  return def.solutions.map((sol) => group.filter((id) => sol[id] !== undefined).map((id): [string, Need] => [id, sol[id] as Need]));
+}
+
+const placedCount = (parts: readonly PartState[], req: [string, Need][]): number =>
+  req.filter(([id, need]) => sits(parts, id, need)).length;
+
+/** Sockets that already hold what the glow-order walk treats as correct (named: first solution; group: the winning solution). */
+function satisfiedGlowSockets(def: LevelDef, parts: readonly PartState[]): Set<string> {
+  const sockets = def.placement.sockets;
+  const sat = new Set<string>();
+  for (const entry of def.hints.glowOrder) {
+    if (sockets.some((s) => s.id === entry)) {
+      const need = def.solutions.map((sol) => sol[entry]).find((n): n is Need => n !== undefined);
+      if (need && sits(parts, entry, need)) sat.add(entry);
+      continue;
+    }
+    const required = groupRequired(def, entry);
+    if (required.length === 0 || required.every((req) => req.length === 0)) continue;
+    const target = required.reduce((best, req) => (placedCount(parts, req) > placedCount(parts, best) ? req : best));
+    for (const [id, need] of target) {
+      if (sits(parts, id, need)) sat.add(id);
+    }
+  }
+  return sat;
+}
+
 /**
  * The next socket that is still wrong or empty, walking `def.hints.glowOrder`. An entry that is a socket id needs the part (and
  * variant) the first solution naming that socket requires; any other entry is a group (a socket `type`, e.g. 'strip'): the solution
  * with the largest overlap with what is already placed wins (ties go to def order), and its first missing socket (in socket
- * declaration order, so the last strip slot comes last) is needed. A part from the tray is used before one that has to be lifted
- * from a wrong socket. null when the setup already satisfies every entry, or when no part is left to move.
+ * declaration order, so the last strip slot comes last) is needed. A part already in the socket, then one from the tray, then one
+ * that does not already sit in a satisfied glowOrder socket (a wrong, decoy or free drop). A copy that already sits right is never
+ * stolen. A group entry with no mover walks on to the next glowOrder entry (same as a named socket). null when the setup already
+ * satisfies every entry, or when no part is left to move.
  * `opts.fixedFacing(kind)`: that kind's facing cannot be changed by a tap (tray `flip` other than 'tap'), so only a copy that already
  * has the needed variant may be moved (L2: the ↘ ramp, never the ↙ decoy turned around). Default: every part can turn (L20).
  */
 export function nextNeeded(def: LevelDef, parts: readonly PartState[], opts: { fixedFacing?: (kind: string) => boolean } = {}): NextNeeded | null {
   const sockets = def.placement.sockets;
-  const movable = (need: Need): PartState[] =>
-    parts.filter((p) => p.kind === need.part && (need.variant === undefined || !opts.fixedFacing?.(need.part) || p.variant === need.variant));
+  const locked = satisfiedGlowSockets(def, parts);
+  const candidates = (need: Need): PartState[] =>
+    parts.filter(
+      (p) =>
+        p.kind === need.part &&
+        (need.variant === undefined || !opts.fixedFacing?.(need.part) || p.variant === need.variant) &&
+        (p.socketId === null || !locked.has(p.socketId)),
+    );
+  const pick = (ofKind: PartState[], socketId: string): PartState | undefined =>
+    ofKind.find((p) => p.socketId === socketId) ?? ofKind.find((p) => p.socketId === null) ?? ofKind[0];
   for (const entry of def.hints.glowOrder) {
     if (sockets.some((s) => s.id === entry)) {
       const need = def.solutions.map((sol) => sol[entry]).find((n): n is Need => n !== undefined);
       if (!need || sits(parts, entry, need)) continue;
-      const ofKind = movable(need);
-      const mover = ofKind.find((p) => p.socketId === entry) ?? ofKind.find((p) => p.socketId === null) ?? ofKind[0];
+      const mover = pick(candidates(need), entry);
       if (!mover) continue;
       return needed(mover, entry, need);
     }
-    const group = sockets.filter((s) => s.type === entry).map((s) => s.id);
-    if (group.length === 0) continue;
-    const required = def.solutions.map((sol) => group.filter((id) => sol[id] !== undefined).map((id): [string, Need] => [id, sol[id] as Need]));
-    const done = (req: [string, Need][]): number => req.filter(([id, need]) => sits(parts, id, need)).length;
-    const target = required.reduce((best, req) => (done(req) > done(best) ? req : best));
+    const required = groupRequired(def, entry);
+    if (required.length === 0 || required.every((req) => req.length === 0)) continue;
+    const target = required.reduce((best, req) => (placedCount(parts, req) > placedCount(parts, best) ? req : best));
     const missing = target.filter(([id, need]) => !sits(parts, id, need));
     const first = missing[0];
     if (!first) continue;
     const [socketId, need] = first;
-    const ofKind = movable(need);
-    const wrong = ofKind.find((p) => p.socketId !== null && group.includes(p.socketId) && !target.some(([id]) => id === p.socketId));
-    const mover = ofKind.find((p) => p.socketId === null) ?? wrong;
-    if (!mover) return null;
+    const mover = pick(candidates(need), socketId);
+    if (!mover) continue;
     return needed(mover, socketId, need);
   }
   return null;
