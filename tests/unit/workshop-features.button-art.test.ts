@@ -1,6 +1,6 @@
 // Workshop / chrome-kit buttons use Gemini WebP at art/ui/<id>.webp (docs/specs/workshop-features.md AC-19).
-// The missing-file fallback is a plain cream plaque (palette + rounded shape only) — never a code-drawn icon
-// and never the old flat Material green.
+// The missing-file fallback is a cream plaque with one plain glyph in the button's role (never a blank disc) —
+// never the old flat Material green.
 import { describe, expect, it } from 'vitest';
 import {
   BUTTON,
@@ -17,7 +17,7 @@ import {
 } from '../../src/games/mysteryEgg/buttonArt';
 
 const MATERIAL_GREEN = [0x4caf50, 0x2e7d32, 0x2f7d32];
-const ILLUSTRATION = new Set(['fillTriangle', 'strokeTriangle', 'strokePath', 'beginPath', 'arc', 'lineBetween', 'fillRect']);
+const ILLUSTRATION = new Set(['strokeTriangle', 'strokePath', 'beginPath', 'arc', 'lineBetween']);
 
 type Call = [string, ...unknown[]];
 function recorder(): { g: never; calls: Call[] } {
@@ -40,7 +40,7 @@ describe('workshop button art', () => {
     expect(BUTTON.play.kind).toBe('rect');
   });
 
-  it('[AC-19] Play, Go, Back, Skip and Home fallbacks are a plain cream plaque with a brown outline, never Material green and never a drawn icon', () => {
+  it('[AC-19] Play, Go, Back, Skip and Home fallbacks are a cream plaque with a brown outline and a glyph (never a blank face), never Material green', () => {
     for (const [name, draw] of [
       ['play', drawPlayIcon],
       ['go', drawArrowIcon],
@@ -56,10 +56,12 @@ describe('workshop button art', () => {
       for (const c of used) expect(MATERIAL_GREEN, `${name} used ${c.toString(16)}`).not.toContain(c);
       for (const [fn] of calls) expect(ILLUSTRATION, `${name} drew ${fn}`).not.toContain(fn);
       expect(calls.some(([fn]) => fn === 'fillRoundedRect' || fn === 'fillCircle'), name).toBe(true);
+      expect(used, name).toContain(BUTTON_ART.ink);
+      expect(calls.some(([fn]) => fn === 'fillTriangle'), `${name} has no glyph`).toBe(true);
     }
   });
 
-  it('[AC-19] Continue fallback is the same cream plaque with a violet outline (not a play-green plate and not a drawn door or triangle)', () => {
+  it('[AC-19] Continue fallback is the same cream plaque with a violet outline and a violet arrow (not a play-green plate and not the brown Play triangle)', () => {
     const { g, calls } = recorder();
     drawContinueIcon(g, 180, 112);
     const used = new Set(colours(calls));
@@ -67,6 +69,7 @@ describe('workshop button art', () => {
     expect(used).toContain(BUTTON_ART.door);
     expect(used).not.toContain(0x4caf50);
     expect(used).not.toContain(BUTTON_ART.outline);
+    expect(used).not.toContain(BUTTON_ART.ink);
     for (const [fn] of calls) expect(ILLUSTRATION, `Continue drew ${fn}`).not.toContain(fn);
     expect(calls.some(([fn]) => fn === 'fillRoundedRect')).toBe(true);
   });
