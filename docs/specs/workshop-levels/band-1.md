@@ -1,7 +1,7 @@
 # Workshop levels, Band 1 (L1-L6): "one part"
 
-Status: **draft for Maor's approval** (with `curve.md` revision 2). Gemini fills the sketch slots below; implementation starts
-only after Maor approves this doc and the sketches.
+Status: **approved (Maor 2026-12-04 14:17); each level's sketch approval gates the merge** (with `curve.md` revision 2). Gemini
+fills the sketch slots below (`sketches/band-1/README.md`).
 Inputs: `curve.md` (Band 1), Gemini's curve review on PR #161 (comment 7405688816), the team lead's decisions of 2026-12-04, the
 ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
 
@@ -142,3 +142,44 @@ any paid TTS needs Maor's approval first.
 - L5: the first live use of `plankAt` at 0° in a socket (factory exists; sim-verify; scene pose via `decor.scene.poses`).
 - L6: a reward prop art id in the manifest (the `reward.art` field already exists).
 - L1 / L4: config edits only.
+
+## Implementation notes (feat/workshop-band-1)
+
+What shipped (configs in `src/content/workshop-levels/`; sim50 rows in the existing `tests/unit/workshop-l2-l4.l{2,3,4}-sim50.test.ts`,
+seeds 1-50, jitter 2; ACs in `docs/specs/workshop-l2-l4.md` AC-16..AC-18):
+
+| Level | Rows (50 runs each) | Budget |
+|---|---|---|
+| L1 | ramp ↘ S1 50/50 (median / p95 0.95 / 0.95 s); empty 0/50 (`no-goal`) | 1.5 s |
+| L2, L3 | unchanged (sleeper position only, L1/L2 = PR #168's x 180, y 590, scale 1) | 1.5 s / 3.0 s |
+| L4 | plank P1 90° 50/50 (3.28 / 3.30 s); empty 0/50 | 5.0 s |
+| L5 | plank G 0° (`plankAt`) 50/50 (4.72 / 4.80 s); empty 0/50 (the parcel rests in the gap, `no-goal`) | 7.5 s |
+| L6 | ramp ↘ A 50/50 (1.65 / 1.70 s); ramp ↙ A 0/50 (pot 50/50); empty 0/50 | 3.0 s |
+
+- **L1:** `placement.mode: "sockets"`, S1 radius 150, no `free` socket, no paint pot, `failReasons` = `no-goal` only, tray = one ↘ ramp,
+  `decor.scene.placeholder` removed (the schema field stays, unused).
+- **L4:** P1 only (accepts the plank only, radius 130); the decoy ramp, P2, P3, their build entries, wrong rows and the ramp pose are gone.
+- **L5:** L4's mailroom (bg, Bruno, parcel, basket, plank art); shelf + slide to counter A (y 460), a 160 px gap (x 700-860) closed by
+  two counter legs so an unbridged parcel rests in it, counter B to x 960, basket x 980-1088, back wall x 1100; socket G (780, 470),
+  `snapAngles: ["0"]`, radius 130; scene pose `{ kind: plank, angle: 0 }`; Bruno moved to x 1190 (clear of the basket). The
+  counters and gap are drawn by the generic scene's existing fixture drawing (same as every level's benches); no new shape code.
+- **L6:** L3's board without the decoy slot C. **Deviation:** `placement.mode: "sockets"` (not free + magnet): the engine's
+  `parseLevelDef` refuses a free-mode level whose tray part (the plank decoy) has no `free` socket, and giving the plank a free socket
+  would let it land anywhere instead of springing back. In sockets mode the ramp snaps to A within 150 px and the plank on A springs
+  back as `wrong-part` (unit-tested). Reward `prop-baker-hat`.
+
+Stand-ins (no fake media; each is a pointer to existing approved media, swapped by data only):
+
+- **Reward art `prop-baker-hat`:** an `aliases` entry on `prop-whisk` in `src/content/workshopLibraryAssets.json`, so it resolves to the
+  whisk WebP (`art.extras` keeps `prop-whisk`, the canonical id the loader keys). When Gemini delivers
+  `public/art/mystery-egg/prop-baker-hat.webp`: add a real `prop-baker-hat` entry, drop the alias, list it in L6 `art.extras`.
+- **VO:** the registry keys the configs name (`l1-hint`, `l1-ding`, `l5-hint`, `l5-pont`, `l6-hint`, `l6-chapeau`) point at existing
+  delivered clips: `vo-he-hint-look`, `vo-fr-ws-l03-debout`, `vo-he-hint-look`, `vo-fr-ws-l06-courrier`, `vo-he-ws-l03-hint`,
+  `vo-fr-ws-l03-debout`. No manifest entry is added for an unrecorded clip: the manifest test requires every file to exist, and a
+  missing file plays the provider's chime. When a clip lands, add its manifest entry and point the slot at it (no config change).
+- **Open decision for the owner:** `vo-he-ws-l05-hint` and `vo-he-ws-l06-hint` are already delivered clips of the old domino design
+  (« שימי את הדומינו באמצע החור », « אסור שיהיה חור גדול בשורה »). The new L5/L6 hints need new ids (proposed
+  `vo-he-ws-l05-bridge-hint`, `vo-he-ws-l06-recap-hint`), or the old clips are retired and re-recorded under the same ids.
+
+Gemini slots: the three sketches (`sketches/band-1/README.md`); the six VO clips above; `prop-baker-hat.webp`; optionally the L5
+counter-with-gap art and a lying `part-plank` if the rotated `prop-plank` does not read well.
