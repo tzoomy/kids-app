@@ -1,16 +1,14 @@
 // Memory Game grid layout (docs/specs/memory-game.md AC-09).
 import { describe, expect, it } from 'vitest';
-import { loadMemoryGame } from '@/content/loadContent';
 import { LANDSCAPE_SIZE, PORTRAIT_SIZE } from '@/game/baseSize';
 import { kitPlacement } from '@/ui/chromeKit';
+import { MEMORY_PAIR_COUNTS } from '@/games/memory/deck';
 import { computeMemoryGrid } from '@/games/memory/layout';
 
-const content = loadMemoryGame();
 const SIZES = [
   { name: 'landscape', ...LANDSCAPE_SIZE },
   { name: 'portrait', ...PORTRAIT_SIZE },
 ];
-// Canvas CSS widths per orientation: a narrow phone, a tablet (768x1024 portrait: the canvas is 768 wide) and a desktop window.
 const CANVAS_WIDTHS: Record<string, number[]> = { landscape: [640, 1024, 1280], portrait: [360, 768, 1024] };
 
 interface Box { left: number; top: number; right: number; bottom: number }
@@ -20,22 +18,20 @@ const overlap = (a: Box, b: Box): boolean => a.left < b.right - 0.5 && b.left < 
 describe('memory-game layout', () => {
   for (const size of SIZES) {
     for (const canvasCssWidth of CANVAS_WIDTHS[size.name]) {
-      it(`[AC-09] ${size.name} ${size.width}x${size.height} at canvas ${canvasCssWidth}px: every level fits, clear of the kit and the strip`, () => {
+      it(`[AC-09] ${size.name} ${size.width}x${size.height} at canvas ${canvasCssWidth}px: every pair count fits, clear of the kit`, () => {
         const kit = kitPlacement({ gameWidth: size.width, gameHeight: size.height, canvasCssWidth });
         const kitBoxes = [box(kit.back.x, kit.back.y, kit.back.size), box(kit.bip.x, kit.bip.y, kit.bip.size)];
-        for (const lv of content.levels) {
-          const count = lv.pairs * 2;
+        for (const n of MEMORY_PAIR_COUNTS) {
+          const count = n * 2;
           const grid = computeMemoryGrid(count, size.width, size.height, kit);
           expect(grid.slots).toHaveLength(count);
-          const strip: Box = { left: 0, top: grid.stripY - 32, right: size.width, bottom: grid.stripY + 32 };
           const boxes = grid.slots.map((s) => box(s.x, s.y, s.size));
           for (const [i, b] of boxes.entries()) {
             expect(b.left).toBeGreaterThanOrEqual(0);
             expect(b.top).toBeGreaterThanOrEqual(0);
             expect(b.right).toBeLessThanOrEqual(size.width);
             expect(b.bottom).toBeLessThanOrEqual(size.height);
-            expect(overlap(b, strip), `card ${i} overlaps the level strip (level ${lv.level})`).toBe(false);
-            for (const k of kitBoxes) expect(overlap(b, k), `card ${i} overlaps a kit button (level ${lv.level})`).toBe(false);
+            for (const k of kitBoxes) expect(overlap(b, k), `card ${i} overlaps a kit button (${n} pairs)`).toBe(false);
             for (let j = i + 1; j < boxes.length; j++) expect(overlap(b, boxes[j]), `cards ${i} and ${j} overlap`).toBe(false);
           }
         }

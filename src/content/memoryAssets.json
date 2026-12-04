@@ -1,4 +1,4 @@
 {
-  "_comment": "Memory Game art slots (docs/specs/memory-game.md). Each id listed in `delivered` has a WebP at public/art/memory/<id>.webp (~512px, <=60KB, image-model generated, a whole card including its cream frame). Ids not listed draw a plain placeholder card. Add an id here when its file lands.",
+  "_comment": "Memory Game art slots. Each id listed in delivered has a WebP under public/art/memory/. Face ids are memory-<item> (file memory-<item>.webp, subject only on a transparent background; the cream rounded frame and dark outline are drawn in code). Special full-image slots: memory-card-back (file card-back.webp) and memory-world-building (file world-building.webp). Ids not listed draw a plain placeholder (rounded cream card, Hebrew name, no drawing). Add an id here when its file lands.",
   "delivered": []
 }

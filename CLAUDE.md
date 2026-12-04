@@ -24,7 +24,7 @@ You are the lead developer for logic, wiring, test handles and hooks, and tests-
 
 ## Art
 
-All art is image-model generated (Gemini/Grok); never hand-coded SVG/vector art. Raster assets ship as WebP ~512px, <=60KB per file, under `public/art/<world>/`, precached for offline. Until a file is delivered, a game draws a plain placeholder (a rounded coloured card, no drawing).
+All art is image-model generated (Gemini/Grok); never hand-coded SVG/vector art. Raster assets ship as WebP ~512px, <=60KB per file, under `public/art/<world>/`, precached for offline. Face WebPs are the subject only, on a transparent background; the cream rounded card frame and dark outline are drawn in code (a card-back or building WebP may be a full image). Until a file is delivered, a game draws a plain placeholder (a rounded coloured card, no drawing).
 
 ## Review
 
