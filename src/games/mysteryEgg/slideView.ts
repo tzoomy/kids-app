@@ -10,7 +10,7 @@ import { BOARD } from './layout';
 import { SlidePlayer, SlideVoice, type SlideDef } from './slides';
 import { eggSpeechRequest } from './speech';
 import type { EggPageRect, SlideInfo } from './types';
-import { MIN_TAP, drawSkipIcon, makeButton } from './ui';
+import { BUTTON, MIN_TAP, makeButton } from './ui';
 import type { WorldId } from './worlds';
 
 const DEPTH = 2000;
@@ -55,7 +55,7 @@ export class SlideOverlay {
     tapZone.on('pointerdown', () => this.advance());
 
     // Skip is code UI (drawn, no art id) and always shown: on the intro and on every entry, the first time included.
-    const skip = makeButton(scene, SKIP.x, SKIP.y, SKIP.size, SKIP.size, drawSkipIcon, () => this.skip()).container;
+    const skip = makeButton(scene, SKIP.x, SKIP.y, SKIP.size, SKIP.size, BUTTON.skip, () => this.skip()).container;
     this.layer.add([tapZone, this.dots, skip]);
     this.layer.bringToTop(skip);
     scene.tweens.add({ targets: skip, scale: 1.06, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });

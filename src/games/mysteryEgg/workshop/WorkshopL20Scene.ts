@@ -12,7 +12,7 @@ import { BALL_ART_SCALE } from '../layout';
 import { eggLevel, recordEggPieceAndSave } from '../progress';
 import { showContinueAfterVoice } from '../successTiming';
 import type { WorkshopL20Info } from '../types';
-import { makeButton, type EggButton } from '../ui';
+import { BUTTON, makeButton, type EggButton } from '../ui';
 import { eggAvailability } from '../voiceProvider';
 import type { Speaker } from './voice/speakerOf';
 import type { SpeakerTarget } from '../../../anim/speakerAnimator';
@@ -25,7 +25,6 @@ import type { WorkshopWorld } from './engine/world';
 import { BELL_FRIENDS, finaleTimeline, type FailInput, type FailPlan, type L20InfoHook, type L20WinFinale } from './levels/l20.hooks';
 import { LEVELS } from './levels';
 import { configFromPlacement, placementFrom } from './levels/l20';
-import { drawContinueIcon } from './l20Icons';
 import { BIP_HIT_BOUNDS, HOME_BUTTON, PLAY_BUTTON, ROBOT_POS } from './l20Hud';
 import { LEVER } from './lever';
 import {
@@ -744,7 +743,7 @@ export class WorkshopL20Scene extends WorkshopScene<FailPlan> {
 
   private addContinue(): void {
     if (!this.alive || this.continueBtn) return;
-    const btn = makeButton(this, 640, 640, 180, 112, drawContinueIcon, () => this.goHub());
+    const btn = makeButton(this, 640, 640, 180, 112, BUTTON.continue, () => this.goHub());
     btn.container.setDepth(1000);
     this.tweens.add({ targets: btn.container, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.continueBtn = btn;

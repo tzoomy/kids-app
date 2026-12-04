@@ -67,7 +67,10 @@ describe('[AC-19] scene wiring (static scan)', () => {
     const src = read('src/games/mysteryEgg/eggAssetLoader.ts');
     expect(src).toMatch(/planAssetLoads\(/);
     expect(src).toMatch(/workshopLibraryManifest\(\)/);
+    expect(src).toMatch(/UI_BUTTON_IDS/);
+    expect(src).toMatch(/uiButtonUrl/);
   });
+
   it('[AC-19] eggArt and the sprite helpers resolve the texture key through resolveAssetId', () => {
     const src = read('src/games/mysteryEgg/art.ts');
     expect(src).toMatch(/export function eggArt[\s\S]*?resolveAssetId\(id\)[\s\S]*?textures\.exists\(key\)[\s\S]*?add\.image\(0, 0, key\)/);

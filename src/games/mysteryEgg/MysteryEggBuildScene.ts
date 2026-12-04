@@ -21,7 +21,7 @@ import { IntroVoice, type VoiceAction } from './introVoice';
 import { eggSpeechRequest, voicePlayMode } from './speech';
 import { showContinueAfterVoice } from './successTiming';
 import { armReadyFlag, resetReadyFlag } from './readyFlag';
-import { drawArrowIcon, goalCard, makeButton, type EggButton } from './ui';
+import { BUTTON, goalCard, makeButton, type EggButton } from './ui';
 import type { BaseFailInput, FailPlanHook, IntroHook } from './workshop/engine/hooks/sceneHooks';
 import type { Point } from './workshop/engine/placement/sockets';
 import type { WorkshopWorld } from './workshop/engine/world';
@@ -733,7 +733,7 @@ export class MysteryEggBuildScene extends WorkshopScene<L1FailPlan> {
 
   private addContinue(): void {
     if (!this.alive || this.continueBtn) return;
-    const btn = makeButton(this, 640, 700, 180, 112, drawArrowIcon, () => this.goHub());
+    const btn = makeButton(this, 640, 700, 180, 112, BUTTON.go, () => this.goHub());
     btn.container.setDepth(1000);
     this.tweens.add({ targets: btn.container, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.continueBtn = btn;
