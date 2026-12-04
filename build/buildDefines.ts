@@ -46,7 +46,7 @@ function formatBuildDate(now: Date): string {
   return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
 }
 
-/** Games whose `public/art/ui/replay-<game>.webp` is present in this build (empty until Gemini lands the files). */
+/** Games whose `public/art/ui/replay-<game>.webp` is present in this build (queued; missing files use the plain disc). */
 export function listShippedReplayArt(publicDir: string = path.resolve(__dirname, '..', 'public')): string[] {
   const dir = path.join(publicDir, 'art', 'ui');
   try {
