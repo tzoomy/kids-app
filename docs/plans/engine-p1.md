@@ -93,7 +93,7 @@ deleted at the end: l20World.ts, l20Level.ts, l20Trajectory.ts, l20BreakPoint.ts
 
 **Interfaces — Produces** `levelDef`, `LevelDef`, `Placement` (socketId → `{ part, variant? }`), `partKind`, `materialId` (design §4.2 verbatim **except** no `settings` field), `parseLevelDef(input: unknown, deps: { hooks: ReadonlySet<string>; voKeys: ReadonlySet<string>; artIds: ReadonlySet<string> }): LevelDef`, `matchEvent(pattern: string, id: string): boolean`.
 
-- [ ] Red: `[AC-01]` rejects a build entry whose socket is undeclared; an unknown hook id; an unknown VO key and an unknown art id; `markerBand` ≠ `markerBand(id)` (id 20 with `'early'`); a solution that puts a part a socket does not accept. Each with a minimal literal. Run: FAIL (module missing).
+- [ ] Red: `[AC-01]` rejects a build entry whose socket is undeclared; an unknown hook id; an unknown VO key and an unknown art id; an unknown `markerBand` (e.g. `'expert'`), while a band that disagrees with the L1-L12 / L13-L30 default is accepted (`id` 20 with `'early'`, `id` 1 with `'advanced'`); a solution that puts a part a socket does not accept. Each with a minimal literal. Run: FAIL (module missing).
 - [ ] Implement the schema with `superRefine` cross-checks. Run: PASS. Commit.
 
 ### Task 3: Material table

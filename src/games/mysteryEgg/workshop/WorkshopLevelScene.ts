@@ -20,13 +20,11 @@ import type { WorkshopBody } from './engine/matter';
 import type { WorldEvent } from './engine/partTypes';
 import type { Point } from './engine/placement/sockets';
 import type { WorkshopWorld } from './engine/world';
-import { markersVisible } from './freePlacement/markers';
 import { packFailInputFor } from './levels/pack.hooks';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
 import { boardPoseOf, levelSceneConfig, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
-import { isAlwaysShowMarkers } from '../../../core/storage/schema';
 import { VO_REGISTRY } from './voice/voRegistry';
 import type { Speaker } from './voice/speakerOf';
 import type { SpeakerTarget } from '../../../anim/speakerAnimator';
@@ -377,7 +375,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   /** ?e2e=1 read hook (docs/specs/workshop-l2-l4.md): state and page-px rectangles of everything the child taps or drags. Reads only. */
   getWorkshopLevelInfo(): WorkshopLevelInfo {
     const rects: WorkshopLevelInfo['rects'] = this.buttonRects();
-    const showMarkers = markersVisible({ band: this.def.markerBand, failed: this.failedRuns, alwaysShow: isAlwaysShowMarkers(this.context.store.getState().settings) });
+    const showMarkers = this.socketMarkersVisible();
     const parts: WorkshopLevelInfo['parts'] = this.partSnapshots().map(({ part, rect, inTray }) => {
       const c = part.container;
       rects[`part-${part.def.id}`] = rect;

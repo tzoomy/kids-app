@@ -179,4 +179,19 @@ describe('workshop engine scene', () => {
     expect(methodBody(source, 'release')).toMatch(/this\.freeAt\.delete\(/);
     expect(methodBody(source, 'create')).toMatch(/this\.freeAt\.clear\(\)/);
   });
+
+  it('drawSockets and refreshMarkers respect markersVisible (the level config band and failed runs)', () => {
+    expect(source).toMatch(/import \{ markersVisible \} from '\.\/freePlacement\/markers'/);
+    const policy = methodBody(source, 'socketMarkersVisible');
+    expect(policy).toMatch(/markersVisible\(\{/);
+    expect(policy).toMatch(/band: this\.def\.markerBand/);
+    expect(policy).toMatch(/failed: this\.failedRuns/);
+    const draw = methodBody(source, 'drawSockets');
+    expect(draw).toMatch(/marker\.setVisible\(this\.socketMarkersVisible\(\)\)/);
+    const refresh = methodBody(source, 'refreshMarkers');
+    expect(refresh).toMatch(/const show = this\.socketMarkersVisible\(\)/);
+    expect(refresh).toMatch(/m\.marker\.setVisible\(show && !taken\.has\(id\)\)/);
+    const hook = readFileSync('src/games/mysteryEgg/workshop/WorkshopLevelScene.ts', 'utf8');
+    expect(hook).toMatch(/const showMarkers = this\.socketMarkersVisible\(\)/);
+  });
 });
