@@ -1,11 +1,13 @@
 // Workshop pack levels (L2-L4, docs/specs/workshop-l2-l4.md): the shared short hint ladder `pack-fail-plan`. Pure TS, no Phaser.
-// 1st failure: the level's Hebrew hint line (rung 1). 2nd and later: the solution socket glows and a ghost of the solution part, in its
-// facing, pulses there until it is placed, with « תראי לכאן! » (rung 2); the 3rd failure adds Bip's breathe once. Never a trajectory,
-// never a Bip placement (notes §1.8: Bip places parts only in L15 and L18-L20), never a buzzer.
+// 1st failure: the level's Hebrew hint line (rung 1). 2nd and later: the NEXT NEEDED socket glows and a ghost of the part it needs, in
+// its facing, pulses there until it is placed, with « תראי לכאן! » (rung 2); the 3rd failure adds Bip's breathe once. Never a
+// trajectory, never a Bip placement (that is the full ladder, levels/full6.hooks.ts), never a buzzer.
+// "Next needed" is engine/hints.ts `nextNeeded` over every `hints.glowOrder` entry, computed from the parts of THIS failure: on a
+// two-part chain (Band 2) the second socket is hinted once the first part sits right. A one-entry glowOrder (L1-L4) hints that socket.
 // The hook stays def-free (levels/index.ts imports it before the defs): the scene hands it the level's facts via `packFailInputFor`.
 import { lookup, register } from '../engine/hooks/registry';
 import type { BaseFailInput, FailPlanHook, GhostTarget, SceneFailPlan } from '../engine/hooks/sceneHooks';
-import type { PartState } from '../engine/hints';
+import { nextNeeded, type NextNeeded, type PartState } from '../engine/hints';
 import type { LevelDef } from '../engine/levelDef';
 import { VO_REGISTRY } from '../voice/voRegistry';
 
@@ -17,40 +19,47 @@ export const PACK_RUNG_GHOST = 2;
 export interface PackFailInput extends BaseFailInput {
   /** Manifest id of the level's hint line (the own-language slot of `def.vo.ear`). */
   hintLine: string;
-  /** The solution socket (`def.hints.glowOrder[0]`) and what the first solution puts there. */
-  target: { socketId: string; part: string; variant?: string };
-  /** The target part's facing cannot be changed by a tap (tray `flip: 'none'`): the ghost must name a copy that already faces right. */
-  fixedFacing: boolean;
+  /** The socket that glows from rung 2: the next needed one, or the level's first hinted socket when nothing is wrong or missing. */
+  glow: string;
+  /** The next needed part in its socket and facing (the ghost); null when every glowOrder entry already sits right. */
+  next: GhostTarget | null;
 }
 
-/** The level facts the ladder needs, read from the def (the scene's `failInput`). */
-export function packFailInputFor(def: LevelDef, base: BaseFailInput): PackFailInput {
-  const socketId = def.hints.glowOrder[0];
-  const need = def.solutions.map((sol) => sol[socketId]).find((n) => n !== undefined);
-  if (!socketId || !need) throw new Error(`pack-fail-plan: level ${String(def.id)} has no solution for glowOrder[0]`);
-  const line = VO_REGISTRY.lines.get(def.vo.ear);
+/** The manifest id of a VO key's own-language line; throws when the line is not delivered (`hook` names the caller). */
+export function ownLineOf(key: string, hook: string): string {
+  const line = VO_REGISTRY.lines.get(key);
   const own = line?.slots[line.lang];
-  if (!own || !('assetId' in own)) throw new Error(`pack-fail-plan: vo key "${def.vo.ear}" has no delivered line`);
-  const tray = def.tray.find((t) => t.part === need.part);
-  return {
-    ...base,
-    hintLine: own.assetId,
-    target: need.variant === undefined ? { socketId, part: need.part } : { socketId, part: need.part, variant: need.variant },
-    fixedFacing: tray?.flip !== 'tap',
-  };
+  if (!own || !('assetId' in own)) throw new Error(`${hook}: vo key "${key}" has no delivered line`);
+  return own.assetId;
 }
 
-const sitsRight = (p: PartState, t: PackFailInput['target']): boolean => p.socketId === t.socketId && (t.variant === undefined || p.variant === t.variant);
+/** The first socket a glowOrder entry (a socket id, or a socket type naming a group) points at that some solution fills. */
+export function firstHintSocket(def: LevelDef, hook: string): string {
+  const named = (id: string): boolean => def.solutions.some((sol) => sol[id] !== undefined);
+  for (const entry of def.hints.glowOrder) {
+    const ids = def.placement.sockets.some((s) => s.id === entry) ? [entry] : def.placement.sockets.filter((s) => s.type === entry).map((s) => s.id);
+    const hit = ids.find(named);
+    if (hit) return hit;
+  }
+  throw new Error(`${hook}: level ${String(def.id)} has no solution for any hints.glowOrder entry`);
+}
 
-/** The part the ghost shows: null when the target already sits right; a copy that already faces right when the facing is fixed. */
-function ghostOf(input: PackFailInput): GhostTarget | null {
-  const { target } = input;
-  const ofKind = input.parts.filter((p) => p.kind === target.part);
-  if (ofKind.some((p) => sitsRight(p, target))) return null;
-  const usable = input.fixedFacing && target.variant !== undefined ? ofKind.filter((p) => p.variant === target.variant) : ofKind;
-  const mover = usable.find((p) => p.socketId === target.socketId) ?? usable.find((p) => p.socketId === null) ?? usable[0];
-  if (!mover) return null;
-  return { partId: mover.id, socketId: target.socketId, orientation: target.variant ?? 'upright' };
+/** engine/hints.ts `nextNeeded` with the level's facing rule: a part whose facing cannot be changed by a tap (tray `flip` other than
+ * 'tap') is only chosen when it already faces right (L2: the ↘ ramp, never the ↙ decoy). */
+export function nextNeededOf(def: LevelDef, parts: readonly PartState[]): NextNeeded | null {
+  return nextNeeded(def, parts, { fixedFacing: (kind) => def.tray.find((t) => t.part === kind)?.flip !== 'tap' });
+}
+
+/** A next-needed answer as a ghost / Bip target: orientation = the solution's variant, else 'upright'. */
+export function ghostOf(next: NextNeeded | null): GhostTarget | null {
+  return next ? { partId: next.partId, socketId: next.socketId, orientation: next.variant ?? 'upright' } : null;
+}
+
+/** The level facts the ladder needs, read from the def and this failure's parts (the scene's `failInput`, called per failure). */
+export function packFailInputFor(def: LevelDef, base: BaseFailInput): PackFailInput {
+  const anchor = firstHintSocket(def, 'pack-fail-plan');
+  const next = ghostOf(nextNeededOf(def, base.parts));
+  return { ...base, hintLine: ownLineOf(def.vo.ear, 'pack-fail-plan'), glow: next?.socketId ?? anchor, next };
 }
 
 export function planPackFailure(input: PackFailInput): SceneFailPlan {
@@ -58,7 +67,7 @@ export function planPackFailure(input: PackFailInput): SceneFailPlan {
   const base = { feedback: { sfx: null }, trajectory: false, trajectorySfx: null, bip: null, bipSfx: null, rung };
   if (rung === 1) return { ...base, hint: { lineId: input.hintLine, glow: null }, ghost: null, voices: [input.hintLine] };
   const voices = input.failedRuns === 3 ? [PACK_LOOK_LINE, PACK_BREATHE_LINE] : [PACK_LOOK_LINE];
-  return { ...base, hint: { lineId: PACK_LOOK_LINE, glow: input.target.socketId }, ghost: ghostOf(input), voices };
+  return { ...base, hint: { lineId: PACK_LOOK_LINE, glow: input.glow }, ghost: input.next, voices };
 }
 
 export const packFailPlan: FailPlanHook<PackFailInput, SceneFailPlan> = { planFailure: planPackFailure };

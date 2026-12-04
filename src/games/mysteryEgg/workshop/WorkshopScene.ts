@@ -1063,6 +1063,13 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (!part || !socket) return;
     this.hideBreakPoint();
     if (part.socketId) this.release(part);
+    // Evict any other occupant of the target socket back to the tray so two parts never stack (a decoy, or a fixed-facing wrong variant nextNeeded skipped).
+    for (const other of this.parts.values()) {
+      if (other !== part && other.socketId === socket.id) {
+        this.release(other);
+        this.returnToTray(other, false);
+      }
+    }
     part.flipped = flippedFor(this.def, part.def.kind, next.orientation);
     this.tweens.killTweensOf(part.container);
     part.container.setAngle(0);
