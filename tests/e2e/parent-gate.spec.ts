@@ -1,7 +1,7 @@
 // Parent gate (docs/specs/parent-gate.md, AC-03): a real tap on the parent button opens the multiplication gate, then the settings.
 // Runs WITHOUT `?e2e=1` (that bypass skips the question) and uses no seed/read hooks.
 import { test, expect, type TestInfo } from '@playwright/test';
-import { GATE_QUESTION, answerParentGate } from './helpers/parentGate';
+import { PARENT_GATE, answerParentGate } from './helpers/parentGate';
 
 const LANDSCAPE = 'landscape-1280x800';
 const GATE_BTN = '[data-testid="parent-gate-btn"]';
@@ -20,13 +20,13 @@ test.describe('parent gate (profile select)', () => {
 
     // Tap -> multiplication gate, settings stay closed.
     await page.locator(GATE_BTN).click();
-    await expect(page.getByText(GATE_QUESTION)).toBeVisible();
+    await expect(page.locator(PARENT_GATE)).toBeVisible();
     await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
 
     // Cancel returns to profile select.
     await page.getByRole('button', { name: 'ביטול' }).click();
     await expect(page.locator(PROFILE_A)).toBeVisible();
-    await expect(page.getByText(GATE_QUESTION)).toHaveCount(0);
+    await expect(page.locator(PARENT_GATE)).toHaveCount(0);
 
     // Tap again, answer correctly -> parent settings; exit returns to profile select.
     await page.locator(GATE_BTN).click();
