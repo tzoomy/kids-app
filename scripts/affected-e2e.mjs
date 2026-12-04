@@ -482,7 +482,9 @@ const EXTRA_RULES = [
   },
   {
     // parent.ts exports renderParentGate, which shell.ts uses for the in-game gate.
-    // The profile-select gate is in profileSelect.ts (core → full suite).
+    // Further consumers (parent-gate.spec, credits.spec, journey/platform gate tests)
+    // are derived from unique test ids / gate copy, not listed here.
+    // The profile-select gate button is in profileSelect.ts (core → full suite).
     id: 'parent-gate-press-through',
     match: [/^src\/ui\/parent\.ts$/],
     specs: ['tests/e2e/parent-gate.press-through.spec.ts'],
