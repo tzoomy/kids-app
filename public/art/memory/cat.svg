@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <!-- Subject: Friendly Orange Tabby Cat -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Curled Tail -->
+    <path d="M 332 372 C 384 372 414 338 408 296 C 404 270 380 264 370 282 C 362 296 374 314 374 326 C 374 342 356 350 332 350 Z" fill="#FFA647"/>
+    <path d="M 382 276 C 396 278 408 294 404 318 C 398 348 372 368 336 370 C 368 362 388 338 386 308 C 385 294 378 284 382 276 Z" fill="#E58426"/>
+    <path d="M 332 372 C 384 372 414 338 408 296 C 404 270 380 264 370 282 C 362 296 374 314 374 326 C 374 342 356 350 332 350 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+
+    <!-- Sitting Body -->
+    <path d="M 188 264 C 160 292 152 342 162 384 C 168 412 204 422 256 422 C 308 422 344 412 350 384 C 360 342 352 292 324 264 Z" fill="#FFA647"/>
+    <path d="M 164 374 C 172 406 206 422 256 422 C 306 422 340 406 348 374 C 330 398 298 406 256 406 C 214 406 182 398 164 374 Z" fill="#E58426"/>
+    <!-- Tabby side stripes -->
+    <path d="M 159 332 C 176 328 188 334 188 342 C 188 348 174 350 158 348 Z" fill="#C96815"/>
+    <path d="M 353 332 C 336 328 324 334 324 342 C 324 348 338 350 354 348 Z" fill="#C96815"/>
+    <!-- Cream Belly Patch -->
+    <ellipse cx="256" cy="348" rx="50" ry="52" fill="#FFF4E4"/>
+    <!-- Body Outline -->
+    <path d="M 188 264 C 160 292 152 342 162 384 C 168 412 204 422 256 422 C 308 422 344 412 350 384 C 360 342 352 292 324 264 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+
+    <!-- Front Paws -->
+    <g>
+      <ellipse cx="212" cy="408" rx="34" ry="20" fill="#FFF4E4" stroke="#3B2A22" stroke-width="12"/>
+      <line x1="202" y1="410" x2="202" y2="424" stroke="#3B2A22" stroke-width="8"/>
+      <line x1="222" y1="410" x2="222" y2="424" stroke="#3B2A22" stroke-width="8"/>
+
+      <ellipse cx="300" cy="408" rx="34" ry="20" fill="#FFF4E4" stroke="#3B2A22" stroke-width="12"/>
+      <line x1="290" y1="410" x2="290" y2="424" stroke="#3B2A22" stroke-width="8"/>
+      <line x1="310" y1="410" x2="310" y2="424" stroke="#3B2A22" stroke-width="8"/>
+    </g>
+
+    <!-- Left & Right Ears -->
+    <g>
+      <!-- Left Ear -->
+      <path d="M 142 164 C 132 126 134 86 144 64 C 148 56 158 58 166 68 C 188 92 208 122 214 156 Z" fill="#FFA647"/>
+      <path d="M 142 164 C 132 128 134 90 144 70 C 146 98 156 128 172 152 Z" fill="#E58426"/>
+      <path d="M 156 148 C 150 130 152 108 160 98 C 165 94 172 98 180 108 C 188 118 196 132 198 144 Z" fill="#FF9EBB"/>
+      <path d="M 142 164 C 132 126 134 86 144 64 C 148 56 158 58 166 68 C 188 92 208 122 214 156 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+
+      <!-- Right Ear -->
+      <path d="M 370 164 C 380 126 378 86 368 64 C 364 56 354 58 346 68 C 324 92 304 122 298 156 Z" fill="#FFA647"/>
+      <path d="M 370 164 C 380 128 378 90 368 70 C 366 98 356 128 340 152 Z" fill="#E58426"/>
+      <path d="M 356 148 C 362 130 360 108 352 98 C 347 94 340 98 332 108 C 324 118 316 132 314 144 Z" fill="#FF9EBB"/>
+      <path d="M 370 164 C 380 126 378 86 368 64 C 364 56 354 58 346 68 C 324 92 304 122 298 156 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+    </g>
+
+    <!-- Cat Head -->
+    <g>
+      <path d="M 256 112 C 190 112 146 146 134 202 C 124 226 120 244 132 252 C 130 278 166 310 256 310 C 346 310 382 278 380 252 C 392 244 388 226 378 202 C 366 146 322 112 256 112 Z" fill="#FFA647"/>
+      <!-- Lower cheek shadow -->
+      <path d="M 132 242 C 130 278 166 310 256 310 C 346 310 382 278 380 242 C 362 280 320 292 256 292 C 192 292 150 280 132 242 Z" fill="#E58426"/>
+      <!-- Sunny crown highlights -->
+      <ellipse cx="202" cy="138" rx="24" ry="8" transform="rotate(-14 202 138)" fill="#FFC278"/>
+      <ellipse cx="310" cy="138" rx="24" ry="8" transform="rotate(14 310 138)" fill="#FFC278"/>
+      <!-- Tabby Forehead Stripes -->
+      <path d="M 248 112 L 264 112 L 260 146 C 258 150 254 150 252 146 Z" fill="#C96815"/>
+      <path d="M 226 115 L 238 113 L 238 139 C 237 143 232 143 230 139 Z" fill="#C96815"/>
+      <path d="M 286 115 L 274 113 L 274 139 C 275 143 280 143 282 139 Z" fill="#C96815"/>
+
+      <!-- Rosy Blush Cheeks -->
+      <ellipse cx="168" cy="244" rx="22" ry="14" transform="rotate(6 168 244)" fill="#FF8FA3"/>
+      <ellipse cx="344" cy="244" rx="22" ry="14" transform="rotate(-6 344 244)" fill="#FF8FA3"/>
+
+      <!-- Cream Muzzle Patch -->
+      <ellipse cx="256" cy="252" rx="52" ry="38" fill="#FFF4E4"/>
+
+      <!-- Glossy Eyes -->
+      <g>
+        <ellipse cx="204" cy="204" rx="19" ry="22" fill="#261710" stroke="#3B2A22" stroke-width="6"/>
+        <ellipse cx="209" cy="195" rx="7.5" ry="9" fill="#FFFDF9"/>
+        <circle cx="197" cy="212" r="3.5" fill="#FFFDF9"/>
+
+        <ellipse cx="308" cy="204" rx="19" ry="22" fill="#261710" stroke="#3B2A22" stroke-width="6"/>
+        <ellipse cx="313" cy="195" rx="7.5" ry="9" fill="#FFFDF9"/>
+        <circle cx="301" cy="212" r="3.5" fill="#FFFDF9"/>
+      </g>
+
+      <!-- Nose + Happy :3 Smile -->
+      <line x1="256" y1="234" x2="256" y2="252" stroke="#3B2A22" stroke-width="8"/>
+      <path d="M 239 218 C 239 210 273 210 273 218 C 273 228 263 237 256 237 C 249 237 239 228 239 218 Z" fill="#FF6B8B" stroke="#3B2A22" stroke-width="8"/>
+      <ellipse cx="251" cy="217" rx="6" ry="3" fill="#FFFDF9"/>
+      <path d="M 228 250 C 234 268 250 268 256 254 C 262 268 278 268 284 250" fill="none" stroke="#3B2A22" stroke-width="8"/>
+
+      <!-- Whiskers -->
+      <path d="M 146 232 Q 124 226 108 230" fill="none" stroke="#3B2A22" stroke-width="8"/>
+      <path d="M 148 250 Q 126 250 112 256" fill="none" stroke="#3B2A22" stroke-width="8"/>
+      <path d="M 366 232 Q 388 226 404 230" fill="none" stroke="#3B2A22" stroke-width="8"/>
+      <path d="M 364 250 Q 386 250 400 256" fill="none" stroke="#3B2A22" stroke-width="8"/>
+
+      <!-- Head Outline -->
+      <path d="M 256 112 C 190 112 146 146 134 202 C 124 226 120 244 132 252 C 130 278 166 310 256 310 C 346 310 382 278 380 252 C 392 244 388 226 378 202 C 366 146 322 112 256 112 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+    </g>
+  </g>
+</svg>

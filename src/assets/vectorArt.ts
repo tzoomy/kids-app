@@ -558,6 +558,25 @@ export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: 
         g.strokeRoundedRect(w * 0.18, h * 0.28, 30, 26, 4);
         break;
       }
+      case 'memory-world': {
+        // Placeholder building for Gemini to replace: a blue house with two memory cards in the doorway row.
+        house(colorOf('blue'), 0xeaf2ff);
+        const card = (cx: number, cy: number, face: number, tilt: number) => {
+          g.save();
+          g.translateCanvas(cx, cy);
+          g.rotateCanvas(tilt);
+          g.fillStyle(face, 1);
+          g.fillRoundedRect(-17, -22, 34, 44, 7);
+          g.strokeRoundedRect(-17, -22, 34, 44, 7);
+          g.restore();
+        };
+        card(-w * 0.3, h * 0.45, colorOf('yellow'), -0.18);
+        card(w * 0.3, h * 0.45, colorOf('pink'), 0.18);
+        g.fillStyle(PALETTE.white, 1);
+        g.fillCircle(-w * 0.3, h * 0.45, 7);
+        g.fillCircle(w * 0.3, h * 0.45, 7);
+        break;
+      }
       case 'leisure-corner': {
         // Bubble tree / fountain, not a house
         g.fillStyle(colorOf('brown'), 1);

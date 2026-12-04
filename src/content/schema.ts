@@ -2108,3 +2108,59 @@ export const TravelSuitcaseContentSchema = z
 export type SuitcaseColorVariant = z.infer<typeof SuitcaseColorVariantSchema>;
 export type SuitcaseItem = z.infer<typeof SuitcaseItemSchema>;
 export type TravelSuitcaseContent = z.infer<typeof TravelSuitcaseContentSchema>;
+
+/**
+ * Memory Game (docs/specs/memory-game.md): a no-timer, no-fail pairs game in the Memory World. Levels 1-5 use identical pairs
+ * (two cards with the same picture); levels 6-8 use related pairs (two different pictures that belong together).
+ * `art` is either a registered art texture key or a `memory-<name>` procedural icon (see src/games/memory/cardArt.ts).
+ */
+export const MemoryCardItemSchema = z.object({
+  id: nonBlankString,
+  art: nonBlankString,
+  he: nonBlankString,
+  fr: nonBlankString,
+});
+
+export const MemoryRelatedPairSchema = z.object({
+  id: nonBlankString,
+  a: MemoryCardItemSchema,
+  b: MemoryCardItemSchema,
+});
+
+export const MemoryLevelSchema = z.object({
+  level: z.number().int().min(1),
+  pairs: z.number().int().min(2),
+  mode: z.enum(['identical', 'related']),
+});
+
+export const MemoryGameContentSchema = z
+  .object({
+    id: z.literal('memory-game'),
+    world: z.string().min(1),
+    levels: z.array(MemoryLevelSchema).min(1),
+    identical: z.array(MemoryCardItemSchema).min(2),
+    related: z.array(MemoryRelatedPairSchema).min(2),
+  })
+  .superRefine((c, ctx) => {
+    const issue = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    c.levels.forEach((l, i) => {
+      if (l.level !== i + 1) issue(`memory-game levels must be numbered 1..n in order (got ${l.level} at index ${i})`);
+      if (i > 0 && l.pairs < c.levels[i - 1].pairs) issue('memory-game pair counts must not decrease from one level to the next');
+      const pool = l.mode === 'identical' ? c.identical.length : c.related.length;
+      if (l.pairs > pool) issue(`memory-game level ${l.level} needs ${l.pairs} pairs but its pool has ${pool}`);
+    });
+    const dup = (ids: string[], what: string) => {
+      if (new Set(ids).size !== ids.length) issue(`memory-game ${what} must be unique`);
+    };
+    dup(c.identical.map((x) => x.id), 'identical item ids');
+    dup(c.related.map((x) => x.id), 'related pair ids');
+    const relatedItems = c.related.flatMap((r) => [r.a.id, r.b.id]);
+    dup(relatedItems, 'related item ids (an item belongs to one pair only)');
+    c.related.forEach((r) => {
+      if (r.a.id === r.b.id) issue(`memory-game related pair "${r.id}" must join two different items`);
+    });
+  });
+
+export type MemoryCardItem = z.infer<typeof MemoryCardItemSchema>;
+export type MemoryLevel = z.infer<typeof MemoryLevelSchema>;
+export type MemoryGameContent = z.infer<typeof MemoryGameContentSchema>;

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g transform="translate(51 44) scale(1.6)">
+<g stroke="#3B2A22" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Shackle -->
+    <path d="M84 118 L84 84 C84 52 104 34 128 34 C152 34 172 52 172 84 L172 118" fill="none" stroke-width="26"/>
+    <path d="M84 118 L84 84 C84 52 104 34 128 34 C152 34 172 52 172 84 L172 118" fill="none" stroke="#C9CDD8" stroke-width="14"/>
+    <!-- Body -->
+    <rect x="40" y="108" width="176" height="126" rx="28" fill="#F4B942"/>
+    <path d="M216 150 L216 206 C216 222 204 234 188 234 L68 234 C52 234 40 222 40 206 L40 198 C90 222 180 220 216 150 Z" fill="#E09A20" stroke="none"/>
+    <path d="M52 140 C54 126 64 118 76 116" fill="none" stroke="#FFE08A" stroke-width="7"/>
+    <rect x="40" y="108" width="176" height="126" rx="28" fill="none"/>
+    <!-- Keyhole -->
+    <circle cx="128" cy="164" r="17" fill="#3B2A22" stroke="none"/>
+    <path d="M118 170 L138 170 L144 204 L112 204 Z" fill="#3B2A22" stroke="none"/>
+  </g>
+  </g>
+</svg>

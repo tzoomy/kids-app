@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <!-- Subject: Cheerful Red Kid Car -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Cabin Roof -->
+    <path d="M 142 230 C 154 156 184 128 228 128 L 310 128 C 354 128 380 156 394 230 Z" fill="#EE6C62"/>
+    <path d="M 176 144 C 204 134 260 134 310 134 C 336 134 352 140 364 152 C 338 144 230 144 176 144 Z" fill="#FF8585"/>
+    <path d="M 142 230 C 154 156 184 128 228 128 L 310 128 C 354 128 380 156 394 230 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+
+    <!-- Window -->
+    <path d="M 188 154 L 336 154 C 352 154 364 178 368 216 L 168 216 C 172 178 178 154 188 154 Z" fill="#B8E6FF"/>
+    <!-- Window sky reflection -->
+    <path d="M 192 162 L 236 162 L 208 210 L 176 210 Z" fill="#D6EAFF"/>
+    <path d="M 188 154 L 336 154 C 352 154 364 178 368 216 L 168 216 C 172 178 178 154 188 154 Z" fill="none" stroke="#3B2A22" stroke-width="10"/>
+    <!-- Window center pillar -->
+    <line x1="268" y1="154" x2="268" y2="216" stroke="#3B2A22" stroke-width="10"/>
+
+    <!-- Main Car Body -->
+    <path d="M 102 224 L 404 224 C 432 224 446 246 446 276 L 446 328 C 446 340 436 348 422 348 L 100 348 C 84 348 74 338 74 324 L 74 276 C 74 244 84 224 102 224 Z" fill="#EE6C62"/>
+    <!-- Lower body shadow -->
+    <path d="M 74 306 L 446 306 L 446 328 C 446 340 436 348 422 348 L 100 348 C 84 348 74 338 74 324 Z" fill="#CC554C"/>
+    <!-- Top hood highlight -->
+    <path d="M 102 234 L 154 234 C 158 242 152 246 140 246 L 102 246 C 92 246 92 234 102 234 Z" fill="#FF8585"/>
+    <!-- Body Outline -->
+    <path d="M 102 224 L 404 224 C 432 224 446 246 446 276 L 446 328 C 446 340 436 348 422 348 L 100 348 C 84 348 74 338 74 324 L 74 276 C 74 244 84 224 102 224 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+
+    <!-- Headlight & Door Handle -->
+    <ellipse cx="92" cy="272" rx="14" ry="18" fill="#FFD166" stroke="#3B2A22" stroke-width="10"/>
+    <line x1="286" y1="262" x2="318" y2="262" stroke="#3B2A22" stroke-width="10"/>
+
+    <!-- Left Wheel (matches wheel.svg language) -->
+    <g>
+      <circle cx="164" cy="348" r="52" fill="#3D3532" stroke="#3B2A22" stroke-width="12"/>
+      <circle cx="164" cy="348" r="28" fill="#FFF6E8" stroke="#3B2A22" stroke-width="10"/>
+      <circle cx="164" cy="348" r="12" fill="#FFD166" stroke="#3B2A22" stroke-width="8"/>
+    </g>
+
+    <!-- Right Wheel (matches wheel.svg language) -->
+    <g>
+      <circle cx="356" cy="348" r="52" fill="#3D3532" stroke="#3B2A22" stroke-width="12"/>
+      <circle cx="356" cy="348" r="28" fill="#FFF6E8" stroke="#3B2A22" stroke-width="10"/>
+      <circle cx="356" cy="348" r="12" fill="#FFD166" stroke="#3B2A22" stroke-width="8"/>
+    </g>
+  </g>
+</svg>

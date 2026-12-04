@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <!-- Subject: The Sea (warm sun + stacked rounded ocean waves) -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Small Warm Sun -->
+    <g>
+      <circle cx="352" cy="128" r="42" fill="#FFD43B" stroke="#3B2A22" stroke-width="10"/>
+      <ellipse cx="338" cy="114" rx="12" ry="7" transform="rotate(-30 338 114)" fill="#FFFDF9"/>
+    </g>
+
+    <!-- Back Wave Band (Light Sky Blue) -->
+    <path d="M 78 214 C 118 176 168 176 208 214 C 248 252 298 252 338 214 C 378 176 410 184 434 214 L 434 294 L 78 294 Z" fill="#8CC0FF" stroke="#3B2A22" stroke-width="12"/>
+    <path d="M 96 226 C 128 198 164 198 196 226" fill="none" stroke="#FFFDF9" stroke-width="10"/>
+    <path d="M 352 226 C 378 202 402 204 422 224" fill="none" stroke="#FFFDF9" stroke-width="10"/>
+
+    <!-- Middle Wave Band (Medium Ocean Blue) -->
+    <path d="M 78 274 C 118 236 168 236 208 274 C 248 312 298 312 338 274 C 378 236 410 244 434 274 L 434 356 L 78 356 Z" fill="#4D96FF" stroke="#3B2A22" stroke-width="12"/>
+    <path d="M 100 286 C 130 258 164 258 194 286" fill="none" stroke="#FFFDF9" stroke-width="10"/>
+    <path d="M 348 288 C 376 262 402 264 420 284" fill="none" stroke="#FFFDF9" stroke-width="10"/>
+
+    <!-- Front Wave Band (Deep Ocean Blue) -->
+    <path d="M 78 336 C 118 298 168 298 208 336 C 248 374 298 374 338 336 C 378 298 410 306 434 336 L 434 384 C 434 404 418 418 398 418 L 114 418 C 94 418 78 404 78 384 Z" fill="#2B6FD6" stroke="#3B2A22" stroke-width="12"/>
+    <path d="M 102 350 C 132 322 164 322 192 350" fill="none" stroke="#FFFDF9" stroke-width="10"/>
+    <path d="M 234 374 C 258 394 288 394 312 374" fill="none" stroke="#8CC0FF" stroke-width="9"/>
+  </g>
+</svg>

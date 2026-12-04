@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <!-- Subject: Red Scalloped Kid Umbrella (baked-in colours, scaled from items/umbrella.svg) -->
+  <g stroke="#3B2A22" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(256 248) rotate(14) scale(1.6) translate(-128 -128)">
+      <!-- Top wooden ferrule tip -->
+      <path d="M 122 28 L 124 14 C 125 10 131 10 132 14 L 134 28 Z" fill="#B87D56" stroke-width="7.5"/>
+
+      <!-- Center shaft -->
+      <line x1="128" y1="120" x2="128" y2="196" stroke="#C08552" stroke-width="12"/>
+      <line x1="128" y1="120" x2="128" y2="196" stroke="#3B2A22" stroke-width="7.5"/>
+
+      <!-- Classic J-curved brown wooden handle -->
+      <path d="M 120 186 L 136 186 L 136 212 C 136 232 122 244 104 244 C 86 244 74 232 74 214 C 74 208 78 204 82 204 C 86 204 90 208 90 214 C 90 222 96 228 104 228 C 112 228 120 222 120 212 Z" fill="#B87D56" stroke-width="7.5"/>
+      <path d="M 128 188 L 134 188 L 134 212 C 134 230 120 241 104 241 L 104 234 C 118 234 128 224 128 212 Z" fill="#9E6540" stroke="none"/>
+      <path d="M 120 186 L 136 186 L 136 212 C 136 232 122 244 104 244 C 86 244 74 232 74 214 C 74 208 78 204 82 204 C 86 204 90 208 90 214 C 90 222 96 228 104 228 C 112 228 120 222 120 212 Z" fill="none" stroke-width="7.5"/>
+
+      <!-- Scalloped dome canopy -->
+      <path d="M 22 132 C 22 66 68 26 128 26 C 188 26 234 66 234 132 Q 208 114 180 132 Q 154 114 128 132 Q 102 114 76 132 Q 48 114 22 132 Z" fill="#F24C4C" stroke-width="7.5"/>
+
+      <!-- Right canopy panel shadow -->
+      <path d="M 128 26 C 188 26 234 66 234 132 Q 208 114 180 132 C 178 78 156 42 128 26 Z" fill="#CC3333" stroke="none"/>
+
+      <!-- Left canopy panel highlight -->
+      <path d="M 128 26 C 88 38 56 72 46 122 Q 62 118 76 132 C 80 78 102 42 128 26 Z" fill="#FF8585" stroke="none"/>
+
+      <!-- Re-stroke canopy contour and panel ribs -->
+      <path d="M 22 132 C 22 66 68 26 128 26 C 188 26 234 66 234 132 Q 208 114 180 132 Q 154 114 128 132 Q 102 114 76 132 Q 48 114 22 132 Z" fill="none" stroke-width="7.5"/>
+      <path d="M 128 26 C 98 46 78 82 76 132" fill="none" stroke-width="6"/>
+      <path d="M 128 26 L 128 132" fill="none" stroke-width="6"/>
+      <path d="M 128 26 C 158 46 178 82 180 132" fill="none" stroke-width="6"/>
+
+      <!-- Top cap collar -->
+      <ellipse cx="128" cy="28" rx="14" ry="6" fill="#FFD166" stroke-width="6"/>
+    </g>
+  </g>
+</svg>

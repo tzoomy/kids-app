@@ -55,7 +55,8 @@ export class MapScene extends Phaser.Scene {
     const cx = this.scale.width / 2;
     const cy = this.scale.height * 0.55;
     const portrait = this.scale.height > this.scale.width;
-    const cols = Math.min(3, worlds.length);
+    // 7 or more worlds: four columns in landscape (two rows); portrait keeps three columns (three rows).
+    const cols = Math.min(!portrait && worlds.length > 6 ? 4 : 3, worlds.length);
     const spacingX = Math.min(portrait ? 210 : 280, this.scale.width / (cols + (portrait ? 0.85 : 0.4)));
     const spacingY = Math.min(portrait ? 230 : 250, this.scale.height * (portrait ? 0.3 : 0.36));
     const rows = Math.ceil(worlds.length / cols);
@@ -151,6 +152,7 @@ export class MapScene extends Phaser.Scene {
         'nature-lab': context.content.he.worldMap.natureLab,
         'science-world': context.content.he.worldMap.scienceWorld,
         'art-studio': context.content.he.worldMap.artStudio,
+        'memory-world': context.content.he.worldMap.memoryWorld,
         'leisure-corner': context.content.he.worldMap.leisureCorner,
       };
 

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g transform="translate(51 44) scale(1.6)">
+  <g stroke="#3B2A22" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<rect x="22" y="92" width="130" height="102" rx="14" fill="#4D96FF"/>
+<rect x="152" y="68" width="82" height="126" rx="12" fill="#E2554F"/>
+<rect x="164" y="82" width="58" height="46" rx="8" fill="#9AD8FF"/>
+<rect x="34" y="104" width="46" height="40" rx="8" fill="#9AD8FF"/><rect x="92" y="104" width="46" height="40" rx="8" fill="#9AD8FF"/>
+<rect x="12" y="188" width="232" height="14" rx="6" fill="#3B2A22"/>
+<path d="M170 68 V40 H206 V68 Z" fill="#FFD93D"/>
+<circle cx="64" cy="208" r="22" fill="#5A5A66"/><circle cx="64" cy="208" r="8" fill="#FFD93D" stroke="none"/>
+<circle cx="124" cy="208" r="22" fill="#5A5A66"/><circle cx="124" cy="208" r="8" fill="#FFD93D" stroke="none"/>
+<circle cx="196" cy="208" r="22" fill="#5A5A66"/><circle cx="196" cy="208" r="8" fill="#FFD93D" stroke="none"/>
+<path d="M40 56 C34 44 46 36 54 46 C60 28 80 32 78 48" fill="none" stroke="#B0B8C4" stroke-width="8"/>
+  </g>
+  </g>
+</svg>

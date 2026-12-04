@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <!-- Subject: Friendly Storybook Elephant (3/4 view) -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Little Tail -->
+    <path d="M 380 284 C 410 294 422 320 414 342" fill="none" stroke="#3B2A22" stroke-width="10"/>
+    <ellipse cx="412" cy="346" rx="10" ry="13" transform="rotate(18 412 346)" fill="#594E4A" stroke="#3B2A22" stroke-width="8"/>
+
+    <!-- Back Leg (darker for depth) -->
+    <path d="M 314 316 L 368 316 L 368 398 C 368 412 356 420 340 420 C 324 420 314 412 314 398 Z" fill="#C4B5A5" stroke="#3B2A22" stroke-width="12"/>
+    <path d="M 326 420 C 326 408 336 408 336 420 M 346 420 C 346 408 356 408 356 420" fill="#FFF6E8" stroke="#3B2A22" stroke-width="8"/>
+
+    <!-- Main Plump Body -->
+    <path d="M 190 214 C 242 184 352 192 384 256 C 402 294 392 344 356 362 C 318 380 228 380 190 354 Z" fill="#E5DDD0"/>
+    <path d="M 196 326 C 244 360 338 360 384 304 C 378 338 360 360 336 368 C 288 382 224 374 196 352 Z" fill="#C4B5A5"/>
+    <ellipse cx="298" cy="222" rx="46" ry="14" transform="rotate(8 298 222)" fill="#FFFBF5"/>
+    <path d="M 190 214 C 242 184 352 192 384 256 C 402 294 392 344 356 362 C 318 380 228 380 190 354 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+
+    <!-- Front Legs -->
+    <g>
+      <!-- Back-side front leg -->
+      <path d="M 184 328 L 236 328 L 236 402 C 236 414 224 422 210 422 C 196 422 184 414 184 402 Z" fill="#C4B5A5" stroke="#3B2A22" stroke-width="12"/>
+      <!-- Near-side front leg -->
+      <path d="M 244 324 L 304 324 L 304 404 C 304 416 290 424 274 424 C 258 424 244 416 244 404 Z" fill="#E5DDD0"/>
+      <path d="M 244 388 C 262 400 286 400 304 388 L 304 404 C 304 416 290 424 274 424 C 258 424 244 416 244 404 Z" fill="#C4B5A5"/>
+      <path d="M 244 324 L 304 324 L 304 404 C 304 416 290 424 274 424 C 258 424 244 416 244 404 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+      <!-- Cream Toenails -->
+      <path d="M 256 422 C 256 408 268 408 268 422 M 280 422 C 280 408 292 408 292 422" fill="#FFF6E8" stroke="#3B2A22" stroke-width="8"/>
+    </g>
+
+    <!-- Far Ear (peeking behind head on left) -->
+    <path d="M 176 132 C 138 112 106 142 114 190 C 120 226 148 242 174 232 Z" fill="#C4B5A5" stroke="#3B2A22" stroke-width="12"/>
+
+    <!-- Head + Curled Trunk -->
+    <g>
+      <path d="M 184 114 C 138 116 112 152 112 204 C 112 246 98 286 80 302 C 68 312 72 332 88 334 C 112 336 134 316 146 286 C 154 268 164 266 184 268 C 228 272 268 244 274 196 C 280 144 236 112 184 114 Z" fill="#E5DDD0"/>
+      <!-- Trunk & chin shadow -->
+      <path d="M 118 242 C 114 272 100 300 84 314 C 78 320 82 332 92 332 C 114 332 134 312 146 284 C 154 268 164 266 184 268 C 218 270 250 252 266 226 C 242 250 204 256 168 250 C 148 246 130 242 118 242 Z" fill="#C4B5A5"/>
+      <!-- Crown highlight -->
+      <ellipse cx="182" cy="134" rx="34" ry="12" transform="rotate(-8 182 134)" fill="#FFFBF5"/>
+      <!-- Cute trunk crease lines -->
+      <path d="M 118 240 C 128 240 136 244 140 248" fill="none" stroke="#3B2A22" stroke-width="8"/>
+      <path d="M 112 266 C 122 266 128 270 132 274" fill="none" stroke="#3B2A22" stroke-width="8"/>
+      <!-- Head + Trunk Outline -->
+      <path d="M 184 114 C 138 116 112 152 112 204 C 112 246 98 286 80 302 C 68 312 72 332 88 334 C 112 336 134 316 146 286 C 154 268 164 266 184 268 C 228 272 268 244 274 196 C 280 144 236 112 184 114 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+    </g>
+
+    <!-- Big Near Ear with Pink Blush -->
+    <g>
+      <path d="M 232 148 C 264 112 324 128 326 192 C 328 244 290 278 248 266 C 224 258 214 218 232 148 Z" fill="#E5DDD0"/>
+      <path d="M 248 164 C 270 142 304 156 306 196 C 308 228 282 250 256 242 C 240 236 234 202 248 164 Z" fill="#FF9EBB"/>
+      <path d="M 232 148 C 264 112 324 128 326 192 C 328 244 290 278 248 266 C 224 258 214 218 232 148 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+    </g>
+
+    <!-- Friendly Eye & Smile -->
+    <ellipse cx="164" cy="182" rx="14" ry="17" fill="#261710" stroke="#3B2A22" stroke-width="6"/>
+    <ellipse cx="168" cy="175" rx="5.5" ry="6.5" fill="#FFFDF9"/>
+    <ellipse cx="188" cy="212" rx="14" ry="9" fill="#FF9EBB"/>
+    <path d="M 158 226 Q 174 238 190 228" fill="none" stroke="#3B2A22" stroke-width="8"/>
+  </g>
+</svg>

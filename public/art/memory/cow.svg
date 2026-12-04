@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g transform="translate(51 44) scale(1.6)">
+<g stroke="#3B2A22" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Horns -->
+    <path d="M70 66 C58 50 56 38 64 30 C72 38 80 48 86 60 Z" fill="#FFF3D6"/>
+    <path d="M186 66 C198 50 200 38 192 30 C184 38 176 48 170 60 Z" fill="#FFF3D6"/>
+    <!-- Ears -->
+    <path d="M52 92 C30 84 20 96 24 110 C30 122 50 122 64 112 Z" fill="#F4A8B8"/>
+    <path d="M204 92 C226 84 236 96 232 110 C226 122 206 122 192 112 Z" fill="#F4A8B8"/>
+    <!-- Head -->
+    <path d="M60 80 C60 52 90 42 128 42 C166 42 196 52 196 80 L202 150 C204 196 170 224 128 224 C86 224 52 196 54 150 Z" fill="#FFFDF9"/>
+    <!-- Spot -->
+    <path d="M132 44 C170 44 196 54 196 80 L198 112 C176 112 160 98 154 78 C150 62 142 50 132 44 Z" fill="#6B4A3A" stroke="none"/>
+    <path d="M60 80 C60 62 74 50 92 46 C92 66 82 86 70 98 C64 96 60 90 60 80 Z" fill="#6B4A3A" stroke="none"/>
+    <path d="M60 80 C60 52 90 42 128 42 C166 42 196 52 196 80 L202 150 C204 196 170 224 128 224 C86 224 52 196 54 150 Z" fill="none"/>
+    <!-- Muzzle -->
+    <path d="M70 166 C70 146 94 138 128 138 C162 138 186 146 186 166 C186 198 162 214 128 214 C94 214 70 198 70 166 Z" fill="#F4A8B8"/>
+    <path d="M70 176 C84 200 108 208 128 208 C150 208 172 200 186 176 C182 204 160 214 128 214 C98 214 74 204 70 176 Z" fill="#E48CA0" stroke="none"/>
+    <path d="M70 166 C70 146 94 138 128 138 C162 138 186 146 186 166 C186 198 162 214 128 214 C94 214 70 198 70 166 Z" fill="none"/>
+    <!-- Nostrils -->
+    <ellipse cx="108" cy="176" rx="8" ry="11" fill="#3B2A22" stroke="none"/>
+    <ellipse cx="148" cy="176" rx="8" ry="11" fill="#3B2A22" stroke="none"/>
+    <!-- Eyes -->
+    <ellipse cx="94" cy="108" rx="10" ry="13" fill="#3B2A22" stroke="none"/>
+    <ellipse cx="162" cy="108" rx="10" ry="13" fill="#3B2A22" stroke="none"/>
+    <circle cx="97" cy="103" r="3.5" fill="#FFFFFF" stroke="none"/>
+    <circle cx="165" cy="103" r="3.5" fill="#FFFFFF" stroke="none"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Square Card Chrome (Default Cream) -->
+  <g stroke="#3B2A22" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Wood drop-shadow base -->
+    <rect x="20" y="28" width="472" height="464" rx="48" fill="#B87D56"/>
+    <path d="M 68 472 H 444 C 468 472 486 456 486 436 V 444 C 486 468 468 486 444 486 H 68 C 44 486 26 468 26 444 V 436 C 26 456 44 472 68 472 Z" fill="#9E6540" stroke="none"/>
+    <rect x="20" y="28" width="472" height="464" rx="48" fill="none"/>
+
+    <!-- Main rounded cream card face -->
+    <rect x="20" y="16" width="472" height="464" rx="48" fill="#FFF6E8"/>
+    <!-- Soft top/left highlight edge -->
+    <path d="M 68 22 H 444 C 468 22 486 40 486 64 V 74 C 486 50 468 32 444 32 H 68 C 44 32 26 50 26 74 V 64 C 26 40 44 22 68 22 Z" fill="#FFFDF9" stroke="none"/>
+    <!-- Soft bottom/right shadow edge -->
+    <path d="M 68 474 H 444 C 468 474 486 456 486 432 V 420 C 486 444 468 462 444 462 H 68 C 44 462 26 444 26 420 V 432 C 26 456 44 474 68 474 Z" fill="#F0DEC2" stroke="none"/>
+    <rect x="20" y="16" width="472" height="464" rx="48" fill="none"/>
+  </g>
+</svg>

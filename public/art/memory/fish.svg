@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <!-- Subject: Friendly Swimming Blue Fish -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top Dorsal Fin -->
+    <path d="M 190 168 C 214 110 286 106 316 168 Z" fill="#2B6FD6" stroke="#3B2A22" stroke-width="12"/>
+    <!-- Bottom Ventral Fin -->
+    <path d="M 256 322 C 278 368 320 364 330 312 Z" fill="#2B6FD6" stroke="#3B2A22" stroke-width="12"/>
+
+    <!-- Tail Fin -->
+    <g>
+      <path d="M 344 248 C 376 200 428 162 438 194 C 444 218 420 238 402 248 C 420 258 444 278 438 302 C 428 334 376 296 344 248 Z" fill="#4D96FF"/>
+      <path d="M 344 248 C 420 258 444 278 438 302 C 428 334 376 296 344 248 Z" fill="#2B6FD6"/>
+      <path d="M 344 248 C 376 200 428 162 438 194 C 444 218 420 238 402 248 C 420 258 444 278 438 302 C 428 334 376 296 344 248 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+    </g>
+
+    <!-- Main Fish Body -->
+    <g>
+      <path d="M 74 248 C 74 176 150 148 228 148 C 298 148 340 194 360 248 C 340 302 298 348 228 348 C 150 348 74 320 74 248 Z" fill="#4D96FF"/>
+      <!-- Creamy Blue Belly -->
+      <path d="M 80 268 C 128 248 268 248 350 268 C 330 314 288 348 228 348 C 160 348 94 324 80 268 Z" fill="#D6EAFF"/>
+      <!-- Bottom Highlight/Transition -->
+      <path d="M 108 310 C 166 330 270 326 336 292 C 316 324 278 348 228 348 C 174 348 128 330 108 310 Z" fill="#8CC0FF"/>
+      <!-- Smooth Glossy Highlights -->
+      <path d="M 188 180 C 222 170 266 172 298 186 C 304 190 300 204 290 200 C 262 190 224 186 192 196 C 182 200 178 184 188 180 Z" fill="#8CC0FF"/>
+      <ellipse cx="128" cy="206" rx="20" ry="12" transform="rotate(-28 128 206)" fill="#8CC0FF"/>
+      <ellipse cx="124" cy="202" rx="9" ry="5" transform="rotate(-28 124 202)" fill="#FFFDF9"/>
+      <!-- Gill Curve -->
+      <path d="M 172 176 C 194 218 194 278 172 320" fill="none" stroke="#3B2A22" stroke-width="10"/>
+      <!-- Cute Scale Arcs -->
+      <path d="M 234 212 C 248 226 248 244 234 258" fill="none" stroke="#2B6FD6" stroke-width="9"/>
+      <path d="M 270 208 C 284 222 284 240 270 254" fill="none" stroke="#2B6FD6" stroke-width="9"/>
+      <path d="M 304 216 C 318 230 318 248 304 262" fill="none" stroke="#2B6FD6" stroke-width="9"/>
+      <!-- Body Outline -->
+      <path d="M 74 248 C 74 176 150 148 228 148 C 298 148 340 194 360 248 C 340 302 298 348 228 348 C 150 348 74 320 74 248 Z" fill="none" stroke="#3B2A22" stroke-width="12"/>
+    </g>
+
+    <!-- Friendly Eye & Smile -->
+    <circle cx="132" cy="226" r="15" fill="#261710" stroke="#3B2A22" stroke-width="6"/>
+    <circle cx="136" cy="220" r="5.5" fill="#FFFDF9"/>
+    <path d="M 96 264 Q 112 276 128 266" fill="none" stroke="#3B2A22" stroke-width="8"/>
+
+    <!-- Side Pectoral Fin -->
+    <path d="M 200 264 C 228 244 258 258 252 284 C 244 308 210 298 200 264 Z" fill="#8CC0FF" stroke="#3B2A22" stroke-width="12"/>
+  </g>
+</svg>
