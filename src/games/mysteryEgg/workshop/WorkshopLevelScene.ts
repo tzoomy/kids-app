@@ -374,7 +374,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   /** ?e2e=1 read hook (docs/specs/workshop-l2-l4.md): state and page-px rectangles of everything the child taps or drags. Reads only. */
   getWorkshopLevelInfo(): WorkshopLevelInfo {
     const rects: WorkshopLevelInfo['rects'] = this.buttonRects();
-    const showMarkers = markersVisible({ levelNo: this.level, failed: this.failedRuns, alwaysShow: isAlwaysShowMarkers(this.context.store.getState().settings) });
+    const showMarkers = markersVisible({ band: this.def.markerBand, failed: this.failedRuns, alwaysShow: isAlwaysShowMarkers(this.context.store.getState().settings) });
     const parts: WorkshopLevelInfo['parts'] = this.partSnapshots().map(({ part, rect, inTray }) => {
       const c = part.container;
       rects[`part-${part.def.id}`] = rect;
