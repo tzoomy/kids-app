@@ -72,6 +72,7 @@ describe('workshop button art', () => {
     expect(used).not.toContain(BUTTON_ART.ink);
     for (const [fn] of calls) expect(ILLUSTRATION, `Continue drew ${fn}`).not.toContain(fn);
     expect(calls.some(([fn]) => fn === 'fillRoundedRect')).toBe(true);
+    expect(calls.some(([fn]) => fn === 'fillTriangle'), 'Continue has no glyph').toBe(true);
   });
 
   it('[AC-19] the rotate and flip handle fallbacks are a plain cream disc, not a white disc with a green ring and not a drawn arrow', () => {
