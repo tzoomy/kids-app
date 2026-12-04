@@ -3,14 +3,14 @@ import { expect, type Page } from '@playwright/test';
 // The real parent gate (docs/specs/parent-gate.md): a tap on the parent button opens the multiplication question. For specs that run
 // WITHOUT `?e2e=1` (that bypass skips the question).
 
-export const GATE_QUESTION = /כמה זה/;
+export const PARENT_GATE = '[data-testid="parent-gate-screen"]';
 
 /** Reads "a × b" from the multiplication gate and returns the product. */
 export async function readGateAnswer(page: Page): Promise<number> {
-  const question = page.getByText(GATE_QUESTION);
-  await expect(question).toBeVisible();
+  const gate = page.locator(PARENT_GATE);
+  await expect(gate).toBeVisible();
   // Strip the invisible RLM / LRM direction marks (U+200F, U+200E) before parsing the digits.
-  const text = (await question.innerText()).replace(/\u{200f}|\u{200e}/gu, '');
+  const text = (await gate.innerText()).replace(/\u{200f}|\u{200e}/gu, '');
   const m = text.match(/(\d+)\s*[×x*]\s*(\d+)/) ?? text.match(/(\d+)\D+(\d+)/);
   if (!m) throw new Error(`cannot parse the gate question: "${text}"`);
   return Number(m[1]) * Number(m[2]);

@@ -257,7 +257,7 @@ test.describe('shadow match: trials', () => {
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     await page.locator('[data-testid="parent-gate-btn"]').click();
     await expect(page.getByText('אזור הורים')).toBeVisible();
-    await expect(page.getByText(/כמה זה/)).toBeVisible();
+    await expect(page.locator('[data-testid="parent-gate-screen"]')).toBeVisible();
     await page.getByRole('button', { name: 'ביטול' }).click();
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
   });

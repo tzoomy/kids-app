@@ -166,6 +166,12 @@ export interface PicnicBuildSeed {
 let picnicBuildSeed: PicnicBuildSeed | null = null;
 
 export function seedPicnicBuild(seed: PicnicBuildSeed | null): void {
+  if (seed && seed.missing !== undefined && !Number.isFinite(seed.missing)) {
+    const rest = { ...seed };
+    delete rest.missing;
+    picnicBuildSeed = rest;
+    return;
+  }
   picnicBuildSeed = seed;
 }
 

@@ -9,8 +9,9 @@
 // A spec also reaches a src module when it (or a non-journey helper it imports)
 // uses a data-testid or a distinctive i18n string that only that module defines.
 // Shared test ids such as hud-back are ignored, so colouring/sticker chrome does
-// not pull in every game that uses the shared HUD. renderParentGate has no test
-// id, so the gate title / question strings are what connect those specs to parent.ts.
+// not pull in every game that uses the shared HUD. renderParentGate exposes
+// data-testid="parent-gate-screen", which (along with the gate title) connects those
+// specs to parent.ts.
 //
 // Shared src modules and public/art files are resolved through TypeScript imports
 // and art-manifest keys, then mapped to WORLD_PATHS via the src/games/<folder>

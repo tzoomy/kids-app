@@ -46,18 +46,6 @@ export const SMOKE_SPECS = ['tests/e2e/journey.spec.ts', 'tests/e2e/hud.spec.ts'
 /** Filled in after the on-disk spec list is known (see buildDerivedMaps below). */
 export let PICKER_SPECS = [];
 
-/**
- * Explicit world path map, derived from the existing src/games folders, src/worlds
- * files, content JSON and tests/e2e/<world>*.spec.ts names. A change under
- * src/games/<game>/**, src/worlds/<world>*, or the world's content JSON selects
- * only the specs whose filename starts with specPrefix (plus extraSpecs).
- * Folder names and spec prefixes differ on purpose (e.g. restaurant → animal-restaurant).
- *
- * extraMatch / extraSpecs cover that world's unit tests, art, helpers and sibling
- * modules; they do not list core paths (those select the full suite).
- *
- * @type {{ id: string, game?: string, world?: string, content?: string, specPrefix: string | string[], extraSpecs?: string[], extraMatch?: RegExp[] }[]}
- */
 /** Games-room worlds that mount the AC-34 replay control (src/games/<game>/). */
 export const GAMES_ROOM_REPLAY_SPEC = 'tests/e2e/game-shell.games-room-replay.spec.ts';
 export const GAMES_ROOM_REPLAY_GAMES = new Set([
@@ -70,6 +58,18 @@ export const GAMES_ROOM_REPLAY_GAMES = new Set([
   'balloon',
 ]);
 
+/**
+ * Explicit world path map, derived from the existing src/games folders, src/worlds
+ * files, content JSON and tests/e2e/<world>*.spec.ts names. A change under
+ * src/games/<game>/**, src/worlds/<world>*, or the world's content JSON selects
+ * only the specs whose filename starts with specPrefix (plus extraSpecs).
+ * Folder names and spec prefixes differ on purpose (e.g. restaurant → animal-restaurant).
+ *
+ * extraMatch / extraSpecs cover that world's unit tests, art, helpers and sibling
+ * modules; they do not list core paths (those select the full suite).
+ *
+ * @type {{ id: string, game?: string, world?: string, content?: string, specPrefix: string | string[], extraSpecs?: string[], extraMatch?: RegExp[] }[]}
+ */
 export const WORLD_PATHS = [
   {
     id: 'home-workshop',
