@@ -2,12 +2,14 @@ name: CI
 
 # Affected-tests CI (see docs/PROCESS.md, "CI: affected tests"):
 #   - pull_request / push: related unit tests (vitest --changed) + build + check:ac, and only the
-#     e2e specs mapped from the changed files (scripts/affected-e2e.mjs). Never the full e2e suite.
+#     e2e specs mapped from the changed files (scripts/affected-e2e.mjs). A world path selects that
+#     world's specs; core or unmapped paths select the full e2e suite; docs-only selects none.
 #   - safe defaults: an unusable diff base runs the full unit suite (scripts/unit-tests-mode.mjs) and the
-#     smoke e2e set, each with a ::warning::; an unmapped changed path also selects the smoke set.
+#     full e2e suite, each with a ::warning::; an unmapped changed path also selects the full e2e suite.
 #   - draft PRs: test-and-build only; e2e is skipped (the `e2e` check is green) until ready_for_review.
 #   - e2e runs as 4 shards (e2e-shard) plus one `e2e` job that merges their reports and is the single
-#     check to require. Playwright retries once in CI and the merged report lists flaky tests.
+#     check to require (green when nothing is selected). Playwright retries once in CI and the merged
+#     report lists flaky tests.
 #   - push to main: deploy follows build + related unit tests; e2e runs in separate jobs that
 #     deploy does not wait for.
 #   - workflow_dispatch (manual) and schedule (nightly): the full suite (all unit tests, all e2e, build,
@@ -63,7 +65,7 @@ jobs:
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           # No guessing: an empty, all-zeros (new branch) or unfetchable (force-push) base is passed on
-          # as-is, and the unit and e2e steps below fall back to the full unit suite / smoke e2e.
+          # as-is, and the unit and e2e steps below fall back to the full unit suite / full e2e suite.
           BASE="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
           echo "Diff base: ${BASE:-<none>}"
           echo "sha=$BASE" >> "$GITHUB_OUTPUT"
@@ -142,7 +144,7 @@ jobs:
           fi
           BASE="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
           # The script handles an empty/all-zeros base or a failing `git diff` itself: it selects the
-          # smoke set with a ::warning:: and writes run=true. Never run=false for those cases.
+          # full e2e suite with a ::warning:: and writes run=true. Never run=false for those cases.
           node scripts/affected-e2e.mjs --base "$BASE" --head HEAD --github-output
 
   e2e-shard:
