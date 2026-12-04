@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BUTTON, ROBOT_POS, workshopBoardScale, BIP_HIT_BOUNDS, BOARD_BOX, clampCenteredBoxIn } from '../../src/games/mysteryEgg/workshop/hud';
-import { PACK_KEEP_OUTS } from '../../src/games/mysteryEgg/workshop/packLayout';
+import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_ART_ASPECT, PLAY_BUTTON, PLAY_MIN_CSS, ROBOT_POS, TRAY_PANEL, workshopBoardScale, BIP_HIT_BOUNDS, BOARD_BOX, bipLiveHitBox, clampCenteredBoxIn, playButtonPlacement } from '../../src/games/mysteryEgg/workshop/hud';
+import { PACK_KEEP_OUTS, PACK_LAYOUT } from '../../src/games/mysteryEgg/workshop/packLayout';
 import { HANDLE_ART_CSS, HANDLE_MIN_CSS, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import { minControlHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 
@@ -168,5 +168,32 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
     expect(yields).toContain('this.onPartDown(part, pointer)');
     const ui = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/ui.ts'), 'utf8');
     expect(ui).toMatch(/if \(guard\?\.\(pointer\)\) return;/);
+  });
+
+  it('[AC-19] playButtonPlacement keeps the ui-play aspect, is at least 60 CSS px tall in portrait, and stays clear of Bip\'s live hit', () => {
+    const land = playButtonPlacement(workshopBoardScale({ width: 1280, height: 800 }));
+    expect(land.h).toBe(PLAY_BUTTON.h);
+    expect(land.w / land.h).toBeCloseTo(PLAY_ART_ASPECT, 10);
+    expect(PACK_LAYOUT.play).toEqual(playButtonPlacement(1));
+
+    const phone = { width: 412, height: 915 };
+    const s = workshopBoardScale(phone);
+    const play = playButtonPlacement(s);
+    expect(play.h * s).toBeCloseTo(PLAY_MIN_CSS, 5);
+    expect(play.w / play.h).toBeCloseTo(PLAY_ART_ASPECT, 10);
+    const bip = bipLiveHitBox(s);
+    expect(play.x + play.w / 2).toBeLessThanOrEqual(bip.x0);
+    expect(play.x - play.w / 2).toBeGreaterThanOrEqual(TRAY_PANEL.x1);
+    expect(play.y + play.h / 2).toBeLessThanOrEqual(800);
+    expect(play.y - play.h / 2).toBeGreaterThanOrEqual(0);
+
+    for (const v of [...VIEWPORTS, phone]) {
+      const vs = workshopBoardScale(v);
+      const p = playButtonPlacement(vs);
+      const b = bipLiveHitBox(vs);
+      expect(p.x + p.w / 2, JSON.stringify(v)).toBeLessThanOrEqual(b.x0);
+      expect(p.w / p.h, JSON.stringify(v)).toBeCloseTo(PLAY_ART_ASPECT, 10);
+      expect(p.h * vs, JSON.stringify(v)).toBeGreaterThanOrEqual(Math.min(PLAY_MIN_CSS, PLAY_BUTTON.h * vs) - 0.01);
+    }
   });
 });

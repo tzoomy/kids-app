@@ -114,7 +114,7 @@ export const PLAY_MIN_CSS = 60;
 /** The home button's keep-out: the largest hit (smallest supported board scale), already clamped on the board. */
 const HOME_AT_MIN = hudHomePlacement(MIN_SUPPORTED_SCALE);
 export const HOME_BUTTON: ButtonSpot = { x: HOME_AT_MIN.x, y: HOME_AT_MIN.y, w: HOME_AT_MIN.hit, h: HOME_AT_MIN.hit };
-export const TRAY_PANEL: Box = { x0: 230, y0: 704, x1: 790, y1: 796 };
+export const TRAY_PANEL: Box = { x0: 230, y0: 704, x1: 736, y1: 796 };
 export const ROBOT_POS = { x: 1190, y: 748 } as const;
 /**
  * Where Bip's control hit may sit (board px) on the L20 and pack boards: the whole board, but kept left of the lever cord's end P0
@@ -130,16 +130,18 @@ const PLAY_GAP = 10;
 
 /**
  * Live Play placement: at least `PLAY_MIN_CSS` tall, width from the pill's aspect, bottom pinned to
- * the board edge, centred in the tray–Bip gap when the grown plaque would overlap either.
+ * the board edge. The keep-out is Bip's live 48 CSS px hit (clamped on `BIP_HIT_BOUNDS`), not just
+ * the sprite, so the grown pill does not overlap that hit at 412×915.
  */
 export function playButtonPlacement(cssPerWorld: number): ButtonSpot {
   const s = Number.isFinite(cssPerWorld) && cssPerWorld > 0 ? cssPerWorld : 1;
   const h = Math.max(PLAY_BUTTON.h, PLAY_MIN_CSS / s);
   const w = h * PLAY_ART_ASPECT;
   const y = BOARD.height - h / 2;
+  const bip = bipLiveHitBox(s);
   const minX = TRAY_PANEL.x1 + PLAY_GAP + w / 2;
-  const maxX = ROBOT_POS.x - ROBOT_DRAW.w / 2 - PLAY_GAP - w / 2;
-  const x = minX <= maxX ? Math.min(maxX, Math.max(minX, PLAY_BUTTON.x)) : (TRAY_PANEL.x1 + ROBOT_POS.x - ROBOT_DRAW.w / 2) / 2;
+  const maxX = bip.x0 - PLAY_GAP - w / 2;
+  const x = minX <= maxX ? Math.min(maxX, Math.max(minX, PLAY_BUTTON.x)) : (TRAY_PANEL.x1 + bip.x0) / 2;
   const at = clampCenteredBox(x, y, w, h);
   return { x: at.x, y: at.y, w, h };
 }
@@ -151,6 +153,10 @@ function robotLiveBox(cssPerWorld: number): Box {
   const h = Math.max(ROBOT_DRAW.h, floor);
   const at = clampCenteredBoxIn(ROBOT_POS.x, ROBOT_POS.y, w, h, BIP_HIT_BOUNDS);
   return { x0: at.x - w / 2, y0: at.y - h / 2, x1: at.x + w / 2, y1: at.y + h / 2 };
+}
+/** Bip's invisible hit at the live board scale (the 48 CSS px floor, clamped on `BIP_HIT_BOUNDS`). */
+export function bipLiveHitBox(cssPerWorld: number): Box {
+  return robotLiveBox(cssPerWorld);
 }
 export const ROBOT_BOX: Box = HUD_VIEWPORTS.map((v) => robotLiveBox(workshopBoardScale(v))).reduce(
   (acc, b) => ({ x0: Math.min(acc.x0, b.x0), y0: Math.min(acc.y0, b.y0), x1: Math.max(acc.x1, b.x1), y1: Math.max(acc.y1, b.y1) }),

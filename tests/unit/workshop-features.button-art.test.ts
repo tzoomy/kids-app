@@ -13,6 +13,7 @@ import {
   drawHomeIcon,
   drawPlayIcon,
   drawSkipIcon,
+  fitArtDisplaySize,
   uiButtonPath,
 } from '../../src/games/mysteryEgg/buttonArt';
 
@@ -86,5 +87,14 @@ describe('workshop button art', () => {
       expect(used, mode).not.toContain(0x2f7d32);
       for (const [fn] of calls) expect(ILLUSTRATION, `${mode} drew ${fn}`).not.toContain(fn);
     }
+  });
+
+  it('[AC-19] fitArtDisplaySize keeps the source aspect: by height when that fits the box, otherwise by width', () => {
+    // ui-play 512×302 in the old 210×100 plaque: size by height, not squashed flat.
+    expect(fitArtDisplaySize(210, 100, 512, 302)).toEqual({ w: (100 * 512) / 302, h: 100 });
+    expect(fitArtDisplaySize(100, 100, 512, 512)).toEqual({ w: 100, h: 100 });
+    // A box narrower than the art aspect: size by width.
+    expect(fitArtDisplaySize(80, 200, 512, 302)).toEqual({ w: 80, h: (80 * 302) / 512 });
+    expect(fitArtDisplaySize(0, 100, 512, 302)).toEqual({ w: 0, h: 100 });
   });
 });
