@@ -1,0 +1,955 @@
+{
+  "_comment": "Single source of Memory Game pair ids (docs/specs/memory-game.md). 30 identical + 20 related; every item belongs to exactly one pair. Face art is public/art/memory/memory-<item>.webp (subject only, transparent; the cream frame is drawn in code). Card back is card-back.webp and the map building is world-building.webp (full images). Add an id to memoryAssets.json delivered when its file lands.",
+  "pairs": [
+    {
+      "id": "cat",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "cat",
+          "art": "memory-cat",
+          "he": "חתול",
+          "fr": "le chat"
+        },
+        {
+          "id": "cat",
+          "art": "memory-cat",
+          "he": "חתול",
+          "fr": "le chat"
+        }
+      ]
+    },
+    {
+      "id": "elephant",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "elephant",
+          "art": "memory-elephant",
+          "he": "פיל",
+          "fr": "l'éléphant"
+        },
+        {
+          "id": "elephant",
+          "art": "memory-elephant",
+          "he": "פיל",
+          "fr": "l'éléphant"
+        }
+      ]
+    },
+    {
+      "id": "lion",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "lion",
+          "art": "memory-lion",
+          "he": "אריה",
+          "fr": "le lion"
+        },
+        {
+          "id": "lion",
+          "art": "memory-lion",
+          "he": "אריה",
+          "fr": "le lion"
+        }
+      ]
+    },
+    {
+      "id": "giraffe",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "giraffe",
+          "art": "memory-giraffe",
+          "he": "ג'ירפה",
+          "fr": "la girafe"
+        },
+        {
+          "id": "giraffe",
+          "art": "memory-giraffe",
+          "he": "ג'ירפה",
+          "fr": "la girafe"
+        }
+      ]
+    },
+    {
+      "id": "penguin",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "penguin",
+          "art": "memory-penguin",
+          "he": "פינגווין",
+          "fr": "le pingouin"
+        },
+        {
+          "id": "penguin",
+          "art": "memory-penguin",
+          "he": "פינגווין",
+          "fr": "le pingouin"
+        }
+      ]
+    },
+    {
+      "id": "turtle",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "turtle",
+          "art": "memory-turtle",
+          "he": "צב",
+          "fr": "la tortue"
+        },
+        {
+          "id": "turtle",
+          "art": "memory-turtle",
+          "he": "צב",
+          "fr": "la tortue"
+        }
+      ]
+    },
+    {
+      "id": "monkey",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "monkey",
+          "art": "memory-monkey",
+          "he": "קוף",
+          "fr": "le singe"
+        },
+        {
+          "id": "monkey",
+          "art": "memory-monkey",
+          "he": "קוף",
+          "fr": "le singe"
+        }
+      ]
+    },
+    {
+      "id": "frog",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "frog",
+          "art": "memory-frog",
+          "he": "צפרדע",
+          "fr": "la grenouille"
+        },
+        {
+          "id": "frog",
+          "art": "memory-frog",
+          "he": "צפרדע",
+          "fr": "la grenouille"
+        }
+      ]
+    },
+    {
+      "id": "butterfly",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "butterfly",
+          "art": "memory-butterfly",
+          "he": "פרפר",
+          "fr": "le papillon"
+        },
+        {
+          "id": "butterfly",
+          "art": "memory-butterfly",
+          "he": "פרפר",
+          "fr": "le papillon"
+        }
+      ]
+    },
+    {
+      "id": "ballerina",
+      "kind": "identical",
+      "topic": "fantasy",
+      "faces": [
+        {
+          "id": "ballerina",
+          "art": "memory-ballerina",
+          "he": "בלרינה",
+          "fr": "la ballerine"
+        },
+        {
+          "id": "ballerina",
+          "art": "memory-ballerina",
+          "he": "בלרינה",
+          "fr": "la ballerine"
+        }
+      ]
+    },
+    {
+      "id": "unicorn",
+      "kind": "identical",
+      "topic": "fantasy",
+      "faces": [
+        {
+          "id": "unicorn",
+          "art": "memory-unicorn",
+          "he": "חד-קרן",
+          "fr": "la licorne"
+        },
+        {
+          "id": "unicorn",
+          "art": "memory-unicorn",
+          "he": "חד-קרן",
+          "fr": "la licorne"
+        }
+      ]
+    },
+    {
+      "id": "mermaid",
+      "kind": "identical",
+      "topic": "fantasy",
+      "faces": [
+        {
+          "id": "mermaid",
+          "art": "memory-mermaid",
+          "he": "בת ים",
+          "fr": "la sirène"
+        },
+        {
+          "id": "mermaid",
+          "art": "memory-mermaid",
+          "he": "בת ים",
+          "fr": "la sirène"
+        }
+      ]
+    },
+    {
+      "id": "doll",
+      "kind": "identical",
+      "topic": "toys",
+      "faces": [
+        {
+          "id": "doll",
+          "art": "memory-doll",
+          "he": "בובה",
+          "fr": "la poupée"
+        },
+        {
+          "id": "doll",
+          "art": "memory-doll",
+          "he": "בובה",
+          "fr": "la poupée"
+        }
+      ]
+    },
+    {
+      "id": "dinosaur",
+      "kind": "identical",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "dinosaur",
+          "art": "memory-dinosaur",
+          "he": "דינוזאור",
+          "fr": "le dinosaure"
+        },
+        {
+          "id": "dinosaur",
+          "art": "memory-dinosaur",
+          "he": "דינוזאור",
+          "fr": "le dinosaure"
+        }
+      ]
+    },
+    {
+      "id": "dragon",
+      "kind": "identical",
+      "topic": "fantasy",
+      "faces": [
+        {
+          "id": "dragon",
+          "art": "memory-dragon",
+          "he": "דרקון",
+          "fr": "le dragon"
+        },
+        {
+          "id": "dragon",
+          "art": "memory-dragon",
+          "he": "דרקון",
+          "fr": "le dragon"
+        }
+      ]
+    },
+    {
+      "id": "superhero",
+      "kind": "identical",
+      "topic": "fantasy",
+      "faces": [
+        {
+          "id": "superhero",
+          "art": "memory-superhero",
+          "he": "גיבור-על",
+          "fr": "le super-héros"
+        },
+        {
+          "id": "superhero",
+          "art": "memory-superhero",
+          "he": "גיבור-על",
+          "fr": "le super-héros"
+        }
+      ]
+    },
+    {
+      "id": "robot",
+      "kind": "identical",
+      "topic": "toys",
+      "faces": [
+        {
+          "id": "robot",
+          "art": "memory-robot",
+          "he": "רובוט",
+          "fr": "le robot"
+        },
+        {
+          "id": "robot",
+          "art": "memory-robot",
+          "he": "רובוט",
+          "fr": "le robot"
+        }
+      ]
+    },
+    {
+      "id": "truck",
+      "kind": "identical",
+      "topic": "vehicles",
+      "faces": [
+        {
+          "id": "truck",
+          "art": "memory-truck",
+          "he": "משאית",
+          "fr": "le camion"
+        },
+        {
+          "id": "truck",
+          "art": "memory-truck",
+          "he": "משאית",
+          "fr": "le camion"
+        }
+      ]
+    },
+    {
+      "id": "digger",
+      "kind": "identical",
+      "topic": "vehicles",
+      "faces": [
+        {
+          "id": "digger",
+          "art": "memory-digger",
+          "he": "מחפר",
+          "fr": "la pelleteuse"
+        },
+        {
+          "id": "digger",
+          "art": "memory-digger",
+          "he": "מחפר",
+          "fr": "la pelleteuse"
+        }
+      ]
+    },
+    {
+      "id": "airplane",
+      "kind": "identical",
+      "topic": "vehicles",
+      "faces": [
+        {
+          "id": "airplane",
+          "art": "memory-airplane",
+          "he": "מטוס",
+          "fr": "l'avion"
+        },
+        {
+          "id": "airplane",
+          "art": "memory-airplane",
+          "he": "מטוס",
+          "fr": "l'avion"
+        }
+      ]
+    },
+    {
+      "id": "helicopter",
+      "kind": "identical",
+      "topic": "vehicles",
+      "faces": [
+        {
+          "id": "helicopter",
+          "art": "memory-helicopter",
+          "he": "מסוק",
+          "fr": "l'hélicoptère"
+        },
+        {
+          "id": "helicopter",
+          "art": "memory-helicopter",
+          "he": "מסוק",
+          "fr": "l'hélicoptère"
+        }
+      ]
+    },
+    {
+      "id": "train",
+      "kind": "identical",
+      "topic": "vehicles",
+      "faces": [
+        {
+          "id": "train",
+          "art": "memory-train",
+          "he": "רכבת",
+          "fr": "le train"
+        },
+        {
+          "id": "train",
+          "art": "memory-train",
+          "he": "רכבת",
+          "fr": "le train"
+        }
+      ]
+    },
+    {
+      "id": "apple",
+      "kind": "identical",
+      "topic": "food",
+      "faces": [
+        {
+          "id": "apple",
+          "art": "memory-apple",
+          "he": "תפוח",
+          "fr": "la pomme"
+        },
+        {
+          "id": "apple",
+          "art": "memory-apple",
+          "he": "תפוח",
+          "fr": "la pomme"
+        }
+      ]
+    },
+    {
+      "id": "strawberry",
+      "kind": "identical",
+      "topic": "food",
+      "faces": [
+        {
+          "id": "strawberry",
+          "art": "memory-strawberry",
+          "he": "תות",
+          "fr": "la fraise"
+        },
+        {
+          "id": "strawberry",
+          "art": "memory-strawberry",
+          "he": "תות",
+          "fr": "la fraise"
+        }
+      ]
+    },
+    {
+      "id": "ice-cream",
+      "kind": "identical",
+      "topic": "food",
+      "faces": [
+        {
+          "id": "ice-cream",
+          "art": "memory-ice-cream",
+          "he": "גלידה",
+          "fr": "la glace"
+        },
+        {
+          "id": "ice-cream",
+          "art": "memory-ice-cream",
+          "he": "גלידה",
+          "fr": "la glace"
+        }
+      ]
+    },
+    {
+      "id": "cupcake",
+      "kind": "identical",
+      "topic": "food",
+      "faces": [
+        {
+          "id": "cupcake",
+          "art": "memory-cupcake",
+          "he": "קאפקייק",
+          "fr": "le cupcake"
+        },
+        {
+          "id": "cupcake",
+          "art": "memory-cupcake",
+          "he": "קאפקייק",
+          "fr": "le cupcake"
+        }
+      ]
+    },
+    {
+      "id": "teddy-bear",
+      "kind": "identical",
+      "topic": "toys",
+      "faces": [
+        {
+          "id": "teddy-bear",
+          "art": "memory-teddy-bear",
+          "he": "דובי",
+          "fr": "l'ours en peluche"
+        },
+        {
+          "id": "teddy-bear",
+          "art": "memory-teddy-bear",
+          "he": "דובי",
+          "fr": "l'ours en peluche"
+        }
+      ]
+    },
+    {
+      "id": "ball",
+      "kind": "identical",
+      "topic": "toys",
+      "faces": [
+        {
+          "id": "ball",
+          "art": "memory-ball",
+          "he": "כדור",
+          "fr": "le ballon"
+        },
+        {
+          "id": "ball",
+          "art": "memory-ball",
+          "he": "כדור",
+          "fr": "le ballon"
+        }
+      ]
+    },
+    {
+      "id": "balloon",
+      "kind": "identical",
+      "topic": "toys",
+      "faces": [
+        {
+          "id": "balloon",
+          "art": "memory-balloon",
+          "he": "בלון",
+          "fr": "le ballon gonflable"
+        },
+        {
+          "id": "balloon",
+          "art": "memory-balloon",
+          "he": "בלון",
+          "fr": "le ballon gonflable"
+        }
+      ]
+    },
+    {
+      "id": "kite",
+      "kind": "identical",
+      "topic": "toys",
+      "faces": [
+        {
+          "id": "kite",
+          "art": "memory-kite",
+          "he": "עפיפון",
+          "fr": "le cerf-volant"
+        },
+        {
+          "id": "kite",
+          "art": "memory-kite",
+          "he": "עפיפון",
+          "fr": "le cerf-volant"
+        }
+      ]
+    },
+    {
+      "id": "car-wheel",
+      "kind": "related",
+      "topic": "vehicles",
+      "faces": [
+        {
+          "id": "car",
+          "art": "memory-car",
+          "he": "מכונית",
+          "fr": "la voiture"
+        },
+        {
+          "id": "wheel",
+          "art": "memory-wheel",
+          "he": "גלגל",
+          "fr": "la roue"
+        }
+      ]
+    },
+    {
+      "id": "fish-fishbowl",
+      "kind": "related",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "fish",
+          "art": "memory-fish",
+          "he": "דג",
+          "fr": "le poisson"
+        },
+        {
+          "id": "fishbowl",
+          "art": "memory-fishbowl",
+          "he": "אקווריום",
+          "fr": "l'aquarium"
+        }
+      ]
+    },
+    {
+      "id": "rain-umbrella",
+      "kind": "related",
+      "topic": "nature",
+      "faces": [
+        {
+          "id": "rain",
+          "art": "memory-rain",
+          "he": "גשם",
+          "fr": "la pluie"
+        },
+        {
+          "id": "umbrella",
+          "art": "memory-umbrella",
+          "he": "מטרייה",
+          "fr": "le parapluie"
+        }
+      ]
+    },
+    {
+      "id": "cow-milk",
+      "kind": "related",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "cow",
+          "art": "memory-cow",
+          "he": "פרה",
+          "fr": "la vache"
+        },
+        {
+          "id": "milk",
+          "art": "memory-milk",
+          "he": "חלב",
+          "fr": "le lait"
+        }
+      ]
+    },
+    {
+      "id": "bee-honey",
+      "kind": "related",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "bee",
+          "art": "memory-bee",
+          "he": "דבורה",
+          "fr": "l'abeille"
+        },
+        {
+          "id": "honey",
+          "art": "memory-honey",
+          "he": "דבש",
+          "fr": "le miel"
+        }
+      ]
+    },
+    {
+      "id": "key-lock",
+      "kind": "related",
+      "topic": "home",
+      "faces": [
+        {
+          "id": "key",
+          "art": "memory-key",
+          "he": "מפתח",
+          "fr": "la clé"
+        },
+        {
+          "id": "lock",
+          "art": "memory-lock",
+          "he": "מנעול",
+          "fr": "le cadenas"
+        }
+      ]
+    },
+    {
+      "id": "bird-cage",
+      "kind": "related",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "bird",
+          "art": "memory-bird",
+          "he": "ציפור",
+          "fr": "l'oiseau"
+        },
+        {
+          "id": "cage",
+          "art": "memory-cage",
+          "he": "כלוב",
+          "fr": "la cage"
+        }
+      ]
+    },
+    {
+      "id": "dog-bone",
+      "kind": "related",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "dog",
+          "art": "memory-dog",
+          "he": "כלב",
+          "fr": "le chien"
+        },
+        {
+          "id": "bone",
+          "art": "memory-bone",
+          "he": "עצם",
+          "fr": "l'os"
+        }
+      ]
+    },
+    {
+      "id": "toothbrush-toothpaste",
+      "kind": "related",
+      "topic": "home",
+      "faces": [
+        {
+          "id": "toothbrush",
+          "art": "memory-toothbrush",
+          "he": "מברשת שיניים",
+          "fr": "la brosse à dents"
+        },
+        {
+          "id": "toothpaste",
+          "art": "memory-toothpaste",
+          "he": "משחת שיניים",
+          "fr": "le dentifrice"
+        }
+      ]
+    },
+    {
+      "id": "ship-anchor",
+      "kind": "related",
+      "topic": "vehicles",
+      "faces": [
+        {
+          "id": "ship",
+          "art": "memory-ship",
+          "he": "ספינה",
+          "fr": "le bateau"
+        },
+        {
+          "id": "anchor",
+          "art": "memory-anchor",
+          "he": "עוגן",
+          "fr": "l'ancre"
+        }
+      ]
+    },
+    {
+      "id": "foot-shoe",
+      "kind": "related",
+      "topic": "clothes",
+      "faces": [
+        {
+          "id": "foot",
+          "art": "memory-foot",
+          "he": "רגל",
+          "fr": "le pied"
+        },
+        {
+          "id": "shoe",
+          "art": "memory-shoe",
+          "he": "נעל",
+          "fr": "la chaussure"
+        }
+      ]
+    },
+    {
+      "id": "baby-pacifier",
+      "kind": "related",
+      "topic": "home",
+      "faces": [
+        {
+          "id": "baby",
+          "art": "memory-baby",
+          "he": "תינוק",
+          "fr": "le bébé"
+        },
+        {
+          "id": "pacifier",
+          "art": "memory-pacifier",
+          "he": "מוצץ",
+          "fr": "la tétine"
+        }
+      ]
+    },
+    {
+      "id": "chicken-egg",
+      "kind": "related",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "chicken",
+          "art": "memory-chicken",
+          "he": "תרנגולת",
+          "fr": "la poule"
+        },
+        {
+          "id": "egg",
+          "art": "memory-egg",
+          "he": "ביצה",
+          "fr": "l'œuf"
+        }
+      ]
+    },
+    {
+      "id": "rabbit-carrot",
+      "kind": "related",
+      "topic": "animals",
+      "faces": [
+        {
+          "id": "rabbit",
+          "art": "memory-rabbit",
+          "he": "ארנב",
+          "fr": "le lapin"
+        },
+        {
+          "id": "carrot",
+          "art": "memory-carrot",
+          "he": "גזר",
+          "fr": "la carotte"
+        }
+      ]
+    },
+    {
+      "id": "princess-crown",
+      "kind": "related",
+      "topic": "fantasy",
+      "faces": [
+        {
+          "id": "princess",
+          "art": "memory-princess",
+          "he": "נסיכה",
+          "fr": "la princesse"
+        },
+        {
+          "id": "crown",
+          "art": "memory-crown",
+          "he": "כתר",
+          "fr": "la couronne"
+        }
+      ]
+    },
+    {
+      "id": "fairy-wand",
+      "kind": "related",
+      "topic": "fantasy",
+      "faces": [
+        {
+          "id": "fairy",
+          "art": "memory-fairy",
+          "he": "פיה",
+          "fr": "la fée"
+        },
+        {
+          "id": "magic-wand",
+          "art": "memory-magic-wand",
+          "he": "שרביט קסמים",
+          "fr": "la baguette magique"
+        }
+      ]
+    },
+    {
+      "id": "rocket-moon",
+      "kind": "related",
+      "topic": "vehicles",
+      "faces": [
+        {
+          "id": "rocket",
+          "art": "memory-rocket",
+          "he": "חללית",
+          "fr": "le vaisseau spatial"
+        },
+        {
+          "id": "moon",
+          "art": "memory-moon",
+          "he": "ירח",
+          "fr": "la lune"
+        }
+      ]
+    },
+    {
+      "id": "hammer-nail",
+      "kind": "related",
+      "topic": "home",
+      "faces": [
+        {
+          "id": "hammer",
+          "art": "memory-hammer",
+          "he": "פטיש",
+          "fr": "le marteau"
+        },
+        {
+          "id": "nail",
+          "art": "memory-nail",
+          "he": "מסמר",
+          "fr": "le clou"
+        }
+      ]
+    },
+    {
+      "id": "pencil-sharpener",
+      "kind": "related",
+      "topic": "home",
+      "faces": [
+        {
+          "id": "pencil",
+          "art": "memory-pencil",
+          "he": "עיפרון",
+          "fr": "le crayon"
+        },
+        {
+          "id": "sharpener",
+          "art": "memory-sharpener",
+          "he": "מחדד",
+          "fr": "le taille-crayon"
+        }
+      ]
+    },
+    {
+      "id": "bed-pillow",
+      "kind": "related",
+      "topic": "home",
+      "faces": [
+        {
+          "id": "bed",
+          "art": "memory-bed",
+          "he": "מיטה",
+          "fr": "le lit"
+        },
+        {
+          "id": "pillow",
+          "art": "memory-pillow",
+          "he": "כרית",
+          "fr": "l'oreiller"
+        }
+      ]
+    }
+  ]
+}

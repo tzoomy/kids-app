@@ -1,5 +1,12 @@
 // Memory Game deck building and the pure board state machine (docs/specs/memory-game.md). No Phaser, no storage, no clock.
-import type { MemoryCardItem, MemoryGameContent, MemoryLevel } from '../../content/schema';
+import type { MemoryCardItem, MemoryPair } from '../../content/schema';
+
+export const MEMORY_PAIR_COUNTS = [4, 6, 8, 10, 12, 14, 16] as const;
+export type MemoryPairCount = (typeof MEMORY_PAIR_COUNTS)[number];
+
+export function isPairCount(n: number): n is MemoryPairCount {
+  return (MEMORY_PAIR_COUNTS as readonly number[]).includes(n);
+}
 
 /** Deterministic 32-bit PRNG (mulberry32): the same seed always gives the same sequence. */
 export function seededRandom(seed: number): () => number {
@@ -28,34 +35,47 @@ export interface MemoryCard {
   index: number;
   /** Cards with the same pairId are partners. */
   pairId: string;
-  /** The picture on this card: unique per card in related levels, shared by the two partners in identical levels. */
+  /** The picture on this card: unique per card in related pairs, shared by the two partners in identical pairs. */
   item: MemoryCardItem;
 }
 
-export function levelConfig(content: MemoryGameContent, level: number): MemoryLevel {
-  const found = content.levels.find((l) => l.level === level);
-  if (!found) throw new Error(`memory-game: no level ${level}`);
-  return found;
+export function pairById(pairs: readonly MemoryPair[], id: string): MemoryPair | undefined {
+  return pairs.find((p) => p.id === id);
 }
 
-export function maxLevel(content: MemoryGameContent): number {
-  return content.levels.length;
+/** Face ids used by a pair (one for identical, two for related). */
+export function faceIdsOf(pair: MemoryPair): string[] {
+  if (pair.kind === 'identical') return [pair.faces[0].id];
+  return [pair.faces[0].id, pair.faces[1].id];
 }
 
-/** Builds the shuffled deck of one level. The seed fixes both which pairs are used and their order. */
-export function buildDeck(content: MemoryGameContent, level: number, seed: number): MemoryCard[] {
-  const cfg = levelConfig(content, level);
-  const random = seededRandom(seed);
-  const pairs: Array<{ pairId: string; items: [MemoryCardItem, MemoryCardItem] }> =
-    cfg.mode === 'identical'
-      ? shuffled(content.identical, random)
-          .slice(0, cfg.pairs)
-          .map((item) => ({ pairId: item.id, items: [item, item] as [MemoryCardItem, MemoryCardItem] }))
-      : shuffled(content.related, random)
-          .slice(0, cfg.pairs)
-          .map((pair) => ({ pairId: pair.id, items: [pair.a, pair.b] as [MemoryCardItem, MemoryCardItem] }));
-  const flat = pairs.flatMap((p) => p.items.map((item) => ({ pairId: p.pairId, item })));
-  return shuffled(flat, random).map((c, index) => ({ index, ...c }));
+/** Builds the shuffled deck of the chosen pairs. The seed fixes only the card order. */
+export function buildDeck(pairs: readonly MemoryPair[], selectedIds: readonly string[], seed: number): MemoryCard[] {
+  const byId = new Map(pairs.map((p) => [p.id, p]));
+  const chosen: MemoryPair[] = selectedIds.map((id) => {
+    const pair = byId.get(id);
+    if (!pair) throw new Error(`memory-game: unknown pair ${id}`);
+    return pair;
+  });
+  const flat = chosen.flatMap((p) => p.faces.map((item) => ({ pairId: p.id, item })));
+  return shuffled(flat, seededRandom(seed)).map((c, index) => ({ index, ...c }));
+}
+
+/** A random selection of `count` pair ids (no repeats). */
+export function randomPairIds(pairs: readonly MemoryPair[], count: number, seed: number): string[] {
+  if (count < 1 || count > pairs.length) throw new Error(`memory-game: cannot pick ${count} pairs from ${pairs.length}`);
+  return shuffled(pairs, seededRandom(seed)).slice(0, count).map((p) => p.id);
+}
+
+/** Drops extras or fills from the remaining pool so the selection has exactly `count` ids. */
+export function adjustSelection(pairs: readonly MemoryPair[], selected: readonly string[], count: number, seed: number): string[] {
+  const valid = new Set(pairs.map((p) => p.id));
+  const kept = selected.filter((id) => valid.has(id));
+  if (kept.length === count) return kept;
+  if (kept.length > count) return shuffled(kept, seededRandom(seed)).slice(0, count);
+  const have = new Set(kept);
+  const extras = shuffled(pairs.filter((p) => !have.has(p.id)), seededRandom(seed));
+  return [...kept, ...extras.slice(0, count - kept.length).map((p) => p.id)];
 }
 
 /** Two different cards of one pair (identical pictures or related ones). */
