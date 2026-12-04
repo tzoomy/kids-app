@@ -11,8 +11,6 @@ import {
   type HomeChromeOptions,
   RestaurantHud,
   BubblesHud,
-  renderPromptBubble,
-  clearPromptBubble,
   showHelpOverlay,
   type HelpOverlayAvoid,
   renderBubblesEndScreen,
@@ -157,7 +155,7 @@ export class AppShell {
     this.restaurantHud = new RestaurantHud(this.chromeRoot, opts);
   }
 
-  /** In-place HUD update; only changed values touch the DOM, so the prompt bubble and help card survive. */
+  /** In-place HUD update; only changed values touch the DOM, so the help card survives. */
   updateRestaurantChrome(values: Partial<RestaurantHudValues>): void {
     this.restaurantHud?.update(values);
   }
@@ -175,14 +173,6 @@ export class AppShell {
       duration: 420,
       easing: 'cubic-bezier(0.3, 1.6, 0.5, 1)',
     });
-  }
-
-  setPromptBubble(text: string, onTap: () => void): void {
-    renderPromptBubble(this.chromeRoot, text, onTap);
-  }
-
-  clearPromptBubble(): void {
-    clearPromptBubble(this.chromeRoot);
   }
 
   showHelp(text: string, onClose: () => void, avoid?: HelpOverlayAvoid): void {

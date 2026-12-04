@@ -8,7 +8,7 @@ import { Juice, fxTextureKey } from '../../anim/juice';
 import { ANIM_PROFILE } from '../../anim/profiles';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
-import { flyArc, hintPulse, popIn, pressSquash, tweenAsync, wait, wobble } from '../../anim/tweens';
+import { flyArc, hintPulse, popIn, tweenAsync, wait, wobble } from '../../anim/tweens';
 import { sceneArtKey } from '../../anim/artRegistry';
 import { applySilhouette } from '../../anim/silhouette';
 import { heLine } from '../../content/voiceLines';
@@ -23,6 +23,8 @@ import { gameRectToPageRect, type Rect as PageRect } from '../../testing/pageRec
 import { buildShadowRound, isCorrectShadow, type ShadowRoundSpec } from './shadowRound';
 import { computeShadowLayout, type ShadowLayout, type ShadowSlot } from './shadowLayout';
 import type { ShadowInfo } from './shadowTypes';
+import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
+import { canReplay } from '../../ui/gameReplayStyle';
 
 interface ShadowView {
   animal: HidingAnimal;
@@ -47,7 +49,6 @@ const HINT_AFTER_WOBBLE_MS = 450;
 const HINT_DEFER_POLL_MS = 300;
 const REVEAL_MAX_WAIT_MS = 3000;
 const FOLLOWUP_MAX_WAIT_MS = 3500;
-const OUTLINE = 0x3b2a22;
 const DEPTH = { background: -10, ui: 200, zone: 100, flying: 300 } as const;
 const INTRO_LINE_ID = 'he.shadow.intro';
 
@@ -65,7 +66,7 @@ export class ShadowScene extends Phaser.Scene {
   private layout!: ShadowLayout;
   private round: ActiveRound | null = null;
   private shadows: ShadowView[] = [];
-  private replayButton?: Phaser.GameObjects.Container;
+  private replayButton?: ReplayButtonHandle;
   private ready = false;
   private hinted = false;
   private hintTimer?: Phaser.Time.TimerEvent;
@@ -164,7 +165,6 @@ export class ShadowScene extends Phaser.Scene {
     this.clearShadows();
     if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.reportListening(false);
     this.session.reportCelebrating(false);
     this.session.exit();
@@ -216,7 +216,6 @@ export class ShadowScene extends Phaser.Scene {
   private goBack(): void {
     this.context.audio.stopAll();
     this.context.store.persist();
-    this.context.shell.clearPromptBubble();
     transitionTo(this, 'MapScene', { style: 'iris' });
   }
 
@@ -294,7 +293,6 @@ export class ShadowScene extends Phaser.Scene {
     this.layout = computeShadowLayout(this.scale.width, this.scale.height, spec.choices.length, sceneKitPlacement(this));
     this.buildReplayButton();
     const pops = spec.choices.map((animal, i) => this.buildShadow(animal, this.layout.slots[i], i));
-    this.context.shell.setPromptBubble(spec.promptText, () => this.replay());
 
     void Promise.all(pops).then(() => {
       if (token !== this.roundToken || !this.round || this.round.done) return;
@@ -313,7 +311,6 @@ export class ShadowScene extends Phaser.Scene {
       s.zone.destroy();
     }
     this.shadows = [];
-    if (this.replayButton) this.tweens.killTweensOf(this.replayButton);
     this.replayButton?.destroy();
     this.replayButton = undefined;
   }
@@ -334,33 +331,13 @@ export class ShadowScene extends Phaser.Scene {
   }
 
   private buildReplayButton(): void {
-    const { x, y, radius } = this.layout.replay;
-    const circle = this.add.circle(0, 0, radius, 0xffffff).setStrokeStyle(5, OUTLINE);
-    const g = this.add.graphics();
-    g.fillStyle(OUTLINE, 1);
-    g.fillRect(-20, -9, 12, 18);
-    g.fillTriangle(-8, -9, 8, -22, 8, 22);
-    g.fillTriangle(-8, 9, 8, -22, 8, 22);
-    g.lineStyle(4, OUTLINE, 1);
-    g.beginPath();
-    g.arc(10, 0, 11, -0.9, 0.9);
-    g.strokePath();
-    g.beginPath();
-    g.arc(10, 0, 21, -0.9, 0.9);
-    g.strokePath();
-    const button = this.add.container(x, y, [circle, g]).setDepth(DEPTH.ui);
-    button.setInteractive(new Phaser.Geom.Circle(0, 0, radius), Phaser.Geom.Circle.Contains);
-    if (button.input) button.input.cursor = 'pointer';
-    button.on('pointerdown', () => {
-      void pressSquash(this, button);
-      this.replay();
-    });
-    this.replayButton = button;
+    this.replayButton?.destroy();
+    this.replayButton = createReplayButton(this, { game: 'shadow', spot: this.layout.replay, depth: DEPTH.ui, onTap: () => this.replay() });
   }
 
-  /** A voluntary replay (speaker or prompt bubble): not a hint, never touches the tracker. */
+  /** A voluntary replay (the replay button): not a hint, never touches the tracker. */
   private replay(): void {
-    if (!this.round || this.round.done || !this.ready) return;
+    if (!this.round || !canReplay({ hasRound: Boolean(this.round), done: Boolean(this.round?.done), ready: this.ready, helpOpen: false })) return;
     this.session.reportInteraction();
     // A voluntary replay restarts the age-2 idle clock instead of letting a pending hint talk over it.
     this.hintTimer?.remove();
@@ -526,7 +503,6 @@ export class ShadowScene extends Phaser.Scene {
     this.introPlaying = false;
     this.correctCount++;
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.complete();
     this.context.recordCompletedRound('nature-lab', 'shadow-match');
     const state = this.profileState();

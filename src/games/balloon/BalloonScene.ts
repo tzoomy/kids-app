@@ -8,7 +8,7 @@ import { Juice, fxTextureKey } from '../../anim/juice';
 import { ANIM_PROFILE } from '../../anim/profiles';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
-import { floatIdle, flyArc, hintPulse, popIn, pressSquash, tweenAsync, wait, wobble } from '../../anim/tweens';
+import { floatIdle, flyArc, hintPulse, popIn, tweenAsync, wait, wobble } from '../../anim/tweens';
 import { sceneArtKey } from '../../anim/artRegistry';
 import { heLine } from '../../content/voiceLines';
 import { setAppScreen } from '../../pwa';
@@ -34,6 +34,8 @@ import {
   type FloatingConfig,
 } from './balloonFloat';
 import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
+import { canReplay } from '../../ui/gameReplayStyle';
 
 interface BalloonView {
   choice: BalloonChoice;
@@ -82,7 +84,7 @@ export class BalloonScene extends Phaser.Scene {
   private layout!: BalloonLayout;
   private round: ActiveRound | null = null;
   private balloons: BalloonView[] = [];
-  private replayButton?: Phaser.GameObjects.Container;
+  private replayButton?: ReplayButtonHandle;
   private ready = false;
   private hinted = false;
   private hintTimer?: Phaser.Time.TimerEvent;
@@ -187,7 +189,6 @@ export class BalloonScene extends Phaser.Scene {
     this.clearBalloons();
     if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.reportListening(false);
     this.session.reportCelebrating(false);
     this.session.exit();
@@ -239,7 +240,6 @@ export class BalloonScene extends Phaser.Scene {
   private goBack(): void {
     this.context.audio.stopAll();
     this.context.store.persist();
-    this.context.shell.clearPromptBubble();
     transitionTo(this, 'MapScene', { style: 'iris' });
   }
 
@@ -344,7 +344,6 @@ export class BalloonScene extends Phaser.Scene {
     const rises = floating
       ? this.buildFloatingBalloons(spec.choices, levelNumber)
       : spec.choices.map((choice, i) => this.buildBalloon(choice, this.layout.balloons[i], i));
-    this.context.shell.setPromptBubble(spec.promptText, () => this.replay());
 
     void Promise.all(rises).then(() => {
       if (token !== this.roundToken || !this.round || this.round.done) return;
@@ -366,7 +365,6 @@ export class BalloonScene extends Phaser.Scene {
       b.zone?.destroy();
     }
     this.balloons = [];
-    if (this.replayButton) this.tweens.killTweensOf(this.replayButton);
     this.replayButton?.destroy();
     this.replayButton = undefined;
   }
@@ -505,33 +503,13 @@ export class BalloonScene extends Phaser.Scene {
   }
 
   private buildReplayButton(): void {
-    const { x, y, radius } = this.layout.replay;
-    const circle = this.add.circle(0, 0, radius, 0xffffff).setStrokeStyle(5, OUTLINE);
-    const g = this.add.graphics();
-    g.fillStyle(OUTLINE, 1);
-    g.fillRect(-20, -9, 12, 18);
-    g.fillTriangle(-8, -9, 8, -22, 8, 22);
-    g.fillTriangle(-8, 9, 8, -22, 8, 22);
-    g.lineStyle(4, OUTLINE, 1);
-    g.beginPath();
-    g.arc(10, 0, 11, -0.9, 0.9);
-    g.strokePath();
-    g.beginPath();
-    g.arc(10, 0, 21, -0.9, 0.9);
-    g.strokePath();
-    const button = this.add.container(x, y, [circle, g]).setDepth(DEPTH.ui);
-    button.setInteractive(new Phaser.Geom.Circle(0, 0, radius), Phaser.Geom.Circle.Contains);
-    if (button.input) button.input.cursor = 'pointer';
-    button.on('pointerdown', () => {
-      void pressSquash(this, button);
-      this.replay();
-    });
-    this.replayButton = button;
+    this.replayButton?.destroy();
+    this.replayButton = createReplayButton(this, { game: 'balloon', spot: this.layout.replay, depth: DEPTH.ui, onTap: () => this.replay() });
   }
 
-  /** A voluntary replay (speaker or prompt bubble). It is not a hint and never touches the tracker. */
+  /** A voluntary replay (the replay button). It is not a hint and never touches the tracker. */
   private replay(): void {
-    if (!this.round || this.round.done || !this.ready || this.helpOpen) return;
+    if (!this.round || !canReplay({ hasRound: Boolean(this.round), done: Boolean(this.round?.done), ready: this.ready, helpOpen: this.helpOpen })) return;
     this.session.reportInteraction();
     // A voluntary replay restarts the age-2 idle clock instead of letting a pending hint talk over it.
     this.hintTimer?.remove();
@@ -704,7 +682,6 @@ export class BalloonScene extends Phaser.Scene {
     this.introPlaying = false;
     this.correctCount++;
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.complete();
     this.context.recordCompletedRound('number-garden', 'balloon-pop');
     const state = this.profileState();

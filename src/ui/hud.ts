@@ -185,21 +185,6 @@ export class RestaurantHud {
   }
 }
 
-export function renderPromptBubble(root: HTMLElement, text: string, onTap: () => void): void {
-  let bubble = root.querySelector<HTMLDivElement>('.shell-prompt-bubble');
-  if (!bubble) {
-    bubble = el('div', 'shell-prompt-bubble ltr-isolate');
-    bubble.dataset.testid = 'prompt-bubble';
-    root.appendChild(bubble);
-  }
-  bubble.textContent = `${text} 🔊`;
-  bubble.onclick = onTap;
-}
-
-export function clearPromptBubble(root: HTMLElement): void {
-  root.querySelector('.shell-prompt-bubble')?.remove();
-}
-
 export function showToast(root: HTMLElement, text: string): void {
   const toast = el('div', 'shell-pill', text);
   toast.style.position = 'absolute';

@@ -26,6 +26,8 @@ import {
 import { computeOrchestraLayout, computeReverseBadge, type OrchestraLayout } from './orchestraLayout';
 import { OrchestraSounds } from './orchestraSounds';
 import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
+import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
 export interface OrchestraRoundInfo {
   /** The pattern the chef plays. */
@@ -99,6 +101,7 @@ export class OrchestraScene extends Phaser.Scene {
   private reverseBadge?: Phaser.GameObjects.Container;
   private reverseDots: Phaser.GameObjects.Arc[] = [];
   private litDots = 0;
+  private replayButton?: ReplayButtonHandle;
 
   constructor() {
     super('OrchestraScene');
@@ -145,6 +148,7 @@ export class OrchestraScene extends Phaser.Scene {
     });
 
     this.buildHud();
+    this.replayButton = createReplayButton(this, { game: 'orchestra', spot: replaySpot(this.scale.width, this.scale.height), depth: 900, onTap: () => this.replayRequest() });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.startTrial();
     window.__GAME_READY__ = true;
@@ -168,10 +172,11 @@ export class OrchestraScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    this.replayButton?.destroy();
+    this.replayButton = undefined;
     this.trialToken++;
     this.hintTimer?.remove();
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.reportListening(false);
     this.session.reportCelebrating(false);
     this.session.exit();
@@ -213,7 +218,6 @@ export class OrchestraScene extends Phaser.Scene {
   private goBack(): void {
     this.context.audio.stopAll();
     this.context.store.persist();
-    this.context.shell.clearPromptBubble();
     transitionTo(this, 'MapScene', { style: 'iris' });
   }
 
@@ -354,13 +358,6 @@ export class OrchestraScene extends Phaser.Scene {
         : reverse
           ? { lineId: `orchestra.reverse.listen.${lang}`, lang, text: reverse.listenPrompt[lang] }
           : { lineId: `orchestra.listen.${lang}`, lang, text: this.content.listenPrompt[lang] };
-      if (showsVisualSupport(support) && trial.sequence.length === 1) {
-        this.context.shell.setPromptBubble(prompt.text, () => undefined);
-      } else if (support === 'audio-only') {
-        this.context.shell.clearPromptBubble();
-      } else {
-        this.context.shell.setPromptBubble(prompt.text, () => undefined);
-      }
       if (reverse && this.reverseIntroPending) {
         // Before the first backwards pattern of a visit, a Hebrew line explains the new rule.
         this.reverseIntroPending = false;
@@ -417,12 +414,40 @@ export class OrchestraScene extends Phaser.Scene {
     const reverse = trial.reverse ? this.content.reverse : undefined;
     const text = reverse ? reverse.yourTurnPrompt[lang] : this.content.yourTurnPrompt[lang];
     const lineId = reverse ? `orchestra.reverse.yourturn.${lang}` : `orchestra.yourturn.${lang}`;
-    if (trial.support !== 'audio-only') this.context.shell.setPromptBubble(text, () => undefined);
     const seq = ++this.speakSeq;
     this.session.reportListening(true);
     void this.context.audio.play({ lineId, lang, text }).finally(() => {
       if (seq === this.speakSeq) this.session.reportListening(false);
     });
+  }
+
+  /**
+   * The replay button: says the current request again (the instrument to play for a single note, the "your turn" line for a pattern).
+   * Only in the child's turn (`echo`, ready): never while the chef plays or the trial is being celebrated. It is not a hint (no glow,
+   * no tracker call) and it restarts the age-2 idle-hint countdown, like the other games.
+   */
+  private replayRequest(): void {
+    const trial = this.trial;
+    if (!trial || !canReplay({ hasRound: true, done: this.phase === 'celebrate', ready: this.ready && this.phase === 'echo', helpOpen: false })) return;
+    this.session.reportInteraction();
+    const lang = this.roundLang ?? 'en';
+    const request =
+      trial.sequence.length === 1
+        ? this.promptFor(trial.sequence[0], lang)
+        : {
+            lineId: trial.reverse ? `orchestra.reverse.yourturn.${lang}` : `orchestra.yourturn.${lang}`,
+            lang,
+            text: trial.reverse ? this.content.reverse!.yourTurnPrompt[lang] : this.content.yourTurnPrompt[lang],
+          };
+    const seq = ++this.speakSeq;
+    this.session.reportListening(true);
+    void this.context.audio.play(request).finally(() => {
+      if (seq === this.speakSeq) this.session.reportListening(false);
+    });
+    this.hintTimer?.remove();
+    if (this.ageConfig.hintMode === 'demonstrate') {
+      this.hintTimer = this.time.delayedCall(this.ageConfig.hintDelayMs, () => this.giveHint());
+    }
   }
 
   private promptFor(id: OrchestraInstrumentId, lang: Lang) {
@@ -488,7 +513,6 @@ export class OrchestraScene extends Phaser.Scene {
     state.stars++;
     this.context.store.persist();
     this.context.sfx.yay();
-    this.context.shell.clearPromptBubble();
     const juice = Juice.for(this);
     if (this.chef) juice.burst('sparkle', this.chef.root.x, this.chef.root.y - 80);
     void this.chef?.happy();
@@ -521,7 +545,6 @@ export class OrchestraScene extends Phaser.Scene {
     const text = this.content.retryPrompt[lang];
     const seq = ++this.speakSeq;
     this.session.reportListening(true);
-    if (this.trial && this.trial.support !== 'audio-only') this.context.shell.setPromptBubble(text, () => undefined);
     void this.context.audio.play({ lineId: `orchestra.retry.${lang}`, lang, text }).then(async () => {
       if (seq === this.speakSeq) this.session.reportListening(false);
       if (token !== this.trialToken || !this.trial) return;
