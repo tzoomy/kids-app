@@ -65,7 +65,7 @@ test.describe('game-shell speaker animation', () => {
 
     await tap(page, 'robot');
     const speaking = await waitInfo(page, (i) => i.speaking?.character === 'bip', "Bip never became the speaker after a tap on him", 8000);
-    expect(speaking.speaking?.lineId).toBe('vo-he-ws-l02-hint'); // L1 (placeholder config) reuses L2's hint line
+    expect(speaking.speaking?.lineId).toBe('vo-he-hint-look'); // L1's hint key `l1-hint`: interim stand-in clip until `vo-he-ws-l01-hint` is recorded (band-1.md)
     // The motion is on his art only: the tap rectangle the hook reports (the container's hit area) stays put while he speaks.
     for (let n = 0; n < 8; n++) {
       const now = (await info(page))?.rects.robot as Rect | undefined;
