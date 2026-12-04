@@ -634,12 +634,13 @@ test.describe('workshop-features: Play yields to a part under its grown hit (768
     test.setTimeout(120_000);
     await reachL1(page);
     await l1(page, (i) => i.phase === 'build', 'no build');
-    // A legal floor spot right of the right wall: the ramp's lower part lies under Play's art-sized hit (the bottom of the board, under the Play plate).
-    const drop = { x: 1050, y: 700 };
+    // Legal floor spot right of the right wall (y 700 sits inside Play and is rejected). The ramp is 140 board px tall,
+    // so its lower edge (y 700) overlaps Play's art-sized hit (top y 665 at PLAY_POS). Press inside that overlap.
+    const drop = { x: 1050, y: 630 };
     await dragRampTo(page, drop);
     const placed = await l1(page, (i) => i.ramp !== null && i.ramp !== undefined && i.ramp.snapped === false, 'the ramp was not placed');
     const play = await rectOf(page, 'playBtn');
-    const press = await boardToPage(page, { x: drop.x, y: drop.y + 30 });
+    const press = await boardToPage(page, { x: drop.x, y: 680 });
     expect(press.y, 'the press is inside the Play hit').toBeGreaterThan(play.y);
     expect(press.x).toBeGreaterThan(play.x);
     expect(press.x).toBeLessThan(play.x + play.width);
