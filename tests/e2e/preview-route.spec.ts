@@ -40,27 +40,27 @@ test.describe('preview route ?level=N', () => {
     // A PWA update reloads the page: the query string is part of the URL, so the same level opens again.
     await page.reload();
     await waitForScene(page, 'WorkshopL2Scene');
-    expect(new URL(page.url()).searchParams.get('level')).toBe('20');
+    expect(new URL(page.url()).searchParams.get('level')).toBe('2');
   });
 
-  test('[AC-10] the query may carry other params and a stray space, and #/workshop/20 works too', async ({ page }) => {
+  test('[AC-10] the query may carry other params and a stray space, and #/workshop/2 works too', async ({ page }) => {
     await seedSavedDevice(page);
-    await page.goto('./?utm_source=chat&level=%2020&e2e=1');
+    await page.goto('./?utm_source=chat&level=%202&e2e=1');
     await waitForScene(page, 'WorkshopL2Scene');
-    await page.goto('./?e2e=1#/workshop/20');
+    await page.goto('./?e2e=1#/workshop/2');
     await page.reload();
     await waitForScene(page, 'WorkshopL2Scene');
   });
 
-  test('[AC-11] a level that has no stand-alone scene (?level=1, ?level=19) boots as before: the profile screen, no level scene, no page error', async ({ page }) => {
+  test('[AC-11] a level that has no level config (?level=0, ?level=19) boots as before: the profile screen, no level scene, no page error', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await seedSavedDevice(page);
-    for (const n of ['1', '19']) {
+    for (const n of ['0', '19']) {
       await page.goto(`./?level=${n}&e2e=1`);
       await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
       // The game (and its scene hooks) is only created after a profile is picked: none may exist yet.
-      expect(await page.evaluate(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.() ?? [])).not.toContain('WorkshopL2Scene');
+      expect(await page.evaluate(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.() ?? [])).toEqual(expect.not.arrayContaining([expect.stringMatching(/^WorkshopL\d+Scene$/)]));
     }
     expect(errors).toEqual([]);
   });
