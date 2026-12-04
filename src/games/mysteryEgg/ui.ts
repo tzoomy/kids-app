@@ -1,7 +1,7 @@
 // Mystery Egg: big picture-only buttons (no text, no reading), the goal card and the speech cue. Phaser-drawn.
 import Phaser from 'phaser';
 import { eggArt, panel } from './art';
-import { drawButtonFallback, type ButtonFace } from './buttonArt';
+import { drawButtonFallback, fitArtDisplaySize, type ButtonFace } from './buttonArt';
 
 /** Minimum tap target in board px (the brief asks for about 96). */
 export const MIN_TAP = 96;
@@ -46,7 +46,8 @@ export type { ButtonFace, UiButtonId } from './buttonArt';
 
 /**
  * A big tappable button. `look` is a Gemini art slot (`BUTTON.play` etc., WebP at `art/ui/<id>.webp`) or a leftover drawer.
- * When the WebP is loaded it fills the button; otherwise a plain cream plaque is drawn (no code-drawn icon).
+ * When the WebP is loaded it fills the button, keeping the file's aspect (a pill is never squashed into a circle).
+ * Otherwise the plaque-and-glyph fallback is drawn.
  * `onTap` fires on pointer-down after a press, with a squash for feedback. The art is at least `minSide` board px
  * (default `MIN_TAP`); the Workshop in-level HUD passes 0 and sizes its disc itself (`hudButtonSize`).
  */
@@ -79,7 +80,9 @@ export function makeButton(
       } else {
         image.setTexture(artId);
       }
-      image.setVisible(true).setDisplaySize(width, height);
+      const src = scene.textures.get(artId).getSourceImage() as { width?: number; height?: number };
+      const sized = fitArtDisplaySize(width, height, src.width ?? width, src.height ?? height);
+      image.setVisible(true).setDisplaySize(sized.w, sized.h);
       g.setVisible(false);
       return;
     }

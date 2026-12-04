@@ -39,7 +39,7 @@ import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
-import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement } from './hud';
+import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement, playButtonPlacement } from './hud';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -628,7 +628,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   private drawTrayAndButtons(): void {
-    const { tray, play } = this.layout();
+    const { tray } = this.layout();
+    const play = playButtonPlacement(this.touchScale);
     panel(this, tray.x, tray.y, tray.w, tray.h).setDepth(20);
     this.partDefs = this.partViews();
     for (const item of this.def.tray) {
@@ -698,6 +699,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.touchScale = s;
     this.touchMin = minHitWorld(s);
     for (const part of this.parts.values()) this.applyHit(part, this.partScale(part));
+    this.fitPlayButton();
     this.fitControlButtons();
     this.fitHomeButton();
     this.fitRobotHit();
@@ -708,6 +710,14 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected registerControl(key: EggTarget, b: EggButton): void {
     this.buttons.set(key, b);
     b.fitHit(minControlHitWorld(this.touchScale), BOARD_BOX);
+  }
+
+  /** Play at the live board scale: at least 60 CSS px tall in portrait, aspect from ui-play.webp, clear of the tray and Bip. */
+  private fitPlayButton(): void {
+    if (!this.playBtn) return;
+    const play = playButtonPlacement(this.touchScale);
+    this.playBtn.setArtSize(play.w, play.h);
+    this.playBtn.container.setPosition(play.x, play.y);
   }
 
   /** Play / Continue: invisible hit at least 72 CSS px, its centre nudged so the hit stays fully on the board. The art stays where it is drawn. */
