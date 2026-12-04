@@ -2,7 +2,6 @@
 import Phaser from 'phaser';
 import { eggArt, panel } from './art';
 import { drawButtonFallback, type ButtonFace } from './buttonArt';
-import { eggAvailability } from './voiceProvider';
 
 /** Minimum tap target in board px (the brief asks for about 96). */
 export const MIN_TAP = 96;
@@ -67,16 +66,18 @@ export function makeButton(
   const g = scene.add.graphics();
   container.add(g);
   let image: Phaser.GameObjects.Image | null = null;
+  const artId = isFace(look) ? look.id : null;
   const paint = (): void => {
     g.clear();
-    const id = isFace(look) ? look.id : null;
-    const ready = Boolean(id && eggAvailability.isReady(id) && scene.textures.exists(id));
-    if (ready && id) {
+    // The texture itself is the source of truth: a chrome-kit Back is created before loadEggAssets
+    // finishes, so `eggAvailability.isReady` may still be false when the WebP later lands.
+    const ready = Boolean(artId && scene.textures.exists(artId));
+    if (ready && artId) {
       if (!image) {
-        image = scene.add.image(0, 0, id);
+        image = scene.add.image(0, 0, artId);
         container.add(image);
       } else {
-        image.setTexture(id);
+        image.setTexture(artId);
       }
       image.setVisible(true).setDisplaySize(width, height);
       g.setVisible(false);
@@ -88,6 +89,22 @@ export function makeButton(
     else look(g, width, height);
   };
   paint();
+  const onFileComplete = (key: string): void => {
+    if (artId && key === artId) paint();
+  };
+  const onLoadComplete = (): void => {
+    if (artId && scene.textures.exists(artId)) paint();
+  };
+  const stopWatching = (): void => {
+    scene.load.off(Phaser.Loader.Events.FILE_COMPLETE, onFileComplete);
+    scene.load.off(Phaser.Loader.Events.COMPLETE, onLoadComplete);
+  };
+  if (artId) {
+    scene.load.on(Phaser.Loader.Events.FILE_COMPLETE, onFileComplete);
+    scene.load.on(Phaser.Loader.Events.COMPLETE, onLoadComplete);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stopWatching);
+    container.once(Phaser.GameObjects.Events.DESTROY, stopWatching);
+  }
   container.setSize(width, height);
   container.setInteractive({ useHandCursor: true });
   let hitW = width;
