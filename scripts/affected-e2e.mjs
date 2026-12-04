@@ -84,6 +84,10 @@ export const WORLD_PATHS = [
       /^src\/games\/mysteryEgg\/workshop\/WorkshopScene\.ts$/,
       /^src\/games\/mysteryEgg\/(progress|types)\.ts$/,
       /^src\/game\/previewRoute\.ts$/,
+      // The progression's level list: workshopLevels.ts -> previewRoute.ts WORKSHOP_LEVEL_SCENES -> levels/index.ts, which globs the
+      // level configs. A JSON-only level change moves the resume point / end screen the H1 progression spec reads.
+      /^src\/games\/mysteryEgg\/workshop\/levels\/index\.ts$/,
+      /^src\/content\/workshop-levels\//,
       /^tests\/e2e\/helpers\/mainThread\.ts$/,
       /^tests\/(unit|e2e)\/home-workshop/,
     ],

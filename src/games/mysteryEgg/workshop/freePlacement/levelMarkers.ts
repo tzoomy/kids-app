@@ -1,9 +1,10 @@
-// Free placement: the headless controller a Workshop level uses for its markers: band by level number + attempt counter +
+// Free placement: the headless controller a Workshop level uses for its markers: band from the level config + attempt counter +
 // the parent switch + the reveal latch. No Phaser. Spec: docs/specs/workshop-free-placement.md (AC-13).
-import { createAttemptCounter, markerBand, markersVisible, type PlayRecord } from './markers';
+import { createAttemptCounter, markersVisible, type MarkerBand, type PlayRecord } from './markers';
 
 export interface LevelMarkers {
-  readonly levelNo: number;
+  /** The level config's `markerBand`. */
+  readonly band: MarkerBand;
   readonly failed: number;
   /** Are the slot / socket markers drawn right now? Once revealed they stay for the rest of the visit. */
   visible(): boolean;
@@ -12,17 +13,16 @@ export interface LevelMarkers {
   leaveLevel(): void;
 }
 
-/** `alwaysShow` is the parent switch, read once per visit. Throws for a level number outside 1-23. */
-export function createLevelMarkers(args: { levelNo: number; alwaysShow: boolean }): LevelMarkers {
-  markerBand(args.levelNo);
+/** `band` is the level config's `def.markerBand`; `alwaysShow` is the parent switch, read once per visit. */
+export function createLevelMarkers(args: { band: MarkerBand; alwaysShow: boolean }): LevelMarkers {
   const counter = createAttemptCounter();
   let revealed = false;
   const visible = (): boolean => {
-    if (markersVisible({ levelNo: args.levelNo, failed: counter.failed, alwaysShow: args.alwaysShow })) revealed = true;
+    if (markersVisible({ band: args.band, failed: counter.failed, alwaysShow: args.alwaysShow })) revealed = true;
     return revealed;
   };
   return {
-    levelNo: args.levelNo,
+    band: args.band,
     get failed() {
       return counter.failed;
     },
