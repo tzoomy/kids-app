@@ -5,7 +5,7 @@ import { gameHintLineId, isGameHintDelivered } from '../content/gameHints';
 import { allAssetsManifest, displaySize } from '../games/mysteryEgg/assets';
 import { createRobot, type RobotView } from '../games/mysteryEgg/art';
 import { loadEggAssets } from '../games/mysteryEgg/eggAssetLoader';
-import { makeButton, type EggButton } from '../games/mysteryEgg/ui';
+import { BUTTON, makeButton, type EggButton } from '../games/mysteryEgg/ui';
 import { gameRectToPageRect, type Rect as PageRect } from '../testing/pageRect';
 import { Wiggler, bipHelp, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
 
@@ -88,7 +88,7 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
   // The way out never waits for Bip's art.
   {
     const b = placement.back.size;
-    back = makeButton(scene, placement.back.x, placement.back.y, b, b, drawBackIcon, () => opts.onBack());
+    back = makeButton(scene, placement.back.x, placement.back.y, b, b, BUTTON.back, () => opts.onBack());
     back.container.setDepth(DEPTH);
   }
 
@@ -147,16 +147,4 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
     },
   };
   return handle;
-}
-
-/** A round green button with a left arrow: back to the games room. The Workshop's arrow plate, mirrored. */
-function drawBackIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
-  const r = Math.min(w, h) / 2;
-  g.fillStyle(0x4caf50, 1);
-  g.fillCircle(0, 0, r);
-  g.lineStyle(6, 0x2e7d32, 1);
-  g.strokeCircle(0, 0, r);
-  g.fillStyle(0xffffff, 1);
-  const s = Math.min(w, h) * 0.22;
-  g.fillTriangle(s * 0.6, -s, s * 0.6, s, -s * 1.2, 0);
 }

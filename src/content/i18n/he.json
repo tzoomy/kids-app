@@ -13,6 +13,7 @@
     "scienceWorld": "עולם המדע",
     "artStudio": "סטודיו האמנות",
     "leisureCorner": "פינת הכיף",
+    "memoryWorld": "עולם הזיכרון",
     "comingSoon": "בקרוב"
   },
   "gamePicker": {
@@ -43,6 +44,7 @@
     "potionLab": "מעבדת השיקויים",
     "sinkOrFloat": "צף או שוקע?",
     "magicMagnet": "המגנט הקסום",
+    "memoryGame": "משחק הזיכרון",
     "stickerBoard": "לוח מדבקות"
   },
   "restaurant": {

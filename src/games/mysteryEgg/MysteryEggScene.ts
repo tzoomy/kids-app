@@ -40,7 +40,7 @@ import { SlideOverlay, type SlideEnd } from './slideView';
 import { ENTRY_SLIDES, INTRO_SLIDES, entrySlides } from './slides';
 import { drawPieceShape } from './shellArt';
 import type { EggPageRect, EggPhase, EggTarget, MysteryEggInfo, WorldInfo } from './types';
-import { MIN_TAP, drawHomeIcon, makeButton, type EggButton } from './ui';
+import { BUTTON, MIN_TAP, makeButton, type EggButton } from './ui';
 import { WALK_OPTIONS, facingFor, planWalk, walkDurationMs, walkFrame } from './walk';
 import {
   FRIEND_HOMES,
@@ -257,7 +257,7 @@ export class MysteryEggScene extends Phaser.Scene {
       old.container.destroy();
     }
     const spot = backButtonPlacementForView({ gameWidth: this.scale.width, gameHeight: this.scale.height, canvasCssWidth: this.game.canvas.getBoundingClientRect().width });
-    const back = makeButton(this, spot.x, spot.y, spot.size, spot.size, drawHomeIcon, () => this.goBack());
+    const back = makeButton(this, spot.x, spot.y, spot.size, spot.size, BUTTON.home, () => this.goBack());
     back.container.setDepth(40);
     this.buttons.set('backBtn', back);
   }

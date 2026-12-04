@@ -1,8 +1,8 @@
 // Workshop L20 win screen (docs/specs/workshop-l20.md AC-19): Continue must not look like Play.
 import { describe, expect, it } from 'vitest';
-import { CONTINUE_COLOURS, drawContinueIcon } from '../../src/games/mysteryEgg/workshop/l20Icons';
+import { BUTTON_ART, CONTINUE_COLOURS, drawContinueIcon } from '../../src/games/mysteryEgg/workshop/l20Icons';
 
-/** Play's base fill (ui.ts drawPlayIcon): green. */
+/** The old flat Material green Play plate, which Continue must still never use. */
 const PLAY_GREEN = 0x4caf50;
 
 type Call = [string, ...unknown[]];
@@ -15,17 +15,19 @@ function recorder(): { g: never; calls: Call[] } {
 const colours = (calls: Call[]): Set<number> => new Set(calls.filter(([n]) => n === 'fillStyle' || n === 'lineStyle').map((c) => (c[0] === 'fillStyle' ? (c[1] as number) : (c[2] as number))));
 
 describe('workshop L20 Continue button', () => {
-  it('[AC-19] Continue is drawn in its own colour (not the green of Play) and is not a play triangle', () => {
+  it('[AC-19] Continue fallback is a cream plaque with a violet outline (not Play green, and not a drawn door or triangle)', () => {
     const next = recorder();
     drawContinueIcon(next.g, 180, 112);
     const GREEN = [0x4caf50, 0x2e7d32];
     for (const c of colours(next.calls)) expect(GREEN, `colour ${c.toString(16)}`).not.toContain(c);
-    // The base colour (the first fill) differs from Play's.
-    expect(next.calls.find(([n]) => n === 'fillStyle')![1]).toBe(CONTINUE_COLOURS.base);
+    expect(colours(next.calls)).toContain(BUTTON_ART.plate);
+    expect(colours(next.calls)).toContain(BUTTON_ART.door);
+    expect(CONTINUE_COLOURS.base).toBe(BUTTON_ART.plate);
     expect(CONTINUE_COLOURS.base).not.toBe(PLAY_GREEN);
-    // A door (a filled rectangle) and an arrow (a triangle head + a shaft), drawn inside the button.
-    expect(next.calls.filter(([n]) => n === 'fillRect' || n === 'fillRoundedRect').length).toBeGreaterThanOrEqual(3);
-    expect(next.calls.filter(([n]) => n === 'fillTriangle').length).toBeGreaterThanOrEqual(1);
+    expect(CONTINUE_COLOURS.edge).toBe(BUTTON_ART.door);
+    // No code-drawn illustration: the painted door comes from Gemini's ui-continue.webp when it lands.
+    expect(next.calls.filter(([n]) => n === 'fillTriangle').length).toBe(0);
+    expect(next.calls.some(([n]) => n === 'fillRoundedRect')).toBe(true);
   });
 
   it('[AC-19] everything is drawn inside the button box', () => {

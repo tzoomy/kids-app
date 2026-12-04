@@ -1,10 +1,11 @@
 // The rotate / flip handle of a selected part: a round, high-contrast button with a code-drawn circular (rotate) or two-way (flip)
-// arrow, and an invisible hit area of at least 72 CSS px (the drawn disc stays 48 CSS px; the layout from `rotateLayout.ts` is applied by the scene on every resize).
+// arrow, and an invisible hit area that matches the drawn disc (48 CSS px; the layout from `rotateLayout.ts` is applied by the scene on every resize).
 // Tap = `onStep`; dragging it around the part = `onDrag` (live) then `onDragEnd`. Placeholder art: Gemini's `ui-rotate-handle` /
 // `ui-flip-handle` replace the drawing. Spec: docs/specs/workshop-features.md (AC-14, AC-15).
 import Phaser from 'phaser';
 import { eggAvailability } from '../voiceProvider';
 import { classifyGesture } from './freePlacement/gesture';
+import { drawHandleIcon } from '../buttonArt';
 import type { HandleLayout } from './freePlacement/rotateLayout';
 
 export type HandleMode = 'rotate' | 'flip';
@@ -61,7 +62,7 @@ export class RotateHandleView {
     return this.container.visible;
   }
 
-  /** Shows the handle at `layout` (board px); the hit zone is the full 72 CSS px square, the drawn disc stays `layout.art` (48 CSS px). */
+  /** Shows the handle at `layout` (board px); the hit zone matches the drawn disc (`layout.art`, 48 CSS px). */
   show(layout: HandleLayout): void {
     this.container.setPosition(layout.x, layout.y).setVisible(true);
     this.zone.setPosition(layout.x, layout.y).setSize(layout.w, layout.h).setActive(true);
@@ -170,30 +171,7 @@ export class RotateHandleView {
   /** The code-drawn placeholder: a white disc with a green ring and a circular arrow (rotate) or a two-way arrow (flip). */
   private draw(side: number): void {
     this.size = side;
-    const r = side * 0.46;
-    const g = this.art;
-    g.clear();
-    g.fillStyle(0x000000, 0.18);
-    g.fillCircle(2, 4, r);
-    g.fillStyle(0xffffff, 0.96);
-    g.fillCircle(0, 0, r);
-    g.lineStyle(Math.max(4, side * 0.06), 0x2f7d32, 1);
-    g.strokeCircle(0, 0, r);
-    g.lineStyle(Math.max(4, side * 0.09), 0x2f7d32, 1);
-    g.fillStyle(0x2f7d32, 1);
-    const a = r * 0.55;
-    if (this.mode === 'rotate') {
-      g.beginPath();
-      g.arc(0, 0, a, Phaser.Math.DegToRad(-60), Phaser.Math.DegToRad(230), false);
-      g.strokePath();
-      const tip = Phaser.Math.DegToRad(230);
-      const cx = Math.cos(tip) * a;
-      const cy = Math.sin(tip) * a;
-      g.fillTriangle(cx - a * 0.55, cy - a * 0.1, cx + a * 0.2, cy + a * 0.55, cx + a * 0.45, cy - a * 0.35);
-    } else {
-      g.lineBetween(-a, 0, a, 0);
-      g.fillTriangle(-a - a * 0.35, 0, -a + a * 0.25, -a * 0.45, -a + a * 0.25, a * 0.45);
-      g.fillTriangle(a + a * 0.35, 0, a - a * 0.25, -a * 0.45, a - a * 0.25, a * 0.45);
-    }
+    this.art.clear();
+    drawHandleIcon(this.art, side, this.mode);
   }
 }

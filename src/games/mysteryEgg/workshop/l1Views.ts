@@ -3,7 +3,7 @@
 import Phaser from 'phaser';
 import { displaySize } from '../assets';
 import { panel, playSpriteOnce, eggArt } from '../art';
-import { drawArrowIcon, goalCard, makeButton, type EggButton } from '../ui';
+import { BUTTON, goalCard, makeButton, type EggButton } from '../ui';
 import { BELL, BOARD, BED, FLOOR, PIT_WALL, RAMP_POLY, RAMP_SLOT, RIGHT_WALL, SHELF, TABLE } from '../layout';
 import { REJECT_HALO, REJECT_PUFF, type RejectCue } from './freePlacement/dropFeedback';
 
@@ -125,7 +125,7 @@ export function buildIntroLayer(scene: Phaser.Scene, onGo: () => void): { layer:
   scene.tweens.add({ targets: cat, scaleY: 1.75, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   layer.add(cat);
   layer.add(goalCard(scene, 640, 520).setScale(1.2));
-  const go = makeButton(scene, 640, 700, 160, 112, drawArrowIcon, onGo);
+  const go = makeButton(scene, 640, 700, 160, 112, BUTTON.go, onGo);
   go.container.setDepth(600);
   scene.tweens.add({ targets: go.container, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   return { layer, go };

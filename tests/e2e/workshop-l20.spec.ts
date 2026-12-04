@@ -103,11 +103,11 @@ async function expectWhichStringAtFailBeat(page: Page): Promise<void> {
   expect(bell).toBeGreaterThan(which);
 }
 
-/** [AC-18] Bip's hit is >= 72 CSS px and clears the lever (swing, post, stops), its cord, every part, socket, button and the bunny, at the current viewport. */
+/** [AC-18] Bip's hit is at least 48 CSS px and clears the lever (swing, post, stops), its cord, every part, socket, button and the bunny, at the current viewport. */
 async function expectBipClearsMachine(page: Page): Promise<void> {
   const i = await openL20(page);
   const ear = i.rects.robot as Rect;
-  expect(Math.min(ear.width, ear.height)).toBeGreaterThanOrEqual(72);
+  expect(Math.min(ear.width, ear.height)).toBeGreaterThanOrEqual(48);
   const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
   for (const [name, r] of Object.entries(i.rects)) {
     if (name === 'robot' || !r) continue;
@@ -231,7 +231,7 @@ test.describe('workshop L20', () => {
     await page.mouse.up();
   });
 
-  test('[AC-18] the Bip tap target clears the lever (plank swing, post, stops), its cord, every part, socket, button and the bunny, and stays a 72 CSS px target (both orientations)', async ({ page }) => {
+  test('[AC-18] the Bip tap target clears the lever (plank swing, post, stops), its cord, every part, socket, button and the bunny, and stays at least a 48 CSS px target (both orientations)', async ({ page }) => {
     await expectBipClearsMachine(page);
   });
 
@@ -240,7 +240,7 @@ test.describe('workshop L20', () => {
     const start = await openL20(page);
     expect(start.rects, 'no ear button rect').not.toHaveProperty('earBtn');
     const robot = start.rects.robot as Rect;
-    expect(Math.min(robot.width, robot.height)).toBeGreaterThanOrEqual(72);
+    expect(Math.min(robot.width, robot.height)).toBeGreaterThanOrEqual(48);
 
     let since = (await getSpokenLines(page)).length;
     await tapRect(page, robot);
@@ -403,7 +403,7 @@ test.describe('workshop L20', () => {
     i = await waitInfo(page, (x) => Boolean(x.rects.continueBtn), 'Continue never appeared', 20_000);
     expect(i.rects.playBtn).toBeUndefined();
     expect(i.rects.continueBtn).toBeTruthy();
-    expect(Math.min((i.rects.continueBtn as Rect).width, (i.rects.continueBtn as Rect).height)).toBeGreaterThanOrEqual(72);
+    expect(Math.min((i.rects.continueBtn as Rect).width, (i.rects.continueBtn as Rect).height)).toBeGreaterThanOrEqual(48);
     // Persisted once: the profile's save holds the egg piece.
     const saved = await page.evaluate(() => Object.entries(window.localStorage).filter(([k]) => k.startsWith('kids-app-mystery-egg:')).map(([, v]) => JSON.parse(v)));
     expect(saved.some((s) => s.eggPiece === true)).toBe(true);
@@ -773,10 +773,10 @@ test.describe('workshop L20', () => {
   });
 });
 
-// In-level controls at 768x1024 (workshop-features AC-19): the 72 CSS px Bip hit (nudged inside the board) still clears the lever and cord.
+// In-level controls at 768x1024 (workshop-features AC-19): the Bip hit (the 48 CSS px floor, nudged inside the board) still clears the lever and cord.
 test.describe('workshop L20: Bip hit clearance at 768x1024', () => {
   test.use({ viewport: { width: 768, height: 1024 } });
-  test('[AC-18] @single-orientation at 768x1024 the Bip tap target (72 CSS px) clears the lever (plank swing, post, stops), its cord, every part, socket, button and the bunny', async ({ page }, testInfo) => {
+  test('[AC-18] @single-orientation at 768x1024 the Bip tap target (at least 48 CSS px) clears the lever (plank swing, post, stops), its cord, every part, socket, button and the bunny', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     await expectBipClearsMachine(page);
   });

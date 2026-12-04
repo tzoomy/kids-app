@@ -22,6 +22,10 @@ You are the lead developer for logic, wiring, test handles and hooks, and tests-
 - Merge, force-push, and precedence rules: see [`AGENTS.md`](AGENTS.md#cross-review-and-merge).
 - At the end of the task: what changed, how to test, which tests ran, and what remains open.
 
+## Art
+
+All art is image-model generated (Gemini/Grok); never hand-coded SVG/vector art. Raster assets ship as WebP ~512px, <=60KB per file, under `public/art/<world>/`, precached for offline. Face WebPs are the subject only, on a transparent background; the cream rounded card frame and dark outline are drawn in code (a card-back or building WebP may be a full image). Until a file is delivered, a game draws a plain placeholder (a rounded coloured card, no drawing).
+
 ## Review
 
 If you were asked only to review, do not edit files. Write a concrete critique: risks, gaps, alternatives, and what Maor must decide (product questions, disagreements).

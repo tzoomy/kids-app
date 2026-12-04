@@ -2108,3 +2108,63 @@ export const TravelSuitcaseContentSchema = z
 export type SuitcaseColorVariant = z.infer<typeof SuitcaseColorVariantSchema>;
 export type SuitcaseItem = z.infer<typeof SuitcaseItemSchema>;
 export type TravelSuitcaseContent = z.infer<typeof TravelSuitcaseContentSchema>;
+
+/**
+ * Memory Game (docs/specs/memory-game.md): a no-timer, no-fail pairs game in the Memory World.
+ * Pair ids live only in `src/content/memory-pairs.json`. `art` is a `memory-<item>` slot
+ * (`public/art/memory/memory-<item>.webp`, subject only; the cream frame is drawn in code).
+ */
+export const MemoryCardItemSchema = z.object({
+  id: nonBlankString,
+  art: nonBlankString,
+  he: nonBlankString,
+  fr: nonBlankString,
+});
+
+export const MemoryPairSchema = z
+  .object({
+    id: nonBlankString,
+    kind: z.enum(['identical', 'related']),
+    topic: nonBlankString,
+    faces: z.tuple([MemoryCardItemSchema, MemoryCardItemSchema]),
+  })
+  .superRefine((p, ctx) => {
+    const issue = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    const [a, b] = p.faces;
+    if (a.art !== `memory-${a.id}`) issue(`memory-game face "${a.id}" art must be memory-${a.id}`);
+    if (b.art !== `memory-${b.id}`) issue(`memory-game face "${b.id}" art must be memory-${b.id}`);
+    if (p.kind === 'identical') {
+      if (a.id !== b.id) issue(`memory-game identical pair "${p.id}" must use the same face twice`);
+    } else if (a.id === b.id) {
+      issue(`memory-game related pair "${p.id}" must join two different items`);
+    }
+  });
+
+export const MemoryPairsFileSchema = z
+  .object({
+    pairs: z.array(MemoryPairSchema).min(1),
+  })
+  .superRefine((file, ctx) => {
+    const issue = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    const pairIds = file.pairs.map((p) => p.id);
+    if (new Set(pairIds).size !== pairIds.length) issue('memory-game pair ids must be unique');
+    const faceIds: string[] = [];
+    for (const p of file.pairs) {
+      const ids = p.kind === 'identical' ? [p.faces[0].id] : [p.faces[0].id, p.faces[1].id];
+      faceIds.push(...ids);
+    }
+    if (new Set(faceIds).size !== faceIds.length) issue('memory-game face ids must be unique across all pairs (an item belongs to one pair only)');
+  });
+
+export const MemoryGameMetaSchema = z.object({
+  id: z.literal('memory-game'),
+  world: z.string().min(1),
+});
+
+export const MemoryGameContentSchema = MemoryGameMetaSchema.extend({
+  pairs: z.array(MemoryPairSchema).min(1),
+});
+
+export type MemoryCardItem = z.infer<typeof MemoryCardItemSchema>;
+export type MemoryPair = z.infer<typeof MemoryPairSchema>;
+export type MemoryGameContent = z.infer<typeof MemoryGameContentSchema>;

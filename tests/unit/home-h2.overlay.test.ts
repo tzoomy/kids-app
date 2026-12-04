@@ -23,6 +23,7 @@ function fakeContainer() {
 
 vi.mock('phaser', () => ({ default: { Scale: { Events: { RESIZE: 'resize' } }, Scenes: { Events: { SHUTDOWN: 'shutdown' } } } }));
 vi.mock('../../src/games/mysteryEgg/ui', () => ({
+  BUTTON: { back: { id: 'ui-back', kind: 'round' } },
   makeButton: () => ({ container: fakeContainer(), ready: true, fitHit: () => {} }),
 }));
 vi.mock('../../src/games/mysteryEgg/art', () => ({

@@ -3,10 +3,10 @@ import { isRotatable, type PartRotation } from './rotation';
 import type { Box } from './geometry';
 import { BOARD_WIDTH, cssToBoard } from './scale';
 
-/** The handle's invisible hit side (CSS px); the drawn disc stays `HANDLE_ART_CSS`. */
-export const HANDLE_MIN_CSS = 72;
-/** The drawn handle disc (CSS px); the hit is larger and invisible. */
+/** The drawn handle disc (CSS px). The hit matches the disc (the owner dropped the 72 CSS px rule on 2026-12-03). */
 export const HANDLE_ART_CSS = 48;
+/** The handle's hit side (CSS px); equals the drawn disc. */
+export const HANDLE_MIN_CSS = HANDLE_ART_CSS;
 /** The board height the handle is clamped into (the board is 1280 x 800). */
 export const BOARD_HEIGHT = 800;
 /** A safety margin so rounding in the page-rect conversion never lands under the CSS minimum. */
@@ -24,9 +24,9 @@ export interface HandleLayout {
 }
 
 /**
- * The handle of a selected part: a square at the top-right corner of the part's box. The invisible hit is at least 72 CSS px
- * on both axes at the live scale (`cssPerBoard`; 0.8 when unusable) and is clamped fully inside the board. The drawn disc stays
- * 48 CSS px. Null for a fixed part or a part still in the tray (hidden, never a locked cue).
+ * The handle of a selected part: a square at the top-right corner of the part's box. The hit matches the 48 CSS px drawn disc
+ * at the live scale (`cssPerBoard`; 0.8 when unusable) and is clamped fully inside the board. Null for a fixed part or a part
+ * still in the tray (hidden, never a locked cue).
  */
 export function handleLayout(args: { rotation: PartRotation; placed: boolean; box: Box; cssPerBoard: number | undefined }): HandleLayout | null {
   if (!isRotatable(args.rotation) || !args.placed) return null;

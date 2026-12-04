@@ -6,11 +6,14 @@ import {
   loadProgress,
   mergeProgressForSave,
   mysteryEggKey,
+  nextProgressEpoch,
   repairProgress,
+  resetLastIssuedProgressEpoch,
   resetLastProgressSaveResult,
   resetMysteryEggProgress,
   saveProgress,
 } from '../../src/games/mysteryEgg/progress';
+import { applyLevelWin } from '../../src/games/mysteryEgg/workshop/levelWin';
 import { resumeLevel, workshopSceneFor } from '../../src/games/mysteryEgg/workshopLevels';
 
 function memory() {
@@ -22,7 +25,10 @@ function memory() {
   };
 }
 
-afterEach(resetLastProgressSaveResult);
+afterEach(() => {
+  resetLastProgressSaveResult();
+  resetLastIssuedProgressEpoch();
+});
 
 const advanced = () =>
   repairProgress({
@@ -59,9 +65,9 @@ describe('resetMysteryEggProgress', () => {
     saveProgress(storage, 'p', advanced());
     saveProgress(storage, 'q', repairProgress({ workshopLevel: 3 }));
     expect(epochOf(loadProgress(storage, 'p'))).toBe(0);
-    const after = resetMysteryEggProgress(storage, 'p');
-    expect(epochOf(after)).toBe(1);
-    expect(epochOf(loadProgress(storage, 'p'))).toBe(1);
+    const after = resetMysteryEggProgress(storage, 'p', 1_700_000_000_000);
+    expect(epochOf(after)).toBe(1_700_000_000_000);
+    expect(epochOf(loadProgress(storage, 'p'))).toBe(1_700_000_000_000);
     expect(loadProgress(storage, 'q').workshopLevel).toBe(3);
     expect(epochOf(loadProgress(storage, 'q'))).toBe(0);
   });
@@ -74,14 +80,15 @@ describe('save merge vs reset epoch', () => {
     const stale = loadProgress(storage, 'p');
     expect(stale.workshopLevel).toBe(4);
     expect(epochOf(stale)).toBe(0);
-    resetMysteryEggProgress(storage, 'p');
+    const afterReset = resetMysteryEggProgress(storage, 'p', 1_700_000_000_200);
     saveProgress(storage, 'p', stale);
     const stored = loadProgress(storage, 'p');
     expect(stored.workshopLevel).toBe(1);
     expect(stored.worlds.workshop.completed).toEqual([]);
     expect(stored.pieces).toEqual([]);
     expect(stored.eggPiece).toBeUndefined();
-    expect(epochOf(stored)).toBe(1);
+    expect(epochOf(stored)).toBe(epochOf(afterReset));
+    expect(epochOf(stored)).toBe(1_700_000_000_200);
   });
 
   it('a raw setItem of a pre-reset blob (no epoch, workshopLevel 4) does not win once saveProgress re-reads and merges', () => {
@@ -124,5 +131,57 @@ describe('save merge vs reset epoch', () => {
     expect(epochOf(undefined)).toBe(0);
     expect(epochOf(createProgress())).toBe(0);
     expect(epochOf(repairProgress({ v: 2, workshopLevel: 4 }))).toBe(0);
+  });
+});
+
+describe('applyLevelWin after a parent reset', () => {
+  it('winning L1 after the reset advances to 2 with the new epoch, and a stale epoch does not interfere', () => {
+    const storage = memory();
+    saveProgress(storage, 'p', advanced());
+    const afterReset = resetMysteryEggProgress(storage, 'p', 1_700_000_000_000);
+    expect(afterReset.workshopLevel).toBe(1);
+    const resetEpoch = epochOf(afterReset);
+    expect(resetEpoch).toBeGreaterThan(0);
+
+    const won = applyLevelWin(storage, 'p', 1, '1.1');
+    expect(won.newlyCompleted).toBe(true);
+    expect(won.progress.workshopLevel).toBe(2);
+    expect(epochOf(won.progress)).toBe(resetEpoch);
+    expect(loadProgress(storage, 'p').workshopLevel).toBe(2);
+    expect(epochOf(loadProgress(storage, 'p'))).toBe(resetEpoch);
+
+    saveProgress(storage, 'p', repairProgress({ workshopLevel: 4, epoch: 0 }));
+    const stored = loadProgress(storage, 'p');
+    expect(stored.workshopLevel).toBe(2);
+    expect(epochOf(stored)).toBe(resetEpoch);
+  });
+});
+
+describe('reset epoch is monotonic and unique', () => {
+  it('nextProgressEpoch is at least stored+1 and at least now, so two stale loads at different times cannot share an epoch', () => {
+    expect(nextProgressEpoch(0, 1_700_000_000_000)).toBe(1_700_000_000_000);
+    expect(nextProgressEpoch(0, 1_700_000_000_001)).toBe(1_700_000_000_001);
+    expect(nextProgressEpoch(0, 1_700_000_000_000)).not.toBe(nextProgressEpoch(0, 1_700_000_000_001));
+    // A stored epoch already ahead of the clock still moves forward by one.
+    expect(nextProgressEpoch(9_000, 1_000)).toBe(9_001);
+  });
+
+  it('two overlapping resets that both read the same stale epoch still get unique increasing values', () => {
+    const storage = memory();
+    saveProgress(storage, 'p', advanced());
+    const stale = epochOf(loadProgress(storage, 'p'));
+    const now = 1_700_000_010_000;
+    // Both tabs still hold the pre-reset epoch. A later issued floor makes the second unique even at the same now.
+    const first = nextProgressEpoch(stale, now);
+    const second = nextProgressEpoch(stale, now, first);
+    expect(first).toBe(now);
+    expect(second).toBe(now + 1);
+    expect(second).toBeGreaterThan(first);
+
+    const a = resetMysteryEggProgress(storage, 'p', now);
+    const b = resetMysteryEggProgress(storage, 'p', now);
+    expect(epochOf(b)).toBeGreaterThan(epochOf(a));
+    expect(epochOf(loadProgress(storage, 'p'))).toBe(epochOf(b));
+    expect(loadProgress(storage, 'p').workshopLevel).toBe(1);
   });
 });

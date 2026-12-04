@@ -1,6 +1,8 @@
 // Mystery Egg: big picture-only buttons (no text, no reading), the goal card and the speech cue. Phaser-drawn.
 import Phaser from 'phaser';
 import { eggArt, panel } from './art';
+import { drawButtonFallback, type ButtonFace } from './buttonArt';
+import { eggAvailability } from './voiceProvider';
 
 /** Minimum tap target in board px (the brief asks for about 96). */
 export const MIN_TAP = 96;
@@ -34,72 +36,20 @@ export interface EggButton {
 }
 
 type Drawer = (g: Phaser.GameObjects.Graphics, w: number, h: number) => void;
+type ButtonLook = Drawer | ButtonFace;
 
-export function drawPlayIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
-  g.fillStyle(0x4caf50, 1);
-  g.fillRoundedRect(-w / 2, -h / 2, w, h, 30);
-  g.lineStyle(6, 0x2e7d32, 1);
-  g.strokeRoundedRect(-w / 2, -h / 2, w, h, 30);
-  g.fillStyle(0xffffff, 1);
-  const s = Math.min(w, h) * 0.3;
-  g.fillTriangle(-s * 0.7, -s, -s * 0.7, s, s * 1.1, 0);
+function isFace(look: ButtonLook): look is ButtonFace {
+  return typeof look !== 'function';
 }
 
-export function drawArrowIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
-  g.fillStyle(0x4caf50, 1);
-  g.fillCircle(0, 0, Math.min(w, h) / 2);
-  g.lineStyle(6, 0x2e7d32, 1);
-  g.strokeCircle(0, 0, Math.min(w, h) / 2);
-  g.fillStyle(0xffffff, 1);
-  const s = Math.min(w, h) * 0.22;
-  g.fillTriangle(-s * 0.6, -s, -s * 0.6, s, s * 1.2, 0);
-}
-
-export function drawHomeIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
-  // Drawn for a 96 px button; a bigger button (portrait, where the board is scaled down) scales the whole icon.
-  const k = Math.min(w, h) / MIN_TAP;
-  g.fillStyle(0xfff3d6, 0.95);
-  g.fillCircle(0, 0, Math.min(w, h) / 2);
-  g.lineStyle(5 * k, 0x8a5a33, 1);
-  g.strokeCircle(0, 0, Math.min(w, h) / 2);
-  g.fillStyle(0xc0504d, 1);
-  g.fillTriangle(-24 * k, -2 * k, 24 * k, -2 * k, 0, -26 * k);
-  g.fillStyle(0x8a5a33, 1);
-  g.fillRect(-16 * k, -2 * k, 32 * k, 26 * k);
-  g.fillStyle(0xfff3d6, 1);
-  g.fillRect(-5 * k, 8 * k, 10 * k, 16 * k);
-}
-
-/** Picture-only skip icon (code UI, no art id): a green round button with a double "next" arrow. */
-export function drawSkipIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
-  const r = Math.min(w, h) / 2;
-  g.fillStyle(0x4caf50, 1);
-  g.fillCircle(0, 0, r);
-  g.lineStyle(6, 0x2e7d32, 1);
-  g.strokeCircle(0, 0, r);
-  g.fillStyle(0xffffff, 1);
-  const s = r * 0.32;
-  for (const dx of [-s * 0.9, s * 0.7]) g.fillTriangle(dx - s * 0.7, -s, dx - s * 0.7, s, dx + s * 0.8, 0);
-}
-
-export function drawGearIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
-  g.fillStyle(0xf2b632, 1);
-  g.fillRoundedRect(-w / 2, -h / 2, w, h, 34);
-  g.lineStyle(6, 0x8a5a33, 1);
-  g.strokeRoundedRect(-w / 2, -h / 2, w, h, 34);
-  g.fillStyle(0x8a5a33, 1);
-  g.fillCircle(0, 0, 34);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    g.fillCircle(Math.cos(a) * 40, Math.sin(a) * 40, 9);
-  }
-  g.fillStyle(0xf2b632, 1);
-  g.fillCircle(0, 0, 14);
-}
+export { BUTTON, drawPlayIcon, drawArrowIcon, drawHomeIcon, drawSkipIcon } from './buttonArt';
+export type { ButtonFace, UiButtonId } from './buttonArt';
 
 /**
- * A big tappable button drawn from `draw`; `onTap` fires on pointer-up inside after a press, with a squash for feedback. The art is at
- * least `minSide` board px (default `MIN_TAP`); the Workshop in-level HUD passes 0 and sizes its disc itself (`hudButtonSize`).
+ * A big tappable button. `look` is a Gemini art slot (`BUTTON.play` etc., WebP at `art/ui/<id>.webp`) or a leftover drawer.
+ * When the WebP is loaded it fills the button; otherwise a plain cream plaque is drawn (no code-drawn icon).
+ * `onTap` fires on pointer-down after a press, with a squash for feedback. The art is at least `minSide` board px
+ * (default `MIN_TAP`); the Workshop in-level HUD passes 0 and sizes its disc itself (`hudButtonSize`).
  */
 export function makeButton(
   scene: Phaser.Scene,
@@ -107,7 +57,7 @@ export function makeButton(
   y: number,
   w: number,
   h: number,
-  draw: Drawer,
+  look: ButtonLook,
   onTap: () => void,
   minSide = MIN_TAP,
 ): EggButton {
@@ -115,8 +65,29 @@ export function makeButton(
   let height = Math.max(h, minSide);
   const container = scene.add.container(x, y);
   const g = scene.add.graphics();
-  draw(g, width, height);
   container.add(g);
+  let image: Phaser.GameObjects.Image | null = null;
+  const paint = (): void => {
+    g.clear();
+    const id = isFace(look) ? look.id : null;
+    const ready = Boolean(id && eggAvailability.isReady(id) && scene.textures.exists(id));
+    if (ready && id) {
+      if (!image) {
+        image = scene.add.image(0, 0, id);
+        container.add(image);
+      } else {
+        image.setTexture(id);
+      }
+      image.setVisible(true).setDisplaySize(width, height);
+      g.setVisible(false);
+      return;
+    }
+    image?.setVisible(false);
+    g.setVisible(true);
+    if (isFace(look)) drawButtonFallback(g, width, height, look);
+    else look(g, width, height);
+  };
+  paint();
   container.setSize(width, height);
   container.setInteractive({ useHandCursor: true });
   let hitW = width;
@@ -187,8 +158,7 @@ export function makeButton(
     setArtSize(w: number, h: number) {
       width = w;
       height = h;
-      g.clear();
-      draw(g, width, height);
+      paint();
       this.fitHit(Math.min(hitW, hitH));
     },
     get ready() {
