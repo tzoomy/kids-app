@@ -186,6 +186,9 @@ test.describe('workshop L2-L4 pack', () => {
     // again; its home button goes back to the hub.
     await resumeAfterWin(page, 4, 'WorkshopFinishedScene');
     expect(await getActiveScenes(page)).not.toContain('WorkshopL4Scene');
+    // The end screen keeps the HUD-sized home (58 CSS px, not a big top-centre disc) and shows a Play pill (>= 60 CSS px tall) to replay.
+    const fin = await waitInfo(page, (i) => Boolean(i.rects.homeBtn && i.rects.playBtn), 'the end screen shows no home and Play');
+    expect([Math.round(fin.rects.homeBtn?.width ?? 0), (fin.rects.playBtn?.height ?? 0) >= 59]).toEqual([58, true]);
     await tap(page, 'homeBtn');
     await waitForScene(page, 'MysteryEggScene');
   });

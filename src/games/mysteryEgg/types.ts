@@ -145,7 +145,7 @@ export interface MysteryEggInfo {
 export interface WorkshopFinishedInfo {
   scene: 'WorkshopFinishedScene';
   ready: boolean;
-  rects: { homeBtn?: EggPageRect };
+  rects: { homeBtn?: EggPageRect; playBtn?: EggPageRect };
 }
 
 /** Read-only snapshot of a Workshop level scene (`getMysteryEggInfo()` while a `WorkshopL<n>Scene` is active; one per level config). Rectangles are page CSS px. */
