@@ -21,7 +21,7 @@ In Picnic Train (`רכבת הפיקניק`), a little train waits at the station
 
 ## Mechanic
 
-A **train** is one adaptive trial and one round (see Difficulty curve). A train has `n` passengers (animals) seated in a row of carriages behind an engine, and a picnic basket at the bottom of the screen that always offers the next picnic item (apple, banana, cookie, and so on). The Hebrew instruction is spoken and shown in the prompt bubble; tapping the bubble repeats it.
+A **train** is one adaptive trial and one round (see Difficulty curve). A train has `n` passengers (animals) seated in a row of carriages behind an engine, and a picnic basket at the bottom of the screen that always offers the next picnic item (apple, banana, cookie, and so on). The instruction is spoken; the picnic-cloth replay button repeats it (no DOM request bubble, game-shell AC-34).
 
 There are three **tasks**, chosen by the level (`extra.task`):
 
@@ -43,7 +43,7 @@ There are three **tasks**, chosen by the level (`extra.task`):
 
 - **How she leaves the game:** the HUD back button (`hud-back`), as in every learning game: stop audio, persist state, `SkillSession.endVisit()`, `LearningSession.exit()`, back to the map.
 - **Input mode per age:** tap only on both age tracks in Pass 1 (a tap is the only action; there is no drag).
-- **Age-2 idle hint:** `ageTracks.age2 = { hintMode: 'demonstrate', hintDelayMs: 6000 }`. With no tap for `hintDelayMs`, the next free passenger pulses and the basket item hops toward them (`one-each`, `missing` step 2), the basket pulses (`load`, count below N) or the go flag pulses (`load`, count equal to N), the correct number card pulses (`missing` step 1), and the instruction is spoken again. One idle hint per train. While a line plays or the help card is open the hint waits another `hintDelayMs`. An idle hint before the trial is recorded marks it hinted, so a clean finish records `assisted`. The voluntary replay (tap on the prompt bubble) is never a hint.
+- **Age-2 idle hint:** `ageTracks.age2 = { hintMode: 'demonstrate', hintDelayMs: 6000 }`. With no tap for `hintDelayMs`, the next free passenger pulses and the basket item hops toward them (`one-each`, `missing` step 2), the basket pulses (`load`, count below N) or the go flag pulses (`load`, count equal to N), the correct number card pulses (`missing` step 1), and the instruction is spoken again. One idle hint per train. While a line plays or the help card is open the hint waits another `hintDelayMs`. An idle hint before the trial is recorded marks it hinted, so a clean finish records `assisted`. The voluntary replay (tap on the replay button, or the basket in later phases) is never a hint.
 - **Age-5 hint:** `ageTracks.age5 = { hintMode: 'repeat-then-demonstrate', hintDelayMs: 8000 }` as in Sorting Beds: no idle hint; the wrong-tap feedback is her only hint.
 - **Never a penalty:** no wrong tap removes anything, ends the train, costs time, or reduces stars or the leisure balance.
 
@@ -102,7 +102,7 @@ Frozen test handles:
 
 - Map building hit target: `getBuildingHit('number-garden')`.
 - Picker `data-testid`s: `game-picker-sorting-beds`, `game-picker-picnic-train`, `game-picker-close` (existing). Helper: `enterWorldByTap(page, profile, 'number-garden', 'picnic-train')`; `enterWorldByTap(page, profile, 'number-garden')` still opens Sorting Beds (default card).
-- Shared chrome `data-testid`s: `hud-back`, `hud-help`, `prompt-bubble`, `help-card`, `help-card-close`, `star-count`, `leisure-balance`.
+- Shared chrome `data-testid`s: `hud-back`, `hud-help`, `help-card`, `help-card-close`, `star-count`, `leisure-balance`. The request bubble is gone (game-shell AC-34); a picnic-cloth replay button (`ui-replay-picnic`) repeats the ask.
 - Scene key `PicnicScene`; `AppScreen` `'picnic'`.
 - Seed and read hooks under `?e2e=1` (seed or read only; no game actions, no navigation): existing `seedBalanceSec`, `seedLanguageSetting`, `getSpokenLines`, `getSpokenLineCount`, `getBuildingHit`, `getActiveScenes`; new `seedPicnicLevel(level)` (writes `level`, `cleanStreak: 0`, `recent: []` to the active profile's `picnic-train` skill for every content language) and `getPicnicInfo(): PicnicInfo | null`:
 
@@ -188,7 +188,7 @@ Existing approved art only; no new SVG and no new recording.
 - **Asset keys (all already in `src/assets/art/manifest.ts`):** `train-engine`, `train-car`, `train-car-single`, `train-seat-outline`, `train-item-outline` (`art/train/`), `picnic-train-bg-landscape`, `picnic-train-bg-portrait` (`art/scenes/picnic-train/`), `picnic-basket` (`art/props/`), foods through `foodArtKey` (`art/foods/`: apple, banana, cookie, pear, orange, strawberry, grapes, cheese, carrot, egg), animals through `Character` (`bear`, `rabbit`, `cat`, `dog`, `panda`, `lion`, `bird`, `frog`, `owl`, `bee` rigs).
 - **Placeholders used in Pass 1** (procedural or reused art, listed so Pass 2 can replace them): (1) the go flag, (2) the number cards, (3) the cargo shelf, (4) the tally dots, (5) the Number Garden picker card art, which reuses `art/scenes/number-garden/bg-landscape.svg` (Sorting Beds) and `art/scenes/picnic-train/bg-landscape.svg` (Picnic Train) through the picker placeholder block, with no new manifest keys. Each procedural piece follows the repo pattern of a code-drawn fallback (`src/games/sorting/sortingFallbackArt.ts` style).
 - **Layout:** landscape and portrait via `src/anim/trainLayout.ts` (`planTrainView`): passengers keep at least 112 px display height, the camera pans to the focus seat instead of shrinking the train. Tap targets are at least 64 CSS px; if items do not fit, pan or show fewer, never shrink.
-- **RTL:** Hebrew chrome is RTL; the HUD, prompt bubble and help card are reused (`setRestaurantChrome`, `setPromptBubble`, `showHelp`). Number digits and EN/FR tokens stay LTR.
+- **RTL:** Hebrew chrome is RTL; the HUD and help card are reused (`setRestaurantChrome`, `showHelp`). Number digits and EN/FR tokens stay LTR.
 - **Animation:** existing helpers only: `handOutItem`, `arriveTrain` (`src/anim/homesTrainMotion.ts`), `popIn`, `popOut`, `bounce`, `hintPulse`, `Character.happy()` and `Character.hmm()`, `Juice`. `ANIM_PROFILE.train` is reused; no new knob. While nothing on the train is tapped (load, answer) the whole train is shown scaled to fit the screen so the child can count the passengers; while it is tapped it is full size and panned to the next free passenger.
 - **Voice table** (device TTS through `AudioManager.play({ lineId, lang, text })`; text in `src/games/picnic/picnicVoice.ts`). `<n>` is 2..10 for `ask.load`, 1..10 for `number`:
 

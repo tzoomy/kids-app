@@ -1,0 +1,105 @@
+// Games-room request bubble is gone (Maor 2026-12-03): each of the eight games has a replay control whose face is a
+// Gemini WebP art slot (docs/specs/game-shell.md AC-34). Phaser scenes cannot be built under jsdom, so this guards the
+// source, the slots, the state helper, and that every scene wires the control. Missing WebP files are allowed (plain
+// disc fallback); a present file must stay at most 60 KB.
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { REPLAY_ART_FILE_PX, REPLAY_ART_MAX_BYTES, REPLAY_ART_SLOTS, replayArtKey, replayArtPath } from '@/ui/gameReplayArt';
+import {
+  GAME_INK,
+  REPLAY_GAME_IDS,
+  REPLAY_STYLES,
+  canReplay,
+  replaySpot,
+  type ReplayGameId,
+  type ReplayGameState,
+} from '@/ui/gameReplayStyle';
+
+const ROOT = path.resolve(__dirname, '../..');
+const SRC = path.join(ROOT, 'src');
+const PUBLIC = path.join(ROOT, 'public');
+
+function sources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    return statSync(full).isDirectory() ? sources(full) : /\.(ts|css)$/.test(name) ? [full] : [];
+  });
+}
+
+const SCENE_FILES: Record<ReplayGameId, string> = {
+  restaurant: 'games/restaurant/RestaurantScene.ts',
+  hiding: 'games/hiding/HidingScene.ts',
+  shadow: 'games/hiding/ShadowScene.ts',
+  balloon: 'games/balloon/BalloonScene.ts',
+  picnic: 'games/picnic/PicnicScene.ts',
+  sorting: 'games/sorting/SortingScene.ts',
+  habitat: 'games/habitat/HabitatScene.ts',
+  orchestra: 'games/orchestra/OrchestraScene.ts',
+};
+
+describe('games-room replay control', () => {
+  it('[AC-34] no prompt bubble is created: the shell API and the DOM bubble are gone', () => {
+    const hud = readFileSync(path.join(SRC, 'ui/hud.ts'), 'utf8');
+    expect(hud).not.toMatch(/\brenderPromptBubble\b|\bclearPromptBubble\b|prompt-bubble|shell-prompt-bubble/);
+    const shell = readFileSync(path.join(SRC, 'ui/shell.ts'), 'utf8');
+    expect(shell).not.toMatch(/\bsetPromptBubble\b|\bclearPromptBubble\b|\brenderPromptBubble\b/);
+    const css = readFileSync(path.join(SRC, 'styles/shell.css'), 'utf8');
+    expect(css).not.toMatch(/shell-prompt-bubble/);
+    const offenders = sources(SRC).filter((f) =>
+      /\b(setPromptBubble|clearPromptBubble|renderPromptBubble|showsPromptBubble)\b/.test(readFileSync(f, 'utf8')),
+    );
+    expect(offenders.map((f) => path.relative(SRC, f))).toEqual([]);
+  });
+
+  it('[AC-34] each of the eight games has a WebP art slot and wires the shared button; the button never draws an icon', () => {
+    expect([...REPLAY_GAME_IDS]).toEqual(['restaurant', 'hiding', 'shadow', 'balloon', 'picnic', 'sorting', 'habitat', 'orchestra']);
+    expect(REPLAY_ART_SLOTS.map((s) => s.game)).toEqual([...REPLAY_GAME_IDS]);
+    const buttonSrc = readFileSync(path.join(SRC, 'ui/gameReplayButton.ts'), 'utf8');
+    expect(buttonSrc).toMatch(/textures\.exists/);
+    expect(buttonSrc).toMatch(/fillCircle/);
+    expect(buttonSrc).not.toMatch(/speakerIcon|fillTriangle|fillRect\(/);
+    expect(readFileSync(path.join(SRC, 'anim/PreloadScene.ts'), 'utf8')).toMatch(/queueReplayArt/);
+    expect(readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8')).toMatch(/art\/ui\/\*\.webp/);
+    for (const id of REPLAY_GAME_IDS) {
+      expect(replayArtKey(id)).toBe(`ui-replay-${id}`);
+      expect(replayArtPath(id)).toBe(`art/ui/replay-${id}.webp`);
+      expect(REPLAY_STYLES[id].body, id).not.toBe(GAME_INK);
+      const src = readFileSync(path.join(SRC, SCENE_FILES[id]), 'utf8');
+      expect(src, id).toMatch(new RegExp(`createReplayButton\\([\\s\\S]*game:\\s*'${id}'`));
+    }
+  });
+
+  it('[AC-34] a present replay WebP stays at most 60 KB; a missing file is allowed (plain fallback)', () => {
+    expect(REPLAY_ART_FILE_PX).toBe(192);
+    expect(REPLAY_ART_MAX_BYTES).toBe(60 * 1024);
+    for (const slot of REPLAY_ART_SLOTS) {
+      const file = path.join(PUBLIC, slot.path);
+      if (!existsSync(file)) continue;
+      const bytes = statSync(file).size;
+      expect(bytes, `${slot.path} is ${bytes} bytes`).toBeGreaterThan(0);
+      expect(bytes, `${slot.path} is ${bytes} bytes, cap ${REPLAY_ART_MAX_BYTES}`).toBeLessThanOrEqual(REPLAY_ART_MAX_BYTES);
+      expect(readFileSync(file).subarray(0, 4).toString('ascii')).toBe('RIFF');
+    }
+  });
+
+  it('[AC-34] the replay control respects game state: only a live, ready round, never while help is open', () => {
+    const live: ReplayGameState = { hasRound: true, done: false, ready: true, helpOpen: false };
+    expect(canReplay(live)).toBe(true);
+    expect(canReplay({ ...live, hasRound: false })).toBe(false);
+    expect(canReplay({ ...live, done: true })).toBe(false);
+    expect(canReplay({ ...live, ready: false })).toBe(false);
+    expect(canReplay({ ...live, helpOpen: true })).toBe(false);
+  });
+
+  it('sits in the top-right sky band in both base sizes', () => {
+    const portrait = replaySpot(800, 1280);
+    const landscape = replaySpot(1280, 800);
+    expect(portrait.x).toBe(800 - 72);
+    expect(portrait.y).toBe(Math.round(1280 * 0.155));
+    expect(portrait.radius).toBe(44);
+    expect(landscape.x).toBe(1280 - 72);
+    expect(landscape.y).toBe(Math.round(800 * 0.155));
+    expect(landscape.radius).toBe(44);
+  });
+});

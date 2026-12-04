@@ -102,6 +102,7 @@ export class OrchestraScene extends Phaser.Scene {
   private reverseDots: Phaser.GameObjects.Arc[] = [];
   private litDots = 0;
   private replayButton?: ReplayButtonHandle;
+  private helpOpen = false;
 
   constructor() {
     super('OrchestraScene');
@@ -122,6 +123,7 @@ export class OrchestraScene extends Phaser.Scene {
     );
     this.session = this.context.createLearningSession();
     this.session.start();
+    this.helpOpen = false;
     this.roundLang = null;
     this.speakSeq = 0;
     this.trialToken = 0;
@@ -223,6 +225,7 @@ export class OrchestraScene extends Phaser.Scene {
 
   private showHelp(): void {
     this.session.reportInteraction();
+    this.helpOpen = true;
     const seq = ++this.speakSeq;
     this.session.reportListening(true);
     void this.context.audio
@@ -231,6 +234,7 @@ export class OrchestraScene extends Phaser.Scene {
         if (seq === this.speakSeq) this.session.reportListening(false);
       });
     this.context.shell.showHelp(this.content.helpTextHe, () => {
+      this.helpOpen = false;
       this.session.reportInteraction();
       // Drop a hint still waiting behind in-game VO, or stop the help line if it already started.
       this.context.audio.stopAll();
@@ -428,7 +432,7 @@ export class OrchestraScene extends Phaser.Scene {
    */
   private replayRequest(): void {
     const trial = this.trial;
-    if (!trial || !canReplay({ hasRound: true, done: this.phase === 'celebrate', ready: this.ready && this.phase === 'echo', helpOpen: false })) return;
+    if (!trial || !canReplay({ hasRound: true, done: this.phase === 'celebrate', ready: this.ready && this.phase === 'echo', helpOpen: this.helpOpen })) return;
     this.session.reportInteraction();
     const lang = this.roundLang ?? 'en';
     const request =

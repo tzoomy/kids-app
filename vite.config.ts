@@ -32,7 +32,9 @@ export default defineConfig({
         // The combined shell JS is just over Workbox's 2 MiB default once Sticker Board,
         // Shadow Match and Picnic Train are in the same bundle.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,woff,woff2,json,svg,png,webmanifest,ico,mp3}'],
+        // art/ui/*.webp: the small parent icons and the games-room replay faces (AC-34). Not all world
+        // webp — those stay on the runtime cache so first install stays small.
+        globPatterns: ['**/*.{js,css,html,woff,woff2,json,svg,png,webmanifest,ico,mp3}', 'art/ui/*.webp'],
         runtimeCaching: [
           {
             urlPattern: /\.(?:png|jpg|jpeg|svg|webp|ogg|mp3|woff2?|json)$/,

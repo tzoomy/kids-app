@@ -1,8 +1,9 @@
 // Games-room replay control (docs/specs/game-shell.md AC-34): the Phaser-free part. The request bubble (DOM text) is gone; each
-// game instead has one round replay button drawn in that game's own art language. This file holds the per-game look (palette and
-// shape), the shared spot and the state rule. `gameReplayButton.ts` draws it.
+// game instead has one round replay button whose face is a Gemini WebP (`src/ui/gameReplayArt.ts`). This file holds the per-game
+// palette (used as the brief for that WebP, and as the fill of the plain disc fallback when the file is missing), the shared
+// spot and the state rule.
 //
-// Meant to be shared with the button restyle (fix/buttons-game-art): its art helpers can take `ReplayStyle`s as they are.
+// Meant to be shared with the button restyle (fix/buttons-game-art): its palettes can be reused as they are.
 
 export type ReplayGameId = 'restaurant' | 'hiding' | 'shadow' | 'balloon' | 'picnic' | 'sorting' | 'habitat' | 'orchestra';
 
@@ -21,11 +22,11 @@ export interface ReplayStyle {
   shade: number;
   /** Light accent (highlight, checks, studs). */
   light: number;
-  /** The speaker icon colour; it is drawn over a dark halo, so a light icon stays readable. */
+  /** Accent used in the Gemini brief for the speaker mark that is *painted into* the WebP (never drawn in code). */
   icon: number;
 }
 
-/** Palettes are read off each game's own art (see the comment per entry), not invented. */
+/** Palettes are read off each game's own art (see the comment per entry), not invented. Brief for Gemini's WebP; `body` is also the fallback disc. */
 export const REPLAY_STYLES: Record<ReplayGameId, ReplayStyle> = {
   // Animal Restaurant: the cream plate on the wooden counter (restaurantArt: plate 0xfff3d6, counter wood 0xa97155).
   restaurant: { shape: 'plate', body: 0xfff3d6, shade: 0xa97155, light: 0xf7f1e1, icon: 0x6b3f2a },

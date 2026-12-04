@@ -99,15 +99,19 @@ test.describe('kids-app journey', () => {
     await clickGame(page, info.animalCenter.x, info.animalCenter.y);
     await clip;
 
-    // The HUD ticks every second without destroying the prompt bubble.
-    const bubble = page.locator('.shell-prompt-bubble');
-    await expect(bubble).toBeVisible();
-    await bubble.evaluate((n) => ((n as HTMLElement).dataset.marker = 'kept'));
+    // The HUD ticks every second without destroying the replay button (the request bubble is gone, game-shell AC-34).
+    await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
+    const replay = await page.evaluate(() => (window as unknown as { __testHooks__: { getReplayInfo: () => { taps: number; game: string } | null } }).__testHooks__.getReplayInfo());
+    expect(replay?.game).toBe('restaurant');
+    const taps = replay?.taps ?? 0;
     // Wait for at least two HUD ticks (the clock text changes every second).
     const balance = page.locator('[data-testid="leisure-balance"]');
     const t0 = await balance.innerText();
     await expect.poll(async () => balance.innerText(), { timeout: 5000 }).not.toBe(t0);
-    await expect(page.locator('.shell-prompt-bubble[data-marker="kept"]')).toBeVisible();
+    const afterTick = await page.evaluate(() => (window as unknown as { __testHooks__: { getReplayInfo: () => { taps: number; game: string } | null } }).__testHooks__.getReplayInfo());
+    expect(afterTick?.game).toBe('restaurant');
+    expect(afterTick?.taps).toBe(taps);
+    await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
 
     await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
     const c = info.choiceCenters[info.correctIndex];
@@ -278,7 +282,7 @@ test.describe('kids-app journey', () => {
     expect(await recordedTrials(page)).toBe(1);
   });
 
-  test('L9 is negation + voice-only: no prompt bubble, and tapping the animal replays without selecting a plate', async ({ page }) => {
+  test('L9 is negation + voice-only: no prompt bubble (none of the games show one), and tapping the animal replays without selecting a plate', async ({ page }) => {
     const info = await startRestaurantAtLevel(page, 9);
     expect(info.level).toBe(9);
     expect(info.request).toBe('negation');

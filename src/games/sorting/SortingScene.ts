@@ -8,7 +8,7 @@
 //   when the current flower is in the basket and bed taps are accepted.
 // - Hooks live in src/game/createGame.ts under ?e2e=1: `getSortingInfo()` and `seedSortingLevel(level)`.
 //   They only read or seed state; they never act in the game or navigate.
-// - Chrome test ids: hud-back, hud-help, prompt-bubble, help-card, help-card-close (RestaurantHud, renderPromptBubble,
+// - Chrome test ids: hud-back, hud-help, help-card, help-card-close (RestaurantHud; the request bubble is gone, a wooden-sign replay button repeats the rule, game-shell AC-34;
 //   showHelpOverlay via context.shell). star-count and leisure-balance come from the same HUD.
 // - Pure rules live in ./sortingLogic.ts, layout in ./sortingLayout.ts, art (with procedural fallbacks) in
 //   ./sortingArt.ts, Phaser motion in ./sortingMotion.ts (ANIM_PROFILE.sorting).

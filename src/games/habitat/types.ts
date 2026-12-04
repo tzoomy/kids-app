@@ -38,6 +38,7 @@ export interface HabitatInfo {
   lang: 'en' | 'fr';
   request: HabitatRequest;
   /** The Hebrew prompt bubble is shown (false on the audio-only levels). */
+  /** Always false: the games-room request bubble is gone (game-shell AC-34); the replay button repeats the request. */
   textBubble: boolean;
   /**
    * Mystery levels (age 5, L9-L10): the current animal is hidden behind a "?" until it is placed, so the two-clue

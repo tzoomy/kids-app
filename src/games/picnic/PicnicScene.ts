@@ -7,7 +7,7 @@
 //   `ready` is true only while input is accepted (not animating, not departing, not inside the 400 ms wrong-tap lock).
 // - Hooks live in src/game/createGame.ts under ?e2e=1: `getPicnicInfo()` and `seedPicnicLevel(level)`.
 //   They only read or seed state; they never act in the game or navigate.
-// - Chrome test ids: hud-back, hud-help, prompt-bubble, help-card, help-card-close, star-count, leisure-balance.
+// - Chrome test ids: hud-back, hud-help, help-card, help-card-close, star-count, leisure-balance. The request bubble is gone; a picnic-cloth replay button repeats the ask (game-shell AC-34).
 // - Pure rules live in ./picnicLogic.ts (TrainRound, PicnicTrialTracker), layout in ./picnicLayout.ts, art (with
 //   procedural fallbacks) in ./picnicArt.ts. One train = one adaptive trial = one round.
 // - Tap targets are at least 64 CSS px in both orientations; the train is panned, never shrunk, while it is tapped.

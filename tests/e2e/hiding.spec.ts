@@ -131,7 +131,7 @@ test.describe("Who's Hiding? (Nature Lab)", () => {
     expect(info.visualCue).toBe(true);
     expect(info.reveal).toBeCloseTo(0.8);
     expect(info.tries).toBe(0);
-    await expect(page.locator('.shell-prompt-bubble')).toBeVisible();
+    await expect(page.locator('.shell-prompt-bubble')).toHaveCount(0);
     await page.locator('[data-testid="hud-back"]').click();
     await page.waitForFunction(
       () => (window as unknown as { __testHooks__: Hooks }).__testHooks__.getActiveScenes().includes('MapScene'),
@@ -181,12 +181,12 @@ test.describe("Who's Hiding? (Nature Lab)", () => {
     );
   });
 
-  test('[AC-20] tapping the speaker or the request bubble replays it: no try, no hint, no recorded trial', async ({ page }) => {
+  test('[AC-20] tapping the replay button repeats the request: no try, no hint, no recorded trial', async ({ page }) => {
     await enterProfile(page);
     await openFromMap(page);
     const info = await waitForReady(page);
+    await expect(page.locator('.shell-prompt-bubble')).toHaveCount(0);
     await clickGame(page, info.replayCenter.x, info.replayCenter.y);
-    await page.locator('.shell-prompt-bubble').click();
     await page.waitForTimeout(600);
     const after = await getInfo(page);
     expect(after.tries).toBe(0);

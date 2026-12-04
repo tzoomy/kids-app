@@ -55,8 +55,8 @@ getSortingInfo(): SortingInfo | null         // scene.getSortingInfo() while Sor
 
 ## Test ids (DOM chrome, same as the other games)
 
-`hud-back`, `hud-help`, `prompt-bubble`, `help-card`, `help-card-close`, plus `star-count` and `leisure-balance` from the HUD. Use `RestaurantHud` via
-`context.shell.setRestaurantChrome`, `renderPromptBubble` (`context.shell.setPromptBubble`) and `context.shell.showHelp`. Hebrew chrome is RTL; English and French tokens stay LTR (`ltr-isolate`).
+`hud-back`, `hud-help`, `help-card`, `help-card-close`, plus `star-count` and `leisure-balance` from the HUD. Use `RestaurantHud` via
+`context.shell.setRestaurantChrome` and `context.shell.showHelp`. The request bubble is gone; a wooden-sign WebP replay button repeats the rule (game-shell AC-34). Hebrew chrome is RTL; English and French tokens stay LTR (`ltr-isolate`).
 
 ## Behaviour the tests pin down (see the spec for the full text)
 

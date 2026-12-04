@@ -126,6 +126,13 @@ export interface RoundInfo {
   lineupIds?: string[];
 }
 
+export interface ReplayInfo {
+  game: string;
+  taps: number;
+  hasArt: boolean;
+  rect: PageRect;
+}
+
 export interface OrchestraInfo {
   sequence: string[];
   /** The taps to make, in order (`sequence` reversed on a reverse level). */
@@ -171,6 +178,7 @@ type Hooks = {
   getBuildingHit: (worldId: string) => PageRect | null;
   getSpokenLines: (since?: number) => SpokenLine[];
   getSpokenLineCount: () => number;
+  getReplayInfo: () => ReplayInfo | null;
   getRoundInfo: () => RoundInfo | null;
   getGameSize: () => { width: number; height: number };
   /** Whether the current learning session is reporting listening. Read-only, ?e2e=1 only. */
@@ -246,6 +254,28 @@ export function getBuildingHit(page: Page, worldId: string): Promise<PageRect | 
 
 export function getSpokenLines(page: Page, since?: number): Promise<SpokenLine[]> {
   return callHook<SpokenLine[]>(page, 'getSpokenLines', [since]);
+}
+
+export function getReplayInfo(page: Page): Promise<ReplayInfo | null> {
+  return callHook<ReplayInfo | null>(page, 'getReplayInfo');
+}
+
+/** Waits until the games-room replay button is on screen. */
+export async function waitForReplay(page: Page, timeout = 15_000): Promise<ReplayInfo> {
+  await page.waitForFunction(() => {
+    const hooks = (window as unknown as { __testHooks__?: { getReplayInfo?: () => unknown } }).__testHooks__;
+    return hooks?.getReplayInfo?.() != null;
+  }, undefined, { timeout });
+  const info = await getReplayInfo(page);
+  if (!info) throw new Error('no games-room replay button');
+  return info;
+}
+
+/** Real pointer click at the centre of the games-room replay button. */
+export async function tapReplay(page: Page): Promise<void> {
+  const info = await waitForReplay(page);
+  const r = info.rect;
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
 }
 
 /** Current LearningSession listening flag. Read-only; only present under ?e2e=1. */

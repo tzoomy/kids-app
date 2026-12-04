@@ -8,8 +8,8 @@
 //   current animal is on the path and home taps are accepted.
 // - Hooks live in src/game/createGame.ts under ?e2e=1: `getHabitatInfo()` and `seedHabitatLevel(level)`.
 //   They only read or seed state; they never act in the game or navigate.
-// - Chrome test ids: hud-back, hud-help, prompt-bubble, help-card, help-card-close, star-count, leisure-balance (the
-//   restaurant HUD, the prompt bubble and the help overlay via context.shell).
+// - Chrome test ids: hud-back, hud-help, help-card, help-card-close, star-count, leisure-balance (RestaurantHud via context.shell;
+//   the request bubble is gone; a leaf-disc replay button repeats the ask, game-shell AC-34).
 // - Pure rules live in ./habitatRound.ts, layout in ./habitatLayout.ts, voice in ./habitatVoice.ts. The scene reuses
 //   the Sorting Beds trial tracker, wrong-tap lock, shake and hop helpers, and the shared adaptive engine.
 // - One tap on a home places the current animal (no select step). A wrong tap keeps the animal on the path and locks
@@ -185,7 +185,7 @@ export class HabitatScene extends Phaser.Scene {
       level: this.roundLevel,
       lang: this.roundLang,
       request: this.levers.request,
-      textBubble: !this.levers.audioOnly,
+      textBubble: false,
       animalHidden: this.levers.hideAnimal && current !== null && current.cover !== undefined,
       homes: this.homes.map((h) => ({
         id: h.home.id,

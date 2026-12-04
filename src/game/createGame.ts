@@ -68,6 +68,7 @@ import { skillKey } from '../core/adaptive';
 import { localDayKey } from '../core/storage/dayKey';
 import { SpeechRecorder, type SpokenLine } from '../core/audio';
 import { gameRectToPageRect, type Rect } from '../testing/pageRect';
+import { activeReplayButton } from '../ui/gameReplayButton';
 
 declare global {
   interface Window {
@@ -183,6 +184,8 @@ declare global {
       /** Spoken lines requested so far, optionally only those with index >= sinceIndex. */
       getSpokenLines: (sinceIndex?: number) => SpokenLine[];
       getSpokenLineCount: () => number;
+      /** The games-room replay button of the scene on screen, or null (page CSS px rect). ?e2e=1 only. */
+      getReplayInfo: () => { game: string; taps: number; hasArt: boolean; rect: Rect } | null;
     };
   }
 }
@@ -643,6 +646,11 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
     },
     getSpokenLineCount() {
       return speechRecorder.getCount();
+    },
+    getReplayInfo() {
+      const button = activeReplayButton();
+      if (!button) return null;
+      return { game: button.game, taps: button.taps, hasArt: button.hasArt, rect: button.pageRect() };
     },
     isListening() {
       return context.isListening();

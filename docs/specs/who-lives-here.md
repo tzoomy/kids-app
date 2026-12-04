@@ -68,9 +68,9 @@ Profile → tap the Nature Lab building on the map → the Nature Lab trail pick
 Handles (frozen at approval):
 
 - Map building hit target: `getBuildingHit('nature-lab')`
-- `data-testid`s: `game-picker-who-is-hiding`, `game-picker-seed-to-flower`, `game-picker-who-lives-here`, `game-picker-close`, `hud-back`, `hud-help`, `star-count`, `leisure-balance`, `prompt-bubble`, `help-card`, `help-card-close`.
+- `data-testid`s: `game-picker-who-is-hiding`, `game-picker-seed-to-flower`, `game-picker-who-lives-here`, `game-picker-close`, `hud-back`, `hud-help`, `star-count`, `leisure-balance`, `help-card`, `help-card-close`.
 - Seed and read hooks under `?e2e=1` (seed or read only; no game actions, no scene navigation):
-  - `getHabitatInfo(): HabitatInfo | null` (read; types in `src/games/habitat/types.ts`): `level`, `lang`, `request` (`noun`, `riddle` or `mystery`), `textBubble` (false on the audio-only levels), `animalHidden` (true while the mystery animal is behind its cover), `ready`, `homes[]` (`id`, `family`, `count`, `glowing`, `hit` in page CSS px), `currentAnimal` (`id`, `homeId`, `tries`, `hinted`, `hit` in page CSS px) or `null`, `round` (`index`, `total`, `placed`).
+  - `getHabitatInfo(): HabitatInfo | null` (read; types in `src/games/habitat/types.ts`): `level`, `lang`, `request` (`noun`, `riddle` or `mystery`), `textBubble` (always false: the request bubble is gone, game-shell AC-34), `animalHidden` (true while the mystery animal is behind its cover), `ready`, `homes[]` (`id`, `family`, `count`, `glowing`, `hit` in page CSS px), `currentAnimal` (`id`, `homeId`, `tries`, `hinted`, `hit` in page CSS px) or `null`, `round` (`index`, `total`, `placed`).
   - `seedHabitatLevel(level)` (seed): writes the active profile's adaptive level for every language, call on the map before the game opens.
   - Existing: `getBuildingHit`, `getActiveScenes`, `getSpokenLines`, `seedBalanceSec`, `seedLanguageSetting`, `seedTimeEarningEnabled`.
 
