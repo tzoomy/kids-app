@@ -76,7 +76,7 @@ async function clickGame(page: Page, x: number, y: number): Promise<void> {
 }
 
 test.describe('kids-app journey', () => {
-  test('restaurant requests voice clips, keeps the prompt bubble across HUD ticks and updates stars on arrival', async ({ page }) => {
+  test('restaurant requests voice clips, keeps the replay button across HUD ticks and updates stars on arrival', async ({ page }) => {
     await page.goto('/?e2e=1&timeEconomy=1');
     await seedTimeEarningEnabled(page, true);
     await page.locator('[data-testid="profile-a"]').click();

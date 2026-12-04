@@ -11,6 +11,8 @@ const reporter: ReporterDescription[] = !CI
     ? [['list'], ['blob']]
     : [['list'], ['json', { outputFile: 'playwright-report/results.json' }], ['html', { open: 'never' }]];
 
+const PREVIEW_PORT = process.env.PW_PORT ?? '4173';
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 30_000,
@@ -21,13 +23,14 @@ export default defineConfig({
   maxFailures: CI ? 10 : 0,
   reporter,
   use: {
-    baseURL: 'http://localhost:4173/kids-app/',
+    baseURL: `http://localhost:${PREVIEW_PORT}/kids-app/`,
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4173',
-    url: 'http://localhost:4173/kids-app/',
-    reuseExistingServer: !process.env.CI,
+    command: `npm run build && npm run preview -- --port ${PREVIEW_PORT}`,
+    url: `http://localhost:${PREVIEW_PORT}/kids-app/`,
+    // PW_PORT: do not reuse another worktree's server on the default 4173.
+    reuseExistingServer: !process.env.CI && !process.env.PW_PORT,
     timeout: 120_000,
   },
   projects: [
