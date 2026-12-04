@@ -3,6 +3,7 @@
 // The Gemini PR adds the files at the manifest paths; nothing here changes when they land.
 import Phaser from 'phaser';
 import { GAME_SHELL_ASSET_IDS, WORKSHOP_ASSET_IDS, allAssetsManifest, assetUrl, mysteryEggManifest, planAssetLoads, workshopLibraryManifest } from './assets';
+import { UI_BUTTON_IDS, uiButtonUrl } from './buttonArt';
 import { eggAvailability } from './voiceProvider';
 
 /** Longest the scene waits for the loader before it draws with what it has. */
@@ -34,6 +35,17 @@ export function loadEggAssets(scene: Phaser.Scene, base: string, done: () => voi
       continue;
     }
     scene.load.image(id, assetUrl(id, base));
+    queued++;
+  }
+  // Button faces live under art/ui/ and are not in the pinned egg manifest (that path rule only allows
+  // art/mystery-egg and art/game-shell). Queue them on every load, including a chrome-kit-only list.
+  for (const id of UI_BUTTON_IDS) {
+    if (eggAvailability.isMissing(id)) continue;
+    if (scene.textures.exists(id)) {
+      eggAvailability.markLoaded(id);
+      continue;
+    }
+    scene.load.image(id, uiButtonUrl(id, base));
     queued++;
   }
   if (queued === 0) {

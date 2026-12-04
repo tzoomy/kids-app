@@ -9,7 +9,7 @@ import { playEggSfx } from '../eggSound';
 import { BALL_ART_SCALE } from '../layout';
 import { showContinueAfterVoice } from '../successTiming';
 import type { WorkshopLevelInfo } from '../types';
-import { makeButton, speechCue, type EggButton } from '../ui';
+import { BUTTON, makeButton, speechCue, type EggButton } from '../ui';
 import type { BaseFailInput, SceneFailPlan } from './engine/hooks/sceneHooks';
 import type { LevelDef } from './engine/levelDef';
 import { BALL_KINDS, BELL } from './engine/materials';
@@ -18,7 +18,6 @@ import type { WorldEvent } from './engine/partTypes';
 import type { Point } from './engine/placement/sockets';
 import type { WorkshopWorld } from './engine/world';
 import { markersVisible } from './freePlacement/markers';
-import { drawContinueIcon } from './l20Icons';
 import { LEVELS } from './levels';
 import { packFailInputFor } from './levels/pack.hooks';
 import { PACK_KEEP_OUTS, PACK_LAYOUT, PACK_TRAYS, packBoardPose, type PackLevel } from './packLayout';
@@ -353,7 +352,7 @@ export class WorkshopPackScene extends WorkshopScene {
 
   private addContinue(): void {
     if (!this.alive || this.continueBtn) return;
-    const btn = makeButton(this, 640, 400, 180, 112, drawContinueIcon, () => this.goHub());
+    const btn = makeButton(this, 640, 400, 180, 112, BUTTON.continue, () => this.goHub());
     btn.container.setDepth(1000);
     this.tweens.add({ targets: btn.container, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.continueBtn = btn;

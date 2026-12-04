@@ -1,8 +1,11 @@
-// Workshop / chrome-kit buttons share the game's cream plaque and brown outline (docs/specs/workshop-features.md AC-19;
-// decided by the owner 2026-12-03). They must not use the old flat Material green, which looked unlike the painted scenery.
+// Workshop / chrome-kit buttons use Gemini WebP at art/ui/<id>.webp (docs/specs/workshop-features.md AC-19).
+// The missing-file fallback is a plain cream plaque (palette + rounded shape only) — never a code-drawn icon
+// and never the old flat Material green.
 import { describe, expect, it } from 'vitest';
 import {
+  BUTTON,
   BUTTON_ART,
+  UI_BUTTON_IDS,
   drawArrowIcon,
   drawBackIcon,
   drawContinueIcon,
@@ -10,9 +13,11 @@ import {
   drawHomeIcon,
   drawPlayIcon,
   drawSkipIcon,
+  uiButtonPath,
 } from '../../src/games/mysteryEgg/buttonArt';
 
 const MATERIAL_GREEN = [0x4caf50, 0x2e7d32, 0x2f7d32];
+const ILLUSTRATION = new Set(['fillTriangle', 'strokeTriangle', 'strokePath', 'beginPath', 'arc', 'lineBetween', 'fillRect']);
 
 type Call = [string, ...unknown[]];
 function recorder(): { g: never; calls: Call[] } {
@@ -24,7 +29,18 @@ const colours = (calls: Call[]): number[] =>
   calls.filter(([n]) => n === 'fillStyle' || n === 'lineStyle').map((c) => (c[0] === 'fillStyle' ? (c[1] as number) : (c[2] as number)));
 
 describe('workshop button art', () => {
-  it('[AC-19] Play, Go, Back, Skip and Home are painted on the cream plaque with a brown outline, never Material green', () => {
+  it('[AC-19] every button face is a WebP slot at art/ui/<id>.webp', () => {
+    expect([...UI_BUTTON_IDS]).toEqual(['ui-play', 'ui-go', 'ui-back', 'ui-skip', 'ui-home', 'ui-continue']);
+    for (const id of UI_BUTTON_IDS) {
+      expect(uiButtonPath(id)).toBe(`art/ui/${id}.webp`);
+    }
+    expect(BUTTON.play.id).toBe('ui-play');
+    expect(BUTTON.continue.id).toBe('ui-continue');
+    expect(BUTTON.home.kind).toBe('round');
+    expect(BUTTON.play.kind).toBe('rect');
+  });
+
+  it('[AC-19] Play, Go, Back, Skip and Home fallbacks are a plain cream plaque with a brown outline, never Material green and never a drawn icon', () => {
     for (const [name, draw] of [
       ['play', drawPlayIcon],
       ['go', drawArrowIcon],
@@ -38,32 +54,33 @@ describe('workshop button art', () => {
       expect(used, name).toContain(BUTTON_ART.plate);
       expect(used, name).toContain(BUTTON_ART.outline);
       for (const c of used) expect(MATERIAL_GREEN, `${name} used ${c.toString(16)}`).not.toContain(c);
+      for (const [fn] of calls) expect(ILLUSTRATION, `${name} drew ${fn}`).not.toContain(fn);
+      expect(calls.some(([fn]) => fn === 'fillRoundedRect' || fn === 'fillCircle'), name).toBe(true);
     }
   });
 
-  it('[AC-19] Continue uses the same cream plaque, with a violet door (not a play-green plate and not a play-only triangle)', () => {
+  it('[AC-19] Continue fallback is the same cream plaque with a violet outline (not a play-green plate and not a drawn door or triangle)', () => {
     const { g, calls } = recorder();
     drawContinueIcon(g, 180, 112);
     const used = new Set(colours(calls));
     expect(used).toContain(BUTTON_ART.plate);
-    expect(used).toContain(BUTTON_ART.outline);
     expect(used).toContain(BUTTON_ART.door);
     expect(used).not.toContain(0x4caf50);
-    expect(used).toContain(BUTTON_ART.ink);
-    expect(calls.filter(([n]) => n === 'fillRect' || n === 'fillRoundedRect').length).toBeGreaterThanOrEqual(3);
-    expect(calls.filter(([n]) => n === 'fillTriangle').length).toBeGreaterThanOrEqual(1);
+    expect(used).not.toContain(BUTTON_ART.outline);
+    for (const [fn] of calls) expect(ILLUSTRATION, `Continue drew ${fn}`).not.toContain(fn);
+    expect(calls.some(([fn]) => fn === 'fillRoundedRect')).toBe(true);
   });
 
-  it('[AC-19] the rotate and flip handle fallbacks are the same cream disc, not a white disc with a green ring', () => {
+  it('[AC-19] the rotate and flip handle fallbacks are a plain cream disc, not a white disc with a green ring and not a drawn arrow', () => {
     for (const mode of ['rotate', 'flip'] as const) {
       const { g, calls } = recorder();
       drawHandleIcon(g, 48, mode);
       const used = colours(calls);
       expect(used, mode).toContain(BUTTON_ART.plate);
       expect(used, mode).toContain(BUTTON_ART.outline);
-      expect(used, mode).toContain(BUTTON_ART.ink);
       expect(used, mode).not.toContain(0xffffff);
       expect(used, mode).not.toContain(0x2f7d32);
+      for (const [fn] of calls) expect(ILLUSTRATION, `${mode} drew ${fn}`).not.toContain(fn);
     }
   });
 });

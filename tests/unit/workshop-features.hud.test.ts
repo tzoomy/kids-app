@@ -110,7 +110,7 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
   it('[AC-19] every in-level Workshop scene sizes its home button through hudButtonSize (no 96 px MIN_TAP floor)', () => {
     const base = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopScene.ts'), 'utf8');
     expect(base).toMatch(/hudHomePlacement\(/);
-    expect(base).toMatch(/makeButton\(this, hud\.x, hud\.y, [^)]*drawHomeIcon, \(\) => this\.goBack\(\), 0\)/);
+    expect(base).toMatch(/makeButton\(this, hud\.x, hud\.y, [^)]*BUTTON.home, \(\) => this\.goBack\(\), 0\)/);
     // L1 uses the shared spot (no 96 x 96 copy of its own).
     const l1 = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/MysteryEggBuildScene.ts'), 'utf8');
     expect(l1).not.toMatch(/HOME_POS = \{[^}]*w: 96/);

@@ -21,7 +21,7 @@ import { loadProgress, type MysteryEggProgress } from '../progress';
 import { applyLevelWin } from './levelWin';
 import { eggSpeechRequest, gameSpeechRate } from '../speech';
 import type { EggPageRect, EggPhase, EggTarget } from '../types';
-import { drawHomeIcon, drawPlayIcon, makeButton, type EggButton } from '../ui';
+import { BUTTON, makeButton, type EggButton } from '../ui';
 import { chooseBreakPoint, type BreakPoint } from './engine/breakPoint';
 import type { PartState } from './engine/hints';
 import { lookup } from './engine/hooks/registry';
@@ -624,7 +624,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       if (n !== item.count) throw new Error(`Workshop level ${String(this.def.id)}: tray "${item.part}" has ${String(item.count)} in the def but ${String(n)} part views`);
     }
     for (const def of this.partDefs) this.makePart(def);
-    this.playBtn = makeButton(this, play.x, play.y, play.w, play.h, drawPlayIcon, () => this.onPlay());
+    this.playBtn = makeButton(this, play.x, play.y, play.w, play.h, BUTTON.play, () => this.onPlay());
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.registerControl('playBtn', this.playBtn);
@@ -632,7 +632,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.setTapGuard((pointer) => this.pressYieldsToPart(pointer));
     // The in-level home button (docs/specs/workshop-features.md AC-19): a 58 CSS px disc with a hit of at least 72 CSS px, re-fitted by refreshTouch.
     const hud = hudHomePlacement(this.touchScale);
-    const back = makeButton(this, hud.x, hud.y, hud.disc, hud.disc, drawHomeIcon, () => this.goBack(), 0);
+    const back = makeButton(this, hud.x, hud.y, hud.disc, hud.disc, BUTTON.home, () => this.goBack(), 0);
     back.container.setDepth(700);
     this.buttons.set('backBtn', back);
   }

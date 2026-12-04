@@ -5,8 +5,7 @@ import { gameHintLineId, isGameHintDelivered } from '../content/gameHints';
 import { allAssetsManifest, displaySize } from '../games/mysteryEgg/assets';
 import { createRobot, type RobotView } from '../games/mysteryEgg/art';
 import { loadEggAssets } from '../games/mysteryEgg/eggAssetLoader';
-import { makeButton, type EggButton } from '../games/mysteryEgg/ui';
-import { drawBackIcon } from '../games/mysteryEgg/buttonArt';
+import { BUTTON, makeButton, type EggButton } from '../games/mysteryEgg/ui';
 import { gameRectToPageRect, type Rect as PageRect } from '../testing/pageRect';
 import { Wiggler, bipHelp, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
 
@@ -89,7 +88,7 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
   // The way out never waits for Bip's art.
   {
     const b = placement.back.size;
-    back = makeButton(scene, placement.back.x, placement.back.y, b, b, drawBackIcon, () => opts.onBack());
+    back = makeButton(scene, placement.back.x, placement.back.y, b, b, BUTTON.back, () => opts.onBack());
     back.container.setDepth(DEPTH);
   }
 
