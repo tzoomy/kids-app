@@ -3,14 +3,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  CORE_PATHS,
   GAME_RULES,
+  PICKER_HINTS,
   PICKER_SPECS,
   SMOKE_SPECS,
+  WORLD_PATHS,
   listSpecs,
   parseArgs,
   parseChangedFiles,
   selectAffectedE2e,
-  selectAffectedE2eOrSmokeOnDiffFailure,
+  selectAffectedE2eOrFullOnDiffFailure,
 } from '../../scripts/affected-e2e.mjs';
 
 const root = path.resolve(__dirname, '..', '..');
@@ -30,13 +33,12 @@ function listSpecsOnDisk(dir: string, prefix = 'tests/e2e'): string[] {
 const specsOnDisk = listSpecsOnDisk(e2eDir);
 
 const SMOKE = ['tests/e2e/hud.spec.ts', 'tests/e2e/journey.spec.ts'];
-const PRESS_GUARD = ['tests/e2e/parent-gate.press-through.spec.ts', 'tests/e2e/picker.press-through.spec.ts'];
+const FULL = specsOnDisk;
 
 const HOME_SPECS = ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'];
-const withHome = (...specs: string[]) => [...new Set([...specs, ...HOME_SPECS])].sort();
 
 describe('affected e2e selection', () => {
-  it('approved smoke set is journey + hud', () => {
+  it('the named smoke pair is still journey + hud (no longer a fallback)', () => {
     expect([...SMOKE_SPECS].sort()).toEqual(SMOKE);
   });
 
@@ -52,13 +54,13 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['index.html', 'app.js', 'style.css', 'sw.js', 'tests/unit/storage.test.ts'])).toEqual([]);
   });
 
-  it('an unmapped source path falls back to the smoke set, never zero specs', () => {
-    expect(selectAffectedE2e(['unknown/path.ts'])).toEqual(SMOKE);
+  it('an unmapped source path selects the full e2e suite, never zero specs', () => {
+    expect(selectAffectedE2e(['unknown/path.ts'])).toEqual(FULL);
   });
 
-  it('unmapped scripts, tools, build helpers and odd config names fall back to the smoke set', () => {
+  it('unmapped scripts, tools, build helpers and odd config names select the full e2e suite', () => {
     for (const f of ['scripts/some-new-script.mjs', 'tools/art-preview/render.ts', 'build/otherHelper.ts', 'eslint.config.js', '.nvmrc', 'tests/fixtures/other/data.json']) {
-      expect(selectAffectedE2e([f]), f).toEqual(SMOKE);
+      expect(selectAffectedE2e([f]), f).toEqual(FULL);
     }
   });
 
@@ -68,16 +70,19 @@ describe('affected e2e selection', () => {
     }
   });
 
-  it('the parent screen (shows the build info line, hosts the Workshop markers switch) selects buildInfo, the parent-profile spec, the free-placement spec and smoke', () => {
-    expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual(['tests/e2e/buildInfo.spec.ts', ...SMOKE, 'tests/e2e/parent-profile.spec.ts', 'tests/e2e/time-economy-flag.spec.ts', 'tests/e2e/workshop-features.spec.ts', 'tests/e2e/workshop-free-placement.spec.ts']);
+  it('the parent screen (shows the build info line, hosts the Workshop markers switch and the in-game gate) selects buildInfo, parent-profile, free-placement, features, time-economy and parent-gate press-through specs', () => {
+    expect(selectAffectedE2e(['src/ui/parent.ts'])).toEqual([
+      'tests/e2e/buildInfo.spec.ts',
+      'tests/e2e/parent-gate.press-through.spec.ts',
+      'tests/e2e/parent-profile.spec.ts',
+      'tests/e2e/time-economy-flag.spec.ts',
+      'tests/e2e/workshop-features.spec.ts',
+      'tests/e2e/workshop-free-placement.spec.ts',
+    ]);
   });
 
-  it('the settings schema (shared runtime code) still selects the smoke set, and also the free-placement spec that reads its new field', () => {
-    const picked = selectAffectedE2e(['src/core/storage/schema.ts']);
-    for (const s of SMOKE) expect(picked).toContain(s);
-    expect(picked).toContain('tests/e2e/workshop-free-placement.spec.ts');
-    expect(picked).toContain('tests/e2e/workshop-features.spec.ts');
-    expect(picked).toContain('tests/e2e/time-economy-flag.spec.ts'); // the gate lives in the schema
+  it('the settings schema is core storage and selects the full e2e suite', () => {
+    expect(selectAffectedE2e(['src/core/storage/schema.ts'])).toEqual(FULL);
   });
 
   it('[AC-02] the launch race files (main.ts, PreloadScene) and the workshop-features tests select the workshop-features spec', () => {
@@ -204,7 +209,6 @@ describe('affected e2e selection', () => {
         'tests/e2e/kitchen-orchestra.picker.spec.ts',
         'tests/e2e/picker.press-through.spec.ts',
         'tests/e2e/travel-suitcase.journey.spec.ts',
-        ...SMOKE,
       ]),
     );
   });
@@ -290,13 +294,9 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['tests/e2e/wardrobe.pass2.spec.ts'])).toEqual(['tests/e2e/wardrobe.pass2.spec.ts']);
   });
 
-  it('wardrobe Pass 2 does not widen MapScene or Character: they keep selecting the smoke set, not the wardrobe specs', () => {
-    expect(selectAffectedE2e(['src/worlds/MapScene.ts'])).toEqual(withHome(...SMOKE));
-    for (const f of ['src/worlds/MapScene.ts', 'src/anim/Character.ts']) {
-      const picked = selectAffectedE2e([f]);
-      expect(picked, f).not.toContain('tests/e2e/wardrobe.journey.spec.ts');
-      expect(picked, f).not.toContain('tests/e2e/wardrobe.pass2.spec.ts');
-    }
+  it('wardrobe Pass 2 does not add MapScene or Character to the wardrobe-only rule: they are core/unmapped and select the full suite', () => {
+    expect(selectAffectedE2e(['src/worlds/MapScene.ts'])).toEqual(FULL);
+    expect(selectAffectedE2e(['src/anim/Character.ts'])).toEqual(FULL);
   });
 
   it('sink or float selects its journey and the science world map spec', () => {
@@ -330,8 +330,8 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['src/content/games/seed-to-flower.json'])).toEqual(['tests/e2e/seed-to-flower.journey.spec.ts']);
   });
 
-  it('src/ui/picker/** selects ALL picker-related specs (every world picker and the trail) plus smoke', () => {
-    const expected = [...PICKER_SPECS, ...SMOKE].sort();
+  it('src/ui/picker/** selects ALL picker-related specs (every world picker and the trail), not the full suite', () => {
+    const expected = [...PICKER_SPECS].sort();
     for (const f of [
       'src/ui/picker/pickerModel.ts',
       'src/ui/picker/trailModel.ts',
@@ -359,27 +359,25 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['src/ui/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts']);
   });
 
-  it('a shared-only change selects exactly the smoke set', () => {
-    expect(selectAffectedE2e(['src/core/audio/manager.ts'])).toEqual(SMOKE);
-    expect(selectAffectedE2e(['src/game/createGame.ts'])).toEqual(withHome(...SMOKE));
-    expect(selectAffectedE2e(['src/games/templates/choiceServe.ts'])).toEqual(SMOKE);
-    expect(selectAffectedE2e(['src/worlds/MapScene.ts'])).toEqual(withHome(...SMOKE));
+  it('a core/engine change selects the full e2e suite', () => {
+    expect(selectAffectedE2e(['src/core/audio/manager.ts'])).toEqual(FULL);
+    expect(selectAffectedE2e(['src/game/createGame.ts'])).toEqual(FULL);
+    expect(selectAffectedE2e(['src/games/templates/choiceServe.ts'])).toEqual(FULL);
+    expect(selectAffectedE2e(['src/worlds/MapScene.ts'])).toEqual(FULL);
   });
 
-  it('shared tooling and config select the smoke set only', () => {
+  it('vite, playwright and package config select the full e2e suite', () => {
     for (const f of ['package.json', 'package-lock.json', 'vite.config.ts', 'vitest.config.ts', 'playwright.config.ts', 'tsconfig.json']) {
-      expect(selectAffectedE2e([f]), f).toEqual(SMOKE);
+      expect(selectAffectedE2e([f]), f).toEqual(FULL);
     }
   });
 
-  it('a game folder without dedicated e2e specs (bubbles) falls back to the smoke set', () => {
-    expect(selectAffectedE2e(['src/games/bubbles/BubblesScene.ts'])).toEqual(SMOKE);
+  it('a game folder without dedicated e2e specs (bubbles) is unmapped and selects the full e2e suite', () => {
+    expect(selectAffectedE2e(['src/games/bubbles/BubblesScene.ts'])).toEqual(FULL);
   });
 
-  it('shared e2e helpers select smoke plus mapped consumers, game/picker helpers select their specs', () => {
-    expect(selectAffectedE2e(['tests/e2e/helpers/journey.ts'])).toEqual(
-      [...SMOKE, 'tests/e2e/travel-suitcase.journey.spec.ts'].sort(),
-    );
+  it('shared e2e helpers: journey stays full-suite; mapped helpers are widened to every spec that imports them', () => {
+    expect(selectAffectedE2e(['tests/e2e/helpers/journey.ts'])).toEqual(FULL);
     expect(selectAffectedE2e(['tests/e2e/helpers/pickerPressThrough.ts'])).toEqual([
       'tests/e2e/picker.press-through.spec.ts',
     ]);
@@ -390,25 +388,39 @@ describe('affected e2e selection', () => {
       'tests/e2e/leisure-colouring.platform.spec.ts',
       'tests/e2e/leisure-colouring.portrait-phone.spec.ts',
     ]);
-  });
-
-  it('mixed shared + game selects smoke plus the game specs, de-duplicated and sorted', () => {
-    expect(selectAffectedE2e(['src/core/audio/manager.ts', 'src/games/hiding/HidingScene.ts', 'src/games/hiding/hidingRound.ts'])).toEqual([
-      'tests/e2e/hiding.spec.ts',
-      'tests/e2e/home-h2.kit.spec.ts',
-      'tests/e2e/hud.spec.ts',
-      'tests/e2e/journey.spec.ts',
-      // Shadow Match lives in src/games/hiding/, so hiding changes also select its journey.
-      'tests/e2e/shadow-match.journey.spec.ts',
-      'tests/e2e/who-is-hiding.journey.spec.ts',
-      'tests/e2e/who-is-hiding.missing.spec.ts',
+    expect(selectAffectedE2e(['tests/e2e/helpers/picnic.ts'])).toEqual([
+      'tests/e2e/home-game-hints.spec.ts',
+      'tests/e2e/picnic-train.journey.spec.ts',
+      'tests/e2e/picnic-train.picker.spec.ts',
+      'tests/e2e/picnic-train.platform.spec.ts',
+      'tests/e2e/picnic-train.portrait-phone.spec.ts',
+    ]);
+    expect(selectAffectedE2e(['tests/e2e/helpers/mainThread.ts'])).toEqual([
+      'tests/e2e/home-workshop.journey.spec.ts',
+      'tests/e2e/home-workshop.parent.spec.ts',
+      'tests/e2e/home-workshop.progression.spec.ts',
+      'tests/e2e/parent-gate.press-through.spec.ts',
     ]);
   });
 
-  it('Shadow Match content and silhouette changes select only the Shadow Match journey and the chrome-kit spec', () => {
-    expect(selectAffectedE2e(['src/content/games/shadow-match.json', 'src/anim/silhouette.ts'])).toEqual([
+  it('mixed core + game selects the full e2e suite (core wins)', () => {
+    expect(selectAffectedE2e(['src/core/audio/manager.ts', 'src/games/hiding/HidingScene.ts', 'src/games/hiding/hidingRound.ts'])).toEqual(FULL);
+  });
+
+  it('Shadow Match content selects only the Shadow Match journey and the chrome-kit spec', () => {
+    expect(selectAffectedE2e(['src/content/games/shadow-match.json'])).toEqual([
       'tests/e2e/home-h2.kit.spec.ts',
       'tests/e2e/shadow-match.journey.spec.ts',
+    ]);
+  });
+
+  it('silhouette.ts is imported from src/games/hiding/, so it also selects the Who is Hiding specs that share that folder', () => {
+    expect(selectAffectedE2e(['src/anim/silhouette.ts'])).toEqual([
+      'tests/e2e/hiding.spec.ts',
+      'tests/e2e/home-h2.kit.spec.ts',
+      'tests/e2e/shadow-match.journey.spec.ts',
+      'tests/e2e/who-is-hiding.journey.spec.ts',
+      'tests/e2e/who-is-hiding.missing.spec.ts',
     ]);
   });
 
@@ -418,30 +430,21 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['src/content/games/balloon-pop.json'])).toEqual(balloonSpecs);
   });
 
-  it('shell changes select the help-card and press-through specs plus smoke (shell is shared)', () => {
-    expect(selectAffectedE2e(['src/ui/shell.ts'])).toEqual(withHome('tests/e2e/help-card.shell.spec.ts', ...PRESS_GUARD, ...SMOKE));
+  it('shell changes are core and select the full e2e suite', () => {
+    expect(selectAffectedE2e(['src/ui/shell.ts'])).toEqual(FULL);
   });
 
-  it('the shell press guard selects both press-through specs plus smoke', () => {
-    expect(selectAffectedE2e(['src/ui/pressGuard.ts'])).toEqual([...PRESS_GUARD, ...SMOKE].sort());
+  it('the shell press guard is core and selects the full e2e suite', () => {
+    expect(selectAffectedE2e(['src/ui/pressGuard.ts'])).toEqual(FULL);
   });
 
-  it('the shared screens that hold the parent button select the gate spec plus smoke', () => {
-    expect(selectAffectedE2e(['src/ui/profileSelect.ts'])).toEqual([...SMOKE, 'tests/e2e/parent-gate.spec.ts']);
-    expect(selectAffectedE2e(['src/ui/hud.ts'])).toEqual(withHome(...SMOKE, 'tests/e2e/parent-gate.spec.ts', 'tests/e2e/portrait-topbar.phone.spec.ts'));
+  it('the shared screens that hold the parent button are core and select the full e2e suite', () => {
+    expect(selectAffectedE2e(['src/ui/profileSelect.ts'])).toEqual(FULL);
+    expect(selectAffectedE2e(['src/ui/hud.ts'])).toEqual(FULL);
   });
 
-  it('shell.css (shared styles, including the picker, station-trail and parent profile layout) selects smoke, the gate spec, the parent-profile spec and the picker layout specs', () => {
-    expect(selectAffectedE2e(['src/styles/shell.css'])).toEqual([
-      ...SMOKE,
-      'tests/e2e/kitchen-orchestra.picker.spec.ts',
-      'tests/e2e/parent-gate.spec.ts',
-      'tests/e2e/parent-profile.spec.ts',
-      'tests/e2e/picnic-train.picker.spec.ts',
-      'tests/e2e/portrait-topbar.phone.spec.ts',
-      'tests/e2e/station-trail.portrait-phone.spec.ts',
-      'tests/e2e/station-trail.spec.ts',
-    ]);
+  it('shell.css is core shell styling and selects the full e2e suite', () => {
+    expect(selectAffectedE2e(['src/styles/shell.css'])).toEqual(FULL);
   });
 
   it('the game top bar spec is selected by hud.ts and shell.css, and by any picker change', () => {
@@ -454,14 +457,12 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['tests/unit/parent-gate.test.ts'])).toEqual(['tests/e2e/parent-gate.spec.ts']);
   });
 
-  it('the parent gate e2e helper selects the gate spec and every spec that goes through the real gate', () => {
-    expect(selectAffectedE2e(['tests/e2e/helpers/parentGate.ts'])).toEqual(
-      withHome('tests/e2e/parent-gate.spec.ts', 'tests/e2e/workshop-features.spec.ts', 'tests/e2e/workshop-free-placement.spec.ts'),
-    );
+  it('the shared parent gate e2e helper is unmapped and selects the full e2e suite', () => {
+    expect(selectAffectedE2e(['tests/e2e/helpers/parentGate.ts'])).toEqual(FULL);
   });
 
-  it('the time-economy flag config selects its flag-off spec plus smoke; its unit tests select only the spec', () => {
-    expect(selectAffectedE2e(['src/config/features.ts'])).toEqual([...SMOKE, 'tests/e2e/time-economy-flag.spec.ts'].sort());
+  it('the time-economy flag config is core and selects the full e2e suite; its unit tests select only the spec', () => {
+    expect(selectAffectedE2e(['src/config/features.ts'])).toEqual(FULL);
     expect(selectAffectedE2e(['tests/unit/timeEconomy.flagOff.test.ts'])).toEqual(['tests/e2e/time-economy-flag.spec.ts']);
   });
 
@@ -471,9 +472,8 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['tests/e2e/parent-gate.spec.ts'])).toEqual(['tests/e2e/parent-gate.spec.ts']);
   });
 
-  it('never selects the full suite for shared + every game folder touched at once is bounded by the map', () => {
-    const picked = selectAffectedE2e(['package.json', 'src/core/audio/manager.ts']);
-    expect(picked.length).toBeLessThan(specsOnDisk.length);
+  it('core package and audio changes select the full e2e suite', () => {
+    expect(selectAffectedE2e(['package.json', 'src/core/audio/manager.ts'])).toEqual(FULL);
   });
 
   it('only keeps selected specs that exist when an existing list is supplied (deleted specs)', () => {
@@ -495,7 +495,7 @@ describe('affected e2e diff-base fallbacks', () => {
 
   it('uses three-dot base...head and selects from the changed files when the diff works', () => {
     const calls: string[][] = [];
-    const r = selectAffectedE2eOrSmokeOnDiffFailure({
+    const r = selectAffectedE2eOrFullOnDiffFailure({
       base: 'abc123',
       head: 'HEAD',
       diff: (...args: string[]) => {
@@ -511,7 +511,7 @@ describe('affected e2e diff-base fallbacks', () => {
   });
 
   it('a docs-only diff legitimately selects nothing and does not warn', () => {
-    const r = selectAffectedE2eOrSmokeOnDiffFailure({ base: 'abc123', head: 'HEAD', diff: () => 'docs/PROCESS.md\n', existingSpecs: specsOnDisk });
+    const r = selectAffectedE2eOrFullOnDiffFailure({ base: 'abc123', head: 'HEAD', diff: () => 'docs/PROCESS.md\n', existingSpecs: specsOnDisk });
     expect(r.specs).toEqual([]);
     expect(r.warning).toBeNull();
   });
@@ -520,15 +520,15 @@ describe('affected e2e diff-base fallbacks', () => {
     ['empty', ''],
     ['undefined', undefined],
     ['all zeros', '0000000000000000000000000000000000000000'],
-  ])('a %s base selects the smoke set with a warning and never diffs', (_name, base) => {
-    const r = selectAffectedE2eOrSmokeOnDiffFailure({ base: base as string | undefined, head: 'HEAD', diff: noDiff, existingSpecs: specsOnDisk });
-    expect(r.specs).toEqual(SMOKE);
+  ])('a %s base selects the full e2e suite with a warning and never diffs', (_name, base) => {
+    const r = selectAffectedE2eOrFullOnDiffFailure({ base: base as string | undefined, head: 'HEAD', diff: noDiff, existingSpecs: specsOnDisk });
+    expect(r.specs).toEqual(FULL);
     expect(r.warning).toMatch(/^::warning::/);
     expect(r.warning).toMatch(/base/i);
   });
 
-  it('a throwing git diff selects the smoke set with a warning, not an empty selection', () => {
-    const r = selectAffectedE2eOrSmokeOnDiffFailure({
+  it('a throwing git diff selects the full e2e suite with a warning, not an empty selection', () => {
+    const r = selectAffectedE2eOrFullOnDiffFailure({
       base: 'deadbeef',
       head: 'HEAD',
       diff: () => {
@@ -536,7 +536,7 @@ describe('affected e2e diff-base fallbacks', () => {
       },
       existingSpecs: specsOnDisk,
     });
-    expect(r.specs).toEqual(SMOKE);
+    expect(r.specs).toEqual(FULL);
     expect(r.warning).toMatch(/^::warning::/);
     expect(r.warning).toMatch(/diff failed/i);
     expect(r.warning).toContain('fatal: bad revision');
@@ -579,10 +579,141 @@ describe('affected e2e spec listing', () => {
   });
 });
 
+describe('affected e2e derived consumers', () => {
+  it('PICKER_SPECS is scanned from the specs: Leisure Corner, restaurant and the other enterWorldByTap / game-picker consumers are included', () => {
+    const must = [
+      'tests/e2e/leisure-colouring.journey.spec.ts',
+      'tests/e2e/leisure-colouring.platform.spec.ts',
+      'tests/e2e/leisure-colouring.portrait-phone.spec.ts',
+      'tests/e2e/leisure-colouring.landscape-phone.spec.ts',
+      'tests/e2e/time-economy-flag.spec.ts',
+      'tests/e2e/animal-restaurant.journey.spec.ts',
+      'tests/e2e/animal-restaurant.stretch.spec.ts',
+      'tests/e2e/kitchen-orchestra.reverse.spec.ts',
+      'tests/e2e/help-card.shell.spec.ts',
+      'tests/e2e/hud.spec.ts',
+      'tests/e2e/wardrobe.pass2.spec.ts',
+      'tests/e2e/who-is-hiding.missing.spec.ts',
+      'tests/e2e/who-lives-here.mystery.spec.ts',
+      'tests/e2e/home-h2.kit.spec.ts',
+      'tests/e2e/home-game-hints.spec.ts',
+      'tests/e2e/picker.press-through.spec.ts',
+    ];
+    for (const s of must) expect(PICKER_SPECS, s).toContain(s);
+    // Colouring art checks enter the page directly, not through a world picker.
+    expect(PICKER_SPECS).not.toContain('tests/e2e/leisure-colouring.art.spec.ts');
+  });
+
+  it('PICKER_SPECS matches on-disk usage and does not drift from a stale hand-written list', () => {
+    const helpersDir = path.join(root, 'tests', 'e2e', 'helpers');
+    const pickerHelpers = new Set(
+      fs
+        .readdirSync(helpersDir)
+        .filter((name) => name.endsWith('.ts') && name !== 'journey.ts')
+        .filter((name) => PICKER_HINTS.test(fs.readFileSync(path.join(helpersDir, name), 'utf8')))
+        .map((name) => `./helpers/${name.replace(/\.ts$/, '')}`),
+    );
+    const derived: string[] = [];
+    for (const spec of specsOnDisk) {
+      const text = fs.readFileSync(path.join(root, spec), 'utf8');
+      const imports = [...text.matchAll(/(?:from|import)\s*['"](\.[^'"]+)['"]/g)].map((m) => m[1].replace(/\.ts$/, ''));
+      if (PICKER_HINTS.test(text) || imports.some((imp) => pickerHelpers.has(imp))) derived.push(spec);
+    }
+    expect([...PICKER_SPECS].sort()).toEqual(derived.sort());
+  });
+
+  it('shared train layout and motion files select picnic-train as well as the worlds that already listed them', () => {
+    const picnic = [
+      'tests/e2e/picnic-train.journey.spec.ts',
+      'tests/e2e/picnic-train.picker.spec.ts',
+      'tests/e2e/picnic-train.platform.spec.ts',
+      'tests/e2e/picnic-train.portrait-phone.spec.ts',
+    ];
+    const sorting = ['tests/e2e/sorting-beds.journey.spec.ts', 'tests/e2e/sorting-beds.platform.spec.ts'];
+    expect(selectAffectedE2e(['src/anim/trainLayout.ts'])).toEqual([...picnic, ...sorting].sort());
+    expect(selectAffectedE2e(['src/anim/homesTrainMotion.ts'])).toEqual(
+      [
+        ...picnic,
+        ...sorting,
+        'tests/e2e/who-lives-here.journey.spec.ts',
+        'tests/e2e/who-lives-here.mystery.spec.ts',
+      ].sort(),
+    );
+  });
+
+  it('public/art/train files select picnic-train and word-train (and sorting-beds, which already listed the folder)', () => {
+    expect(selectAffectedE2e(['public/art/train/engine.svg'])).toEqual([
+      'tests/e2e/picnic-train.journey.spec.ts',
+      'tests/e2e/picnic-train.picker.spec.ts',
+      'tests/e2e/picnic-train.platform.spec.ts',
+      'tests/e2e/picnic-train.portrait-phone.spec.ts',
+      'tests/e2e/sorting-beds.journey.spec.ts',
+      'tests/e2e/sorting-beds.platform.spec.ts',
+      'tests/e2e/word-train.journey.spec.ts',
+    ]);
+  });
+});
+
+describe('affected e2e world path map and core paths', () => {
+  it('WORLD_PATHS game folders, world files and content JSON exist on disk', () => {
+    for (const world of WORLD_PATHS) {
+      if (world.game) {
+        expect(fs.existsSync(path.join(root, 'src', 'games', world.game)), world.game).toBe(true);
+      }
+      if (world.content) {
+        const content = path.join(root, 'src', 'content', 'games', `${world.content}.json`);
+        expect(fs.existsSync(content), world.content).toBe(true);
+      }
+      if (world.world) {
+        const dir = path.join(root, 'src', 'worlds');
+        const hits = fs.readdirSync(dir).filter((name) => name.startsWith(world.world as string));
+        expect(hits.length, world.world).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('a world game folder, content JSON or src/worlds/<world>* file selects only that world\'s prefix specs', () => {
+    expect(selectAffectedE2e(['src/games/restaurant/RestaurantScene.ts']).every((s) => s.startsWith('tests/e2e/animal-restaurant'))).toBe(true);
+    expect(selectAffectedE2e(['src/content/games/animal-restaurant.json'])).toEqual(
+      selectAffectedE2e(['src/games/restaurant/RestaurantScene.ts']),
+    );
+    expect(selectAffectedE2e(['src/worlds/worldTrail.ts']).every((s) => s.startsWith('tests/e2e/station-trail'))).toBe(true);
+    expect(selectAffectedE2e(['src/worlds/mapBear.ts'])).toEqual([
+      'tests/e2e/wardrobe.journey.spec.ts',
+      'tests/e2e/wardrobe.pass2.spec.ts',
+    ]);
+    expect(selectAffectedE2e(['src/worlds/gamesRoomBackdrop.ts'])).toEqual(HOME_SPECS);
+  });
+
+  it('core engine, shell+hud, audio, storage, main.ts, package/vite/playwright config and .github select the full suite', () => {
+    for (const f of [
+      'src/game/createGame.ts',
+      'src/game/appContext.ts',
+      'src/game/launchScenes.ts',
+      'src/main.ts',
+      'src/ui/shell.ts',
+      'src/ui/hud.ts',
+      'src/core/audio/manager.ts',
+      'src/core/storage/store.ts',
+      'package.json',
+      'vite.config.ts',
+      'playwright.config.ts',
+      '.github/workflows/ci.yml',
+    ]) {
+      expect(CORE_PATHS.some((re) => re.test(f)), f).toBe(true);
+      expect(selectAffectedE2e([f]), f).toEqual(FULL);
+    }
+  });
+
+  it('docs-only changes still select nothing, even when mixed with other markdown under docs/', () => {
+    expect(selectAffectedE2e(['README.md', 'docs/PROCESS.md', 'docs/specs/parent-profile.md'])).toEqual([]);
+  });
+});
+
 describe('affected e2e map coverage', () => {
   const mapped = new Set<string>([...SMOKE_SPECS, ...GAME_RULES.flatMap((r: { specs: string[] }) => r.specs)]);
 
-  it('every tests/e2e/**/*.spec.ts is reachable by a mapping entry or the smoke set (no orphans)', () => {
+  it('every tests/e2e/**/*.spec.ts is reachable by a mapping entry or the named smoke pair (no orphans)', () => {
     const orphans = specsOnDisk.filter((s) => !mapped.has(s));
     expect(orphans).toEqual([]);
   });
@@ -598,7 +729,7 @@ describe('affected e2e map coverage', () => {
     }
   });
 
-  it('every src/games/<folder> is covered by a rule or deliberately falls back to smoke', () => {
+  it('every src/games/<folder> is covered by a world rule or selects the full suite', () => {
     const folders = fs
       .readdirSync(path.join(root, 'src', 'games'), { withFileTypes: true })
       .filter((d) => d.isDirectory())
@@ -626,15 +757,16 @@ describe('affected e2e parseArgs', () => {
     expect(parseArgs(['--head', 'HEAD']).base).toBeNull();
   });
 
-  it('empty --base selects the smoke set instead of skipping or waiting on stdin', () => {
-    const r = selectAffectedE2eOrSmokeOnDiffFailure({
+  it('empty --base selects the full e2e suite instead of skipping or waiting on stdin', () => {
+    const r = selectAffectedE2eOrFullOnDiffFailure({
       base: parseArgs(['--base']).base ?? undefined,
       head: 'HEAD',
       diff: () => {
         throw new Error('diff should not run for an empty base');
       },
+      existingSpecs: specsOnDisk,
     });
-    expect(r.specs).toEqual([...SMOKE_SPECS].sort());
+    expect(r.specs).toEqual(FULL);
     expect(r.warning).toMatch(/missing or unusable/);
   });
 });

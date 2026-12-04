@@ -41,10 +41,11 @@ describe('mystery-egg affected e2e mapping', () => {
     expect(selectAffectedE2e([NITS_SPEC])).toContain(NITS_SPEC);
   });
 
-  it('[AC-16] the shared map files (MapScene, hud) still select the smoke set, so the existing map keeps being tested', () => {
+  it('[AC-16] the shared map files (MapScene, hud) select the full e2e suite, so the existing map keeps being tested', () => {
     for (const f of ['src/worlds/MapScene.ts', 'src/ui/hud.ts']) {
       const picked = selectAffectedE2e([f]);
       for (const s of SMOKE_SPECS) expect(picked, f).toContain(s);
+      expect(picked.length, f).toBeGreaterThan(SMOKE_SPECS.length);
     }
   });
 
@@ -59,9 +60,8 @@ describe('mystery-egg affected e2e mapping', () => {
       expect(selectAffectedE2e([f]), f).toContain(FREE_SPEC);
     }
     expect(selectAffectedE2e([FREE_SPEC])).toContain(FREE_SPEC);
-    // The parent screen is shared UI: it keeps selecting the smoke set and the parent profile spec too.
+    // The parent screen is shared UI: it also selects the parent profile spec.
     const picked = selectAffectedE2e(['src/ui/parent.ts']);
-    for (const s of SMOKE_SPECS) expect(picked).toContain(s);
     expect(picked).toContain('tests/e2e/parent-profile.spec.ts');
   });
 });
