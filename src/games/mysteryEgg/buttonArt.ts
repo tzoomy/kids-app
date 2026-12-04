@@ -1,7 +1,8 @@
 // Button faces: Gemini's painted WebP at `public/art/ui/<id>.webp` (docs/specs/workshop-features.md AC-19).
-// Until that file lands, the fallback is a plain cream plaque with a brown outline (palette + rounded shape only —
-// no code-drawn arrows, doors, houses or other illustration). Continue's fallback uses a violet outline so it cannot
-// be read as Play. Rotate / flip handles keep their existing generated textures under art/mystery-egg/.
+// Until that file lands, the fallback is a cream plaque with a brown outline and ONE plain glyph in the button's role (play
+// triangle, arrows, house), so a missing file never leaves a blank, unrecognisable disc. The glyph is a temporary stand-in,
+// not art: Gemini's WebP replaces the whole face. Continue's fallback uses a violet outline and glyph so it cannot be read as
+// Play. Rotate / flip handles keep their existing generated textures under art/mystery-egg/.
 import type Phaser from 'phaser';
 
 type G = Phaser.GameObjects.Graphics;
@@ -67,38 +68,74 @@ export function drawPlaque(g: G, w: number, h: number, kind: PlaqueKind = 'rect'
   else g.strokeRoundedRect(-w / 2, -h / 2, w, h, radius);
 }
 
-function fallback(g: G, w: number, h: number, kind: PlaqueKind, colours?: PlaqueColours): void {
-  drawPlaque(g, w, h, kind, colours);
+/** The glyph, centred on (0, 0), in `ink`; `s` is half the glyph's box in px. A temporary stand-in for the missing WebP. */
+function drawGlyph(g: G, id: UiButtonId, size: number, ink: number): void {
+  const s = size / 2;
+  g.fillStyle(ink, 1);
+  switch (id) {
+    case 'ui-play':
+      // Play triangle, nudged right so it looks optically centred.
+      g.fillTriangle(-s * 0.5 + s * 0.12, -s * 0.7, -s * 0.5 + s * 0.12, s * 0.7, s * 0.8 + s * 0.12, 0);
+      return;
+    case 'ui-go':
+    case 'ui-continue':
+      // Right arrow: shaft and head.
+      g.fillRoundedRect(-s * 0.8, -s * 0.16, s * 1.1, s * 0.32, s * 0.1);
+      g.fillTriangle(s * 0.1, -s * 0.62, s * 0.1, s * 0.62, s * 0.85, 0);
+      return;
+    case 'ui-back':
+      // Left arrow: shaft and head.
+      g.fillRoundedRect(-s * 0.3, -s * 0.16, s * 1.1, s * 0.32, s * 0.1);
+      g.fillTriangle(-s * 0.1, -s * 0.62, -s * 0.1, s * 0.62, -s * 0.85, 0);
+      return;
+    case 'ui-skip':
+      // Skip: a triangle running into a bar.
+      g.fillTriangle(-s * 0.6, -s * 0.65, -s * 0.6, s * 0.65, s * 0.45, 0);
+      g.fillRoundedRect(s * 0.5, -s * 0.65, s * 0.22, s * 1.3, s * 0.06);
+      return;
+    case 'ui-home':
+      // House: roof, body and a door cut in the plate colour.
+      g.fillTriangle(-s * 0.9, -s * 0.05, s * 0.9, -s * 0.05, 0, -s * 0.85);
+      g.fillRect(-s * 0.6, -s * 0.05, s * 1.2, s * 0.85);
+      g.fillStyle(BUTTON_ART.plate, 1);
+      g.fillRect(-s * 0.16, s * 0.28, s * 0.32, s * 0.52);
+      return;
+  }
 }
 
-/** Fallback faces (plain plaque only). The live button shows Gemini's WebP when that file has loaded. */
+/** Plaque plus the button's glyph, sized to the plaque's shorter side. */
+function fallback(g: G, w: number, h: number, face: ButtonFace, colours?: PlaqueColours): void {
+  drawPlaque(g, w, h, face.kind, colours);
+  drawGlyph(g, face.id, Math.min(w, h) * 0.52, face.id === 'ui-continue' ? BUTTON_ART.door : BUTTON_ART.ink);
+}
+
+/** Fallback faces (plaque and glyph). The live button shows Gemini's WebP when that file has loaded. */
 export function drawPlayIcon(g: G, w: number, h: number): void {
-  fallback(g, w, h, 'rect');
+  fallback(g, w, h, BUTTON.play);
 }
 export function drawArrowIcon(g: G, w: number, h: number): void {
-  fallback(g, w, h, 'round');
+  fallback(g, w, h, BUTTON.go);
 }
 export function drawBackIcon(g: G, w: number, h: number): void {
-  fallback(g, w, h, 'round');
+  fallback(g, w, h, BUTTON.back);
 }
 export function drawSkipIcon(g: G, w: number, h: number): void {
-  fallback(g, w, h, 'round');
+  fallback(g, w, h, BUTTON.skip);
 }
 export function drawHomeIcon(g: G, w: number, h: number): void {
-  fallback(g, w, h, 'round');
+  fallback(g, w, h, BUTTON.home);
 }
 export function drawContinueIcon(g: G, w: number, h: number): void {
-  fallback(g, w, h, 'rect', { plate: BUTTON_ART.plate, outline: BUTTON_ART.door });
+  fallback(g, w, h, BUTTON.continue, { plate: BUTTON_ART.plate, outline: BUTTON_ART.door });
 }
 
 /** Missing-file fallback for the rotate / flip handle: a plain cream disc (Gemini's texture wins when it loaded). */
 export function drawHandleIcon(g: G, side: number, _mode: 'rotate' | 'flip'): void {
-  fallback(g, side, side, 'round');
+  drawPlaque(g, side, side, 'round');
 }
 
 export function drawButtonFallback(g: G, w: number, h: number, face: ButtonFace): void {
-  if (face.id === 'ui-continue') drawContinueIcon(g, w, h);
-  else fallback(g, w, h, face.kind);
+  fallback(g, w, h, face, face.id === 'ui-continue' ? { plate: BUTTON_ART.plate, outline: BUTTON_ART.door } : undefined);
 }
 
 /** Back-compat alias used by the L20 Continue colour test. The plate is cream; the outline is violet. */
