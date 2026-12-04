@@ -34,6 +34,7 @@ const SCENE: Partial<Record<PickerGameId, string>> = {
   'sink-or-float': 'src/games/sinkFloat/SinkFloatScene.ts',
   'magic-magnet': 'src/games/magicMagnet/MagnetScene.ts',
   'sticker-board': 'src/games/stickers/StickerBoardScene.ts',
+  'memory-game': 'src/games/memory/MemoryScene.ts',
 };
 
 /** Hebrew guidance keys in voice-lines-he.json that belong to one game (the rest are shared: retry, praise, leisure). */

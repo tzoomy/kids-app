@@ -46,7 +46,7 @@
   "identical": [
     {
       "id": "apple",
-      "art": "memory-apple",
+      "art": "food-apple",
       "he": "תפוח",
       "fr": "la pomme"
     },
@@ -112,7 +112,7 @@
     },
     {
       "id": "fish",
-      "art": "memory-fish",
+      "art": "food-fish",
       "he": "דג",
       "fr": "le poisson"
     },
@@ -173,7 +173,7 @@
       },
       "b": {
         "id": "fish",
-        "art": "memory-fish",
+        "art": "food-fish",
         "he": "דג",
         "fr": "le poisson"
       }
@@ -188,7 +188,7 @@
       },
       "b": {
         "id": "umbrella",
-        "art": "memory-umbrella",
+        "art": "item-umbrella",
         "he": "מטרייה",
         "fr": "le parapluie"
       }
@@ -218,7 +218,7 @@
       },
       "b": {
         "id": "honey",
-        "art": "memory-honey",
+        "art": "clue-icon-honeycomb",
         "he": "דבש",
         "fr": "le miel"
       }

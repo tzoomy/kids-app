@@ -49,10 +49,13 @@ A simple pairs game. A grid of face-down cards; the child turns two cards at a t
 
 ## Art (Pass 1)
 
-Card art must match the game's art style (flat colour, thick dark outline, as the foods, items and props).
+**Hard rule (owner, 2026-12-03):** all art is image-model generated (Gemini/Grok), never hand-coded SVG/vector. Raster assets ship as WebP ~512px, <=60KB each, under `public/art/memory/`, precached for offline (see CLAUDE.md "Art").
 
-- **Reused art (existing textures, no new file):** the 12 foods (`food-*`), `item-umbrella`, `item-sunglasses`, `item-shoes`, `prop-sun`, `prop-watering-can`, `prop-float-key`, `clue-icon-honeycomb`, `clue-icon-bone`.
-- **Placeholder art for Gemini to replace:** every `memory-*` picture is drawn procedurally in code (`src/games/memory/cardArt.ts`) in the game's outline style and is a placeholder: animals `memory-cat`, `memory-dog`, `memory-rabbit`, `memory-bear`, `memory-panda`, `memory-lion`, `memory-frog`, `memory-owl`, `memory-pig`, `memory-mouse`, `memory-chick`, `memory-monkey`; objects `memory-car`, `memory-wheel`, `memory-sea`, `memory-rain`, `memory-cow`, `memory-milk`, `memory-bee`, `memory-lock`, `memory-bird`, `memory-nest`, `memory-flower`, `memory-ship`, `memory-anchor`, `memory-pen`, `memory-paper`, `memory-foot`, `memory-plate`, `memory-fork`, `memory-train`, `memory-tracks`, `memory-bread`, `memory-butter`; and the Memory World building (`vectorArt.ts`, case `memory-world`) plus the card back. To replace one, register a real texture under the same `memory-<name>` key in `src/assets/art/manifest.ts`; a registered texture always wins over the drawn one (no code change). The picker card `picker-card-memory-game` is a CSS placeholder.
+This pass ships **art slots, no art**. A face/back/building file loads from `public/art/memory/<id>.webp` once its id is listed in `src/content/memoryAssets.json` (`delivered`); until then a plain placeholder is drawn: a rounded coloured card with no drawing (the Hebrew name on faces). Each face WebP is a whole card (cream frame included), style: flat colour, thick dark outline, as the foods/items/props.
+
+- **Reused art (existing textures, no new file):** the foods (`food-*`), `item-umbrella`, `item-sunglasses`, `item-shoes`, `prop-sun`, `prop-watering-can`, `prop-float-key`, `clue-icon-honeycomb`, `clue-icon-bone`; shown on a plain cream card.
+- **Slots expected (25 faces):** `memory-cat`, `memory-dog`, `memory-elephant`, `memory-bee`, `memory-cow`, `memory-car`, `memory-wheel`, `memory-sea`, `memory-rain`, `memory-milk`, `memory-lock`, `memory-bird`, `memory-nest`, `memory-flower`, `memory-ship`, `memory-anchor`, `memory-pen`, `memory-paper`, `memory-foot`, `memory-plate`, `memory-fork`, `memory-train`, `memory-tracks`, `memory-bread`, `memory-butter` (file `<name>.webp`, e.g. `cat.webp`); plus `memory-card-back` (`card-back.webp`) and `memory-world-building` (`world-building.webp`, not wired yet: the map uses the default house).
+- The picker card `picker-card-memory-game` is a CSS placeholder.
 - **No paid assets or APIs.**
 
 ## Layout
@@ -76,7 +79,7 @@ Profile → workshop → door → games room → tap the Memory World building �
 
 | ID | Criterion | Pass | Verified by | Orientation | Hooks used |
 |---|---|---|---|---|---|
-| AC-01 | Full real-tap journey: profile → workshop door → games room → Memory World building (direct entry, no picker) → `MemoryScene` at level 1 → kit back → games room; the building opens only this game | 1 | e2e | both | `getBuildingHit`, `getActiveScenes`, `getMemoryInfo` |
+| AC-01 | Full real-tap journey: profile → workshop door → games room → Memory World building (direct entry, no picker) → `MemoryScene` at level 1 → kit back → games room; the building opens only this game | 2 | e2e | both | `getBuildingHit`, `getActiveScenes`, `getMemoryInfo` |
 | AC-02 | The level table is 1-5 identical with 4, 6, 8, 10, 12 pairs and 6-8 related with 12, 14, 16 pairs (8 to 32 cards); the content schema rejects a broken table | 1 | unit | @single-orientation | |
 | AC-03 | Deck generation: every level has exactly `2 x pairs` cards, every pair id appears on exactly two cards, identical pairs show the same picture on both cards, related pairs show two different pictures, and no picture is used twice in a deck | 1 | unit | @single-orientation | |
 | AC-04 | Shuffle determinism: the same seed gives the same deck order, a different seed gives a different order, and the shuffle never changes its input | 1 | unit | @single-orientation | |
@@ -85,9 +88,9 @@ Profile → workshop → door → games room → tap the Memory World building �
 | AC-07 | Progress per profile: saved and loaded under `kids-app-memory:<profileId>`, independent per profile, garbage (negative, fractional, text, wrong version, broken JSON) reads as nothing cleared, a lower level replayed never lowers it, and the value is capped at the last level | 1 | unit | @single-orientation | |
 | AC-08 | Unlock: level 1 is open with no progress; clearing level n opens n+1; the last level stays the last; a fresh visit resumes at the first level not yet cleared; resetting a profile clears only that profile | 1 | unit | @single-orientation | |
 | AC-09 | Grid layout: for every level at 1280x800 and 800x1280 and canvas widths 360, 768 and 1280 CSS px the cards lie inside the free area, overlap no other card, the level strip or the kit buttons, and 32 cards stay at least 40 CSS px wide at the narrowest phone | 1 | unit | @single-orientation | |
-| AC-10 | Solve level 1 by real taps (pairs read from `getMemoryInfo`): every found pair gives a reward, the level clears, level 2 is unlocked (the strip shows it open), and the progress survives a reload | 1 | e2e+seed | @single-orientation | `getMemoryInfo`, `seedMemoryProgress` |
-| AC-11 | A miss by real taps: two non-matching cards turn face down again, no star or balance is lost and play continues | 1 | e2e | @single-orientation | `getMemoryInfo` |
-| AC-12 | Level 8 (seeded): all 32 cards are on screen, inside the viewport, non-overlapping and clear of the kit buttons, in both orientations and at 768x1024 | 1 | e2e+seed | both | `getMemoryInfo`, `seedMemoryProgress` |
+| AC-10 | Solve level 1 by real taps (pairs read from `getMemoryInfo`): every found pair gives a reward, the level clears, level 2 is unlocked (the strip shows it open), and the progress survives a reload | 2 | e2e+seed | @single-orientation | `getMemoryInfo`, `seedMemoryProgress` |
+| AC-11 | A miss by real taps: two non-matching cards turn face down again, no star or balance is lost and play continues | 2 | e2e | @single-orientation | `getMemoryInfo` |
+| AC-12 | Level 8 (seeded): all 32 cards are on screen, inside the viewport, non-overlapping and clear of the kit buttons, in both orientations and at 768x1024 | 2 | e2e+seed | both | `getMemoryInfo`, `seedMemoryProgress` |
 | AC-13 | World wiring: `memory-world` is an open world with the one game `memory-game` (a direct entry), the game is in the picker registry, and every card art key of the content is a registered texture or a drawn `memory-*` icon (no unresolved key) | 1 | unit | @single-orientation | |
 | AC-14 | Voice names: a found pair names the Hebrew word first, then the French one unless the learning language is English only | 1 | unit | @single-orientation | |
 | AC-15 | The parent "איפוס התקדמות" also clears the Memory Game progress of that child | 1 | unit | @single-orientation | |
