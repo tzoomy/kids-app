@@ -9,7 +9,7 @@ import { playEggSfx } from '../eggSound';
 import { BALL_ART_SCALE } from '../layout';
 import { showContinueAfterVoice } from '../successTiming';
 import type { WorkshopLevelInfo } from '../types';
-import { BUTTON, makeButton, speechCue, type EggButton } from '../ui';
+import { BUTTON, makeButton, type EggButton } from '../ui';
 import type { BaseFailInput, SceneFailPlan } from './engine/hooks/sceneHooks';
 import type { LevelDef } from './engine/levelDef';
 import { BALL_KINDS, BELL } from './engine/materials';
@@ -24,6 +24,8 @@ import { PACK_KEEP_OUTS, PACK_LAYOUT, PACK_TRAYS, packBoardPose, type PackLevel 
 import type { Placed } from './freePlacement/geometry';
 import { isAlwaysShowMarkers } from '../../../core/storage/schema';
 import { VO_REGISTRY } from './voice/voRegistry';
+import type { Speaker } from './voice/speakerOf';
+import type { SpeakerTarget } from '../../../anim/speakerAnimator';
 import { basketFactory } from './parts/basket';
 import { rampFactory } from './parts/ramp';
 import { WorkshopScene, type TrayPartDef, type WorkshopLayout } from './WorkshopScene';
@@ -224,9 +226,11 @@ export class WorkshopPackScene extends WorkshopScene {
 
   // ---------------------------------------------------------------- voice
 
-  protected speechCueFor(lineId: string): void {
-    if (lineId.startsWith('vo-he-')) speechCue(this, this.robotView.x - 70, this.robotView.y - 90);
-    else speechCue(this, this.sleeperView.x, this.sleeperView.y - 80);
+  /** L2-L4's cast: Bip (the hints) and the level's sleeper, whose reaction line it speaks (the sleeper view is the current one, asleep or awake). */
+  protected speakerTargets(who: Speaker): readonly SpeakerTarget[] {
+    if (who === 'bip') return [this.robotView];
+    if (who === 'moustache' || who === 'bruno') return this.sleeperView ? [this.sleeperView] : [];
+    return [];
   }
 
   protected startAmbient(): void {
@@ -381,6 +385,7 @@ export class WorkshopPackScene extends WorkshopScene {
       phase: this.phase,
       ready: this.ready,
       failedRuns: this.failedRuns,
+      speaking: this.speakingNow(),
       markersVisible: showMarkers,
       hintRung: this.hintRung,
       hintGlow: this.hintGlow,

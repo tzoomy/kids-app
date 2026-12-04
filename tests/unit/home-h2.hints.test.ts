@@ -8,7 +8,7 @@ const CATALOG = [...new Set([...PICKER_GAMES, ...WORLD_GAMES, ...LEISURE_PICKER_
 
 describe('[AC-02] game hint registry', () => {
   test('[AC-02] one kebab-case vo-he-game-<id>-hint per catalog game, unique, matching VOICE_ID_RE', () => {
-    expect(CATALOG.length).toBe(19);
+    expect(CATALOG.length).toBe(20);
     expect(Object.keys(GAME_HINT_IDS).sort()).toEqual([...CATALOG].sort());
     const ids = Object.values(GAME_HINT_IDS);
     expect(new Set(ids).size).toBe(ids.length);

@@ -1,0 +1,4 @@
+{
+  "_comment": "Memory Game art slots (docs/specs/memory-game.md). Each id listed in `delivered` has a WebP at public/art/memory/<id>.webp (~512px, <=60KB, image-model generated, a whole card including its cream frame). Ids not listed draw a plain placeholder card. Add an id here when its file lands.",
+  "delivered": []
+}

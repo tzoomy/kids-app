@@ -53,7 +53,7 @@ describe('workshop L20 HUD layout', () => {
     }
   });
 
-  it('[AC-18] it is inside the board and clear of the other buttons and the tray (the speech bubble beside Bip is not a tap target)', () => {
+  it('[AC-18] it is inside the board and clear of the other buttons and the tray (the speaker animation moves his art only, never his tap target)', () => {
     expect(ear.x0).toBeGreaterThanOrEqual(0);
     expect(ear.x1).toBeLessThanOrEqual(1224);
     expect(ear.y1).toBeLessThanOrEqual(800);

@@ -4,6 +4,7 @@ import type { ProfileSettings, AppState } from '../core/storage/schema';
 import type { ParentProfileEdit } from './parent';
 import type { StorageDriver } from '../core/storage/store';
 import { resetMysteryEggProgress } from '../games/mysteryEgg/progress';
+import { resetMemoryProgress } from '../games/memory/progress';
 
 /** Copies the edited fields onto the stored profile. An empty name keeps the old one. */
 export function applyProfileEdit(profiles: ProfileSettings[], edit: ParentProfileEdit): ProfileSettings | undefined {
@@ -36,7 +37,7 @@ export function commitProfileEdit(
   return scope ? liftProfileSkills(adaptive, edit.id, index, edit.ageTrack, next, scope) : 0;
 }
 
-/** "איפוס התקדמות": drops this child's saved skills and her Mystery Egg / Workshop progress. Profile settings, leisure balance and stars are not touched. */
+/** "איפוס התקדמות": drops this child's saved skills and her Mystery Egg / Workshop and Memory Game progress. Profile settings, leisure balance and stars are not touched. */
 export function resetProfileProgress(
   adaptive: { clearSkills(profileId: string): void; persist(profileId: string): void },
   profileId: string,
@@ -45,4 +46,5 @@ export function resetProfileProgress(
   adaptive.clearSkills(profileId);
   adaptive.persist(profileId);
   resetMysteryEggProgress(storage, profileId);
+  resetMemoryProgress(storage, profileId);
 }

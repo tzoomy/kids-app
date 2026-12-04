@@ -192,31 +192,3 @@ export function goalCard(scene: Phaser.Scene, x: number, y: number): Phaser.Game
   card.setSize(560, 130);
   return card;
 }
-
-/** A small speech-bubble cue above (x, y): shows that a voice line is playing (also when its file is missing). */
-export function speechCue(scene: Phaser.Scene, x: number, y: number, durationMs = 1800): Phaser.GameObjects.Container {
-  const c = scene.add.container(x, y).setDepth(900);
-  const g = scene.add.graphics();
-  g.fillStyle(0xffffff, 0.95);
-  g.fillRoundedRect(-34, -26, 68, 48, 16);
-  g.fillTriangle(-6, 20, 10, 20, 0, 36);
-  g.lineStyle(4, 0x3b2a22, 1);
-  g.strokeRoundedRect(-34, -26, 68, 48, 16);
-  g.fillStyle(0x3b2a22, 1);
-  for (const dx of [-16, 0, 16]) g.fillCircle(dx, -2, 5);
-  c.add(g);
-  c.setScale(0);
-  scene.tweens.add({ targets: c, scale: 1, duration: 140, ease: 'Back.easeOut' });
-  // `Infinity`: the caller keeps the bubble up for as long as its line plays and calls `dismissCue` at the end.
-  if (Number.isFinite(durationMs)) fadeCue(scene, c, durationMs);
-  return c;
-}
-
-function fadeCue(scene: Phaser.Scene, c: Phaser.GameObjects.Container, delay: number): void {
-  scene.tweens.add({ targets: c, alpha: 0, delay, duration: 250, onComplete: () => c.destroy() });
-}
-
-/** Fades a bubble made with an endless duration out and removes it. */
-export function dismissCue(scene: Phaser.Scene, c: Phaser.GameObjects.Container): void {
-  if (c.scene) fadeCue(scene, c, 0);
-}
