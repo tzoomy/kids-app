@@ -10,6 +10,7 @@ import type { SortingInfo } from '../games/sorting/types';
 import { seedAdaptiveLevel } from '../games/sorting/seedLevel';
 import { PicnicScene } from '../games/picnic/PicnicScene';
 import type { PicnicInfo } from '../games/picnic/types';
+import { seedPicnicBuild as setPicnicBuildSeed, type PicnicBuildSeed } from '../games/picnic/picnicLogic';
 import { HabitatScene } from '../games/habitat/HabitatScene';
 import type { HabitatInfo } from '../games/habitat/types';
 import { ColouringScene } from '../games/colouring/ColouringScene';
@@ -55,10 +56,10 @@ import { listDressedBears } from '../core/wardrobe/dress';
 import { applyWardrobeSeed, buildWardrobeInfo } from '../games/wardrobe/wardrobeInfo';
 import { loadWardrobeState, saveWardrobeState } from '../core/wardrobe/store';
 import { MysteryEggScene } from '../games/mysteryEgg/MysteryEggScene';
-import { MysteryEggBuildScene } from '../games/mysteryEgg/MysteryEggBuildScene';
-import { WorkshopL20Scene } from '../games/mysteryEgg/workshop/WorkshopL20Scene';
-import { PACK_SCENE_CLASSES, type WorkshopPackScene } from '../games/mysteryEgg/workshop/WorkshopPackScene';
-import type { MysteryEggInfo, MysteryEggSeed, WorkshopL20Info, WorkshopLevelInfo } from '../games/mysteryEgg/types';
+import { WorkshopFinishedScene } from '../games/mysteryEgg/workshop/WorkshopFinishedScene';
+import { WorkshopLevelScene } from '../games/mysteryEgg/workshop/WorkshopLevelScene';
+import { WORKSHOP_LEVEL_SCENES } from './previewRoute';
+import type { MysteryEggInfo, MysteryEggSeed, WorkshopFinishedInfo, WorkshopLevelInfo } from '../games/mysteryEgg/types';
 import { seedToSave, mysteryEggKey, saveProgress, repairProgress } from '../games/mysteryEgg/progress';
 import type { AppContext } from './appContext';
 import { getAppScreen } from '../pwa';
@@ -94,6 +95,8 @@ declare global {
       seedTimeEarningEnabled: (enabled: boolean) => void;
       /** Seeds the active profile's persisted Picnic Train level (level, cleanStreak 0, recent []) for every language. Call before entering. */
       seedPicnicLevel: (level: number) => void;
+      /** One-shot seed for the next train's size id and (for a missing task) missing count. Call before entering. */
+      seedPicnicBuild: (seed: PicnicBuildSeed) => void;
       /** Current Picnic Train (null when PicnicScene is not active or has no train); rectangles are page CSS px. */
       getPicnicInfo: () => PicnicInfo | null;
       /** Current Sorting Beds round (null when SortingScene is not active or has no round); rectangles are page CSS px. */
@@ -173,11 +176,9 @@ declare global {
       /** Goes through saveProgress (the stale-tab merge), unlike seedMysteryEggProgress which writes raw. */
       saveMysteryEggProgress: (seed: MysteryEggSeed | Record<string, unknown>) => void;
       /** Read-only snapshot of the active Mystery Egg scene (hub or mission); null when neither is active. Rectangles are page CSS px. */
-      getMysteryEggInfo: () => MysteryEggInfo | WorkshopL20Info | WorkshopLevelInfo | null;
+      getMysteryEggInfo: () => MysteryEggInfo | WorkshopLevelInfo | WorkshopFinishedInfo | null;
       /** Emits the workshop door zone's `pointerdown` past input hit-testing (the guard under test); a no-op returning false in phase `map` (it never navigates) or when the workshop hub or its door is not there. ?e2e=1 only. */
       emitGamesDoorPointerDown: () => boolean;
-      /** Seeds the L1 ramp's snap-angle list (config only; null restores the fixed ramp). Fixture for the rotate handle, which no real level uses yet. */
-      seedRotatableRamp: (angles: number[] | null) => void;
       /** Read-only: the first boot's PreloadScene gate (`idle` | `armed` | `started` | `cancelled`); null before the scene exists. */
       getPreloadInfo: () => { gate: string; queued: number; missing: number } | null;
       /** Whether the current learning session is reporting listening. Read-only, ?e2e=1 only. */
@@ -225,7 +226,7 @@ function seedWardrobeStateForProfile(profileId: string, seed: WardrobeSeed): voi
   saveWardrobeState(window.localStorage, profileId, applyWardrobeSeed(seed));
 }
 
-/** `startScene` boots straight into a scene after preload (the `?level=20` preview route); the default is the workshop home (PR-H1). */
+/** `startScene` boots straight into a scene after preload (the `?level=N` preview route); the default is the workshop home (PR-H1). */
 export function createGame(parent: HTMLElement, context: AppContext, startScene?: string): Phaser.Game {
   const { width, height } = pickBaseSize();
   registerProjectArt();
@@ -270,9 +271,9 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
   game.scene.add('MagnetScene', MagnetScene, false);
   game.scene.add('MemoryScene', MemoryScene, false);
   game.scene.add('MysteryEggScene', MysteryEggScene, false);
-  game.scene.add('MysteryEggBuildScene', MysteryEggBuildScene, false);
-  game.scene.add('WorkshopL20Scene', WorkshopL20Scene, false);
-  for (const [key, Scene] of Object.entries(PACK_SCENE_CLASSES)) game.scene.add(key, Scene, false);
+  // One generic level scene per Workshop level config (src/content/workshop-levels/lNN.json), then the "you finished" end screen.
+  for (const [level, key] of Object.entries(WORKSHOP_LEVEL_SCENES)) game.scene.add(key, new WorkshopLevelScene(Number(level)), false);
+  game.scene.add('WorkshopFinishedScene', WorkshopFinishedScene, false);
 
   game.registry.set('appContext', context);
   installWorkshopLearningClock(game, context, getAppScreen);
@@ -308,9 +309,8 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
       game.scene.stop('MapScene');
       // The workshop is the boot scene since PR-H1: it must not keep running (and taking taps) under the requested screen.
       game.scene.stop('MysteryEggScene');
-      game.scene.stop('MysteryEggBuildScene');
-      game.scene.stop('WorkshopL20Scene');
-      for (const key of Object.keys(PACK_SCENE_CLASSES)) game.scene.stop(key);
+      game.scene.stop('WorkshopFinishedScene');
+      for (const key of Object.values(WORKSHOP_LEVEL_SCENES)) game.scene.stop(key);
       game.scene.stop('RestaurantScene');
       game.scene.stop('HidingScene');
       game.scene.stop('BubblesScene');
@@ -411,6 +411,9 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
         level,
         localDayKey(new Date(context.nowMs())),
       );
+    },
+    seedPicnicBuild(seed) {
+      setPicnicBuildSeed(seed);
     },
     getPicnicInfo() {
       const scene = game.scene.getScene('PicnicScene') as PicnicScene | null;
@@ -595,35 +598,17 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
       const scene = game.scene.getScene('PreloadScene') as PreloadScene | null;
       return scene ? scene.getPreloadInfo() : null;
     },
-    seedRotatableRamp(angles) {
-      game.registry.set('seedRampAngles', angles);
-      if (game.scene.isActive('MysteryEggBuildScene')) (game.scene.getScene('MysteryEggBuildScene') as MysteryEggBuildScene).seedRampAngles(angles);
-    },
     getMysteryEggInfo() {
-      // The Workshop pack levels (L2-L4): null until the scene has drawn, never a throw mid-load.
-      for (const key of Object.keys(PACK_SCENE_CLASSES)) {
+      // The Workshop levels: null until the scene has drawn, never a throw mid-load.
+      for (const key of Object.values(WORKSHOP_LEVEL_SCENES)) {
         if (!game.scene.isActive(key)) continue;
         try {
-          return (game.scene.getScene(key) as WorkshopPackScene).getWorkshopLevelInfo();
+          return (game.scene.getScene(key) as WorkshopLevelScene).getWorkshopLevelInfo();
         } catch {
           return null;
         }
       }
-      if (game.scene.isActive('WorkshopL20Scene')) {
-        try {
-          return (game.scene.getScene('WorkshopL20Scene') as WorkshopL20Scene).getWorkshopL20Info();
-        } catch {
-          return null;
-        }
-      }
-      if (game.scene.isActive('MysteryEggBuildScene')) {
-        // Null until the scene has drawn (its assets may still be loading), instead of throwing mid-load.
-        try {
-          return (game.scene.getScene('MysteryEggBuildScene') as MysteryEggBuildScene).getMysteryEggInfo();
-        } catch {
-          return null;
-        }
-      }
+      if (game.scene.isActive('WorkshopFinishedScene')) return (game.scene.getScene('WorkshopFinishedScene') as WorkshopFinishedScene).getWorkshopFinishedInfo();
       if (game.scene.isActive('MysteryEggScene')) return (game.scene.getScene('MysteryEggScene') as MysteryEggScene).getMysteryEggInfo();
       return null;
     },

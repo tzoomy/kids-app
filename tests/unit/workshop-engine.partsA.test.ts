@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
-import { BRACKET, CHUTE_X, CUP, FLOOR_Y, LEDGE, POST, SAND_LIP, SAND_TRAY, TABLE, WALLS, type L20Config } from '../../src/games/mysteryEgg/workshop/levels/l20.constants';
+import { BRACKET, CHUTE_X, CUP, FLOOR_Y, LEDGE, POST, SAND_LIP, SAND_TRAY, TABLE, WALLS, type L20Config } from './fixtures/workshop-l20/l20.constants';
 import { leverGeometry } from '../../src/games/mysteryEgg/workshop/lever';
 import type { Placement } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';

@@ -1,8 +1,9 @@
 // Playwright helpers for Picnic Train (docs/specs/picnic-train.md, docs/PROCESS.md section 4).
-// Hooks only SEED (level) or READ state (getPicnicInfo). Every action is a real pointer click on a rectangle read from
+// Hooks only SEED (level, optional build) or READ state (getPicnicInfo). Every action is a real pointer click on a rectangle read from
 // getPicnicInfo (page CSS px). Not a test file: Playwright only collects *.spec.ts.
 import { expect, type Page } from '@playwright/test';
 import type { PicnicInfo, PageRect } from '../../../src/games/picnic/types';
+import type { PicnicBuildSeed } from '../../../src/games/picnic/picnicLogic';
 import { enterWorldByTap, readStarCount, type ProfileTestId } from './journey';
 
 export type { PicnicInfo, PageRect };
@@ -13,6 +14,7 @@ export type ReadyPicnicInfo = PicnicInfo & { ready: true };
 type PicnicHooks = {
   getPicnicInfo: () => PicnicInfo | null;
   seedPicnicLevel: (level: number) => void;
+  seedPicnicBuild: (seed: PicnicBuildSeed) => void;
 };
 
 async function callPicnicHook<T>(page: Page, name: keyof PicnicHooks, args: unknown[] = []): Promise<T> {
@@ -34,22 +36,33 @@ export async function seedPicnicLevel(page: Page, level: number): Promise<void> 
   await callPicnicHook<void>(page, 'seedPicnicLevel', [level]);
 }
 
+/** One-shot seed for the next train's size and missing count. Call from `beforeEnter`. */
+export async function seedPicnicBuild(page: Page, seed: PicnicBuildSeed): Promise<void> {
+  await callPicnicHook<void>(page, 'seedPicnicBuild', [seed]);
+}
+
 /** Enters Picnic Train through the Number Garden building and its picker card, with optional seeds. */
 export async function enterPicnic(
   page: Page,
   profile: ProfileTestId,
-  seed: { level?: number; balanceSec?: number; lang?: 'en' | 'fr' | 'both' } = {},
+  seed: { level?: number; balanceSec?: number; lang?: 'en' | 'fr' | 'both'; sizeId?: string; missing?: number } = {},
 ): Promise<void> {
   await enterWorldByTap(page, profile, 'number-garden', 'picnic-train', {
     beforeEnter: async () => {
       await page.evaluate(
-        ([level, balanceSec, lang]) => {
+        ([level, balanceSec, lang, sizeId, missing]) => {
           const hooks = (window as unknown as { __testHooks__: Record<string, (...a: unknown[]) => unknown> }).__testHooks__;
           if (lang !== null) hooks.seedLanguageSetting(lang);
           if (level !== null) hooks.seedPicnicLevel(level);
           if (balanceSec !== null) hooks.seedBalanceSec(balanceSec);
+          if (sizeId !== null || missing !== null) {
+            hooks.seedPicnicBuild({
+              ...(sizeId !== null ? { sizeId } : {}),
+              ...(missing !== null ? { missing } : {}),
+            });
+          }
         },
-        [seed.level ?? null, seed.balanceSec ?? null, seed.lang ?? null] as const,
+        [seed.level ?? null, seed.balanceSec ?? null, seed.lang ?? null, seed.sizeId ?? null, seed.missing ?? null] as const,
       );
     },
   });
@@ -145,7 +158,11 @@ export async function playTrain(page: Page): Promise<{ task: PicnicInfo['task'];
   const first = await waitForPicnicReady(page);
   const stars = await readStarCount(page);
   const summary = { task: first.task, level: first.level, size: first.size };
-  for (let guard = 0; guard < 40; guard++) {
+  // The 40-cap counts real taps only. Waiting for speech or a departure must not burn the budget
+  // (a long missing-task intro plus a large train used to trip the guard before every give was tapped).
+  const deadline = Date.now() + 90_000;
+  let actions = 0;
+  while (Date.now() < deadline) {
     const info = await getPicnicInfo(page);
     if (!info) throw new Error('the Picnic Train round disappeared');
     if ((await readStarCount(page)) > stars) return summary;
@@ -153,6 +170,10 @@ export async function playTrain(page: Page): Promise<{ task: PicnicInfo['task'];
       await page.waitForTimeout(100);
       continue;
     }
+    if (actions >= 40) {
+      throw new Error(`playTrain exceeded 40 taps (phase=${info.phase}, size=${info.size}, target=${info.target})`);
+    }
+    actions += 1;
     if (info.phase === 'give') {
       await giveToNextFree(page);
     } else if (info.phase === 'load') {
@@ -161,6 +182,8 @@ export async function playTrain(page: Page): Promise<{ task: PicnicInfo['task'];
     } else if (info.phase === 'answer') {
       await tapCard(page, info.target);
       await waitForPicnic(page, (i) => i.phase !== 'answer', 'the right number card did not open the give phase');
+    } else {
+      throw new Error(`playTrain: unexpected phase ${info.phase}`);
     }
   }
   await expect.poll(() => readStarCount(page), { timeout: 15_000 }).toBeGreaterThan(stars);

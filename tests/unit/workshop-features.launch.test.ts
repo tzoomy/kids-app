@@ -8,7 +8,7 @@ afterEach(() => vi.useRealTimers());
 
 describe('the scenes a launch stops', () => {
   it('[AC-16] include the map, the wardrobe, the orchestra and the Workshop scenes, each once; PreloadScene is NOT stopped (cutting its art load short leaves most textures unloaded)', () => {
-    for (const key of ['MapScene', 'WardrobeScene', 'OrchestraScene', 'MysteryEggScene', 'MysteryEggBuildScene', 'WorkshopL20Scene', 'RestaurantScene']) {
+    for (const key of ['MapScene', 'WardrobeScene', 'OrchestraScene', 'MysteryEggScene', 'WorkshopL1Scene', 'WorkshopL4Scene', 'WorkshopFinishedScene', 'RestaurantScene']) {
       expect(LAUNCH_STOP_SCENES, key).toContain(key);
     }
     expect(LAUNCH_STOP_SCENES).not.toContain('PreloadScene');

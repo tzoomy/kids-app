@@ -29,7 +29,7 @@ export class PreloadScene extends Phaser.Scene {
 
   init(data: PreloadData): void {
     setAppScreen('loading');
-    // `startScene` (registry) is set by the `?level=20` preview route; without it the app starts in the workshop (home, PR-H1).
+    // `startScene` (registry) is set by the `?level=N` preview route; without it the app starts in the workshop (home, PR-H1).
     this.next = data?.next ?? bootScene(this.registry.get('startScene') as string | null | undefined);
     // Read once: a later restart of this scene must not re-launch the level (a launch during the preload is handed over with `redirect()`, which carries the target itself).
     this.registry.set('startScene', null);

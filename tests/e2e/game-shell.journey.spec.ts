@@ -123,16 +123,15 @@ test.describe('game-shell', () => {
     await tap(page, 'slideTap');
     await waitInfo(page, (i) => i.map?.slide?.index === 1, 'entry slide 2 never showed');
     await tap(page, 'slideTap');
-    await waitForScene(page, 'MysteryEggBuildScene');
-    const intro = await waitInfo(page, (i) => i.scene === 'MysteryEggBuildScene' && i.ready && i.phase === 'intro', 'the Workshop intro never showed');
-    expect(intro.rects.goBtn).toBeDefined();
-    expect(await getActiveScenes(page)).toContain('MysteryEggBuildScene');
+    await waitForScene(page, 'WorkshopL1Scene');
+    const level = await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && i.ready && i.phase === 'build', 'the Workshop L1 never showed');
+    expect(level.rects.playBtn).toBeDefined();
+    expect(await getActiveScenes(page)).toContain('WorkshopL1Scene');
 
-    // The unchanged Workshop game: go, drag the ramp, play, win.
-    await tap(page, 'goBtn');
-    await waitInfo(page, (i) => i.phase === 'build', 'build phase never started');
-    await dragBetween(page, centre(await rectOf(page, 'partRamp')), centre(await rectOf(page, 'slot')));
-    await waitInfo(page, (i) => i.slotFilled, 'the ramp did not snap into the slot');
+    // The Workshop game (the L1 level config): drag the ramp into S1, play, win.
+    const levelRects = level.rects as Record<string, Rect | undefined>;
+    await dragBetween(page, centre(levelRects['part-ramp1'] as Rect), centre(levelRects['socket-S1'] as Rect));
+    await waitInfo(page, (i) => ((i as unknown as { parts?: Array<{ id: string; socketId: string | null }> }).parts ?? []).some((p) => p.id === 'ramp1' && p.socketId === 'S1'), 'the ramp did not land in S1');
     await tap(page, 'playBtn');
     await waitInfo(page, (i) => i.phase === 'success', 'the ball never rang the bell', 45_000);
     await waitInfo(page, (i) => Boolean(i.rects.continueBtn), 'the success view never finished');
@@ -221,9 +220,9 @@ test.describe('game-shell', () => {
     await waitInfo(page, (i) => Object.values(i.map?.friendPositions ?? {}).length === 4 && i.map?.friends.length === 4, 'friends vanished');
 
     // Arriving enters the world (the entry was seen, so the game opens straight away).
-    await waitForScene(page, 'MysteryEggBuildScene');
-    const intro = await waitInfo(page, (i) => i.scene === 'MysteryEggBuildScene' && i.ready, 'the Workshop never opened');
-    expect(intro.phase).toBe('intro');
+    await waitForScene(page, 'WorkshopL1Scene');
+    const level = await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && i.ready, 'the Workshop never opened');
+    expect(level.phase).toBe('build');
   });
 
   test('[AC-08] @single-orientation a closed world only wiggles (no voice line), nobody walks and the child stays on the map', async ({ page }, testInfo) => {
@@ -249,7 +248,7 @@ test.describe('game-shell', () => {
     expect(after?.scene).toBe('MysteryEggScene');
     expect(after?.phase).toBe('map');
     expect(after?.map?.walkingTo).toBeNull();
-    expect(await getActiveScenes(page)).not.toContain('MysteryEggBuildScene');
+    expect(await getActiveScenes(page)).not.toContain('WorkshopL1Scene');
   });
 
   test('[AC-19] @single-orientation repeated taps on a closed world never accumulate rotation: the tile swings within its wiggle and returns to rest', async ({ page }, testInfo) => {
@@ -329,9 +328,9 @@ test.describe('game-shell', () => {
     const entry = await info(page);
     expect(Object.values(entry?.map?.friendFacing ?? {})).toEqual([1, 1, 1, 1]);
     await tap(page, 'skipBtn');
-    await waitForScene(page, 'MysteryEggBuildScene');
+    await waitForScene(page, 'WorkshopL1Scene');
     // Back on the re-entered map everyone faces the default side.
-    await waitInfo(page, (i) => i.scene === 'MysteryEggBuildScene' && i.ready, 'the Workshop never opened');
+    await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && i.ready, 'the Workshop never opened');
     await tap(page, 'backBtn');
     await waitForScene(page, 'MysteryEggScene');
     const map = await waitInfo(page, (i) => i.scene === 'MysteryEggScene' && i.phase === 'map', 'the map never came back');
@@ -447,8 +446,8 @@ test.describe('game-shell', () => {
     await expect.poll(() => spoken(page, since), { timeout: slideWaitMs((ENTRY_SLIDES.workshop ?? [])[0].lines) }).toEqual(expect.arrayContaining([['vo-shell-ws-1-hero', 'fr'], ['vo-shell-ws-1-narr', 'he']]));
     expect((entry.rects.skipBtn as Rect).width).toBeGreaterThanOrEqual(MIN_TAP_PX);
     await tap(page, 'skipBtn');
-    await waitForScene(page, 'MysteryEggBuildScene');
-    await waitInfo(page, (i) => i.scene === 'MysteryEggBuildScene' && i.ready && i.phase === 'intro', 'the game never opened after the skip');
+    await waitForScene(page, 'WorkshopL1Scene');
+    await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && i.ready && i.phase === 'build', 'the game never opened after the skip');
 
     // Leave the game (its back button), then arrive again: straight in, no entry slides.
     await tap(page, 'backBtn');
@@ -461,7 +460,7 @@ test.describe('game-shell', () => {
     for (;;) {
       const i = await info(page);
       if (i?.phase === 'entry') sawEntry = true;
-      if (i?.scene === 'MysteryEggBuildScene' && i.ready) break;
+      if ((i?.scene as string | undefined) === 'WorkshopL1Scene' && i?.ready) break;
       if (Date.now() > deadline) throw new Error(`the second arrival never opened the game; last info: ${JSON.stringify(i)}`);
       await page.waitForTimeout(80);
     }

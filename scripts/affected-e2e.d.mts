@@ -20,6 +20,8 @@ export interface WorldPath {
 export declare const SMOKE_SPECS: string[];
 export declare const PICKER_SPECS: string[];
 export declare const PICKER_HINTS: RegExp;
+export declare const GAMES_ROOM_REPLAY_SPEC: string;
+export declare const GAMES_ROOM_REPLAY_GAMES: Set<string>;
 export declare const WORLD_PATHS: WorldPath[];
 export declare const CORE_PATHS: RegExp[];
 export declare const GAME_RULES: GameRule[];

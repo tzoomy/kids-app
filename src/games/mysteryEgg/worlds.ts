@@ -30,7 +30,7 @@ export interface WorldDef {
   /** Waypoints that walkers take instead of `path[1]`: round the nest (never across the egg) onto the painted path. */
   approach: readonly Point2[];
   /** Scene started when the world's game opens (open worlds only). */
-  gameScene?: 'MysteryEggBuildScene';
+  gameScene?: 'WorkshopL1Scene';
 }
 
 /** The nest (home), the centre of the map (Gemini's layout anchor): the first point of every path. */
@@ -59,7 +59,7 @@ const last = (path: readonly Point2[]): Point2 => path[path.length - 1];
  * garden (1060,650); they sit on the painted clearings. Tap areas are the tiles' visible art (measured on the 2x files).
  */
 export const WORLDS: readonly WorldDef[] = [
-  { id: 'workshop', open: true, levels: 1, heartSlot: 0, piece: 'feather', x: 220, y: 230, artW: ART.w, artH: ART.h, hit: { x: 221, y: 250, w: 201, h: 204 }, door: last(WORKSHOP_PATH), path: WORKSHOP_PATH, approach: [{ x: 455, y: 600 }, { x: 455, y: 430 }], gameScene: 'MysteryEggBuildScene' },
+  { id: 'workshop', open: true, levels: 1, heartSlot: 0, piece: 'feather', x: 220, y: 230, artW: ART.w, artH: ART.h, hit: { x: 221, y: 250, w: 201, h: 204 }, door: last(WORKSHOP_PATH), path: WORKSHOP_PATH, approach: [{ x: 455, y: 600 }, { x: 455, y: 430 }], gameScene: 'WorkshopL1Scene' },
   { id: 'bakery', open: false, levels: 3, heartSlot: 1, piece: 'knit-square', x: 640, y: 180, artW: ART.w, artH: ART.h, hit: { x: 640, y: 214, w: 210, h: 174 }, door: last(BAKERY_PATH), path: BAKERY_PATH, approach: [{ x: 430, y: 600 }, { x: 418, y: 505 }] },
   { id: 'detective', open: false, levels: 3, heartSlot: 2, piece: 'pebble', x: 1060, y: 230, artW: ART.w, artH: ART.h, hit: { x: 1059, y: 262, w: 220, h: 178 }, door: last(DETECTIVE_PATH), path: DETECTIVE_PATH, approach: [{ x: 825, y: 600 }, { x: 825, y: 430 }] },
   { id: 'jungle', open: false, levels: 3, heartSlot: 3, piece: 'leaf', x: 220, y: 650, artW: ART.w, artH: ART.h, hit: { x: 220, y: 649, w: 234, h: 244 }, door: last(JUNGLE_PATH), path: JUNGLE_PATH, approach: [{ x: 600, y: 610 }] },

@@ -12,7 +12,7 @@ import {
   type VoLine,
   type VoRegistry,
 } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
-import { l20Def } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def } from './fixtures/workshop-l20/l20';
 
 async function microtasks(): Promise<void> {
   for (let i = 0; i < 10; i++) await Promise.resolve();

@@ -2,10 +2,10 @@
 // No buzzer, no "wrong" sound, ever: a failed run is told through the sleepers, the capybara mime and Bip's hint voice. The yawn sfx is
 // muted (tablet feedback: it sounds like a horse neigh); no substitute until the owner picks one.
 // The ladder maths (rungFor, next-needed) is the shared engine/hints.ts; this module is the L20 voice and feedback plan on top of it.
-import { lookup, register } from '../engine/hooks/registry';
-import type { FailPlanHook, WinFinaleHook } from '../engine/hooks/sceneHooks';
-import { nextNeeded as engineNextNeeded, partsFromPlacement, rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type NextNeeded as EngineNextNeeded, type PartState } from '../engine/hints';
-import type { EggSfx } from '../../eggSound';
+import { lookup, register } from '../../../../src/games/mysteryEgg/workshop/engine/hooks/registry';
+import type { FailPlanHook, WinFinaleHook } from '../../../../src/games/mysteryEgg/workshop/engine/hooks/sceneHooks';
+import { nextNeeded as engineNextNeeded, partsFromPlacement, rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type NextNeeded as EngineNextNeeded, type PartState } from '../../../../src/games/mysteryEgg/workshop/engine/hints';
+import type { EggSfx } from '../../../../src/games/mysteryEgg/eggSound';
 import { SLEEPERS, type L20Config, type L20PartKind, type SleeperId } from './l20.constants';
 import { l20Def, placementFrom } from './l20';
 

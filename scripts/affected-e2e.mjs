@@ -58,6 +58,18 @@ export let PICKER_SPECS = [];
  *
  * @type {{ id: string, game?: string, world?: string, content?: string, specPrefix: string | string[], extraSpecs?: string[], extraMatch?: RegExp[] }[]}
  */
+/** Games-room worlds that mount the AC-34 replay control (src/games/<game>/). */
+export const GAMES_ROOM_REPLAY_SPEC = 'tests/e2e/game-shell.games-room-replay.spec.ts';
+export const GAMES_ROOM_REPLAY_GAMES = new Set([
+  'restaurant',
+  'hiding',
+  'habitat',
+  'orchestra',
+  'sorting',
+  'picnic',
+  'balloon',
+]);
+
 export const WORLD_PATHS = [
   {
     id: 'home-workshop',
@@ -69,7 +81,6 @@ export const WORLD_PATHS = [
       /^src\/games\/mysteryEgg\/homeDoor\.ts$/,
       /^src\/games\/mysteryEgg\/workshopLevels\.ts$/,
       /^src\/games\/mysteryEgg\/MysteryEggScene\.ts$/,
-      /^src\/games\/mysteryEgg\/MysteryEggBuildScene\.ts$/,
       /^src\/games\/mysteryEgg\/workshop\/WorkshopScene\.ts$/,
       /^src\/games\/mysteryEgg\/(progress|types)\.ts$/,
       /^src\/game\/previewRoute\.ts$/,
@@ -215,7 +226,8 @@ export const WORLD_PATHS = [
     ],
   },
   {
-    // Mystery Egg / Workshop: one folder, several spec prefixes (shell, preview, workshop packs).
+    // Mystery Egg / Workshop: one folder, several spec prefixes (shell, preview, workshop packs). The Workshop level configs
+    // (src/content/workshop-levels/) and the engine test fixture (tests/unit/fixtures/workshop-l20/, the former L20 def) select it too.
     id: 'mystery-egg',
     game: 'mysteryEgg',
     specPrefix: ['mystery-egg', 'game-shell', 'workshop-', 'preview-route'],
@@ -225,7 +237,8 @@ export const WORLD_PATHS = [
       /^src\/game\/previewRoute\.ts$/,
       /^public\/manifest\.json$/,
       /^tests\/e2e\/preview-route\.spec\.ts$/,
-      /^tests\/unit\/workshop-l20[^/]*$/,
+      /^src\/content\/workshop-levels\//,
+      /^tests\/unit\/fixtures\/workshop-l20\//,
       /^public\/(art|audio)\/mystery-egg\//,
       /^tests\/unit\/(mystery-egg|game-shell)[^/]*$/,
       /^tests\/(unit|e2e)\/workshop-free-placement/,
@@ -386,6 +399,14 @@ function ruleFromWorld(world) {
  * must appear in some `specs` list or in SMOKE_SPECS.
  */
 const EXTRA_RULES = [
+  {
+    // Games-room replay (game-shell AC-34): a change to a world-only scene (PicnicScene, RestaurantScene, …)
+    // must also run the shared replay spec. Derived from GAMES_ROOM_REPLAY_GAMES; not extraSpecs on each
+    // world, so helpers/art listed in extraMatch stay world-only.
+    id: 'games-room-replay',
+    match: [...GAMES_ROOM_REPLAY_GAMES].map((game) => new RegExp(`^src\\/games\\/${game}\\/`)),
+    specs: [GAMES_ROOM_REPLAY_SPEC],
+  },
   {
     // The shared picker and station trail are the way into every world with 2+ games (and the coming-soon picker for a world with none).
     id: 'picker',

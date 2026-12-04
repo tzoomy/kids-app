@@ -6,7 +6,7 @@ import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { clearTrajectoryCache, trajectoryFor } from '../../src/games/mysteryEgg/workshop/engine/trajectory';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
-import { l20Def, placementFrom } from '../../src/games/mysteryEgg/workshop/levels/l20';
+import { l20Def, placementFrom } from './fixtures/workshop-l20/l20';
 
 const M = MatterModule as unknown as WorkshopMatter;
 const LIVE = placementFrom({ ramp: 'down-right', slots: [460, 620], scissors: 'A' });

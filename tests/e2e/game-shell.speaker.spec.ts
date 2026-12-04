@@ -1,5 +1,5 @@
 // Mystery Egg speaker animation (docs/specs/game-shell.md AC-31): while a character's voice line plays, that character gently moves (no
-// speech bubble); it stops when the line ends. Real taps on the page rectangles of the read hook only; `getMysteryEggInfo().speaking`
+// speech bubble); it stops when the line ends. It runs on Workshop L1 (a level config played by the generic level scene). Real taps on the page rectangles of the read hook only; `getMysteryEggInfo().speaking`
 // only reads state. The speaker is Bip (the robot): his tap rectangle must not resize or shift sideways while he speaks (hit area untouched;
 // the unit tests pin that the container itself is never written).
 import { test, expect, type Page } from '@playwright/test';
@@ -46,17 +46,15 @@ async function reachBuild(page: Page): Promise<void> {
   const deadline = Date.now() + 40_000;
   for (;;) {
     const i = await info(page);
-    if (i?.scene === 'MysteryEggBuildScene' && i.ready && i.phase === 'intro') break;
+    if ((i?.scene as string | undefined) === 'WorkshopL1Scene' && i?.ready && i.phase === 'build') break;
     if (i?.scene === 'MysteryEggScene' && i.phase === 'entry' && i.rects.skipBtn) await tap(page, 'skipBtn');
     if (Date.now() > deadline) throw new Error(`the Workshop never opened; last info: ${JSON.stringify(i)}`);
     await page.waitForTimeout(100);
   }
-  await tap(page, 'goBtn');
-  await waitInfo(page, (i) => i.phase === 'build', 'build phase never started');
 }
 
 test.describe('game-shell speaker animation', () => {
-  test('[AC-31] @single-orientation Bip is the speaker while his Hebrew hint plays (his tap rectangle keeps its size and place), the bunny speaks the French request, and nothing speaks when the line is over', async ({ page }, testInfo) => {
+  test('[AC-31] @single-orientation Bip is the speaker while his Hebrew hint plays (his tap rectangle keeps its size and place), and nothing speaks when the line is over', async ({ page }, testInfo) => {
     if (testInfo.project.name !== LANDSCAPE) test.skip();
     test.setTimeout(90_000);
     await reachBuild(page);
@@ -67,13 +65,13 @@ test.describe('game-shell speaker animation', () => {
 
     await tap(page, 'robot');
     const speaking = await waitInfo(page, (i) => i.speaking?.character === 'bip', "Bip never became the speaker after a tap on him", 8000);
-    expect(speaking.speaking?.lineId).toBe('vo-he-robot-help-1');
+    expect(speaking.speaking?.lineId).toBe('vo-he-ws-l02-hint'); // L1 (placeholder config) reuses L2's hint line
     // The motion is on his art only: the tap rectangle the hook reports (the container's hit area) stays put while he speaks.
     for (let n = 0; n < 8; n++) {
       const now = (await info(page))?.rects.robot as Rect | undefined;
       if (now) {
         expect(Math.abs(now.x - before.x), 'Bip tap rect x').toBeLessThanOrEqual(0.5);
-        // L1's Bip already floats up and down by his own idle tween (6 board px) on his container: only that may move him, never the speaker motion.
+        // Bip may float up and down by his own idle tween up and down by his own idle tween (6 board px) on his container: only that may move him, never the speaker motion.
         expect(Math.abs(now.y - before.y), 'Bip tap rect y').toBeLessThanOrEqual(8);
         expect(Math.abs(now.width - before.width), 'Bip tap rect width').toBeLessThanOrEqual(0.5);
         expect(Math.abs(now.height - before.height), 'Bip tap rect height').toBeLessThanOrEqual(0.5);
@@ -81,10 +79,6 @@ test.describe('game-shell speaker animation', () => {
       await page.waitForTimeout(60);
     }
     await waitInfo(page, (i) => i.speaking === null, 'Bip kept speaking after his line ended', 30_000);
-
-    await tap(page, 'bunny');
-    const bunny = await waitInfo(page, (i) => i.speaking?.character === 'narrator', 'the bunny never became the speaker of the French request', 8000);
-    expect(bunny.speaking?.lineId).toBe('vo-fr-instruction');
-    await waitInfo(page, (i) => i.speaking === null, 'the bunny kept speaking after the request ended', 30_000);
+    // (The bunny's French request was a line of the deleted handmade L1 board; the level configs have no bunny.)
   });
 });

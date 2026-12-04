@@ -14,7 +14,7 @@ describe('home-workshop routes', () => {
     expect(bootScene()).toBe('MysteryEggScene');
     expect(bootScene(null)).toBe('MysteryEggScene');
     expect(bootScene('')).toBe('MysteryEggScene');
-    expect(bootScene('WorkshopL20Scene')).toBe('WorkshopL20Scene');
+    expect(bootScene('WorkshopL2Scene')).toBe('WorkshopL2Scene');
   });
 
   it('[AC-08] closing the parent area returns to the games room only when it was open, else to the workshop', () => {
@@ -30,9 +30,10 @@ describe('home-workshop routes', () => {
     expect(decidePwaUpdate({ updateAvailable: true, screen: 'mystery-egg-build', startupGuardActive: false, applyInFlight: false })).toBe('defer');
   });
 
-  it('[AC-10] deep links still mean Workshop L20; a plain start URL still boots the profile select', () => {
-    expect(parsePreviewRoute('?level=20', '')?.scene).toBe('WorkshopL20Scene');
-    expect(parsePreviewRoute('', '#/workshop/20')?.scene).toBe('WorkshopL20Scene');
+  it('[AC-10] deep links still mean a Workshop level (L20 is gone: it boots normally); a plain start URL still boots the profile select', () => {
+    expect(parsePreviewRoute('?level=2', '')?.scene).toBe('WorkshopL2Scene');
+    expect(parsePreviewRoute('', '#/workshop/2')?.scene).toBe('WorkshopL2Scene');
+    expect(parsePreviewRoute('?level=20', '')).toBeNull();
     expect(bootTarget('', '')).toBe('profile-select');
   });
 });

@@ -226,11 +226,12 @@ test.describe('picnic train: levels', () => {
   test('[AC-06] high level: a seeded L8 (10 friends, how many are missing) is completed by real taps, panning along the train', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
-    await enterPicnic(page, 'profile-b', { level: 8, lang: 'en' });
+    await enterPicnic(page, 'profile-b', { level: 8, lang: 'en', sizeId: 'n10', missing: 3 });
     const info = await waitForPicnicReady(page);
     expect(info.level).toBe(8);
     expect(info.task).toBe('missing');
-    expect([9, 10]).toContain(info.size);
+    expect(info.size).toBe(10);
+    expect(info.target).toBe(3);
     expect(info.phase).toBe('answer');
     expect(servedCount(info)).toBe(info.size - info.target);
     expect(info.cards?.map((c) => c.value)).toEqual(Array.from({ length: info.size - 1 }, (_, i) => i + 1));

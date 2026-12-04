@@ -4,7 +4,7 @@
 // goes to the win (subclass finale) or the fail flow (the def's `hooks.failPlan` through engine/hooks/registry.ts, then the hint ladder:
 // glow, trajectory, break point, ghost, Bip). Voice: the keyed intro / goal hint (a tap on Bip) through the shared VO registry's chain player, the fail
 // lines and the finale through the id-based chain. Also the flip handle, the snap magnet and game speed, the HUD buttons, the ready
-// flag, shutdown cleanup and the read-hook plumbing. A level subclass (WorkshopL20Scene) only draws its art and tells its story.
+// flag, shutdown cleanup and the read-hook plumbing. A level subclass (WorkshopLevelScene, one instance per level config) only draws its art and tells its story.
 // Media (art, sfx, voice) may be missing: every key has a code-drawn / synth / chime placeholder (art.ts, eggSound.ts, voiceProvider.ts).
 import Phaser from 'phaser';
 import type { AppContext } from '../../../game/appContext';
@@ -39,7 +39,7 @@ import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
-import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement } from './l20Hud';
+import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement } from './hud';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';

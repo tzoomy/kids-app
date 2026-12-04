@@ -5,7 +5,7 @@
 // sandbag:hit-seesaw / lantern:floor are seesaw / heavyBall params.
 // Parsed at schema level here; `levels/index.ts` runs it through `validateLevelDef` (engine/loadDef.ts: registry cross-checks, factories, params)
 // at module load, and tests/unit/workshop-engine.schema.test.ts checks the same against the real registries.
-import { levelDef, type LevelDef, type Placement } from '../engine/levelDef';
+import { levelDef, type LevelDef, type Placement } from '../../../../src/games/mysteryEgg/workshop/engine/levelDef';
 import {
   BALL_START,
   BELL_MIN_ANGULAR,

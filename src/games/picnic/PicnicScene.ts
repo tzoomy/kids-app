@@ -5,7 +5,7 @@
 // - create() calls setAppScreen('picnic') and sets window.__GAME_READY__ = true.
 // - `getPicnicInfo(): PicnicInfo | null` (./types.ts). Rectangles are page CSS px (src/testing/pageRect.ts).
 //   `ready` is true only while input is accepted (not animating, not departing, not inside the 400 ms wrong-tap lock).
-// - Hooks live in src/game/createGame.ts under ?e2e=1: `getPicnicInfo()` and `seedPicnicLevel(level)`.
+// - Hooks live in src/game/createGame.ts under ?e2e=1: `getPicnicInfo()`, `seedPicnicLevel(level)`, and `seedPicnicBuild({ sizeId, missing })`.
 //   They only read or seed state; they never act in the game or navigate.
 // - Chrome test ids: hud-back, hud-help, help-card, help-card-close, star-count, leisure-balance. The request bubble is gone; a picnic-cloth replay button repeats the ask (game-shell AC-34).
 // - Pure rules live in ./picnicLogic.ts (TrainRound, PicnicTrialTracker), layout in ./picnicLayout.ts, art (with
@@ -44,6 +44,7 @@ import {
   levelLevers,
   numberLine,
   roundCandidates,
+  takePicnicBuildSeed,
   type LineRequest,
   type TrainPassenger,
   type TrainPlan,
@@ -363,8 +364,9 @@ export class PicnicScene extends Phaser.Scene {
     const levers = levelLevers(this.content.adaptive.levels[this.roundLevel - 1]);
     // The engine chooses the train size among the level's candidates (a known size right after a level drop).
     // Stretch levels (L9-L10): the engine picks the request (`add-a-b` / `sub-a-b`) instead of the train size.
-    const sizeId = this.skills.selectNextItem(this.roundLang, roundCandidates(levers));
-    this.plan = buildTrain({ levers, sizeId, random: Math.random });
+    const buildSeed = takePicnicBuildSeed();
+    const sizeId = buildSeed?.sizeId ?? this.skills.selectNextItem(this.roundLang, roundCandidates(levers));
+    this.plan = buildTrain({ levers, sizeId, random: Math.random, missing: buildSeed?.missing });
     this.round = new TrainRound(this.plan);
     this.tracker = new PicnicTrialTracker(sizeId, this.roundLang);
     this.foodOrder = this.shuffledFoods();

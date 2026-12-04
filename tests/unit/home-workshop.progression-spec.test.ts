@@ -8,9 +8,10 @@ const CODE = SPEC.split('\n')
   .join('\n')
   .replace(/test\('[^']*'/g, "test('title'");
 
-describe('home-workshop progression e2e is derived from the available-levels registry', () => {
-  it('[AC-13] [AC-15] the spec takes the expected next level and its scene from workshopLevelScenes, with no hardcoded level number', () => {
-    expect(CODE).toMatch(/workshopLevelScenes|availableWorkshopLevels|nextAvailableLevel/);
-    expect(CODE, 'a literal level number in an assertion, a scene key or the preview URL').not.toMatch(/toBe\(20\)|toContain\(20\)|WorkshopL20Scene|level=20/);
+describe('home-workshop progression e2e is derived from the level configs', () => {
+  it('[AC-13] [AC-15] the spec takes the expected next level and its scene from the level configs (src/content/workshop-levels, what the registry reads), with no hardcoded level number', () => {
+    // The e2e runner cannot evaluate Vite's import.meta.glob (the registry), so the spec reads the same config files from disk.
+    expect(CODE).toMatch(/src\/content\/workshop-levels/);
+    expect(CODE, 'a literal level number in an assertion, a scene key or the preview URL').not.toMatch(/toBe\(2\)|toContain\(2\)|WorkshopL2Scene|level=2\b/);
   });
 });
