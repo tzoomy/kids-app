@@ -26,24 +26,24 @@ export interface ReplayStyle {
   icon: number;
 }
 
-/** Palettes are read off each game's own art (see the comment per entry), not invented. Brief for Gemini's WebP; `body` is also the fallback disc. */
+/** Palettes are sampled from the delivered replay WebP disc. `body` is the plain-disc fallback when a file is missing. */
 export const REPLAY_STYLES: Record<ReplayGameId, ReplayStyle> = {
-  // Animal Restaurant: the cream plate on the wooden counter (restaurantArt: plate 0xfff3d6, counter wood 0xa97155).
-  restaurant: { shape: 'plate', body: 0xfff3d6, shade: 0xa97155, light: 0xf7f1e1, icon: 0x6b3f2a },
-  // Who's Hiding?: the meadow bushes (hiding scene: front bush 0x57c457, back bush 0x3ca33c).
-  hiding: { shape: 'bush', body: 0x57c457, shade: 0x3ca33c, light: 0xb6ec9a, icon: 0xfff8e1 },
-  // Shadow Match: the dark silhouettes (0x3b2a22) lit by the sun yellow of the sky.
-  shadow: { shape: 'night', body: 0x4a3830, shade: 0x2a1d17, light: 0xfff3a0, icon: 0xfff3a0 },
-  // Balloon Pop: the red balloon of the game's own art.
-  balloon: { shape: 'balloon', body: 0xe84a3b, shade: 0xb83226, light: 0xffffff, icon: 0xfff8e1 },
-  // Picnic Train: the red and white picnic cloth (picnic art green 0x4caf50 for the grass, cloth red from the sorting signs 0xe84a3b).
-  picnic: { shape: 'gingham', body: 0xe84a3b, shade: 0xb83226, light: 0xfff8e1, icon: 0xe84a3b },
-  // Sorting Beds: the wooden garden signs and beds (sortingFallbackArt wood 0xb87a4b, grain 0x9c6236, sign paper 0xfff5dc).
-  sorting: { shape: 'sign', body: 0xb87a4b, shade: 0x9c6236, light: 0xd99b66, icon: 0xfff5dc },
-  // Who Lives Here?: the cream disc with green leaves of the "?" home (0xfff3c4, leaves 0x57c457, ink green 0x2f5e3d).
-  habitat: { shape: 'leaf', body: 0xfff3c4, shade: 0xc9a777, light: 0x57c457, icon: 0x2f5e3d },
-  // Kitchen Orchestra: the orange pot and the gold studs (0xe8613c, 0xffc93c, cream panel 0xfff8e7).
-  orchestra: { shape: 'drum', body: 0xe8613c, shade: 0xb9431f, light: 0xffc93c, icon: 0xfff8e7 },
+  // Animal Restaurant: peach disc of the delivered replay WebP.
+  restaurant: { shape: 'plate', body: 0xf5b688, shade: 0xe09868, light: 0xffe0cc, icon: 0x6b3f2a },
+  // Who's Hiding?: pastel sage disc of the delivered replay WebP.
+  hiding: { shape: 'bush', body: 0xa4d89a, shade: 0x78b870, light: 0xd8f0c8, icon: 0xfff8e1 },
+  // Shadow Match: lavender disc of the delivered replay WebP.
+  shadow: { shape: 'night', body: 0xb8b4cc, shade: 0x9088a8, light: 0xe8e4f0, icon: 0xfff3a0 },
+  // Balloon Pop: sky-blue disc of the delivered replay WebP.
+  balloon: { shape: 'balloon', body: 0x68c8f0, shade: 0x3aa8d0, light: 0xd8f4fc, icon: 0xfff8e1 },
+  // Picnic Train: yellow disc of the delivered replay WebP.
+  picnic: { shape: 'gingham', body: 0xf5d428, shade: 0xe0b818, light: 0xfff4a8, icon: 0xe84a3b },
+  // Sorting Beds: apricot disc of the delivered replay WebP.
+  sorting: { shape: 'sign', body: 0xf5a858, shade: 0xe08838, light: 0xffd0a0, icon: 0xfff5dc },
+  // Who Lives Here?: mint disc of the delivered replay WebP.
+  habitat: { shape: 'leaf', body: 0x80e8b8, shade: 0x58c898, light: 0xd0f8e4, icon: 0x2f5e3d },
+  // Kitchen Orchestra: pink disc of the delivered replay WebP.
+  orchestra: { shape: 'drum', body: 0xf090b0, shade: 0xd06888, light: 0xffd0dc, icon: 0xfff8e7 },
 };
 
 export interface ReplaySpot {

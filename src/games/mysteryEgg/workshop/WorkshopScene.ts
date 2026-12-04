@@ -607,7 +607,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     });
   }
 
-  /** Bip's tap target: the art grown invisibly to at least 72 CSS px at the live board scale (in the container's local px), kept on the board. */
+  /** Bip's tap target: the art grown invisibly to at least 48 CSS px at the live board scale (in the container's local px), kept on the board. */
   protected fitRobotHit(): void {
     if (!this.robotView?.input?.hitArea) return;
     const art = displaySize('robot');
@@ -651,9 +651,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.container.setDepth(60);
     this.tweens.add({ targets: this.playBtn.container, scale: 1.05, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.registerControl('playBtn', this.playBtn);
-    // Play's grown 72 CSS px hit can reach into the board's free area at small scales: a press that lands on a part is that part's.
+    // Play's grown 48 CSS px hit can reach into the board's free area at small scales: a press that lands on a part is that part's.
     this.playBtn.setTapGuard((pointer) => this.pressYieldsToPart(pointer));
-    // The in-level home button (docs/specs/workshop-features.md AC-19): a 58 CSS px disc with a hit of at least 72 CSS px, re-fitted by refreshTouch.
+    // The in-level home button (docs/specs/workshop-features.md AC-19): a 58 CSS px disc whose hit matches the disc, re-fitted by refreshTouch.
     const hud = hudHomePlacement(this.touchScale);
     const back = makeButton(this, hud.x, hud.y, hud.disc, hud.disc, BUTTON.home, () => this.goBack(), 0);
     back.container.setDepth(700);
@@ -716,7 +716,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.refreshLevelTouch();
   }
 
-  /** Registers Play / Continue (any in-level control except home) and fits its hit now, so it is 72 CSS px from its first frame. */
+  /** Registers Play / Continue (any in-level control except home) and fits its hit now, so it is at least 48 CSS px from its first frame. */
   protected registerControl(key: EggTarget, b: EggButton): void {
     this.buttons.set(key, b);
     b.fitHit(minControlHitWorld(this.touchScale), BOARD_BOX);
@@ -730,7 +730,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.playBtn.container.setPosition(play.x, play.y);
   }
 
-  /** Play / Continue: invisible hit at least 72 CSS px, its centre nudged so the hit stays fully on the board. The art stays where it is drawn. */
+  /** Play / Continue: invisible hit at least 48 CSS px, its centre nudged so the hit stays fully on the board. The art stays where it is drawn. */
   private fitControlButtons(): void {
     const minWorld = minControlHitWorld(this.touchScale);
     for (const [key, b] of this.buttons) if (key !== 'backBtn') b.fitHit(minWorld, BOARD_BOX);

@@ -72,7 +72,7 @@ describe('games-room replay control', () => {
   });
 
   it('[AC-34] a present replay WebP stays at most 60 KB; a missing file is allowed (plain fallback) and is not queued', () => {
-    expect(REPLAY_ART_FILE_PX).toBe(192);
+    expect(REPLAY_ART_FILE_PX).toBe(512);
     expect(REPLAY_ART_MAX_BYTES).toBe(60 * 1024);
     expect([...REPLAY_ART_SHIPPED].sort()).toEqual(listShippedReplayArt());
     expect(REPLAY_ART_TO_QUEUE.map((s) => s.game).slice().sort()).toEqual([...REPLAY_ART_SHIPPED].sort());

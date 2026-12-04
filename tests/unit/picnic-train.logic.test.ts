@@ -305,6 +305,18 @@ describe('picnic-train: round plan (AC-18)', () => {
     }
   });
 
+  it('buildTrain treats a non-finite missing count as unset and still serves a valid missing round', () => {
+    const l = levers(7);
+    expect(l.task).toBe('missing');
+    const roll = () => seq(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9);
+    const fromNaN = buildTrain({ levers: l, sizeId: `n${l.setSize}`, random: roll(), missing: Number.NaN });
+    const unset = buildTrain({ levers: l, sizeId: `n${l.setSize}`, random: roll() });
+    expect(fromNaN.served.length).toBeGreaterThanOrEqual(1);
+    expect(fromNaN.served.length).toBeLessThan(fromNaN.size);
+    expect(fromNaN.target).toBe(fromNaN.size - fromNaN.served.length);
+    expect(fromNaN.served).toEqual(unset.served);
+  });
+
   it('[AC-18] scaffold flags: outline shows ghost items, symbol shows a tally of the train size, none shows neither', () => {
     const outline = plan(2);
     expect(outline.scaffold).toEqual({ ghostItems: true, tally: null });

@@ -38,6 +38,7 @@ test.describe('games-room replay control', () => {
     await noPromptBubble(page);
     const replay = await waitForReplay(page);
     expect(replay.game).toBe('restaurant');
+    expect(replay.hasArt).toBe(true);
     expect(replay.rect.width).toBeGreaterThan(20);
     expect(replay.rect.height).toBeGreaterThan(20);
 
@@ -62,6 +63,7 @@ test.describe('games-room replay control', () => {
     await noPromptBubble(page);
     const replay: ReplayInfo = await waitForReplay(page);
     expect(replay.game).toBe('hiding');
+    expect(replay.hasArt).toBe(true);
 
     const request = await waitForSpokenLine(page, (l) => l.lineId.startsWith('hiding.') && !l.lineId.includes('found') && !l.lineId.includes('help') && !l.lineId.includes('hint'), 25_000);
     const lineId = request.lineId;
