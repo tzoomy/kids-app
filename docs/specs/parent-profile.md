@@ -73,7 +73,7 @@ Not a game. Journey: profile select → `parent-gate-btn` (under `?e2e=1` the mu
 | AC-09 | A confirmed reset empties this child's skills and her Mystery Egg / Workshop progress (memory and storage) and keeps her settings, balance, stars and counters, the other child's data and global settings | 1 | unit, e2e | both | |
 | AC-10 | Cancel (or leaving the page) after the first tap resets nothing | 1 | unit | both | |
 | AC-11 | E2E: on a real age5 profile the French boost and מאתגר lift seeded started skills in storage (fr only / all, clamped, high levels kept, age2 untouched), persist across Back and reload, and toggling back lowers nothing | 1 | e2e+seed | both | `localStorage` seed |
-| AC-12 | E2E: reset progress asks twice, cancel keeps skills, confirm clears only this child's skills and keeps her difficulty, language and balance and the other child's skills | 1 | e2e+seed | both | `localStorage` seed |
+| AC-12 | E2E: reset progress asks twice, cancel keeps skills and Workshop progress, confirm clears this child's skills and her Mystery Egg / Workshop progress and keeps her difficulty, language and balance and the other child's skills and Workshop progress | 1 | e2e+seed | both | `localStorage` seed |
 | AC-13 | E2E: a language set on her page is saved per profile, reloads, and drives her game; two profiles hold different languages | 1 | e2e | @single-orientation | |
 | AC-14 | E2E: on a 360 px phone the page does not overflow and its tap targets (Back, reset progress, its confirm and cancel, reset balance, +5) are at least 44 px | 1 | e2e | both | |
 | AC-15 | E2E: the main settings screen has no global language select and lists both girls as cards of at least 44 px | 1 | e2e | @single-orientation | |
@@ -91,3 +91,4 @@ Not applicable. No new voice lines; Hebrew parent-addressed text is in `src/cont
 
 - 2026-11-24: created. Per-game level controls removed (supersedes the 2026-11-23 per-game rows); generic profile page, start-floor lift on switching ON, one child-wide progress reset.
 - `2026-12-03` — the existing איפוס התקדמות also resets this child's Workshop / Mystery Egg progress (`workshopLevel` = 1, completions, nest/egg pieces, entrySeen, intro); `#150`'s monotonic merge only applies when `epoch` matches, so a stale save cannot restore a reset. No new button — decided from the owner's bug report, no product change
+- `2026-12-03` — reset `epoch` is `max(stored.epoch + 1, now, lastIssued + 1)` so two overlapping resets cannot share an epoch; AC-12 wording includes Workshop progress — implementer's follow-up to #154, no product change
