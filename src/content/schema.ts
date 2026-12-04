@@ -2112,7 +2112,7 @@ export type TravelSuitcaseContent = z.infer<typeof TravelSuitcaseContentSchema>;
 /**
  * Memory Game (docs/specs/memory-game.md): a no-timer, no-fail pairs game in the Memory World. Levels 1-5 use identical pairs
  * (two cards with the same picture); levels 6-8 use related pairs (two different pictures that belong together).
- * `art` is either a registered art texture key or a `memory-<name>` procedural icon (see src/games/memory/cardArt.ts).
+ * `art` is either a registered art texture key or a `memory-<name>` art slot (public/art/memory/<name>.webp, see src/games/memory/artKeys.ts).
  */
 export const MemoryCardItemSchema = z.object({
   id: nonBlankString,
