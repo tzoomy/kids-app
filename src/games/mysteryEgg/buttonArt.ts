@@ -41,6 +41,14 @@ export function uiButtonUrl(id: UiButtonId, base: string): string {
   return `${b}${uiButtonPath(id)}`;
 }
 
+/** Build-time presence of `public/art/ui/<id>.webp`. Empty until Gemini lands the files; a rebuild then queues them. */
+const UI_BUTTON_WEBP = import.meta.glob('../../../public/art/ui/ui-*.webp');
+
+/** True when that button's WebP is in the repo, so the preload can queue it without a 404. */
+export function isDeliveredUiButton(id: UiButtonId): boolean {
+  return Object.keys(UI_BUTTON_WEBP).some((path) => path.endsWith(`/${id}.webp`));
+}
+
 export type PlaqueColours = { plate: number; outline: number };
 
 /** Plain rounded plaque, centred on (0, 0): fill, a soft bottom shade, and an outline. No icon. */
