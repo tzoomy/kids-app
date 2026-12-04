@@ -314,6 +314,30 @@ export class MemoryScene extends Phaser.Scene {
       .setOrigin(0.5);
     layer.add(prompt);
 
+    const grid = this.add.container(chrome.scroll.x, chrome.scroll.y).setDepth(0);
+    this.scrollGrid = grid;
+    const pairs = this.pairs();
+    const packed = computePickerSlots(pairs.length, chrome.scroll, chrome.landscape);
+    const contentH = packed.rows > 0 ? packed.slot[packed.slot.length - 1].y + packed.slot[packed.slot.length - 1].h / 2 : 0;
+    this.scrollMin = Math.min(0, chrome.scroll.height - contentH);
+    this.scrollY = Math.max(this.scrollMin, Math.min(0, this.scrollY));
+    grid.y = chrome.scroll.y + this.scrollY;
+
+    for (let i = 0; i < pairs.length; i++) {
+      const pair = pairs[i];
+      const slot = packed.slot[i];
+      grid.add(this.makePairCell(pair, slot.x, slot.y, slot.w, slot.h));
+    }
+    layer.add(grid);
+
+    const maskGfx = this.add.graphics().setVisible(false);
+    maskGfx.fillStyle(0xffffff, 1);
+    maskGfx.fillRect(chrome.scroll.x, chrome.scroll.y, chrome.scroll.width, chrome.scroll.height);
+    this.scrollMaskGfx = maskGfx;
+    grid.setMask(maskGfx.createGeometryMask());
+
+    // Count chips and Start/Surprise are added after the grid so they sit above it in input order
+    // (a GeometryMask clips drawing only; scrolled-off cells would otherwise swallow those taps).
     for (const c of chrome.counts) {
       const gfx = this.add.graphics();
       const on = c.count === this.pairCount;
@@ -326,7 +350,7 @@ export class MemoryScene extends Phaser.Scene {
           color: '#3b2a22',
         })
         .setOrigin(0.5);
-      const cell = this.add.container(c.x, c.y, [gfx, label]).setSize(c.size, c.size).setInteractive({ useHandCursor: true });
+      const cell = this.add.container(c.x, c.y, [gfx, label]).setSize(c.size, c.size).setDepth(2).setInteractive({ useHandCursor: true });
       const count = c.count;
       cell.on('pointerup', () => {
         if (this.drag?.moved) return;
@@ -348,29 +372,34 @@ export class MemoryScene extends Phaser.Scene {
       this.selected.length === this.pairCount,
       () => this.onStart(),
     );
+    this.surpriseBtn.container.setDepth(2);
+    this.startBtn.container.setDepth(2);
     layer.add([this.surpriseBtn.container, this.startBtn.container]);
+    layer.sort('depth');
+    this.syncPickerHits();
+  }
 
-    const grid = this.add.container(chrome.scroll.x, chrome.scroll.y);
-    this.scrollGrid = grid;
-    const pairs = this.pairs();
-    const packed = computePickerSlots(pairs.length, chrome.scroll, chrome.landscape);
-    const contentH = packed.rows > 0 ? packed.slot[packed.slot.length - 1].y + packed.slot[packed.slot.length - 1].h / 2 : 0;
-    this.scrollMin = Math.min(0, chrome.scroll.height - contentH);
-    this.scrollY = Math.max(this.scrollMin, Math.min(0, this.scrollY));
-    grid.y = chrome.scroll.y + this.scrollY;
-
-    for (let i = 0; i < pairs.length; i++) {
-      const pair = pairs[i];
-      const slot = packed.slot[i];
-      grid.add(this.makePairCell(pair, slot.x, slot.y, slot.w, slot.h));
+  /** GeometryMask does not clip input: cells scrolled outside the viewport must not stay interactive. */
+  private syncPickerHits(): void {
+    const area = this.pickerChrome?.scroll;
+    const grid = this.scrollGrid;
+    if (!area || !grid) return;
+    for (const obj of grid.list) {
+      const cell = obj as Phaser.GameObjects.Container;
+      const hw = cell.width / 2;
+      const hh = cell.height / 2;
+      const left = grid.x + cell.x - hw;
+      const right = grid.x + cell.x + hw;
+      const top = grid.y + cell.y - hh;
+      const bottom = grid.y + cell.y + hh;
+      const visible = left < area.x + area.width && right > area.x && top < area.y + area.height && bottom > area.y;
+      if (visible) {
+        if (!cell.input) cell.setInteractive({ useHandCursor: true });
+        else cell.input.enabled = true;
+      } else if (cell.input) {
+        cell.disableInteractive();
+      }
     }
-    layer.add(grid);
-
-    const maskGfx = this.add.graphics().setVisible(false);
-    maskGfx.fillStyle(0xffffff, 1);
-    maskGfx.fillRect(chrome.scroll.x, chrome.scroll.y, chrome.scroll.width, chrome.scroll.height);
-    this.scrollMaskGfx = maskGfx;
-    grid.setMask(maskGfx.createGeometryMask());
   }
 
   private paintChip(g: Phaser.GameObjects.Graphics, size: number, fill: number, glow = false): void {
@@ -435,7 +464,7 @@ export class MemoryScene extends Phaser.Scene {
     cell.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (this.drag?.moved) return;
       if (!this.pointerInScroll(p)) return;
-      this.togglePair(id);
+      this.togglePair(id, cell);
     });
     return cell;
   }
@@ -458,12 +487,33 @@ export class MemoryScene extends Phaser.Scene {
     this.layoutPicker();
   }
 
-  private togglePair(id: string): void {
+  private togglePair(id: string, cell?: Phaser.GameObjects.Container): void {
+    if (!this.selected.includes(id) && this.selected.length >= this.pairCount) {
+      this.feedbackSelectionFull(cell);
+      return;
+    }
     this.context.sfx.tap();
     this.session.reportInteraction();
     this.selected = this.selected.includes(id) ? this.selected.filter((x) => x !== id) : [...this.selected, id];
     this.persist();
     this.layoutPicker();
+  }
+
+  /** A gentle shake when the child taps another pair but already has N selected. */
+  private feedbackSelectionFull(cell?: Phaser.GameObjects.Container): void {
+    this.session.reportInteraction();
+    const target = cell ?? this.startBtn?.container;
+    if (!target) return;
+    this.tweens.killTweensOf(target);
+    const x = target.x;
+    this.tweens.add({
+      targets: target,
+      x: x + 8,
+      duration: 50,
+      yoyo: true,
+      repeat: 2,
+      onComplete: () => target.setX(x),
+    });
   }
 
   private onStart(): void {
@@ -515,6 +565,7 @@ export class MemoryScene extends Phaser.Scene {
   private setScroll(y: number): void {
     this.scrollY = Math.max(this.scrollMin, Math.min(0, y));
     if (this.scrollGrid && this.pickerChrome) this.scrollGrid.y = this.pickerChrome.scroll.y + this.scrollY;
+    this.syncPickerHits();
   }
 
   // ------------------------------------------------------------------ play
@@ -522,6 +573,7 @@ export class MemoryScene extends Phaser.Scene {
   private startRound(): void {
     this.resetFlags();
     this.phase = 'play';
+    this.clearOverlay();
     this.clearPicker();
     this.context.audio.stopAll();
     this.nameChain = Promise.resolve();
