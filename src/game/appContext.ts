@@ -27,6 +27,7 @@ import type {
   PotionLabContent,
   SinkOrFloatContent,
   MagicMagnetContent,
+  MemoryGameContent,
 } from '../content/schema';
 import heStrings from '../content/i18n/he.json';
 
@@ -51,6 +52,7 @@ export interface ContentBundle {
   potionLab: PotionLabContent;
   sinkOrFloat: SinkOrFloatContent;
   magicMagnet: MagicMagnetContent;
+  memory: MemoryGameContent;
   colouring: LeisureColouringContent;
   stickers: StickerBoardContent;
   shadow: ShadowMatchContent;

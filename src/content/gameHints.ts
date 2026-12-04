@@ -25,6 +25,7 @@ export const GAME_HINT_IDS: Record<PickerGameId, string> = {
   'sink-or-float': hintId('sink-or-float'),
   'magic-magnet': hintId('magic-magnet'),
   'sticker-board': hintId('sticker-board'),
+  'memory-game': hintId('memory-game'),
   bubbles: hintId('bubbles'),
   'leisure-colouring': hintId('leisure-colouring'),
 };

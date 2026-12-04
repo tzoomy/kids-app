@@ -38,6 +38,7 @@ export const GAME_SCENE: Record<string, string> = {
   'word-train': 'WordTrainScene',
   // Sticker Board is the only Art Studio game, so the building opens it directly (worldEntry kind "direct").
   'sticker-board': 'StickerBoardScene',
+  'memory-game': 'MemoryScene',
   'balloon-pop': 'BalloonScene',
   'picnic-train': 'PicnicScene',
   'number-bridge': 'NumberBridgeScene',
@@ -55,6 +56,7 @@ export const GAME_SCENE: Record<string, string> = {
 export const WORLD_ENTRY_GAME: Record<string, string> = {
   'leisure-corner': 'bubbles',
   'art-studio': 'sticker-board',
+  'memory-world': 'memory-game',
 };
 
 /** Worlds whose building opens the station-trail picker (2+ games); the value is the default (first) game to pick. */

@@ -18,6 +18,7 @@ export type PickerGameId =
   | 'sink-or-float'
   | 'magic-magnet'
   | 'sticker-board'
+  | 'memory-game'
   | 'bubbles'
   | 'leisure-colouring';
 
@@ -30,7 +31,7 @@ export interface PickerGame {
   /** Art asset key of the card picture (see pickerAssets.ts). */
   assetKey: string;
   /** Key of the Hebrew card label in `he.json` under `gamePicker`. */
-  labelKey: 'animalRestaurant' | 'kitchenOrchestra' | 'letterMonster' | 'travelSuitcase' | 'wordTrain' | 'sortingBeds' | 'balloonPop' | 'picnicTrain' | 'numberBridge' | 'whoIsHiding' | 'seedToFlower' | 'whoLivesHere' | 'shadowMatch' | 'potionLab' | 'sinkOrFloat' | 'magicMagnet' | 'stickerBoard' | 'bubbles' | 'colouring';
+  labelKey: 'animalRestaurant' | 'kitchenOrchestra' | 'letterMonster' | 'travelSuitcase' | 'wordTrain' | 'sortingBeds' | 'balloonPop' | 'picnicTrain' | 'numberBridge' | 'whoIsHiding' | 'seedToFlower' | 'whoLivesHere' | 'shadowMatch' | 'potionLab' | 'sinkOrFloat' | 'magicMagnet' | 'stickerBoard' | 'memoryGame' | 'bubbles' | 'colouring';
 }
 
 /**
@@ -178,6 +179,14 @@ export const WORLD_GAMES: readonly PickerGame[] = [
     sceneKey: 'StickerBoardScene',
     assetKey: 'picker-card-sticker-board',
     labelKey: 'stickerBoard',
+  },
+  // Memory World.
+  {
+    gameId: 'memory-game',
+    testId: 'game-picker-memory-game',
+    sceneKey: 'MemoryScene',
+    assetKey: 'picker-card-memory-game',
+    labelKey: 'memoryGame',
   },
 ];
 
