@@ -22,7 +22,7 @@ Balloons rise into the Number Garden sky; a voice names one of them and the chil
 
 ## Mechanic
 
-- A round is `trialsPerRound` (3) trials in one language. Each trial: 2–6 balloons rise from below the screen into a row (or two rows in portrait) and bob gently; the request is spoken ("Pop the red balloon!", "Éclate le chiffre trois !") and shown as an LTR prompt bubble. A speaker button replays it (not a hint).
+- A round is `trialsPerRound` (3) trials in one language. Each trial: 2–6 balloons rise from below the screen into a row (or two rows in portrait) and bob gently; the request is spoken ("Pop the red balloon!", "Éclate le chiffre trois !"). There is no DOM request bubble (game-shell AC-34); a balloon-shaped replay button (Gemini WebP `ui-replay-balloon`, plain disc fallback) repeats it (not a hint).
 - **Correct tap:** the balloon pops (pop sound, confetti, star to the HUD counter, star +1), a short "Pop!" line plays, the other balloons float away, and the next trial starts. Every third win plays the existing Hebrew praise clip `he.praise.0`.
 - **Wrong tap:** the balloon wobbles, nothing pops, the existing Hebrew retry clip (`he.retry.0` or `he.retry.1`) plays on the first wrong tap of a trial, then the request again. Age 2 (`demonstrate`): after a wrong tap or 6 s idle, the correct balloon pulses and sparkles and the request repeats. Age 5 (`repeat-then-demonstrate`): the first wrong tap repeats the request, the second shows the pulse. Mistakes never cost leisure.
 - **Leave:** `hud-back` returns to the map at any time; leaving is a round boundary for the engine.
@@ -115,7 +115,7 @@ Profile → tap the Number Garden building → tap the `game-picker-balloon-pop`
 
 - **Art:** no new files. Background: the existing `number-garden-bg-landscape` / `-portrait` scene art. Balloons are Phaser shapes (ellipse body, knot triangle, string line, highlight) in `PALETTE` colours with the `#3B2A22`-style dark outline; digit balloons show the numeral in a light-coloured balloon (colour is not a cue on digit levels). Picker card: placeholder (existing number-garden background) until Pass 2 card art.
 - **Animation:** existing helpers only: `popIn`/rise tween, `floatIdle`, `wobble`, `hintPulse`, `pressSquash`, `Juice` bursts, `flyArc` star.
-- **RTL:** Hebrew HUD chrome is the existing restaurant HUD; the prompt bubble and numerals are LTR learning tokens.
+- **RTL:** Hebrew HUD chrome is the existing restaurant HUD; numerals are LTR learning tokens.
 - **Voice table** (device TTS through `AudioManager.play`; no new recordings):
 
 | lineId | lang | Text | Trigger |

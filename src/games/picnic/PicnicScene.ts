@@ -7,7 +7,7 @@
 //   `ready` is true only while input is accepted (not animating, not departing, not inside the 400 ms wrong-tap lock).
 // - Hooks live in src/game/createGame.ts under ?e2e=1: `getPicnicInfo()`, `seedPicnicLevel(level)`, and `seedPicnicBuild({ sizeId, missing })`.
 //   They only read or seed state; they never act in the game or navigate.
-// - Chrome test ids: hud-back, hud-help, prompt-bubble, help-card, help-card-close, star-count, leisure-balance.
+// - Chrome test ids: hud-back, hud-help, help-card, help-card-close, star-count, leisure-balance. The request bubble is gone; a picnic-cloth replay button repeats the ask (game-shell AC-34).
 // - Pure rules live in ./picnicLogic.ts (TrainRound, PicnicTrialTracker), layout in ./picnicLayout.ts, art (with
 //   procedural fallbacks) in ./picnicArt.ts. One train = one adaptive trial = one round.
 // - Tap targets are at least 64 CSS px in both orientations; the train is panned, never shrunk, while it is tapped.
@@ -26,7 +26,6 @@ import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect } from '../../testing/pageRect';
 import type { Lang } from '../templates/choiceServe';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
-import { rtlIsolate } from '../sorting/sortingVoice';
 import { taskInstructionLang, type TaskTrack } from '../../core/audio/taskInstruction';
 import {
   HELP_LINE,
@@ -65,6 +64,8 @@ import {
 import { PICNIC_LINE_TEXT } from './picnicVoice';
 import type { PicnicInfo } from './types';
 import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
+import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
 export type { PicnicInfo, PicnicPassengerInfo, PicnicTask, PageRect } from './types';
 
@@ -101,6 +102,7 @@ export class PicnicScene extends Phaser.Scene {
   private roundLang: Lang = 'en';
   private track: TaskTrack = 'age5';
   private ready = false;
+  private replayButton?: ReplayButtonHandle;
   private tries = 0;
   private lockedUntil = 0;
   private token = 0;
@@ -182,6 +184,7 @@ export class PicnicScene extends Phaser.Scene {
 
     addBackground(this, this.scale.width, this.scale.height);
     this.buildHud();
+    this.replayButton = createReplayButton(this, { game: 'picnic', spot: replaySpot(this.scale.width, this.scale.height), depth: 900, onTap: () => this.onReplayButton() });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.startRound(true);
     window.__GAME_READY__ = true;
@@ -244,10 +247,11 @@ export class PicnicScene extends Phaser.Scene {
   // -------------------------------------------------------------------------------------------
 
   private cleanup(): void {
+    this.replayButton?.destroy();
+    this.replayButton = undefined;
     this.token++;
     this.hintTimer?.remove();
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.reportListening(false);
     this.session.reportCelebrating(false);
     this.session.exit();
@@ -290,7 +294,6 @@ export class PicnicScene extends Phaser.Scene {
   private goBack(): void {
     this.context.audio.stopAll();
     this.context.store.persist();
-    this.context.shell.clearPromptBubble();
     transitionTo(this, 'MapScene', { style: 'iris' });
   }
 
@@ -340,14 +343,6 @@ export class PicnicScene extends Phaser.Scene {
     return askLine(plan, taskInstructionLang(this.track, this.roundLang));
   }
 
-  private showAskBubble(): void {
-    if (!this.plan) return;
-    const line = this.currentAsk(this.plan);
-    const text = PICNIC_LINE_TEXT[line.lineId] ?? '';
-    // Hebrew needs an RTL isolate inside the LTR bubble; EN/FR must not be wrapped.
-    this.context.shell.setPromptBubble(line.lang === 'he' ? rtlIsolate(text) : text, () => this.replayAsk());
-  }
-
   // -------------------------------------------------------------------------------------------
   // Trains (one train = one adaptive trial = one round)
   // -------------------------------------------------------------------------------------------
@@ -378,7 +373,6 @@ export class PicnicScene extends Phaser.Scene {
     this.foodCursor = 0;
 
     this.buildTrainScene();
-    this.showAskBubble();
     void (async () => {
       const root = this.trainRoot;
       const target = this.round && this.round.phase === 'give' ? this.focusTransform().x : this.overviewTransform().x;
@@ -609,6 +603,12 @@ export class PicnicScene extends Phaser.Scene {
 
   private pulse(target: Phaser.GameObjects.Container, restScale: number): Promise<void> {
     return hintPulse(this, target, restScale);
+  }
+
+  /** The replay button: repeats the ask in a live, ready train while the help card is closed (a voluntary replay, never a hint). */
+  private onReplayButton(): void {
+    if (!canReplay({ hasRound: this.plan !== null, done: this.round === null || this.round.phase === 'depart', ready: this.ready, helpOpen: this.helpOpen })) return;
+    this.replayAsk();
   }
 
   private replayAsk(): void {

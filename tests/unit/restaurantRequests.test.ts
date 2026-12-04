@@ -11,7 +11,6 @@ import { AnimalRestaurantContentSchema } from '@/content/schema';
 import { AudioManager } from '@/core/audio';
 import type { AudioProvider, SpeechRequest } from '@/core/audio/types';
 import { TrialTracker } from '@/games/restaurant/trialTracker';
-import { showsPromptBubble } from '@/games/restaurant/voiceRules';
 
 const restaurant = loadAnimalRestaurant();
 const levels = restaurant.adaptive.levels as ChoiceServeLevel[];
@@ -208,19 +207,16 @@ describe('L9: negation + voice-only', () => {
     const round = buildRound(items, L9, 'en', seededRandom(2), 'apple', frames);
     expect(round.audioOnly).toBe(true);
     expect(round.promptText).toBeTruthy();
-    expect(showsPromptBubble(round.audioOnly)).toBe(false);
   });
 
   it('L8 keeps its visual cues, and so does every level below L9', () => {
     expect(buildRound(items, L8, 'en', seededRandom(2), 'apple', frames).audioOnly).toBe(false);
-    expect(showsPromptBubble(false)).toBe(true);
   });
 
-  it('every level below L9 shows the prompt bubble', () => {
+  it('every level below L9 is not voice-only', () => {
     for (const level of levels.slice(0, 8)) {
       const round = buildRound(items, level, 'en', seededRandom(2), 'apple', frames);
       expect(round.audioOnly).toBe(false);
-      expect(showsPromptBubble(round.audioOnly)).toBe(true);
     }
   });
 });

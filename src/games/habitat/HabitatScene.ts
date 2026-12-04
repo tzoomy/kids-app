@@ -8,8 +8,8 @@
 //   current animal is on the path and home taps are accepted.
 // - Hooks live in src/game/createGame.ts under ?e2e=1: `getHabitatInfo()` and `seedHabitatLevel(level)`.
 //   They only read or seed state; they never act in the game or navigate.
-// - Chrome test ids: hud-back, hud-help, prompt-bubble, help-card, help-card-close, star-count, leisure-balance (the
-//   restaurant HUD, the prompt bubble and the help overlay via context.shell).
+// - Chrome test ids: hud-back, hud-help, help-card, help-card-close, star-count, leisure-balance (RestaurantHud via context.shell;
+//   the request bubble is gone; a leaf-disc replay button repeats the ask, game-shell AC-34).
 // - Pure rules live in ./habitatRound.ts, layout in ./habitatLayout.ts, voice in ./habitatVoice.ts. The scene reuses
 //   the Sorting Beds trial tracker, wrong-tap lock, shake and hop helpers, and the shared adaptive engine.
 // - One tap on a home places the current animal (no select step). A wrong tap keeps the animal on the path and locks
@@ -33,12 +33,13 @@ import { nextRoundLanguage } from '../restaurant/trialTracker';
 import { SortingTrialTracker, WRONG_TAP_LOCK_MS } from '../sorting/sortingLogic';
 import { hopToward, shakeBed } from '../sorting/sortingMotion';
 import { addBackground } from '../sorting/sortingArt';
-import { rtlIsolate } from '../sorting/sortingVoice';
 import { buildHabitatRound, chooseFirstAnimal, levelLevers, type HabitatLevers, type HabitatRoundPlan } from './habitatRound';
 import { computeHabitatLayout, type HabitatHomeLayout, type HabitatLayout, type LayoutRect } from './habitatLayout';
-import { HABITAT_HE_TEXT, askHeLineId, askLines, correctLines, helpLine, wrongLines, type SpeechLine } from './habitatVoice';
+import { askLines, correctLines, helpLine, wrongLines, type SpeechLine } from './habitatVoice';
 import type { HabitatInfo } from './types';
 import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
+import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
 export type { HabitatInfo, HabitatHomeInfo, HabitatCurrentAnimal } from './types';
 
@@ -99,6 +100,7 @@ export class HabitatScene extends Phaser.Scene {
   private fadingCover?: Phaser.GameObjects.Container;
   private tracker: SortingTrialTracker | null = null;
   private ready = false;
+  private replayButton?: ReplayButtonHandle;
   private lockedUntil = 0;
   private token = 0;
   private speakSeq = 0;
@@ -162,6 +164,7 @@ export class HabitatScene extends Phaser.Scene {
 
     this.addBackdrop();
     this.buildHud();
+    this.replayButton = createReplayButton(this, { game: 'habitat', spot: replaySpot(this.scale.width, this.scale.height), depth: 900, onTap: () => this.onReplayButton() });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.startRound(true);
     window.__GAME_READY__ = true;
@@ -182,7 +185,7 @@ export class HabitatScene extends Phaser.Scene {
       level: this.roundLevel,
       lang: this.roundLang,
       request: this.levers.request,
-      textBubble: !this.levers.audioOnly,
+      textBubble: false,
       animalHidden: this.levers.hideAnimal && current !== null && current.cover !== undefined,
       homes: this.homes.map((h) => ({
         id: h.home.id,
@@ -211,10 +214,11 @@ export class HabitatScene extends Phaser.Scene {
   // -------------------------------------------------------------------------------------------
 
   private cleanup(): void {
+    this.replayButton?.destroy();
+    this.replayButton = undefined;
     this.token++;
     this.hintTimer?.remove();
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.reportListening(false);
     this.session.reportCelebrating(false);
     this.session.exit();
@@ -260,7 +264,6 @@ export class HabitatScene extends Phaser.Scene {
   private goBack(): void {
     this.context.audio.stopAll();
     this.context.store.persist();
-    this.context.shell.clearPromptBubble();
     transitionTo(this, 'MapScene', { style: 'iris' });
   }
 
@@ -318,14 +321,6 @@ export class HabitatScene extends Phaser.Scene {
     }
   }
 
-  private showBubble(): void {
-    if (!this.levers || this.levers.audioOnly) {
-      this.context.shell.clearPromptBubble();
-      return;
-    }
-    this.context.shell.setPromptBubble(rtlIsolate(HABITAT_HE_TEXT[askHeLineId(this.levers)]), () => this.replay());
-  }
-
   // -------------------------------------------------------------------------------------------
   // Rounds
   // -------------------------------------------------------------------------------------------
@@ -360,7 +355,6 @@ export class HabitatScene extends Phaser.Scene {
     this.animalIndex = 0;
 
     this.buildStage();
-    this.showBubble();
     void (async () => {
       await wait(this, 450);
       if (token !== this.token) return;
@@ -544,6 +538,12 @@ export class HabitatScene extends Phaser.Scene {
       void hopToward(this, this.current.character.root, target.layout.settle.x, target.layout.settle.feetY);
     }
     void this.sayAll(askLines(this.content, this.current.animal, this.levers!, this.roundLang), token);
+  }
+
+  /** The replay button: repeats the request in a live, ready round while the help card is closed (a voluntary replay, never a hint). */
+  private onReplayButton(): void {
+    if (!canReplay({ hasRound: this.plan !== null, done: this.current === null, ready: this.ready, helpOpen: this.helpOpen })) return;
+    this.replay();
   }
 
   private replay(): void {

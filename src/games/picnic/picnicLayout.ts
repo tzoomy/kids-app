@@ -13,7 +13,7 @@ export interface LayoutRect {
   height: number;
 }
 
-/** Top band covered by the DOM HUD bar and the prompt bubble. */
+/** Top band reserved for the DOM HUD bar. */
 export const TOP_RESERVED = 128;
 export const MIN_TAP = 64;
 /** Seat cushion centres as a fraction of a piece's width (read off art/train/car.svg and car-single.svg). */

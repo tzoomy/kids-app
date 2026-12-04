@@ -8,7 +8,7 @@
 //   when the current flower is in the basket and bed taps are accepted.
 // - Hooks live in src/game/createGame.ts under ?e2e=1: `getSortingInfo()` and `seedSortingLevel(level)`.
 //   They only read or seed state; they never act in the game or navigate.
-// - Chrome test ids: hud-back, hud-help, prompt-bubble, help-card, help-card-close (RestaurantHud, renderPromptBubble,
+// - Chrome test ids: hud-back, hud-help, help-card, help-card-close (RestaurantHud; the request bubble is gone, a wooden-sign replay button repeats the rule, game-shell AC-34;
 //   showHelpOverlay via context.shell). star-count and leisure-balance come from the same HUD.
 // - Pure rules live in ./sortingLogic.ts, layout in ./sortingLayout.ts, art (with procedural fallbacks) in
 //   ./sortingArt.ts, Phaser motion in ./sortingMotion.ts (ANIM_PROFILE.sorting).
@@ -50,10 +50,12 @@ import {
 import { computeSortingLayout, type BedSlotLayout, type LayoutRect, type SortingLayout } from './sortingLayout';
 import { addBackground, makeBasket, makeBed, makeFlower, makeRuleIcon, makeSign } from './sortingArt';
 import { bloomFlowers, dropIntoBed, hopToward, shakeBed, switchRule } from './sortingMotion';
-import { SORTING_LINE_TEXT, rtlIsolate } from './sortingVoice';
+import { SORTING_LINE_TEXT } from './sortingVoice';
 import { taskInstructionLang, type TaskLang, type TaskTrack } from '../../core/audio/taskInstruction';
 import type { SortingInfo, SortRule } from './types';
 import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
+import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
 export type { SortingInfo, SortingBedInfo, SortingCurrentItem, SortRule, SortAttribute, FlowerColor, FlowerShape, FlowerSize, PageRect } from './types';
 
@@ -109,6 +111,7 @@ export class SortingScene extends Phaser.Scene {
   private current: { plan: RoundFlowerPlan; view: Phaser.GameObjects.Container; tries: number } | null = null;
   private tracker: SortingTrialTracker | null = null;
   private ready = false;
+  private replayButton?: ReplayButtonHandle;
   private lockedUntil = 0;
   private token = 0;
   private speakSeq = 0;
@@ -172,6 +175,7 @@ export class SortingScene extends Phaser.Scene {
     });
 
     addBackground(this, this.scale.width, this.scale.height);
+    this.replayButton = createReplayButton(this, { game: 'sorting', spot: replaySpot(this.scale.width, this.scale.height), depth: 900, onTap: () => this.onReplayButton() });
     this.buildHud();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.startRound(true);
@@ -230,10 +234,11 @@ export class SortingScene extends Phaser.Scene {
   // -------------------------------------------------------------------------------------------
 
   private cleanup(): void {
+    this.replayButton?.destroy();
+    this.replayButton = undefined;
     this.token++;
     this.hintTimer?.remove();
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.reportListening(false);
     this.session.reportCelebrating(false);
     this.session.exit();
@@ -275,7 +280,6 @@ export class SortingScene extends Phaser.Scene {
   private goBack(): void {
     this.context.audio.stopAll();
     this.context.store.persist();
-    this.context.shell.clearPromptBubble();
     transitionTo(this, 'MapScene', { style: 'iris' });
   }
 
@@ -329,13 +333,6 @@ export class SortingScene extends Phaser.Scene {
     return taskInstructionLang(this.track, this.roundLang);
   }
 
-  private showRuleBubble(): void {
-    const line = ruleLine(this.rule, this.taskLang());
-    const text = SORTING_LINE_TEXT[line.lineId] ?? '';
-    // Hebrew needs an RTL isolate inside the LTR bubble; EN/FR must not be wrapped.
-    this.context.shell.setPromptBubble(line.lang === 'he' ? rtlIsolate(text) : text, () => this.replayRule());
-  }
-
   // -------------------------------------------------------------------------------------------
   // Rounds
   // -------------------------------------------------------------------------------------------
@@ -373,7 +370,6 @@ export class SortingScene extends Phaser.Scene {
     this.flowerIndex = 0;
 
     this.buildGarden();
-    this.showRuleBubble();
     void (async () => {
       await wait(this, 350);
       if (token !== this.token) return;
@@ -587,6 +583,12 @@ export class SortingScene extends Phaser.Scene {
     void this.say(ruleLine(this.rule, this.taskLang()), HE_LINE_MAX_MS);
   }
 
+  /** The replay button: repeats the rule in a live, ready round while the help card is closed (a voluntary replay, never a hint). */
+  private onReplayButton(): void {
+    if (!canReplay({ hasRound: this.plan !== null, done: this.current === null, ready: this.ready, helpOpen: this.helpOpen })) return;
+    this.replayRule();
+  }
+
   private replayRule(): void {
     this.session.reportInteraction();
     if (this.current) {
@@ -695,7 +697,6 @@ export class SortingScene extends Phaser.Scene {
     this.rule = plan.ruleAfterSwitch;
     this.ruleSwitched = true;
     for (const b of this.beds) b.accepts = { ...(b.plan.acceptsAfterSwitch ?? b.accepts) };
-    this.showRuleBubble();
     const flips = this.beds.map((b) => switchRule(this, b.sign, () => this.fillPlaque(b.sign, b.accepts, this.presentation!, b.slot)));
     await Promise.all([...flips, this.say(switchLine(this.rule, this.taskLang()), HE_LINE_MAX_MS)]);
     if (token !== this.token) return;

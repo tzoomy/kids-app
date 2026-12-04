@@ -5,6 +5,8 @@ import path from 'node:path';
 import {
   CORE_PATHS,
   GAME_RULES,
+  GAMES_ROOM_REPLAY_GAMES,
+  GAMES_ROOM_REPLAY_SPEC,
   PICKER_HINTS,
   PICKER_SPECS,
   SMOKE_SPECS,
@@ -110,7 +112,7 @@ describe('affected e2e selection', () => {
 
   it('a game-only change selects that game specs and not the whole suite', () => {
     const picked = selectAffectedE2e(['src/games/sorting/sortingLogic.ts']);
-    expect(picked).toEqual(['tests/e2e/sorting-beds.journey.spec.ts', 'tests/e2e/sorting-beds.platform.spec.ts']);
+    expect(picked).toEqual(['tests/e2e/game-shell.games-room-replay.spec.ts', 'tests/e2e/sorting-beds.journey.spec.ts', 'tests/e2e/sorting-beds.platform.spec.ts']);
   });
 
   it('picnic train files select the picnic train specs, and a picker change also re-runs the sorting journey', () => {
@@ -120,7 +122,7 @@ describe('affected e2e selection', () => {
       'tests/e2e/picnic-train.platform.spec.ts',
       'tests/e2e/picnic-train.portrait-phone.spec.ts',
     ];
-    expect(selectAffectedE2e(['src/games/picnic/picnicLogic.ts'])).toEqual(picnicSpecs);
+    expect(selectAffectedE2e(['src/games/picnic/picnicLogic.ts'])).toEqual([GAMES_ROOM_REPLAY_SPEC, ...picnicSpecs].sort());
     expect(selectAffectedE2e(['src/content/games/picnic-train.json'])).toEqual(picnicSpecs);
     expect(selectAffectedE2e(['tests/unit/picnic-train.logic.test.ts'])).toEqual(picnicSpecs);
     const picker = selectAffectedE2e(['src/ui/picker/pickerModel.ts']);
@@ -163,6 +165,7 @@ describe('affected e2e selection', () => {
 
   it('orchestra game selects the orchestra picker and reverse specs', () => {
     expect(selectAffectedE2e(['src/games/orchestra/orchestraGame.ts'])).toEqual([
+      GAMES_ROOM_REPLAY_SPEC,
       'tests/e2e/kitchen-orchestra.picker.spec.ts',
       'tests/e2e/kitchen-orchestra.reverse.spec.ts',
     ]);
@@ -426,7 +429,7 @@ describe('affected e2e selection', () => {
 
   it('Balloon Pop changes select its journey and floating-stage specs only', () => {
     const balloonSpecs = ['tests/e2e/balloon-pop.floating.spec.ts', 'tests/e2e/balloon-pop.journey.spec.ts'];
-    expect(selectAffectedE2e(['src/games/balloon/BalloonScene.ts'])).toEqual(balloonSpecs);
+    expect(selectAffectedE2e(['src/games/balloon/BalloonScene.ts'])).toEqual([GAMES_ROOM_REPLAY_SPEC, ...balloonSpecs].sort());
     expect(selectAffectedE2e(['src/content/games/balloon-pop.json'])).toEqual(balloonSpecs);
   });
 
@@ -507,7 +510,7 @@ describe('affected e2e diff-base fallbacks', () => {
     expect(calls).toEqual([['abc123...HEAD']]);
     expect(r.warning).toBeNull();
     expect(r.changed).toEqual(['src/games/sorting/sortingLogic.ts']);
-    expect(r.specs).toEqual(['tests/e2e/sorting-beds.journey.spec.ts', 'tests/e2e/sorting-beds.platform.spec.ts']);
+    expect(r.specs).toEqual(['tests/e2e/game-shell.games-room-replay.spec.ts', 'tests/e2e/sorting-beds.journey.spec.ts', 'tests/e2e/sorting-beds.platform.spec.ts']);
   });
 
   it('a docs-only diff legitimately selects nothing and does not warn', () => {
@@ -673,9 +676,11 @@ describe('affected e2e world path map and core paths', () => {
   });
 
   it('a world game folder, content JSON or src/worlds/<world>* file selects only that world\'s prefix specs', () => {
-    expect(selectAffectedE2e(['src/games/restaurant/RestaurantScene.ts']).every((s) => s.startsWith('tests/e2e/animal-restaurant'))).toBe(true);
-    expect(selectAffectedE2e(['src/content/games/animal-restaurant.json'])).toEqual(
-      selectAffectedE2e(['src/games/restaurant/RestaurantScene.ts']),
+    const restaurant = selectAffectedE2e(['src/games/restaurant/RestaurantScene.ts']);
+    expect(restaurant.every((s) => s.startsWith('tests/e2e/animal-restaurant') || s === GAMES_ROOM_REPLAY_SPEC)).toBe(true);
+    expect(restaurant).toContain(GAMES_ROOM_REPLAY_SPEC);
+    expect(selectAffectedE2e(['src/content/games/animal-restaurant.json']).filter((s) => s !== GAMES_ROOM_REPLAY_SPEC)).toEqual(
+      restaurant.filter((s) => s !== GAMES_ROOM_REPLAY_SPEC),
     );
     expect(selectAffectedE2e(['src/worlds/worldTrail.ts']).every((s) => s.startsWith('tests/e2e/station-trail'))).toBe(true);
     expect(selectAffectedE2e(['src/worlds/mapBear.ts'])).toEqual([
@@ -683,6 +688,25 @@ describe('affected e2e world path map and core paths', () => {
       'tests/e2e/wardrobe.pass2.spec.ts',
     ]);
     expect(selectAffectedE2e(['src/worlds/gamesRoomBackdrop.ts'])).toEqual(HOME_SPECS);
+  });
+
+  it('a change to a games-room scene also selects the shared replay spec', () => {
+    const scenes = [
+      'src/games/restaurant/RestaurantScene.ts',
+      'src/games/hiding/HidingScene.ts',
+      'src/games/hiding/ShadowScene.ts',
+      'src/games/balloon/BalloonScene.ts',
+      'src/games/picnic/PicnicScene.ts',
+      'src/games/sorting/SortingScene.ts',
+      'src/games/habitat/HabitatScene.ts',
+      'src/games/orchestra/OrchestraScene.ts',
+    ];
+    expect(new Set(scenes.map((f) => f.split('/')[2]))).toEqual(GAMES_ROOM_REPLAY_GAMES);
+    for (const f of scenes) {
+      expect(selectAffectedE2e([f]), f).toContain(GAMES_ROOM_REPLAY_SPEC);
+    }
+    // World-only helpers and art listed in extraMatch stay off the shared replay spec.
+    expect(selectAffectedE2e(['src/anim/trainLayout.ts'])).not.toContain(GAMES_ROOM_REPLAY_SPEC);
   });
 
   it('core engine, shell+hud, audio, storage, main.ts, package/vite/playwright config and .github select the full suite', () => {

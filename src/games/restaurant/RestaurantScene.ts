@@ -15,12 +15,14 @@ import { flyArc, hintPulse, invitePulse, popIn, popOut, pressSquash, wait, wobbl
 import { computeRestaurantLayout, type RestaurantLayout } from './restaurantLayout';
 import { heLine, heVariant } from '../../content/voiceLines';
 import type { SpeechRequest } from '../../core/audio/types';
-import { crossedWholeMinute, shouldPraise, shouldSayRetry, showsPromptBubble } from './voiceRules';
+import { crossedWholeMinute, shouldPraise, shouldSayRetry } from './voiceRules';
 import { DEPTH, addCounterFront, buildPlate, detachFood, paintBackground, type PlateView } from './restaurantArt';
 import { setAppScreen } from '../../pwa';
 import { loadOutfitArt } from '../../core/wardrobe/outfitArt';
 import { currentOutfitItems, dressCharacter, wearsOutfit } from '../../core/wardrobe/dress';
 import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
+import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
 /** ?e2e=1 seed (hook `seedRestaurantKind`): the next customer is this kind, once; then the random pick resumes. */
 let seededKind: string | undefined;
@@ -111,6 +113,7 @@ export class RestaurantScene extends Phaser.Scene {
   private roundToken = 0;
   private lastKind = '';
   private helpOpen = false;
+  private replayButton?: ReplayButtonHandle;
   /** True while the Hebrew intro line plays, so the auto-hint does not cut it off. */
   private introPlaying = false;
   private introPending = true;
@@ -179,6 +182,7 @@ export class RestaurantScene extends Phaser.Scene {
     paintBackground(this, this.layout);
     addCounterFront(this, this.layout);
     this.createAnimalHitArea();
+    this.replayButton = createReplayButton(this, { game: 'restaurant', spot: replaySpot(this.scale.width, this.scale.height), depth: 60, onTap: () => this.replayRequest() });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
 
@@ -190,6 +194,8 @@ export class RestaurantScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    this.replayButton?.destroy();
+    this.replayButton = undefined;
     this.roundToken++;
     this.round = null;
     this.character?.destroy();
@@ -238,7 +244,6 @@ export class RestaurantScene extends Phaser.Scene {
   private goBack(): void {
     this.context.audio.stopAll();
     this.context.store.persist();
-    this.context.shell.clearPromptBubble();
     transitionTo(this, 'MapScene', { style: 'iris' });
   }
 
@@ -267,14 +272,15 @@ export class RestaurantScene extends Phaser.Scene {
       .zone((h.left + h.right) / 2, (h.top + h.bottom) / 2, h.right - h.left, h.bottom - h.top)
       .setDepth(DEPTH.animalHit)
       .setInteractive({ useHandCursor: true });
-    this.animalHit.on('pointerdown', () => {
-      if (!this.round || this.round.done) return;
-      // Ignore taps while the animal is still hopping in; the intro/request starts by itself.
-      if (this.character?.state === 'enter') return;
-      this.session.reportInteraction();
-      this.character?.poke();
-      void this.speakPrompt();
-    });
+    this.animalHit.on('pointerdown', () => this.replayRequest());
+  }
+
+  /** A voluntary replay (the animal or the replay button): no try, no hint. Ignored with no round, a won round, the help card open or the animal still hopping in. */
+  private replayRequest(): void {
+    if (!canReplay({ hasRound: Boolean(this.round), done: Boolean(this.round?.done), ready: this.character?.state !== 'enter', helpOpen: this.helpOpen })) return;
+    this.session.reportInteraction();
+    this.character?.poke();
+    void this.speakPrompt();
   }
 
   /** The bear wears the profile's outfit (no-op for the other animals); the art loads lazily and re-dresses on arrival. */
@@ -375,9 +381,7 @@ export class RestaurantScene extends Phaser.Scene {
       this.plates.push(view);
     });
 
-    // Voice-only levels give no visual cue: the request is only heard (the animal can be tapped to repeat it).
-    if (showsPromptBubble(spec.audioOnly)) this.context.shell.setPromptBubble(spec.promptText, () => this.speakPrompt());
-    else this.context.shell.clearPromptBubble();
+    // The request is only heard (no written bubble): the animal and the plate-shaped replay button repeat it.
 
     if (this.ageConfig.hintMode === 'demonstrate') {
       this.hintTimer = this.time.delayedCall(this.ageConfig.hintDelayMs, () => this.giveHint());
@@ -567,7 +571,6 @@ export class RestaurantScene extends Phaser.Scene {
     this.introPlaying = false;
     this.correctCount++;
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.complete();
     this.context.recordCompletedRound('language-house', 'animal-restaurant');
     const state = this.profileState();

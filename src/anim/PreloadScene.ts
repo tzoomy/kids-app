@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import { getArtManifest } from './artRegistry';
 import { queueArtManifest } from './assetLoader';
+import { queueReplayArt } from '../ui/gameReplayButton';
 import { PALETTE } from '../assets/colors';
 import { setAppScreen } from '../pwa';
 import { createPreloadGate, type PreloadGate, type PreloadGateState } from './preloadGate';
@@ -38,7 +39,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    const queued = queueArtManifest(this, getArtManifest(), import.meta.env.BASE_URL);
+    const queued = queueArtManifest(this, getArtManifest(), import.meta.env.BASE_URL) + queueReplayArt(this, import.meta.env.BASE_URL);
     this.queuedKeys = this.load.list.entries.map((f) => f.key);
     if (queued === 0) return;
     this.load.xhr.timeout = FILE_TIMEOUT_MS;

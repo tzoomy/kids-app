@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 // Shared by vite.config.ts and vitest.config.ts so the build-time constants stay in sync.
@@ -46,10 +46,26 @@ function formatBuildDate(now: Date): string {
   return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
 }
 
+/** Games whose `public/art/ui/replay-<game>.webp` is present in this build (empty until Gemini lands the files). */
+export function listShippedReplayArt(publicDir: string = path.resolve(__dirname, '..', 'public')): string[] {
+  const dir = path.join(publicDir, 'art', 'ui');
+  try {
+    return readdirSync(dir)
+      .flatMap((name) => {
+        const m = /^replay-([a-z]+)\.webp$/.exec(name);
+        return m ? [m[1]] : [];
+      })
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
 export function buildDefines(): Record<string, string> {
   return {
     __APP_VERSION__: JSON.stringify(readVersion()),
     __GIT_SHA__: JSON.stringify(readGitSha()),
     __BUILD_DATE__: JSON.stringify(formatBuildDate(new Date())),
+    __REPLAY_ART_SHIPPED__: JSON.stringify(listShippedReplayArt()),
   };
 }

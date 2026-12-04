@@ -39,8 +39,3 @@ export const SORTING_LINE_TEXT: Record<string, string> = {
   'sorting.word.big.fr': 'grande',
   'sorting.word.small.fr': 'petite',
 };
-
-/** Wraps Hebrew in a right-to-left isolate so it renders correctly inside the LTR-isolated prompt bubble. */
-export function rtlIsolate(text: string): string {
-  return `\u2067${text}\u2069`;
-}

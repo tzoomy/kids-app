@@ -26,7 +26,7 @@ Dark silhouettes of the Nature Lab animals stand in the Who's Hiding? meadow. A 
 
 ## Mechanic
 
-- A trial: 2–6 silhouettes pop in; the cue is spoken (and shown as an LTR prompt bubble): sound levels say "Meow, meow! Who is it?" / "Miaou, miaou ! Qui est-ce ?", name levels say "Find the cat!" / "Trouve le chat !". A speaker button replays it (not a hint).
+- A trial: 2–6 silhouettes pop in; the cue is spoken: sound levels say "Meow, meow! Who is it?" / "Miaou, miaou ! Qui est-ce ?", name levels say "Find the cat!" / "Trouve le chat !". There is no DOM request bubble (game-shell AC-34); a silhouette-disc replay button (Gemini WebP `ui-replay-shadow`, plain disc fallback) repeats it (not a hint).
 - **Correct tap:** the silhouette regains its colours (reveal), sparkles, a star flies to the HUD (star +1), the animal is happy and says "It's the cat!" / "C'est le chat !" (learning language), then "זה חתול!" (Hebrew). The other silhouettes fade. Every third win plays `he.praise.0`.
 - **Wrong tap:** the silhouette wobbles and stays dark; nothing is revealed. Age 2: retry clip (first wrong tap) and a hint (the right silhouette pulses and sparkles, the cue repeats). Age 5: the first wrong tap repeats the cue after the retry clip; later ones show the hint. Age 2 also gets the idle hint after 6 s. A wrong tap cancels a pending idle hint (no double hint). Mistakes never cost leisure.
 - **Names:** **Open decision for the owner:** on reveal, the name is spoken in the round's learning language and then in Hebrew (not EN + FR + HE in a row), on both tracks.

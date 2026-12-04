@@ -5,6 +5,7 @@ const SPEC = 'tests/e2e/mystery-egg.journey.spec.ts';
 const SHELL_SPEC = 'tests/e2e/game-shell.journey.spec.ts';
 const NITS_SPEC = 'tests/e2e/game-shell.nits.spec.ts';
 const SPEAKER_SPEC = 'tests/e2e/game-shell.speaker.spec.ts';
+const REPLAY_SPEC = 'tests/e2e/game-shell.games-room-replay.spec.ts';
 const ROUTE_SPEC = 'tests/e2e/preview-route.spec.ts';
 const FREE_SPEC = 'tests/e2e/workshop-free-placement.spec.ts';
 const FEATURES_SPEC = 'tests/e2e/workshop-features.spec.ts';
@@ -21,11 +22,11 @@ describe('mystery-egg affected e2e mapping', () => {
       'tests/unit/mystery-egg.run.test.ts',
       'tests/unit/game-shell.progress.test.ts',
     ]) {
-      expect([...selectAffectedE2e([f])].sort(), f).toEqual([SHELL_SPEC, NITS_SPEC, SPEAKER_SPEC, SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC, PACK_SPEC].sort());
+      expect([...selectAffectedE2e([f])].sort(), f).toEqual([SHELL_SPEC, NITS_SPEC, SPEAKER_SPEC, REPLAY_SPEC, SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC, PACK_SPEC].sort());
     }
     // The hub is the home screen since PR-H1 (docs/specs/home-workshop.md): it also selects the three H1 specs.
     expect([...selectAffectedE2e(['src/games/mysteryEgg/MysteryEggScene.ts'])].sort()).toEqual(
-      [SHELL_SPEC, NITS_SPEC, SPEAKER_SPEC, SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC, PACK_SPEC, 'tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'].sort(),
+      [SHELL_SPEC, NITS_SPEC, SPEAKER_SPEC, REPLAY_SPEC, SPEC, ROUTE_SPEC, FREE_SPEC, FEATURES_SPEC, PACK_SPEC, 'tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'].sort(),
     );
   });
 

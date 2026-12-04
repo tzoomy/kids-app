@@ -58,6 +58,18 @@ export let PICKER_SPECS = [];
  *
  * @type {{ id: string, game?: string, world?: string, content?: string, specPrefix: string | string[], extraSpecs?: string[], extraMatch?: RegExp[] }[]}
  */
+/** Games-room worlds that mount the AC-34 replay control (src/games/<game>/). */
+export const GAMES_ROOM_REPLAY_SPEC = 'tests/e2e/game-shell.games-room-replay.spec.ts';
+export const GAMES_ROOM_REPLAY_GAMES = new Set([
+  'restaurant',
+  'hiding',
+  'habitat',
+  'orchestra',
+  'sorting',
+  'picnic',
+  'balloon',
+]);
+
 export const WORLD_PATHS = [
   {
     id: 'home-workshop',
@@ -387,6 +399,14 @@ function ruleFromWorld(world) {
  * must appear in some `specs` list or in SMOKE_SPECS.
  */
 const EXTRA_RULES = [
+  {
+    // Games-room replay (game-shell AC-34): a change to a world-only scene (PicnicScene, RestaurantScene, …)
+    // must also run the shared replay spec. Derived from GAMES_ROOM_REPLAY_GAMES; not extraSpecs on each
+    // world, so helpers/art listed in extraMatch stay world-only.
+    id: 'games-room-replay',
+    match: [...GAMES_ROOM_REPLAY_GAMES].map((game) => new RegExp(`^src\\/games\\/${game}\\/`)),
+    specs: [GAMES_ROOM_REPLAY_SPEC],
+  },
   {
     // The shared picker and station trail are the way into every world with 2+ games (and the coming-soon picker for a world with none).
     id: 'picker',

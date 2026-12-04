@@ -17,9 +17,9 @@ test.describe('who lives here: age-5 mystery animal', () => {
     expect(info.animalHidden).toBe(true);
     expect(info.homes).toHaveLength(4);
     const lang = info.lang;
-    expect(info.textBubble).toBe(true);
+    expect(info.textBubble).toBe(false);
     await waitForSpokenLine(page, (l) => l.lineId === `habitat.mystery.${info.currentAnimal.id}.${lang}`, 30_000);
-    await expect(page.locator('[data-testid="prompt-bubble"]')).toBeVisible();
+    await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
 
     await tapHome(page, wrongHomeId(info));
     // A miss replays the old descriptive clue; the animal stays hidden.

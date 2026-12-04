@@ -16,13 +16,15 @@ import { setAppScreen } from '../../pwa';
 import { loadOutfitArt } from '../../core/wardrobe/outfitArt';
 import { currentOutfitItems, dressCharacter, wearsOutfit } from '../../core/wardrobe/dress';
 import { TrialTracker, nextRoundLanguage } from '../restaurant/trialTracker';
-import { crossedWholeMinute, shouldPraise, shouldSayRetry, showsPromptBubble } from '../restaurant/voiceRules';
+import { crossedWholeMinute, shouldPraise, shouldSayRetry } from '../restaurant/voiceRules';
 import { type Lang } from '../templates/choiceServe';
 import type { SpeechRequest } from '../../core/audio/types';
 import { MISSING_INTRO_HE_ID, buildHidingRound, eligibleAnimalIds, isCorrectBush, missingLines, type HidingRoundSpec } from './hidingRound';
 import { computeShadowLayout, type ShadowSlot } from './shadowLayout';
 import { animalFeetY, computeHidingLayout, BUSH_ART, type BushSlot, type HidingLayout } from './hidingLayout';
 import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
+import { canReplay } from '../../ui/gameReplayStyle';
 
 export interface HidingRoundInfo {
   /**
@@ -127,7 +129,7 @@ export class HidingScene extends Phaser.Scene {
   private missingPhase: 'peek' | 'gone' | 'back' | 'answer' | null = null;
   /** The Hebrew "Who is missing?" rule line plays before the first missing round of a visit. */
   private missingIntroPending = true;
-  private replayButton?: Phaser.GameObjects.Container;
+  private replayButton?: ReplayButtonHandle;
   private ready = false;
   private hinted = false;
   private hintTimer?: Phaser.Time.TimerEvent;
@@ -219,7 +221,6 @@ export class HidingScene extends Phaser.Scene {
     this.clearCards();
     if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.reportListening(false);
     this.session.reportCelebrating(false);
     this.session.exit();
@@ -271,7 +272,6 @@ export class HidingScene extends Phaser.Scene {
   private goBack(): void {
     this.context.audio.stopAll();
     this.context.store.persist();
-    this.context.shell.clearPromptBubble();
     transitionTo(this, 'MapScene', { style: 'iris' });
   }
 
@@ -376,9 +376,6 @@ export class HidingScene extends Phaser.Scene {
     const pops: Array<Promise<void>> = [];
     spec.choices.forEach((animal, i) => pops.push(this.buildBush(animal, this.layout.bushes[i], spec, i)));
 
-    if (showsPromptBubble(spec.level.audioOnly)) this.context.shell.setPromptBubble(spec.promptText, () => this.replay());
-    else this.context.shell.clearPromptBubble();
-
     void Promise.all(pops).then(async () => {
       if (token !== this.roundToken || !this.round || this.round.done) return;
       this.ready = true;
@@ -443,7 +440,6 @@ export class HidingScene extends Phaser.Scene {
     const lines = missingLines(content, lang)!;
     this.layout = computeHidingLayout(this.scale.width, this.scale.height, spec.level.choiceCount);
     this.buildReplayButton();
-    this.context.shell.clearPromptBubble();
     this.missingPhase = 'peek';
     await Promise.all(spec.choices.map((animal, i) => this.buildBush(animal, this.layout.bushes[i], spec, i)));
     if (!alive()) return;
@@ -490,7 +486,6 @@ export class HidingScene extends Phaser.Scene {
     if (!alive()) return;
     this.missingPhase = 'answer';
     this.ready = true;
-    if (showsPromptBubble(spec.level.audioOnly)) this.context.shell.setPromptBubble(spec.promptText, () => this.replay());
     void this.speakPrompt();
     this.scheduleIdleHint();
   }
@@ -543,7 +538,6 @@ export class HidingScene extends Phaser.Scene {
     this.speakSeq++;
     this.correctCount++;
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.complete();
     this.context.recordCompletedRound('nature-lab', 'who-is-hiding');
     const state = this.profileState();
@@ -627,34 +621,13 @@ export class HidingScene extends Phaser.Scene {
   }
 
   private buildReplayButton(): void {
-    const { x, y, radius } = this.layout.replay;
-    const circle = this.add.circle(0, 0, radius, 0xffffff).setStrokeStyle(5, 0x3b2a22);
-    const g = this.add.graphics();
-    g.fillStyle(0x3b2a22, 1);
-    // Speaker: a small box and a cone, then two sound arcs.
-    g.fillRect(-20, -9, 12, 18);
-    g.fillTriangle(-8, -9, 8, -22, 8, 22);
-    g.fillTriangle(-8, 9, 8, -22, 8, 22);
-    g.lineStyle(4, 0x3b2a22, 1);
-    g.beginPath();
-    g.arc(10, 0, 11, -0.9, 0.9);
-    g.strokePath();
-    g.beginPath();
-    g.arc(10, 0, 21, -0.9, 0.9);
-    g.strokePath();
-    const button = this.add.container(x, y, [circle, g]).setDepth(DEPTH.ui);
-    button.setInteractive(new Phaser.Geom.Circle(0, 0, radius), Phaser.Geom.Circle.Contains);
-    if (button.input) button.input.cursor = 'pointer';
-    button.on('pointerdown', () => {
-      void pressSquash(this, button);
-      this.replay();
-    });
-    this.replayButton = button;
+    this.replayButton?.destroy();
+    this.replayButton = createReplayButton(this, { game: 'hiding', spot: this.layout.replay, depth: DEPTH.ui, onTap: () => this.replay() });
   }
 
-  /** A voluntary replay (speaker or prompt bubble). It is not a hint and never touches the tracker. */
+  /** A voluntary replay (the replay button). It is not a hint and never touches the tracker. */
   private replay(): void {
-    if (!this.round || this.round.done || !this.ready || this.helpOpen) return;
+    if (!this.round || !canReplay({ hasRound: Boolean(this.round), done: Boolean(this.round?.done), ready: this.ready, helpOpen: this.helpOpen })) return;
     this.session.reportInteraction();
     void this.speakPrompt();
   }
@@ -838,7 +811,6 @@ export class HidingScene extends Phaser.Scene {
     this.speakSeq++;
     this.correctCount++;
     this.context.audio.stopAll();
-    this.context.shell.clearPromptBubble();
     this.session.complete();
     this.context.recordCompletedRound('nature-lab', 'who-is-hiding');
     const state = this.profileState();

@@ -16,14 +16,14 @@ async function tapPlate(page: Page, info: RoundInfo, index: number): Promise<voi
 }
 
 test.describe('animal restaurant: age-5 stretch', () => {
-  test('[AC-48] L10 colour + count: the request names a count and a colour, the bubble shows it, and the right plate earns a star', async ({ page }) => {
+  test('[AC-48] L10 colour + count: the request names a count and a colour, and the right plate earns a star', async ({ page }) => {
     test.setTimeout(90_000);
     const info = await enterAt(page, 10);
     expect(info.request).toBe('count-attribute');
     expect(info.choiceCount).toBe(4);
     expect(info.correctIndices).toHaveLength(1);
     expect(info.visualCue).toBe(true);
-    await expect(page.locator('[data-testid="prompt-bubble"]')).toBeVisible();
+    await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
     const spoken = await waitForSpokenLine(page, (l) => l.lineId.startsWith('countattr.') && l.lang === info.language, 25_000);
     expect(spoken.lineId).toMatch(/^countattr\.(apple|banana|pear)\.\w+\.[23]\.(en|fr)$/);
     await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);

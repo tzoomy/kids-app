@@ -10,8 +10,8 @@ test.describe('animal restaurant: map journey', () => {
     expect(await getActiveScenes(page)).not.toContain('MapScene');
 
     const info = await waitForRoundReady(page);
-    expect(info.visualCue).toBe(true); // a fresh age-2 profile shows the prompt bubble
-    await expect(page.locator('[data-testid="prompt-bubble"]')).toBeVisible();
+    expect(info.visualCue).toBe(true); // a fresh age-2 profile is not voice-only
+    await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
 
     // The food request was spoken (as a clip or as device TTS) in the round's language.
     expect(['en', 'fr']).toContain(info.language);
