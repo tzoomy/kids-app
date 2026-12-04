@@ -32,3 +32,10 @@ export const REPLAY_ART_SLOTS: readonly ReplayArtSlot[] = REPLAY_GAME_IDS.map((g
   key: replayArtKey(game),
   path: replayArtPath(game),
 }));
+
+/** Games whose WebP is in this build. Queue only these, so a missing file never becomes a Phaser console.error at boot. */
+export const REPLAY_ART_SHIPPED: readonly ReplayGameId[] = (__REPLAY_ART_SHIPPED__ as ReplayGameId[]).filter((id) =>
+  (REPLAY_GAME_IDS as readonly string[]).includes(id),
+);
+
+export const REPLAY_ART_TO_QUEUE: readonly ReplayArtSlot[] = REPLAY_ART_SLOTS.filter((s) => REPLAY_ART_SHIPPED.includes(s.game));

@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { assetUrl } from '../anim/assetLoader';
 import { pressSquash } from '../anim/tweens';
 import { gameRectToPageRect, type Rect } from '../testing/pageRect';
-import { REPLAY_ART_DISPLAY_PX, REPLAY_ART_SLOTS, replayArtKey } from './gameReplayArt';
+import { REPLAY_ART_DISPLAY_PX, REPLAY_ART_TO_QUEUE, replayArtKey } from './gameReplayArt';
 import { GAME_INK, REPLAY_STYLES, type ReplayGameId, type ReplaySpot } from './gameReplayStyle';
 
 const OUTLINE = 5;
@@ -40,7 +40,7 @@ export function activeReplayButton(): ReplayButtonHandle | null {
 /** Queues the eight replay WebP files on a Phaser loader. Missing files only warn; the button uses the plain fallback. */
 export function queueReplayArt(scene: Phaser.Scene, base: string): number {
   let queued = 0;
-  for (const slot of REPLAY_ART_SLOTS) {
+  for (const slot of REPLAY_ART_TO_QUEUE) {
     if (scene.textures.exists(slot.key)) continue;
     scene.load.image(slot.key, assetUrl(base, slot.path));
     queued++;

@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { REPLAY_ART_FILE_PX, REPLAY_ART_MAX_BYTES, REPLAY_ART_SLOTS, replayArtKey, replayArtPath } from '@/ui/gameReplayArt';
+import { REPLAY_ART_FILE_PX, REPLAY_ART_MAX_BYTES, REPLAY_ART_SHIPPED, REPLAY_ART_SLOTS, REPLAY_ART_TO_QUEUE, replayArtKey, replayArtPath } from '@/ui/gameReplayArt';
+import { listShippedReplayArt } from '../../build/buildDefines';
 import {
   GAME_INK,
   REPLAY_GAME_IDS,
@@ -70,12 +71,17 @@ describe('games-room replay control', () => {
     }
   });
 
-  it('[AC-34] a present replay WebP stays at most 60 KB; a missing file is allowed (plain fallback)', () => {
+  it('[AC-34] a present replay WebP stays at most 60 KB; a missing file is allowed (plain fallback) and is not queued', () => {
     expect(REPLAY_ART_FILE_PX).toBe(192);
     expect(REPLAY_ART_MAX_BYTES).toBe(60 * 1024);
+    expect([...REPLAY_ART_SHIPPED].sort()).toEqual(listShippedReplayArt());
+    expect(REPLAY_ART_TO_QUEUE.map((s) => s.game)).toEqual([...REPLAY_ART_SHIPPED]);
     for (const slot of REPLAY_ART_SLOTS) {
       const file = path.join(PUBLIC, slot.path);
-      if (!existsSync(file)) continue;
+      if (!existsSync(file)) {
+        expect(REPLAY_ART_SHIPPED).not.toContain(slot.game);
+        continue;
+      }
       const bytes = statSync(file).size;
       expect(bytes, `${slot.path} is ${bytes} bytes`).toBeGreaterThan(0);
       expect(bytes, `${slot.path} is ${bytes} bytes, cap ${REPLAY_ART_MAX_BYTES}`).toBeLessThanOrEqual(REPLAY_ART_MAX_BYTES);
