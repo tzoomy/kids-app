@@ -72,13 +72,13 @@ describe('workshop L2-L4 trays', () => {
     expect(methodBody(source, 'returnToTray')).toMatch(/scaleX: this\.traySign\(part\) \* def\.trayScale/);
   });
 
-  it('[AC-07] L4: the plank stands at 90° centred on its spot; the ramp sits at the sim pose (812, 580) in P1', () => {
+  it('[AC-07] L4: the plank stands at 90° centred on its spot (Band 1 split: no decoy ramp); L5: the plank lies flat (0°) over the gap', () => {
     const def = LEVELS[4];
     const P1 = def.placement.sockets.find((s) => s.id === 'P1');
     expect(P1?.at).toEqual({ x: 802, y: 580 });
     expect(packBoardPose(4, 'plank', 'P1', P1?.at ?? { x: 0, y: 0 })).toEqual({ x: 802, y: 580, angle: 90 });
-    expect(packBoardPose(4, 'plank', 'P3', { x: 1080, y: 580 })).toEqual({ x: 1080, y: 580, angle: 90 });
-    expect(packBoardPose(4, 'ramp', 'P1', P1?.at ?? { x: 0, y: 0 })).toEqual({ x: 812, y: 580, angle: 0 });
+    const G = LEVELS[5].placement.sockets.find((s) => s.id === 'G');
+    expect(packBoardPose(5, 'plank', 'G', G?.at ?? { x: 0, y: 0 })).toEqual({ ...G?.at, angle: 0 });
     // Every other level / part: the drop pose, unturned.
     expect(packBoardPose(2, 'ramp', 'S1', { x: 640, y: 380 })).toEqual({ x: 640, y: 380, angle: 0 });
     expect(methodBody(source, 'place')).toMatch(/this\.boardPose\(part\.def, socketId, \{ x, y \}\)/);
@@ -87,16 +87,17 @@ describe('workshop L2-L4 trays', () => {
     expect(methodBody(source, 'finishBipSlide')).not.toMatch(/setAngle\(0\)/);
   });
 
-  it('[AC-07] L4: the ramp is refused on P2 and P3 (they take the plank only); P1 takes both', () => {
+  it('[AC-07] L4 (Band 1 split): P1 is the only spot and takes the plank within its 130 px radius; L6: the plank decoy is refused on A, the ramp snaps there', () => {
     const def = LEVELS[4];
     const sockets = def.placement.sockets;
     const touch = minHitWorld(1);
-    for (const id of ['P2', 'P3']) {
-      const at = sockets.find((s) => s.id === id)?.at ?? { x: 0, y: 0 };
-      expect(resolveSocketDrop('ramp', at, new Set(), sockets, touch, { magnet: true, cssPerWorld: 1 })).toMatchObject({ accepted: false });
-      expect(resolveSocketDrop('plank', at, new Set(), sockets, touch, { magnet: true, cssPerWorld: 1 })).toMatchObject({ accepted: true, socketId: id });
-    }
-    for (const kind of ['plank', 'ramp']) expect(resolveSocketDrop(kind, { x: 802, y: 580 }, new Set(), sockets, touch, { magnet: true, cssPerWorld: 1 })).toMatchObject({ accepted: true, socketId: 'P1' });
+    expect(sockets.map((s) => s.id)).toEqual(['P1']);
+    expect(resolveSocketDrop('plank', { x: 802 + 120, y: 580 }, new Set(), sockets, touch, { magnet: true, cssPerWorld: 1 })).toMatchObject({ accepted: true, socketId: 'P1' });
+    expect(resolveSocketDrop('ramp', { x: 802, y: 580 }, new Set(), sockets, touch, { magnet: true, cssPerWorld: 1 })).toMatchObject({ accepted: false, reason: 'wrong-part' });
+    const l6 = LEVELS[6].placement.sockets;
+    const A = l6.find((s) => s.id === 'A')?.at ?? { x: 0, y: 0 };
+    expect(resolveSocketDrop('plank', A, new Set(), l6, touch, { magnet: true, cssPerWorld: 1 })).toMatchObject({ accepted: false, reason: 'wrong-part' });
+    expect(resolveSocketDrop('ramp', A, new Set(), l6, touch, { magnet: true, cssPerWorld: 1 })).toMatchObject({ accepted: true, socketId: 'A' });
   });
 
   it('[AC-07] free mode (L2, L3): a ramp cannot rest under the home button; the hint slots stay legal with the keep-outs', () => {

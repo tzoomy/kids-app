@@ -27,7 +27,7 @@ function methodBody(text: string, name: string): string {
 }
 
 describe('Bip places a part in free mode (Grok nit)', () => {
-  const freeDef: LevelDef = LEVELS[1];
+  const freeDef: LevelDef = LEVELS[2]; // a free-mode level with hint slot S1 (L1 is sockets mode since Band 1)
 
   it('[AC-06] notePlacedPose writes the placed pose in free mode and leaves sockets mode alone', () => {
     const freeAt = new Map<string, { x: number; y: number }>();

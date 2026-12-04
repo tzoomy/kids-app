@@ -71,6 +71,8 @@ describe('[AC-07] VO registry', () => {
         'l20-story', 'l20-goal', 'l20-one-bell', 'l20-bonjour', 'l20-success', 'egg-piece', 'dominoes-gap', 'scissors-which',
         // Pack L2-L4 (docs/specs/workshop-l2-l4.md)
         'l2-hint', 'l3-hint', 'l4-hint', 'l2-farine', 'l3-debout', 'l4-colis', 'hint-look-he', 'win-bravo-he',
+        // Band 1 (docs/specs/workshop-levels/band-1.md)
+        'l1-hint', 'l1-ding', 'l5-hint', 'l5-pont', 'l6-hint', 'l6-chapeau',
       ].sort(),
     );
     expect(keys.some((k) => k.startsWith('part-'))).toBe(false);
@@ -105,6 +107,13 @@ describe('[AC-07] VO registry', () => {
       'l4-colis': { fr: 'vo-fr-ws-l04-colis' },
       'hint-look-he': { he: 'vo-he-hint-look' },
       'win-bravo-he': { he: 'vo-he-win-bravo' },
+      // Band 1: interim stand-ins (existing delivered clips) until Gemini records the band's six new lines.
+      'l1-hint': { he: 'vo-he-hint-look' },
+      'l1-ding': { fr: 'vo-fr-ws-l03-debout' },
+      'l5-hint': { he: 'vo-he-hint-look' },
+      'l5-pont': { fr: 'vo-fr-ws-l06-courrier' },
+      'l6-hint': { he: 'vo-he-ws-l03-hint' },
+      'l6-chapeau': { fr: 'vo-fr-ws-l03-debout' },
     };
     expect(VO_LINES.map((l) => l.key).sort()).toEqual(Object.keys(table).sort());
     for (const l of VO_LINES) {

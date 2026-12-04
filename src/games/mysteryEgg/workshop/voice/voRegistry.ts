@@ -96,6 +96,18 @@ export const VO_LINES: readonly VoLine[] = [
   { key: 'l2-farine', character: 'moustache', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l02-farine') },
   { key: 'l3-debout', character: 'moustache', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l03-debout') },
   { key: 'l4-colis', character: 'bruno', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l04-colis') },
+  // Band 1 (docs/specs/workshop-levels/band-1.md): the level configs name these keys. The six new clips are Gemini's lane and not
+  // recorded yet, so each slot points at an EXISTING delivered clip as a documented interim stand-in (no placeholder audio; the
+  // manifest only lists files that exist). When a clip lands: add its manifest entry and point the slot at it (no config change).
+  // Intended ids: `vo-he-ws-l01-hint`, `vo-fr-ws-l01-ding`, `vo-he-ws-l05-bridge-hint`, `vo-fr-ws-l05-pont`,
+  // `vo-he-ws-l06-recap-hint`, `vo-fr-ws-l06-chapeau` (the L5/L6 hints get new ids: `vo-he-ws-l05-hint` / `vo-he-ws-l06-hint` are
+  // delivered clips of the old domino design and stay untouched).
+  { key: 'l1-hint', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-hint-look') }, // interim « תראי לכאן! »
+  { key: 'l1-ding', character: 'moustache', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l03-debout') }, // interim, L3's wake-up line
+  { key: 'l5-hint', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-hint-look') }, // interim « תראי לכאן! »
+  { key: 'l5-pont', character: 'bruno', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l06-courrier') }, // interim « Le courrier ! J'arrive ! »
+  { key: 'l6-hint', character: 'bip', role: 'ear', lang: 'he', ...he('vo-he-ws-l03-hint') }, // interim, L3's flip hint
+  { key: 'l6-chapeau', character: 'moustache', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l03-debout') }, // interim, L3's wake-up line
   { key: 'hint-look-he', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-hint-look') },
   { key: 'win-bravo-he', character: 'bip', role: 'win', lang: 'he', ...he('vo-he-win-bravo') },
   { key: 'dominoes-gap', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-dominoes-gap') },

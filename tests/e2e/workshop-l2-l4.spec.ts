@@ -1,4 +1,4 @@
-// Workshop levels L1-L4, data-driven (docs/specs/workshop-l2-l4.md AC-10..AC-14). Real taps and real pointer drags only; the ?e2e=1 hooks read state
+// Workshop levels L1-L6 (Band 1), data-driven (docs/specs/workshop-l2-l4.md AC-10..AC-14). Real taps and real pointer drags only; the ?e2e=1 hooks read state
 // (getMysteryEggInfo, getSpokenLines, getActiveScenes) or seed the persisted resume level (seedMysteryEggProgress) before the hub is
 // entered again by taps. Every level is entered from the Workshop hub, never through goToScreen; ?level=N is only checked as a preview.
 import { test, expect, type Page } from '@playwright/test';
@@ -110,7 +110,7 @@ async function openWorkshopByTap(page: Page, scene: string): Promise<Info> {
 }
 
 /** Enters the hub by taps with the Workshop resume level seeded, then opens the Workshop (the pack level) by a tap. */
-async function enterLevelByTap(page: Page, level: 2 | 3 | 4): Promise<Info> {
+async function enterLevelByTap(page: Page, level: 2 | 3 | 4 | 5 | 6): Promise<Info> {
   await enterHomeByTap(page, 'profile-a');
   await page.evaluate((workshopLevel) => {
     (window as unknown as { __testHooks__: { seedMysteryEggProgress: (s: { v: 2; workshopLevel: number }) => void } }).__testHooks__.seedMysteryEggProgress({ v: 2, workshopLevel });
@@ -145,13 +145,13 @@ async function playAndFail(page: Page, failedRuns: number): Promise<Info> {
 const spoken = async (page: Page): Promise<string[]> => (await getSpokenLines(page)).map((l) => l.lineId);
 
 test.describe('workshop L2-L4 pack', () => {
-  test('[AC-10] @single-orientation journey by taps: L1 (ramp to S1) -> L2 (↘ ramp to S1) -> L3 (ramp to A, flipped by a tap) -> L4 (plank on P1) -> the end screen; each win moves the resume level and a reload resumes there', async ({ page }, testInfo) => {
+  test('[AC-10] @single-orientation journey by taps: L1 (ramp to S1) -> L2 (↘ ramp to S1) -> L3 (ramp to A, flipped by a tap) -> L4 (plank on P1) -> L5 (plank flat over the gap) -> L6 (ramp to A, flipped) -> the end screen; each win moves the resume level and a reload resumes there', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(300_000);
     await enterHomeByTap(page, 'profile-a');
     expect((await hubReady(page)).map?.workshopLevel).toBe(1);
 
-    // L1 (the data-driven placeholder config) by real taps: its one ↘ ramp into S1.
+    // L1 (Band 1 "Premier essai") by real taps: its one ↘ ramp into the wide socket S1.
     await openWorkshopByTap(page, 'WorkshopL1Scene');
     await dragPartToSocket(page, 'ramp1', 'S1');
     await playAndWin(page);
@@ -182,10 +182,24 @@ test.describe('workshop L2-L4 pack', () => {
     await playAndWin(page);
     await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-fr-ws-l04-colis');
 
-    // A win of the last level finishes the Workshop: the hub (also after a reload) opens the "you finished" end screen, never L4
+    // L5 (resume level 5): the plank lies flat (0°) over the counter gap and the parcel crosses it.
+    await resumeAfterWin(page, 5, 'WorkshopL5Scene');
+    await dragPartToSocket(page, 'plank', 'G');
+    await waitInfo(page, (i) => i.parts?.find((p) => p.id === 'plank')?.angle === 0, 'the plank did not lie flat on G');
+    await playAndWin(page);
+
+    // L6 (resume level 6): the ramp arrives ↙; into A, then a tap flips it to ↘ (the plank decoy stays in the tray).
+    await resumeAfterWin(page, 6, 'WorkshopL6Scene');
+    const l6 = await dragPartToSocket(page, 'ramp', 'A');
+    expect(l6.placement?.A).toMatchObject({ part: 'ramp', variant: 'down-left' });
+    await tap(page, 'part-ramp');
+    await waitInfo(page, (i) => i.placement?.A?.variant === 'down-right', 'the tap did not flip the L6 ramp');
+    await playAndWin(page);
+
+    // A win of the last level finishes the Workshop: the hub (also after a reload) opens the "you finished" end screen, never L6
     // again; its home button goes back to the hub.
-    await resumeAfterWin(page, 4, 'WorkshopFinishedScene');
-    expect(await getActiveScenes(page)).not.toContain('WorkshopL4Scene');
+    await resumeAfterWin(page, 6, 'WorkshopFinishedScene');
+    expect(await getActiveScenes(page)).not.toContain('WorkshopL6Scene');
     await tap(page, 'homeBtn');
     await waitForScene(page, 'MysteryEggScene');
   });
@@ -264,17 +278,17 @@ test.describe('workshop L2-L4 pack', () => {
     await expect.poll(async () => (await getSpokenLines(page, before)).map((l) => l.lineId), { timeout: 10_000 }).toContain('vo-he-ws-l02-hint');
   });
 
-  test('[AC-11] @single-orientation L4 the plank on P2 fails; the ramp is refused on P3', async ({ page }, testInfo) => {
+  test('[AC-11] @single-orientation L6 the plank decoy is refused on A; Play with the empty board fails and speaks the hint', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(150_000);
-    await enterLevelByTap(page, 4);
-    const i = await waitInfo(page, (x) => x.phase === 'build' && Boolean(x.rects['part-ramp']) && Boolean(x.rects['socket-P3']), 'L4 build never ready');
-    await drag(page, centre(i.rects['part-ramp'] as PageRect), centre(i.rects['socket-P3'] as PageRect));
-    await waitInfo(page, (x) => x.parts?.find((p) => p.id === 'ramp')?.socketId === null && x.placement?.P3 === undefined, 'the ramp was not refused on P3');
-    await dragPartToSocket(page, 'plank', 'P2');
+    await enterLevelByTap(page, 6);
+    const i = await waitInfo(page, (x) => x.phase === 'build' && Boolean(x.rects['part-plank']) && Boolean(x.rects['socket-A']), 'L6 build never ready');
+    await drag(page, centre(i.rects['part-plank'] as PageRect), centre(i.rects['socket-A'] as PageRect));
+    await waitInfo(page, (x) => x.parts?.find((p) => p.id === 'plank')?.socketId === null && x.placement?.A === undefined, 'the plank was not refused on A');
     const failed = await playAndFail(page, 1);
     expect(failed.run?.result).toBe('fail');
-    await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-he-ws-l04-hint');
+    // l6-hint: interim stand-in clip (L3's flip hint) until `vo-he-ws-l06-hint`'s replacement id is recorded (band-1.md).
+    await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-he-ws-l03-hint');
   });
 
   test('[AC-12] @single-orientation L2 free drop by taps: away from every slot the ramp stays where it was dropped; near S1 it snaps to S1', async ({ page }, testInfo) => {
@@ -296,7 +310,7 @@ test.describe('workshop L2-L4 pack', () => {
     expect(snapped.placement?.S1?.at).toEqual({ x: 640, y: 380 });
   });
 
-  test('[AC-13] @single-orientation ?level=2, 3, 4 open the matching scene and leave every stored resume level unchanged', async ({ page }, testInfo) => {
+  test('[AC-13] @single-orientation ?level=2..6 open the matching scene and leave every stored resume level unchanged', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(120_000);
     await enterHomeByTap(page, 'profile-a');
@@ -310,7 +324,7 @@ test.describe('workshop L2-L4 pack', () => {
         ),
       );
     const before = await resumePoints();
-    for (const n of [2, 3, 4]) {
+    for (const n of [2, 3, 4, 5, 6]) {
       await page.goto(`./?level=${String(n)}&e2e=1`);
       await waitForScene(page, `WorkshopL${String(n)}Scene`, 30_000);
       await waitInfo(page, (i) => i.scene === `WorkshopL${String(n)}Scene` && i.ready, `L${String(n)} preview never got ready`);

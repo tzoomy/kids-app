@@ -495,7 +495,10 @@
     "path": "art/mystery-egg/prop-whisk.webp",
     "kind": "webp",
     "w": 80,
-    "h": 80
+    "h": 80,
+    "aliases": [
+      "prop-baker-hat"
+    ]
   },
   "prop-cup": {
     "path": "art/mystery-egg/prop-cup.webp",

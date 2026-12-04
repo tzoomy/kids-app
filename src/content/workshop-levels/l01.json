@@ -57,18 +57,6 @@
     },
     {
       "part": {
-        "kind": "basket",
-        "id": "pot",
-        "params": {
-          "x0": 270,
-          "x1": 380,
-          "top": 630,
-          "bottom": 700
-        }
-      }
-    },
-    {
-      "part": {
         "kind": "ramp",
         "id": "ramp-S1",
         "params": {
@@ -76,17 +64,6 @@
           "y": 380
         },
         "socket": "S1"
-      }
-    },
-    {
-      "part": {
-        "kind": "ramp",
-        "id": "ramp-free-a",
-        "params": {
-          "x": 640,
-          "y": 380
-        },
-        "socket": "ramp-a"
       }
     }
   ],
@@ -129,31 +106,15 @@
   },
   "failReasons": [
     {
-      "reason": "pot",
-      "if": "basket:pot:*"
-    },
-    {
       "reason": "no-goal"
     }
   ],
   "placement": {
-    "mode": "free",
+    "mode": "sockets",
     "sockets": [
       {
         "id": "S1",
         "type": "ramp",
-        "at": {
-          "x": 640,
-          "y": 380
-        },
-        "accepts": [
-          "ramp"
-        ],
-        "snapRadius": 150
-      },
-      {
-        "id": "ramp-a",
-        "type": "free",
         "at": {
           "x": 640,
           "y": 380
@@ -202,8 +163,9 @@
   },
   "vo": {
     "intro": [],
-    "ear": "l2-hint",
+    "ear": "l1-hint",
     "win": [
+      "l1-ding",
       "win-bravo-he"
     ],
     "failByReason": {}
@@ -217,8 +179,7 @@
     "extras": [
       "char-moustache-asleep",
       "char-moustache-stir",
-      "char-moustache-awake",
-      "prop-paint-pot"
+      "char-moustache-awake"
     ]
   },
   "decor": {
@@ -244,8 +205,7 @@
         }
       ],
       "startArt": "part-ball",
-      "releaseSfx": "sfx-ball-roll",
-      "placeholder": true
+      "releaseSfx": "sfx-ball-roll"
     }
   },
   "hooks": {
