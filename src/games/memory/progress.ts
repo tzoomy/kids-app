@@ -1,15 +1,20 @@
 // Memory Game progress per child profile (docs/specs/memory-game.md). Its own localStorage key, no Phaser.
-// Shape: { v: 1, cleared: number } where `cleared` is the highest level the child has cleared (0 = none).
-// No migration: a value that does not parse is treated as "nothing cleared".
+// Shape v2: { v: 2, pairCount, selected } — the last pair count and the last chosen pair ids.
+// A v1 `{ cleared }` save, or a value that does not parse, is treated as "no selection" (the picker randomizes).
+
+import { MEMORY_PAIR_COUNTS, isPairCount, type MemoryPairCount } from './deck';
+
+export { MEMORY_PAIR_COUNTS, isPairCount, type MemoryPairCount };
 
 export const MEMORY_KEY_PREFIX = 'kids-app-memory:';
-export const MEMORY_SAVE_VERSION = 1 as const;
+export const MEMORY_SAVE_VERSION = 2 as const;
 
 export type MemoryStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export interface MemoryProgress {
   v: typeof MEMORY_SAVE_VERSION;
-  cleared: number;
+  pairCount: MemoryPairCount;
+  selected: string[];
 }
 
 export function memoryKey(profileId: string): string {
@@ -17,10 +22,10 @@ export function memoryKey(profileId: string): string {
 }
 
 export function emptyMemoryProgress(): MemoryProgress {
-  return { v: MEMORY_SAVE_VERSION, cleared: 0 };
+  return { v: MEMORY_SAVE_VERSION, pairCount: 4, selected: [] };
 }
 
-export function loadMemoryProgress(storage: Pick<Storage, 'getItem'>, profileId: string, levelCount: number): MemoryProgress {
+export function loadMemoryProgress(storage: Pick<Storage, 'getItem'>, profileId: string): MemoryProgress {
   let raw: string | null = null;
   try {
     raw = storage.getItem(memoryKey(profileId));
@@ -30,28 +35,26 @@ export function loadMemoryProgress(storage: Pick<Storage, 'getItem'>, profileId:
   if (!raw) return emptyMemoryProgress();
   try {
     const parsed = JSON.parse(raw) as Partial<MemoryProgress> | null;
-    const cleared = parsed?.cleared;
-    if (parsed?.v !== MEMORY_SAVE_VERSION || typeof cleared !== 'number' || !Number.isInteger(cleared) || cleared < 0) return emptyMemoryProgress();
-    return { v: MEMORY_SAVE_VERSION, cleared: Math.min(cleared, levelCount) };
+    if (parsed?.v !== MEMORY_SAVE_VERSION) return emptyMemoryProgress();
+    const pairCount = parsed.pairCount;
+    const selected = parsed.selected;
+    if (typeof pairCount !== 'number' || !isPairCount(pairCount) || !Array.isArray(selected) || selected.some((id) => typeof id !== 'string')) {
+      return emptyMemoryProgress();
+    }
+    return { v: MEMORY_SAVE_VERSION, pairCount, selected: [...selected] };
   } catch {
     return emptyMemoryProgress();
   }
 }
 
-/** Highest level the child may open: L1 is always open and clearing level n opens n+1, up to the last level. */
-export function unlockedLevel(progress: MemoryProgress, levelCount: number): number {
-  return Math.min(progress.cleared + 1, levelCount);
-}
-
-/** The level a fresh visit opens: the first one not yet cleared (the last level once everything is cleared). */
-export function resumeLevel(progress: MemoryProgress, levelCount: number): number {
-  return unlockedLevel(progress, levelCount);
-}
-
-/** Records a cleared level (never lowers the stored value, so replaying L1 keeps L5 open) and saves. Returns the new progress. */
-export function recordLevelCleared(storage: MemoryStorage, profileId: string, level: number, levelCount: number): MemoryProgress {
-  const current = loadMemoryProgress(storage, profileId, levelCount);
-  const next: MemoryProgress = { v: MEMORY_SAVE_VERSION, cleared: Math.max(current.cleared, Math.min(Math.max(0, Math.floor(level)), levelCount)) };
+/** Writes the last pair count and selection. Returns the stored progress. */
+export function saveMemoryProgress(
+  storage: MemoryStorage,
+  profileId: string,
+  pairCount: MemoryPairCount,
+  selected: readonly string[],
+): MemoryProgress {
+  const next: MemoryProgress = { v: MEMORY_SAVE_VERSION, pairCount, selected: [...selected] };
   try {
     storage.setItem(memoryKey(profileId), JSON.stringify(next));
   } catch {
@@ -69,7 +72,13 @@ export function resetMemoryProgress(storage: Pick<Storage, 'setItem'>, profileId
   }
 }
 
-/** Seed-only writer for the `?e2e=1` hook: writes the highest cleared level raw (no navigation, no game action). */
-export function seedMemoryProgress(storage: Pick<Storage, 'setItem'>, profileId: string, cleared: number): void {
-  storage.setItem(memoryKey(profileId), JSON.stringify({ v: MEMORY_SAVE_VERSION, cleared }));
+/** Seed-only writer for the `?e2e=1` hook: writes the last count and selection raw (no navigation, no game action). */
+export function seedMemoryProgress(
+  storage: Pick<Storage, 'setItem'>,
+  profileId: string,
+  pairCount: number,
+  selected: readonly string[],
+): void {
+  if (!isPairCount(pairCount)) throw new Error(`memory-game: invalid pair count ${pairCount}`);
+  storage.setItem(memoryKey(profileId), JSON.stringify({ v: MEMORY_SAVE_VERSION, pairCount, selected: [...selected] }));
 }

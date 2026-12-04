@@ -18,6 +18,7 @@ import potionLabJson from './games/potion-lab.json';
 import sinkOrFloatJson from './games/sink-or-float.json';
 import magicMagnetJson from './games/magic-magnet.json';
 import memoryGameJson from './games/memory-game.json';
+import memoryPairsJson from './memory-pairs.json';
 import heJson from './i18n/he.json';
 import audioManifestJson from './audio-manifest.json';
 import {
@@ -40,6 +41,8 @@ import {
   TravelSuitcaseContentSchema,
   SeedToFlowerContentSchema,
   MagicMagnetContentSchema,
+  MemoryGameMetaSchema,
+  MemoryPairsFileSchema,
   MemoryGameContentSchema,
   type WorldsFile,
   type AnimalRestaurantContent,
@@ -155,7 +158,9 @@ export function loadMagicMagnet(): MagicMagnetContent {
 }
 
 export function loadMemoryGame(): MemoryGameContent {
-  return MemoryGameContentSchema.parse(memoryGameJson);
+  const meta = MemoryGameMetaSchema.parse(memoryGameJson);
+  const { pairs } = MemoryPairsFileSchema.parse(memoryPairsJson);
+  return MemoryGameContentSchema.parse({ ...meta, pairs });
 }
 
 export function loadAudioManifest(): AudioManifest {

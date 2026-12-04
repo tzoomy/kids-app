@@ -1,27 +1,37 @@
-// Memory Game scene (docs/specs/memory-game.md): a grid of face-down cards, no timer, no fail, a gentle reward per pair.
+// Memory Game scene (docs/specs/memory-game.md): a pair picker, then a grid of face-down cards. No timer, no fail, a gentle reward per pair.
 import Phaser from 'phaser';
 import type { AppContext } from '../../game/appContext';
+import type { MemoryCardItem, MemoryPair } from '../../content/schema';
 import { setAppScreen } from '../../pwa';
 import { transitionTo } from '../../anim/transitions';
 import { Juice } from '../../anim/juice';
 import { createHintFloor, kitHudOptions } from '../../ui/chromeKit';
 import { mountChromeKit, sceneKitPlacement, type ChromeKitHandle } from '../../ui/chromeKitOverlay';
-import { makeButton, drawPlayIcon, type EggButton } from '../mysteryEgg/ui';
+import { makeButton, type EggButton } from '../mysteryEgg/ui';
 import { gameRectToPageRect } from '../../testing/pageRect';
 import { heLine } from '../../content/voiceLines';
-import { MemoryBoard, buildDeck, maxLevel, nameLines, type MemoryCard } from './deck';
-import { computeMemoryGrid, type MemoryGridLayout } from './layout';
-import { loadMemoryProgress, recordLevelCleared, resumeLevel, unlockedLevel } from './progress';
-import { MEMORY_CARD_BACK_KEY, deliveredMemoryArt, isMemoryArt, memoryArtUrl } from './artKeys';
-import type { MemoryInfo, MemoryStripInfo, PageRect } from './memoryTypes';
+import {
+  MemoryBoard,
+  adjustSelection,
+  buildDeck,
+  isPairCount,
+  nameLines,
+  randomPairIds,
+  type MemoryCard,
+  type MemoryPairCount,
+} from './deck';
+import { computeMemoryGrid, computePickerChrome, computePickerSlots, type MemoryGridLayout, type PickerChrome } from './layout';
+import { loadMemoryProgress, saveMemoryProgress } from './progress';
+import { MEMORY_CARD_BACK_KEY, deliveredMemoryArt, memoryArtUrl } from './artKeys';
+import type { MemoryInfo, PageRect } from './memoryTypes';
 
 const GAME_ID = 'memory-game';
 const MISS_MS = 1000;
 const FLIP_MS = 130;
-/** Delivered card art is a whole card: it is displayed at the grid cell size. */
-const ART_FACTOR = 1;
 const OUTLINE = 0x3b2a22;
-const DEPTH = { cards: 10, strip: 20, overlay: 60 };
+const CREAM = 0xfff6e8;
+const DEPTH = { ui: 8, cards: 10, overlay: 60 };
+const TAP_SLOP = 12;
 
 interface CardView {
   card: MemoryCard;
@@ -33,21 +43,15 @@ interface CardView {
   y: number;
 }
 
-interface StripView {
-  level: number;
+interface TextButton {
   container: Phaser.GameObjects.Container;
   gfx: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
-  size: number;
   x: number;
   y: number;
-}
-
-const PLACEHOLDER_COLOURS = [0xffe3a3, 0xcfe8ff, 0xd7f2cf, 0xffd3df, 0xe6dbff, 0xffd9b8, 0xc9f0ec];
-function placeholderColour(id: string): number {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return PLACEHOLDER_COLOURS[h % PLACEHOLDER_COLOURS.length];
+  w: number;
+  h: number;
+  enabled: boolean;
 }
 
 /** A replay arrow in the Workshop button style (green disc, white arrow). */
@@ -68,31 +72,58 @@ function drawReplayIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): v
   g.fillTriangle(tx - r * 0.28, ty - r * 0.02, tx + r * 0.2, ty - r * 0.26, tx + r * 0.22, ty + r * 0.2);
 }
 
+const HE = {
+  prompt: 'כמה זוגות?',
+  start: 'התחלה',
+  surprise: 'הפתעה',
+  choose: 'בחירה',
+};
+
 export class MemoryScene extends Phaser.Scene {
   private context!: AppContext;
   private session!: ReturnType<AppContext['createLearningSession']>;
   private visibilityHandler?: () => void;
   private kit?: ChromeKitHandle;
   private hintFloor = createHintFloor({ onDuck: () => this.context.audio.stopAll(), onResume: () => {} });
-  private level = 1;
-  private board!: MemoryBoard;
-  private layout!: MemoryGridLayout;
+  private phase: 'picker' | 'play' = 'picker';
+  private pairCount: MemoryPairCount = 4;
+  private selected: string[] = [];
+  private board: MemoryBoard | null = null;
+  private layout: MemoryGridLayout | null = null;
   private views: CardView[] = [];
-  private strip: StripView[] = [];
   private buttons: { next: EggButton | null; again: EggButton | null } = { next: null, again: null };
+  private chooseBtn: TextButton | null = null;
   private overlay: Phaser.GameObjects.GameObject[] = [];
+  private pickerLayer: Phaser.GameObjects.Container | null = null;
+  private scrollGrid: Phaser.GameObjects.Container | null = null;
+  private scrollMaskGfx: Phaser.GameObjects.Graphics | null = null;
+  private startBtn: TextButton | null = null;
+  private surpriseBtn: TextButton | null = null;
+  private pickerChrome: PickerChrome | null = null;
+  private scrollY = 0;
+  private scrollMin = 0;
+  private drag: { y: number; orig: number; moved: boolean } | null = null;
   private rewards = 0;
   private generation = 0;
   private ready = false;
   private ended = false;
+  private celebrating = false;
   private nameChain: Promise<void> = Promise.resolve();
+  private onPointerDown = (p: Phaser.Input.Pointer) => this.handlePointerDown(p);
+  private onPointerMove = (p: Phaser.Input.Pointer) => this.handlePointerMove(p);
+  private onPointerUp = (p: Phaser.Input.Pointer) => this.handlePointerUp(p);
+  private onWheel = (
+    pointer: Phaser.Input.Pointer,
+    _currentlyOver: Phaser.GameObjects.GameObject[],
+    _dx: number,
+    dy: number,
+  ) => this.handleWheel(pointer, dy);
 
   constructor() {
     super('MemoryScene');
   }
 
   preload(): void {
-    // Only delivered WebP slots are requested; every other card draws a plain placeholder (no 404 noise).
     const base = import.meta.env.BASE_URL;
     for (const id of deliveredMemoryArt()) {
       if (!this.textures.exists(id)) this.load.image(id, base + memoryArtUrl(id));
@@ -102,11 +133,8 @@ export class MemoryScene extends Phaser.Scene {
   create(): void {
     setAppScreen('memory-game');
     this.context = this.game.registry.get('appContext') as AppContext;
-    this.ended = false;
-    this.ready = false;
-    this.generation++;
+    this.resetFlags();
     this.views = [];
-    this.strip = [];
     this.overlay = [];
     this.buttons = { next: null, again: null };
     this.nameChain = Promise.resolve();
@@ -138,11 +166,16 @@ export class MemoryScene extends Phaser.Scene {
       onBipTap: () => this.session.reportInteraction(),
       onHintStart: () => this.hintFloor.start(),
       onHintEnd: () => this.hintFloor.end(),
-      hintAllowed: () => !this.ended,
+      hintAllowed: () => this.phase === 'play' && !this.ended && !this.celebrating,
     });
 
-    this.level = resumeLevel(this.progress(), this.levelCount());
-    this.startLevel(this.level);
+    this.input.on('pointerdown', this.onPointerDown);
+    this.input.on('pointermove', this.onPointerMove);
+    this.input.on('pointerup', this.onPointerUp);
+    this.input.on('wheel', this.onWheel);
+
+    this.restoreOrRandomize();
+    this.showPicker();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
     window.__GAME_READY__ = true;
   }
@@ -150,6 +183,12 @@ export class MemoryScene extends Phaser.Scene {
   private cleanup(): void {
     this.generation++;
     this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
+    this.input.off('pointerdown', this.onPointerDown);
+    this.input.off('pointermove', this.onPointerMove);
+    this.input.off('pointerup', this.onPointerUp);
+    this.input.off('wheel', this.onWheel);
+    this.clearPicker();
+    this.clearPlay();
     this.kit?.destroy();
     this.kit = undefined;
     if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);
@@ -157,14 +196,34 @@ export class MemoryScene extends Phaser.Scene {
     this.session.exit();
   }
 
-  // ------------------------------------------------------------------ state helpers
+  private resetFlags(): void {
+    this.ended = false;
+    this.celebrating = false;
+    this.ready = false;
+    this.rewards = 0;
+    this.generation++;
+  }
 
-  private levelCount(): number {
-    return maxLevel(this.context.content.memory);
+  private pairs(): MemoryPair[] {
+    return this.context.content.memory.pairs;
   }
 
   private progress() {
-    return loadMemoryProgress(window.localStorage, this.context.requireProfileId(), this.levelCount());
+    return loadMemoryProgress(window.localStorage, this.context.requireProfileId());
+  }
+
+  private persist(): void {
+    saveMemoryProgress(window.localStorage, this.context.requireProfileId(), this.pairCount, this.selected);
+  }
+
+  private restoreOrRandomize(): void {
+    const saved = this.progress();
+    const ids = new Set(this.pairs().map((p) => p.id));
+    const count = isPairCount(saved.pairCount) ? saved.pairCount : 4;
+    const selected = saved.selected.filter((id) => ids.has(id));
+    this.pairCount = count;
+    this.selected = selected.length === count ? selected : randomPairIds(this.pairs(), count, Math.floor(Math.random() * 2 ** 31));
+    this.persist();
   }
 
   private profileState() {
@@ -198,51 +257,351 @@ export class MemoryScene extends Phaser.Scene {
   private goBack(): void {
     this.context.audio.stopAll();
     this.context.store.persist();
+    if (this.phase === 'play') {
+      this.showPicker();
+      return;
+    }
     transitionTo(this, 'MapScene', { style: 'iris' });
   }
 
   private onResize(): void {
-    if (!this.board) return;
-    // A rotation changes the game size: lay the same deck out again, keeping what is face up and kept.
-    this.layoutCards(true);
-    this.layoutStrip();
+    if (this.phase === 'picker') this.layoutPicker();
+    else if (this.board) this.layoutCards(true);
   }
 
-  // ------------------------------------------------------------------ level
+  // ------------------------------------------------------------------ picker
 
-  private startLevel(level: number): void {
-    this.generation++;
-    this.level = level;
-    this.ended = false;
-    this.ready = false;
-    this.rewards = 0;
+  private showPicker(): void {
+    this.resetFlags();
+    this.phase = 'picker';
+    this.clearPlay();
     this.context.audio.stopAll();
     this.nameChain = Promise.resolve();
-    this.clearOverlay();
-    for (const v of this.views) v.container.destroy();
-    this.views = [];
-    const seed = Math.floor(Math.random() * 2 ** 31);
-    this.board = new MemoryBoard(buildDeck(this.context.content.memory, level, seed));
-    this.layoutCards(false);
-    this.layoutStrip();
-    // The first frame must pass before Phaser lists the new interactive cards for hit tests.
+    this.layoutPicker();
     this.events.once(Phaser.Scenes.Events.UPDATE, () => {
       this.ready = true;
     });
   }
 
-  private computeLayout(): MemoryGridLayout {
-    return computeMemoryGrid(this.board.cards.length, this.scale.width, this.scale.height, sceneKitPlacement(this));
+  private clearPicker(): void {
+    this.scrollGrid?.clearMask(true);
+    this.scrollMaskGfx?.destroy();
+    this.scrollMaskGfx = null;
+    this.pickerLayer?.destroy(true);
+    this.pickerLayer = null;
+    this.scrollGrid = null;
+    this.startBtn = null;
+    this.surpriseBtn = null;
+    this.pickerChrome = null;
+    this.drag = null;
+  }
+
+  private layoutPicker(): void {
+    this.clearPicker();
+    const chrome = computePickerChrome(this.scale.width, this.scale.height, sceneKitPlacement(this));
+    this.pickerChrome = chrome;
+    const layer = this.add.container(0, 0).setDepth(DEPTH.ui);
+    this.pickerLayer = layer;
+
+    const prompt = this.add
+      .text(chrome.prompt.x, chrome.prompt.y, HE.prompt, {
+        fontFamily: 'Noto Sans Hebrew, Noto Sans, sans-serif',
+        fontStyle: 'bold',
+        fontSize: `${chrome.prompt.font}px`,
+        color: '#3b2a22',
+        rtl: true,
+      })
+      .setOrigin(0.5);
+    layer.add(prompt);
+
+    const grid = this.add.container(chrome.scroll.x, chrome.scroll.y).setDepth(0);
+    this.scrollGrid = grid;
+    const pairs = this.pairs();
+    const packed = computePickerSlots(pairs.length, chrome.scroll, chrome.landscape);
+    const contentH = packed.rows > 0 ? packed.slot[packed.slot.length - 1].y + packed.slot[packed.slot.length - 1].h / 2 : 0;
+    this.scrollMin = Math.min(0, chrome.scroll.height - contentH);
+    this.scrollY = Math.max(this.scrollMin, Math.min(0, this.scrollY));
+    grid.y = chrome.scroll.y + this.scrollY;
+
+    for (let i = 0; i < pairs.length; i++) {
+      const pair = pairs[i];
+      const slot = packed.slot[i];
+      grid.add(this.makePairCell(pair, slot.x, slot.y, slot.w, slot.h));
+    }
+    layer.add(grid);
+
+    const maskGfx = this.add.graphics().setVisible(false);
+    maskGfx.fillStyle(0xffffff, 1);
+    maskGfx.fillRect(chrome.scroll.x, chrome.scroll.y, chrome.scroll.width, chrome.scroll.height);
+    this.scrollMaskGfx = maskGfx;
+    grid.setMask(maskGfx.createGeometryMask());
+
+    // Count chips and Start/Surprise are added after the grid so they sit above it in input order
+    // (a GeometryMask clips drawing only; scrolled-off cells would otherwise swallow those taps).
+    for (const c of chrome.counts) {
+      const gfx = this.add.graphics();
+      const on = c.count === this.pairCount;
+      this.paintChip(gfx, c.size, on ? 0xffd43b : CREAM);
+      const label = this.add
+        .text(0, 0, String(c.count), {
+          fontFamily: 'Noto Sans, sans-serif',
+          fontStyle: 'bold',
+          fontSize: `${Math.round(c.size * 0.46)}px`,
+          color: '#3b2a22',
+        })
+        .setOrigin(0.5);
+      const cell = this.add.container(c.x, c.y, [gfx, label]).setSize(c.size, c.size).setDepth(2).setInteractive({ useHandCursor: true });
+      const count = c.count;
+      cell.on('pointerup', () => {
+        if (this.drag?.moved) return;
+        this.setPairCount(count);
+      });
+      layer.add(cell);
+    }
+
+    this.surpriseBtn = this.makeTextButton(chrome.surprise.x, chrome.surprise.y, chrome.surprise.w, chrome.surprise.h, HE.surprise, 0xffc978, true, () =>
+      this.surprise(),
+    );
+    this.startBtn = this.makeTextButton(
+      chrome.start.x,
+      chrome.start.y,
+      chrome.start.w,
+      chrome.start.h,
+      HE.start,
+      0x7dcc7a,
+      this.selected.length === this.pairCount,
+      () => this.onStart(),
+    );
+    this.surpriseBtn.container.setDepth(2);
+    this.startBtn.container.setDepth(2);
+    layer.add([this.surpriseBtn.container, this.startBtn.container]);
+    layer.sort('depth');
+    this.syncPickerHits();
+  }
+
+  /** GeometryMask does not clip input: cells scrolled outside the viewport must not stay interactive. */
+  private syncPickerHits(): void {
+    const area = this.pickerChrome?.scroll;
+    const grid = this.scrollGrid;
+    if (!area || !grid) return;
+    for (const obj of grid.list) {
+      const cell = obj as Phaser.GameObjects.Container;
+      const hw = cell.width / 2;
+      const hh = cell.height / 2;
+      const left = grid.x + cell.x - hw;
+      const right = grid.x + cell.x + hw;
+      const top = grid.y + cell.y - hh;
+      const bottom = grid.y + cell.y + hh;
+      const visible = left < area.x + area.width && right > area.x && top < area.y + area.height && bottom > area.y;
+      if (visible) {
+        if (!cell.input) cell.setInteractive({ useHandCursor: true });
+        else cell.input.enabled = true;
+      } else if (cell.input) {
+        cell.disableInteractive();
+      }
+    }
+  }
+
+  private paintChip(g: Phaser.GameObjects.Graphics, size: number, fill: number, glow = false): void {
+    const r = size / 2;
+    g.clear();
+    if (glow) {
+      g.fillStyle(0xffe066, 1);
+      g.fillRoundedRect(-r - 5, -r - 5, size + 10, size + 10, size * 0.28);
+    }
+    g.fillStyle(0xb87d56, 1);
+    g.fillRoundedRect(-r, -r + 4, size, size, size * 0.24);
+    g.fillStyle(fill, 1);
+    g.fillRoundedRect(-r, -r, size, size, size * 0.24);
+    g.lineStyle(4, OUTLINE, 1);
+    g.strokeRoundedRect(-r, -r, size, size, size * 0.24);
+  }
+
+  private makePairCell(pair: MemoryPair, x: number, y: number, w: number, h: number): Phaser.GameObjects.Container {
+    const selected = this.selected.includes(pair.id);
+    const gfx = this.add.graphics();
+    const r = Math.min(w, h);
+    if (selected) {
+      gfx.fillStyle(0xffe066, 1);
+      gfx.fillRoundedRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, r * 0.16);
+    }
+    gfx.fillStyle(0xb87d56, 1);
+    gfx.fillRoundedRect(-w / 2, -h / 2 + 4, w, h, r * 0.14);
+    gfx.fillStyle(selected ? 0xfff1c2 : CREAM, 1);
+    gfx.fillRoundedRect(-w / 2, -h / 2, w, h, r * 0.14);
+    gfx.lineStyle(selected ? 5 : 3, selected ? 0xe6a817 : OUTLINE, 1);
+    gfx.strokeRoundedRect(-w / 2, -h / 2, w, h, r * 0.14);
+
+    const cell = this.add.container(x, y, [gfx]);
+    const faceSize = pair.kind === 'identical' ? Math.min(w * 0.62, h * 0.72) : Math.min(w * 0.4, h * 0.7);
+    if (pair.kind === 'identical') {
+      cell.add(this.drawFace(0, -2, faceSize, pair.faces[0]));
+    } else {
+      const gap = Math.max(6, w * 0.04);
+      cell.add(this.drawFace(-faceSize / 2 - gap / 2, -2, faceSize, pair.faces[0]));
+      cell.add(this.drawFace(faceSize / 2 + gap / 2, -2, faceSize, pair.faces[1]));
+    }
+    if (selected) {
+      const badgeR = Math.max(10, Math.round(Math.min(w, h) * 0.11));
+      const bx = w / 2 - badgeR - 6;
+      const by = -h / 2 + badgeR + 6;
+      const badge = this.add.graphics();
+      badge.fillStyle(0x4caf50, 1);
+      badge.fillCircle(bx, by, badgeR);
+      badge.lineStyle(2, OUTLINE, 1);
+      badge.strokeCircle(bx, by, badgeR);
+      badge.lineStyle(Math.max(3, badgeR * 0.28), 0xffffff, 1);
+      badge.beginPath();
+      badge.moveTo(bx - badgeR * 0.45, by);
+      badge.lineTo(bx - badgeR * 0.1, by + badgeR * 0.35);
+      badge.lineTo(bx + badgeR * 0.5, by - badgeR * 0.35);
+      badge.strokePath();
+      cell.add(badge);
+    }
+    cell.setSize(w, h);
+    cell.setInteractive({ useHandCursor: true });
+    const id = pair.id;
+    cell.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (this.drag?.moved) return;
+      if (!this.pointerInScroll(p)) return;
+      this.togglePair(id, cell);
+    });
+    return cell;
+  }
+
+  private setPairCount(count: MemoryPairCount): void {
+    if (count === this.pairCount) return;
+    this.context.sfx.tap();
+    this.session.reportInteraction();
+    this.pairCount = count;
+    this.selected = adjustSelection(this.pairs(), this.selected, count, Math.floor(Math.random() * 2 ** 31));
+    this.persist();
+    this.layoutPicker();
+  }
+
+  private surprise(): void {
+    this.context.sfx.tap();
+    this.session.reportInteraction();
+    this.selected = randomPairIds(this.pairs(), this.pairCount, Math.floor(Math.random() * 2 ** 31));
+    this.persist();
+    this.layoutPicker();
+  }
+
+  private togglePair(id: string, cell?: Phaser.GameObjects.Container): void {
+    if (!this.selected.includes(id) && this.selected.length >= this.pairCount) {
+      this.feedbackSelectionFull(cell);
+      return;
+    }
+    this.context.sfx.tap();
+    this.session.reportInteraction();
+    this.selected = this.selected.includes(id) ? this.selected.filter((x) => x !== id) : [...this.selected, id];
+    this.persist();
+    this.layoutPicker();
+  }
+
+  /** A gentle shake when the child taps another pair but already has N selected. */
+  private feedbackSelectionFull(cell?: Phaser.GameObjects.Container): void {
+    this.session.reportInteraction();
+    const target = cell ?? this.startBtn?.container;
+    if (!target) return;
+    this.tweens.killTweensOf(target);
+    const x = target.x;
+    this.tweens.add({
+      targets: target,
+      x: x + 8,
+      duration: 50,
+      yoyo: true,
+      repeat: 2,
+      onComplete: () => target.setX(x),
+    });
+  }
+
+  private onStart(): void {
+    if (this.selected.length !== this.pairCount) return;
+    this.context.sfx.tap();
+    this.session.reportInteraction();
+    this.persist();
+    this.startRound();
+  }
+
+  private pointerInScroll(p: Phaser.Input.Pointer): boolean {
+    const a = this.pickerChrome?.scroll;
+    if (!a) return false;
+    const pt = this.cameras.main.getWorldPoint(p.x, p.y);
+    return pt.x >= a.x && pt.x <= a.x + a.width && pt.y >= a.y && pt.y <= a.y + a.height;
+  }
+
+  private handlePointerDown(p: Phaser.Input.Pointer): void {
+    if (this.phase !== 'picker' || !this.pointerInScroll(p)) return;
+    this.drag = { y: p.y, orig: this.scrollY, moved: false };
+  }
+
+  private handlePointerMove(p: Phaser.Input.Pointer): void {
+    if (this.phase !== 'picker' || !this.drag || !p.isDown) return;
+    const dy = p.y - this.drag.y;
+    if (Math.abs(dy) > TAP_SLOP) this.drag.moved = true;
+    if (this.drag.moved) this.setScroll(this.drag.orig + dy);
+  }
+
+  private handlePointerUp(_p: Phaser.Input.Pointer): void {
+    if (!this.drag) return;
+    const moved = this.drag.moved;
+    // Keep the moved flag for the same tick so a cell's pointerup can ignore a drag.
+    this.time.delayedCall(0, () => {
+      if (this.drag && !this.drag.moved) this.drag = null;
+    });
+    if (!moved) this.drag = null;
+    else this.drag = { y: 0, orig: this.scrollY, moved: true };
+    this.time.delayedCall(40, () => {
+      if (this.drag?.moved) this.drag = null;
+    });
+  }
+
+  private handleWheel(pointer: Phaser.Input.Pointer, dy: number): void {
+    if (this.phase !== 'picker' || !this.pointerInScroll(pointer)) return;
+    this.setScroll(this.scrollY - dy);
+  }
+
+  private setScroll(y: number): void {
+    this.scrollY = Math.max(this.scrollMin, Math.min(0, y));
+    if (this.scrollGrid && this.pickerChrome) this.scrollGrid.y = this.pickerChrome.scroll.y + this.scrollY;
+    this.syncPickerHits();
+  }
+
+  // ------------------------------------------------------------------ play
+
+  private startRound(): void {
+    this.resetFlags();
+    this.phase = 'play';
+    this.clearOverlay();
+    this.clearPicker();
+    this.context.audio.stopAll();
+    this.nameChain = Promise.resolve();
+    const seed = Math.floor(Math.random() * 2 ** 31);
+    this.board = new MemoryBoard(buildDeck(this.pairs(), this.selected, seed));
+    this.layoutCards(false);
+    this.events.once(Phaser.Scenes.Events.UPDATE, () => {
+      this.ready = true;
+    });
+  }
+
+  private clearPlay(): void {
+    this.clearOverlay();
+    for (const v of this.views) v.container.destroy();
+    this.views = [];
+    this.board = null;
+    this.layout = null;
   }
 
   private layoutCards(keepState: boolean): void {
-    this.layout = this.computeLayout();
+    if (!this.board) return;
+    this.layout = computeMemoryGrid(this.board.cards.length, this.scale.width, this.scale.height, sceneKitPlacement(this));
     if (!keepState || this.views.length !== this.board.cards.length) {
       for (const v of this.views) v.container.destroy();
-      this.views = this.board.cards.map((card, i) => this.makeCard(card, this.layout.slots[i]));
+      this.views = this.board.cards.map((card, i) => this.makeCard(card, this.layout!.slots[i]));
     }
     this.views.forEach((v, i) => {
-      const s = this.layout.slots[i];
+      const s = this.layout!.slots[i];
       v.x = s.x;
       v.y = s.y;
       v.size = s.size;
@@ -262,14 +621,14 @@ export class MemoryScene extends Phaser.Scene {
     container.setInteractive({ useHandCursor: true });
     const view: CardView = { card, container, back, face, size: slot.size, x: slot.x, y: slot.y };
     container.on('pointerdown', () => this.onCard(card.index));
-    if (this.board.status(card.index) !== 'down') {
+    if (this.board && this.board.status(card.index) !== 'down') {
       back.setVisible(false);
       face.setVisible(true);
     }
     return view;
   }
 
-  /** A plain rounded card: no drawing, just a colour and the dark outline (the placeholder of every missing art slot). */
+  /** A plain rounded card: cream (or another fill) and a dark outline — the frame drawn in code, no illustration. */
   private plainCard(size: number, fill: number): Phaser.GameObjects.Graphics {
     const g = this.add.graphics();
     const r = size / 2;
@@ -282,46 +641,45 @@ export class MemoryScene extends Phaser.Scene {
     return g;
   }
 
-  /** (Re)builds the back and face of a card for its current size: delivered WebP when there is one, else a plain card. */
-  private fitCard(v: CardView): void {
-    v.back.removeAll(true);
-    v.face.removeAll(true);
-    const size = v.size;
-    if (this.textures.exists(MEMORY_CARD_BACK_KEY)) {
-      v.back.add(this.add.image(0, 0, MEMORY_CARD_BACK_KEY).setDisplaySize(size * ART_FACTOR, size * ART_FACTOR));
+  /** A face (or picker thumbnail): cream frame, then the subject WebP or the Hebrew name. */
+  private drawFace(x: number, y: number, size: number, item: MemoryCardItem): Phaser.GameObjects.Container {
+    const wrap = this.add.container(x, y, [this.plainCard(size, CREAM)]);
+    if (this.textures.exists(item.art)) {
+      wrap.add(this.add.image(0, -size * 0.02, item.art).setDisplaySize(size * 0.72, size * 0.72));
     } else {
-      v.back.add(this.plainCard(size, 0x9db7ff));
-    }
-    const key = v.card.item.art;
-    const registered = !isMemoryArt(key) && this.textures.exists(key);
-    if (isMemoryArt(key) && this.textures.exists(key)) {
-      v.face.add(this.add.image(0, 0, key).setDisplaySize(size * ART_FACTOR, size * ART_FACTOR));
-    } else if (registered) {
-      v.face.add(this.plainCard(size, 0xfff6e8));
-      v.face.add(this.add.image(0, -size * 0.02, key).setDisplaySize(size * 0.66, size * 0.66));
-    } else {
-      v.face.add(this.plainCard(size, placeholderColour(v.card.item.id)));
-      v.face.add(
+      wrap.add(
         this.add
-          .text(0, 0, v.card.item.he, {
+          .text(0, 0, item.he, {
             fontFamily: 'Noto Sans Hebrew, Noto Sans, sans-serif',
             fontStyle: 'bold',
-            fontSize: `${Math.max(14, Math.round(size * 0.22))}px`,
+            fontSize: `${Math.max(12, Math.round(size * 0.2))}px`,
             color: '#3b2a22',
             align: 'center',
+            rtl: true,
             wordWrap: { width: size * 0.86 },
           })
           .setOrigin(0.5),
       );
     }
+    return wrap;
+  }
+
+  private fitCard(v: CardView): void {
+    v.back.removeAll(true);
+    v.face.removeAll(true);
+    const size = v.size;
+    if (this.textures.exists(MEMORY_CARD_BACK_KEY)) {
+      v.back.add(this.add.image(0, 0, MEMORY_CARD_BACK_KEY).setDisplaySize(size, size));
+    } else {
+      v.back.add(this.plainCard(size, 0x9db7ff));
+    }
+    v.face.add(this.drawFace(0, 0, size, v.card.item));
     v.container.setSize(size, size);
     (v.container.input?.hitArea as Phaser.Geom.Rectangle | undefined)?.setSize(size, size);
   }
 
-  // ------------------------------------------------------------------ play
-
   private onCard(index: number): void {
-    if (!this.ready || this.ended) return;
+    if (!this.ready || this.ended || this.celebrating || !this.board) return;
     const result = this.board.pick(index);
     if (result.kind === 'ignored') return;
     this.session.reportInteraction();
@@ -331,7 +689,7 @@ export class MemoryScene extends Phaser.Scene {
       const token = this.generation;
       this.time.delayedCall(MISS_MS, () => {
         if (token !== this.generation) return;
-        const pair = this.board.settle();
+        const pair = this.board?.settle();
         if (pair) pair.forEach((i) => this.flip(i, false));
       });
     } else if (result.kind === 'match') {
@@ -339,14 +697,18 @@ export class MemoryScene extends Phaser.Scene {
     }
   }
 
+  /** Flips a card. Kills any in-flight tween on it first so a tap mid-flip after a miss cannot race two tweens. */
   private flip(index: number, up: boolean): void {
     const v = this.views[index];
     if (!v) return;
+    this.tweens.killTweensOf(v.container);
+    v.container.setScale(1);
     this.tweens.add({
       targets: v.container,
       scaleX: 0,
       duration: FLIP_MS,
       onComplete: () => {
+        if (!v.container.active) return;
         v.back.setVisible(!up);
         v.face.setVisible(up);
         this.tweens.add({ targets: v.container, scaleX: 1, duration: FLIP_MS });
@@ -356,6 +718,7 @@ export class MemoryScene extends Phaser.Scene {
 
   private onMatch(a: number, b: number, complete: boolean): void {
     const token = this.generation;
+    if (complete) this.celebrating = true;
     this.time.delayedCall(FLIP_MS * 2 + 40, () => {
       if (token !== this.generation) return;
       this.rewards++;
@@ -363,11 +726,13 @@ export class MemoryScene extends Phaser.Scene {
       const juice = Juice.for(this);
       for (const i of [a, b]) {
         const v = this.views[i];
+        this.tweens.killTweensOf(v.container);
+        v.container.setScale(1);
         juice.burst('sparkle', v.x, v.y);
         this.tweens.add({ targets: v.container, scaleX: 1.12, scaleY: 1.12, duration: 160, yoyo: true });
       }
       this.speakNames(a, b);
-      if (complete) this.time.delayedCall(900, () => token === this.generation && this.onLevelComplete());
+      if (complete) this.time.delayedCall(900, () => token === this.generation && this.onRoundComplete());
     });
   }
 
@@ -386,8 +751,9 @@ export class MemoryScene extends Phaser.Scene {
     }
   }
 
-  private onLevelComplete(): void {
+  private onRoundComplete(): void {
     this.ended = true;
+    this.celebrating = false;
     this.context.sfx.yay();
     this.session.complete();
     this.context.recordCompletedRound('memory-world', 'memory-game');
@@ -395,12 +761,10 @@ export class MemoryScene extends Phaser.Scene {
     state.stars++;
     this.context.store.persist();
     this.context.shell.updateRestaurantChrome({ starCount: state.stars });
-    recordLevelCleared(window.localStorage, this.context.requireProfileId(), this.level, this.levelCount());
     const juice = Juice.for(this);
     juice.burst('confetti', this.scale.width / 2, this.scale.height * 0.4);
     juice.burst('star', this.scale.width / 2, this.scale.height * 0.4);
     void this.context.audio.play(heLine('praise.0'));
-    this.layoutStrip();
     for (const v of this.views) v.container.setAlpha(0.35);
     this.showEndButtons();
   }
@@ -408,104 +772,69 @@ export class MemoryScene extends Phaser.Scene {
   private clearOverlay(): void {
     this.buttons.next?.container.destroy();
     this.buttons.again?.container.destroy();
+    this.chooseBtn?.container.destroy();
     this.buttons = { next: null, again: null };
+    this.chooseBtn = null;
     this.overlay.forEach((o) => o.destroy());
     this.overlay = [];
   }
 
   private showEndButtons(): void {
     this.clearOverlay();
+    if (!this.layout) return;
     const kit = sceneKitPlacement(this);
     const size = Math.max(150, kit.back.size);
     const cx = this.scale.width / 2;
     const cy = this.layout.area.y + this.layout.area.height / 2;
-    const hasNext = this.level < this.levelCount();
     const gap = size * 0.3;
-    const xs = hasNext ? [cx - (size + gap) / 2, cx + (size + gap) / 2] : [cx];
-    let k = 0;
-    this.buttons.again = makeButton(this, xs[k++], cy, size, size, drawReplayIcon, () => this.startLevel(this.level), 0);
+    this.buttons.again = makeButton(this, cx - (size + gap) / 2, cy, size, size, drawReplayIcon, () => this.startRound(), 0);
     this.buttons.again.container.setDepth(DEPTH.overlay);
-    if (hasNext) {
-      this.buttons.next = makeButton(this, xs[k++], cy, size, size, drawPlayIcon, () => this.startLevel(this.level + 1), 0);
-      this.buttons.next.container.setDepth(DEPTH.overlay);
-    }
+    const bw = Math.max(160, size);
+    const bh = Math.max(72, size * 0.45);
+    this.chooseBtn = this.makeTextButton(cx + (size + gap) / 2, cy, bw, bh, HE.choose, 0x9db7ff, true, () => this.showPicker());
+    this.chooseBtn.container.setDepth(DEPTH.overlay);
   }
 
-  // ------------------------------------------------------------------ level strip
-
-  private stripState(level: number): MemoryStripInfo['state'] {
-    const progress = this.progress();
-    if (level > unlockedLevel(progress, this.levelCount())) return 'locked';
-    if (level === this.level) return 'current';
-    return level <= progress.cleared ? 'cleared' : 'open';
-  }
-
-  private layoutStrip(): void {
-    const n = this.levelCount();
-    const w = this.scale.width;
-    const item = Math.min(64, (w - 48) / (n * 1.18));
-    const gap = item * 0.18;
-    const total = n * item + (n - 1) * gap;
-    const x0 = (w - total) / 2 + item / 2;
-    const y = this.layout.stripY;
-    if (this.strip.length !== n) {
-      for (const s of this.strip) s.container.destroy();
-      this.strip = [];
-      for (let i = 0; i < n; i++) {
-        const gfx = this.add.graphics();
-        const label = this.add
-          .text(0, 0, String(i + 1), { fontFamily: 'Noto Sans, sans-serif', fontStyle: 'bold', fontSize: '30px', color: '#3b2a22' })
-          .setOrigin(0.5);
-        const container = this.add.container(0, 0, [gfx, label]).setDepth(DEPTH.strip);
-        container.setSize(item, item);
-        container.setInteractive({ useHandCursor: true });
-        const level = i + 1;
-        container.on('pointerdown', () => this.onStrip(level));
-        this.strip.push({ level, container, gfx, label, size: item, x: 0, y: 0 });
-      }
-    }
-    this.strip.forEach((s, i) => {
-      s.size = item;
-      s.x = x0 + i * (item + gap);
-      s.y = y;
-      s.container.setPosition(s.x, s.y);
-      s.container.setSize(item, item);
-      (s.container.input?.hitArea as Phaser.Geom.Rectangle | undefined)?.setSize(item, item);
-      this.paintStrip(s);
+  private makeTextButton(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    fill: number,
+    enabled: boolean,
+    onClick: () => void,
+  ): TextButton {
+    const gfx = this.add.graphics();
+    this.paintTextButton(gfx, w, h, fill, enabled);
+    const text = this.add
+      .text(0, 0, label, {
+        fontFamily: 'Noto Sans Hebrew, Noto Sans, sans-serif',
+        fontStyle: 'bold',
+        fontSize: `${Math.round(h * 0.38)}px`,
+        color: enabled ? '#3b2a22' : '#7a6a60',
+        rtl: true,
+      })
+      .setOrigin(0.5)
+      .setAlpha(enabled ? 1 : 0.55);
+    const container = this.add.container(x, y, [gfx, text]).setSize(w, h);
+    if (enabled) container.setInteractive({ useHandCursor: true });
+    container.on('pointerup', () => {
+      if (!enabled || this.drag?.moved) return;
+      onClick();
     });
+    return { container, gfx, label: text, x, y, w, h, enabled };
   }
 
-  private paintStrip(s: StripView): void {
-    const state = this.stripState(s.level);
-    const fill = { locked: 0xd9cfc2, open: 0xfff6e8, current: 0xffd43b, cleared: 0xbfe8b0 }[state];
-    const r = s.size / 2;
-    s.gfx.clear();
-    s.gfx.fillStyle(0xb87d56, 1);
-    s.gfx.fillRoundedRect(-r, -r + 4, s.size, s.size, s.size * 0.24);
-    s.gfx.fillStyle(fill, 1);
-    s.gfx.fillRoundedRect(-r, -r, s.size, s.size, s.size * 0.24);
-    s.gfx.lineStyle(4, OUTLINE, 1);
-    s.gfx.strokeRoundedRect(-r, -r, s.size, s.size, s.size * 0.24);
-    s.label.setFontSize(Math.round(s.size * 0.5));
-    s.label.setAlpha(state === 'locked' ? 0.4 : 1);
-    s.container.setAlpha(state === 'locked' ? 0.7 : 1);
-    if (state === 'locked') {
-      s.gfx.fillStyle(OUTLINE, 0.5);
-      s.gfx.fillRoundedRect(-r * 0.35, -r * 0.05, r * 0.7, r * 0.5, 4);
-    }
-    if (state === 'cleared') {
-      s.gfx.fillStyle(0xffd43b, 1);
-      s.gfx.fillCircle(r * 0.62, -r * 0.62, r * 0.26);
-      s.gfx.lineStyle(3, OUTLINE, 1);
-      s.gfx.strokeCircle(r * 0.62, -r * 0.62, r * 0.26);
-    }
-  }
-
-  private onStrip(level: number): void {
-    if (level > unlockedLevel(this.progress(), this.levelCount())) return;
-    this.context.sfx.tap();
-    if (level === this.level && !this.ended) return;
-    this.startLevel(level);
+  private paintTextButton(g: Phaser.GameObjects.Graphics, w: number, h: number, fill: number, enabled: boolean): void {
+    const r = Math.min(w, h) * 0.22;
+    g.clear();
+    g.fillStyle(0xb87d56, 1);
+    g.fillRoundedRect(-w / 2, -h / 2 + 4, w, h, r);
+    g.fillStyle(enabled ? fill : 0xd9cfc2, 1);
+    g.fillRoundedRect(-w / 2, -h / 2, w, h, r);
+    g.lineStyle(4, OUTLINE, enabled ? 1 : 0.45);
+    g.strokeRoundedRect(-w / 2, -h / 2, w, h, r);
   }
 
   // ------------------------------------------------------------------ e2e read hook
@@ -516,32 +845,32 @@ export class MemoryScene extends Phaser.Scene {
   }
 
   getMemoryInfo(): MemoryInfo {
-    const progress = this.progress();
     const state = this.profileState();
     const btn = (b: EggButton | null): PageRect | null =>
       b && b.ready ? this.page(b.container.x - b.hitWidth / 2, b.container.y - b.hitHeight / 2, b.hitWidth, b.hitHeight) : null;
+    const textBtn = (b: TextButton | null): PageRect | null =>
+      b ? this.page(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h) : null;
     return {
-      ready: this.ready && this.views.length === this.board.cards.length,
-      level: this.level,
-      levelCount: this.levelCount(),
-      unlocked: unlockedLevel(progress, this.levelCount()),
-      cleared: progress.cleared,
+      ready: this.ready && (this.phase === 'picker' || (!!this.board && this.views.length === this.board.cards.length)),
+      phase: this.phase,
+      pairCount: this.pairCount,
+      selected: [...this.selected],
       cards: this.views.map((v) => ({
         index: v.card.index,
         pairId: v.card.pairId,
         itemId: v.card.item.id,
-        status: this.board.status(v.card.index),
+        status: this.board ? this.board.status(v.card.index) : 'down',
         rect: this.page(v.x - v.size / 2, v.y - v.size / 2, v.size, v.size),
       })),
-      strip: this.strip.map((s) => ({ level: s.level, state: this.stripState(s.level), rect: this.page(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size) })),
-      matchedPairs: this.board.matchedPairs,
-      totalPairs: this.board.totalPairs,
+      matchedPairs: this.board?.matchedPairs ?? 0,
+      totalPairs: this.board?.totalPairs ?? 0,
       rewards: this.rewards,
-      settling: this.board.settling,
+      settling: this.board?.settling ?? false,
+      celebrating: this.celebrating,
       complete: this.ended,
       stars: state.stars,
       balanceSec: state.balanceSec,
-      buttons: { next: btn(this.buttons.next), again: btn(this.buttons.again) },
+      buttons: { start: textBtn(this.startBtn), surprise: textBtn(this.surpriseBtn), next: textBtn(this.chooseBtn), again: btn(this.buttons.again) },
       kit: this.kit?.info() ?? null,
     };
   }

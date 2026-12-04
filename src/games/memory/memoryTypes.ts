@@ -14,31 +14,23 @@ export interface MemoryCardInfo {
   rect: PageRect;
 }
 
-export interface MemoryStripInfo {
-  level: number;
-  state: 'locked' | 'open' | 'current' | 'cleared';
-  rect: PageRect;
-}
-
 export interface MemoryInfo {
-  /** True once the cards are laid out and tappable (the scene's first frame is past). */
+  /** True once the current phase's tappable objects are laid out (the scene's first frame is past). */
   ready: boolean;
-  level: number;
-  levelCount: number;
-  /** Highest level the child may open, and the highest cleared (from storage). */
-  unlocked: number;
-  cleared: number;
+  phase: 'picker' | 'play';
+  pairCount: number;
+  selected: string[];
   cards: MemoryCardInfo[];
-  strip: MemoryStripInfo[];
   matchedPairs: number;
   totalPairs: number;
-  /** Rewards given so far in this level (one per matched pair). */
+  /** Rewards given so far in this round (one per matched pair). */
   rewards: number;
   settling: boolean;
+  celebrating: boolean;
   complete: boolean;
   stars: number;
   balanceSec: number;
-  buttons: { next: PageRect | null; again: PageRect | null };
+  buttons: { start: PageRect | null; surprise: PageRect | null; next: PageRect | null; again: PageRect | null };
   /** Page rectangles of the kit's back and Bip, once they exist. */
   kit: KitInfo | null;
 }

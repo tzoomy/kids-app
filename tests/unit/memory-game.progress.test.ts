@@ -1,9 +1,7 @@
-// Memory Game progress and unlock (docs/specs/memory-game.md AC-07, AC-08, AC-15).
+// Memory Game progress: last pair count and selection (docs/specs/memory-game.md AC-07, AC-08, AC-15).
 import { describe, expect, it } from 'vitest';
-import { emptyMemoryProgress, loadMemoryProgress, memoryKey, recordLevelCleared, resetMemoryProgress, resumeLevel, unlockedLevel } from '@/games/memory/progress';
+import { emptyMemoryProgress, loadMemoryProgress, memoryKey, resetMemoryProgress, saveMemoryProgress, seedMemoryProgress } from '@/games/memory/progress';
 import { resetProfileProgress } from '@/ui/parentProfileEdits';
-
-const LEVELS = 8;
 
 function memoryStorage(initial: Record<string, string> = {}): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> & { data: Record<string, string> } {
   const data = { ...initial };
@@ -20,34 +18,42 @@ function memoryStorage(initial: Record<string, string> = {}): Pick<Storage, 'get
 }
 
 describe('memory-game progress', () => {
-  it('[AC-07] saves and loads under kids-app-memory:<profileId>, independent per profile', () => {
+  it('[AC-07] saves and loads the last count and selection under kids-app-memory:<profileId>, independent per profile', () => {
     const s = memoryStorage();
-    recordLevelCleared(s, 'p-a', 3, LEVELS);
-    expect(memoryKey('p-a')).toBe('kids-app-memory:p-a');
-    expect(loadMemoryProgress(s, 'p-a', LEVELS).cleared).toBe(3);
-    expect(loadMemoryProgress(s, 'p-b', LEVELS)).toEqual(emptyMemoryProgress());
-    recordLevelCleared(s, 'p-b', 1, LEVELS);
-    expect(loadMemoryProgress(s, 'p-a', LEVELS).cleared).toBe(3);
-    expect(loadMemoryProgress(s, 'p-b', LEVELS).cleared).toBe(1);
+    saveMemoryProgress(s, 'p-a', 8, ['cat', 'dog-bone']);
+    expect(loadMemoryProgress(s, 'p-a')).toEqual({ v: 2, pairCount: 8, selected: ['cat', 'dog-bone'] });
+    expect(loadMemoryProgress(s, 'p-b')).toEqual(emptyMemoryProgress());
+    saveMemoryProgress(s, 'p-b', 4, ['lion']);
+    expect(loadMemoryProgress(s, 'p-a').selected).toEqual(['cat', 'dog-bone']);
+    expect(loadMemoryProgress(s, 'p-b').pairCount).toBe(4);
   });
 
-  it('[AC-07] garbage reads as nothing cleared', () => {
-    const bad = ['{', 'null', '"x"', '{"v":1,"cleared":-1}', '{"v":1,"cleared":1.5}', '{"v":1,"cleared":"3"}', '{"v":2,"cleared":3}', '{"cleared":3}', ''];
+  it('[AC-07] garbage, a v1 cleared-level save, and a missing key all read as an empty selection', () => {
+    const bad = [
+      '{',
+      'null',
+      '"x"',
+      '{"v":2,"pairCount":-1,"selected":[]}',
+      '{"v":2,"pairCount":5,"selected":[]}',
+      '{"v":2,"pairCount":8,"selected":[1]}',
+      '{"v":2,"pairCount":8}',
+      '{"v":1,"cleared":3}',
+      '{"cleared":3}',
+      '',
+    ];
     for (const raw of bad) {
       const s = memoryStorage({ [memoryKey('p')]: raw });
-      expect(loadMemoryProgress(s, 'p', LEVELS)).toEqual(emptyMemoryProgress());
+      expect(loadMemoryProgress(s, 'p'), raw).toEqual(emptyMemoryProgress());
     }
   });
 
-  it('[AC-07] replaying a lower level never lowers the value; the value is capped at the last level', () => {
+  it('[AC-07] a later save replaces the previous selection; seed writes the same shape', () => {
     const s = memoryStorage();
-    recordLevelCleared(s, 'p', 5, LEVELS);
-    recordLevelCleared(s, 'p', 1, LEVELS);
-    expect(loadMemoryProgress(s, 'p', LEVELS).cleared).toBe(5);
-    recordLevelCleared(s, 'p', 50, LEVELS);
-    expect(loadMemoryProgress(s, 'p', LEVELS).cleared).toBe(LEVELS);
-    const huge = memoryStorage({ [memoryKey('q')]: '{"v":1,"cleared":900}' });
-    expect(loadMemoryProgress(huge, 'q', LEVELS).cleared).toBe(LEVELS);
+    saveMemoryProgress(s, 'p', 6, ['a']);
+    saveMemoryProgress(s, 'p', 12, ['b', 'c']);
+    expect(loadMemoryProgress(s, 'p')).toEqual({ v: 2, pairCount: 12, selected: ['b', 'c'] });
+    seedMemoryProgress(s, 'q', 4, ['cat']);
+    expect(loadMemoryProgress(s, 'q')).toEqual({ v: 2, pairCount: 4, selected: ['cat'] });
   });
 
   it('[AC-07] a storage that throws never breaks the game', () => {
@@ -59,40 +65,33 @@ describe('memory-game progress', () => {
         throw new Error('full');
       },
     };
-    expect(loadMemoryProgress(broken, 'p', LEVELS)).toEqual(emptyMemoryProgress());
-    expect(recordLevelCleared(broken, 'p', 2, LEVELS).cleared).toBe(2);
+    expect(loadMemoryProgress(broken, 'p')).toEqual(emptyMemoryProgress());
+    expect(saveMemoryProgress(broken, 'p', 8, ['cat'])).toEqual({ v: 2, pairCount: 8, selected: ['cat'] });
   });
 });
 
 describe('memory-game unlock', () => {
-  it('[AC-08] level 1 is open with no progress, clearing n opens n+1, the last level stays the last', () => {
-    expect(unlockedLevel(emptyMemoryProgress(), LEVELS)).toBe(1);
-    for (let n = 1; n < LEVELS; n++) expect(unlockedLevel({ v: 1, cleared: n }, LEVELS)).toBe(n + 1);
-    expect(unlockedLevel({ v: 1, cleared: LEVELS }, LEVELS)).toBe(LEVELS);
-  });
-
-  it('[AC-08] a fresh visit resumes at the first level not yet cleared', () => {
-    expect(resumeLevel(emptyMemoryProgress(), LEVELS)).toBe(1);
-    expect(resumeLevel({ v: 1, cleared: 4 }, LEVELS)).toBe(5);
-    expect(resumeLevel({ v: 1, cleared: LEVELS }, LEVELS)).toBe(LEVELS);
+  it('[AC-08] an empty save is 4 pairs and no selection (the picker will randomize)', () => {
+    expect(emptyMemoryProgress()).toEqual({ v: 2, pairCount: 4, selected: [] });
+    expect(loadMemoryProgress(memoryStorage(), 'fresh')).toEqual(emptyMemoryProgress());
   });
 
   it('[AC-08] resetting one profile clears only that profile', () => {
     const s = memoryStorage();
-    recordLevelCleared(s, 'a', 4, LEVELS);
-    recordLevelCleared(s, 'b', 2, LEVELS);
+    saveMemoryProgress(s, 'a', 8, ['cat']);
+    saveMemoryProgress(s, 'b', 6, ['lion']);
     resetMemoryProgress(s, 'a');
-    expect(loadMemoryProgress(s, 'a', LEVELS).cleared).toBe(0);
-    expect(loadMemoryProgress(s, 'b', LEVELS).cleared).toBe(2);
+    expect(loadMemoryProgress(s, 'a')).toEqual(emptyMemoryProgress());
+    expect(loadMemoryProgress(s, 'b')).toEqual({ v: 2, pairCount: 6, selected: ['lion'] });
   });
 
   it('[AC-15] the parent progress reset also clears the Memory Game progress of that child only', () => {
     const s = memoryStorage();
-    recordLevelCleared(s, 'a', 6, LEVELS);
-    recordLevelCleared(s, 'b', 3, LEVELS);
+    saveMemoryProgress(s, 'a', 16, ['cat', 'lion']);
+    saveMemoryProgress(s, 'b', 8, ['frog']);
     const adaptive = { clearSkills: () => {}, persist: () => {} };
     resetProfileProgress(adaptive, 'a', s);
-    expect(loadMemoryProgress(s, 'a', LEVELS).cleared).toBe(0);
-    expect(loadMemoryProgress(s, 'b', LEVELS).cleared).toBe(3);
+    expect(loadMemoryProgress(s, 'a')).toEqual(emptyMemoryProgress());
+    expect(loadMemoryProgress(s, 'b')).toEqual({ v: 2, pairCount: 8, selected: ['frog'] });
   });
 });

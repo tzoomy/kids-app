@@ -163,8 +163,8 @@ declare global {
       seedMagnetLevel: (level: number) => void;
       /** Current Magic Magnet state (null when MagnetScene is not active); rectangles are page CSS px. */
       getMagnetInfo: () => MagnetInfo | null;
-      /** Writes the active profile's Memory Game progress key only (the highest cleared level; seed only, no navigation). */
-      seedMemoryProgress: (cleared: number) => void;
+      /** Writes the active profile's Memory Game progress key only (last pair count and selection; seed only, no navigation). */
+      seedMemoryProgress: (pairCount: number, selected: string[]) => void;
       /** Current Memory Game state (null when MemoryScene is not active); rectangles are page CSS px. */
       getMemoryInfo: () => MemoryInfo | null;
       /** Writes the active profile's Mystery Egg progress key only (seed only; no navigation, no game action). Call on the map. */
@@ -572,8 +572,8 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
       const scene = game.scene.getScene('MagnetScene') as MagnetScene | null;
       return scene && game.scene.isActive('MagnetScene') ? scene.getMagnetInfo() : null;
     },
-    seedMemoryProgress(cleared) {
-      seedMemoryProgress(window.localStorage, context.requireProfileId(), cleared);
+    seedMemoryProgress(pairCount, selected) {
+      seedMemoryProgress(window.localStorage, context.requireProfileId(), pairCount, selected);
     },
     getMemoryInfo() {
       const scene = game.scene.getScene('MemoryScene') as MemoryScene | null;
