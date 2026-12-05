@@ -4797,6 +4797,12 @@
       "game": "shadow-match"
     },
     {
+      "id": "shadow.help.fr",
+      "lang": "fr",
+      "text": "Regarde l'ombre et trouve l'animal qui lui ressemble.",
+      "game": "shadow-match"
+    },
+    {
       "id": "shadow.cat.sound.en",
       "lang": "en",
       "text": "Meow, meow! Who is it?",

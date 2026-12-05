@@ -4,6 +4,12 @@ import type { HidingAnimal, LevelDescriptor, ShadowMatchContent, ShadowSpeakMode
 import { shuffle, type Lang } from '../templates/choiceServe';
 import { pickBushNeighbours } from './hidingRound';
 
+/** Shadow Match's French Bip help (steps 1 and 2 of the chrome-kit help ladder; device fr-FR TTS until a clip is recorded). */
+export const SHADOW_HELP_FR = {
+  lineId: 'shadow.help.fr',
+  text: "Regarde l'ombre et trouve l'animal qui lui ressemble.",
+} as const;
+
 export interface ShadowLevel {
   /** Number of silhouettes. */
   choiceCount: number;

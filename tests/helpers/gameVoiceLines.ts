@@ -22,7 +22,7 @@ import { COLOURING_VOICE } from '@/games/colouring/voice';
 import { HABITAT_FR_TEXT, clueLine, correctLines, helpLine, mysteryLine, nameLine as habitatNameLine } from '@/games/habitat/habitatVoice';
 import { HIDING_HELP_FR, HIDING_INTRO_FR, MISSING_INTRO_FR_ID, buildHidingRound, missingLines } from '@/games/hiding/hidingRound';
 import { leisureEarnedFr, praiseFr, retryFr } from '@/games/natureScience/frLines';
-import { buildShadowRound } from '@/games/hiding/shadowRound';
+import { SHADOW_HELP_FR, buildShadowRound } from '@/games/hiding/shadowRound';
 import * as magnet from '@/games/magicMagnet/magnetRound';
 import * as bridge from '@/games/numberBridge/bridgeRound';
 import { PICNIC_LINE_TEXT } from '@/games/picnic/picnicVoice';
@@ -118,6 +118,7 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
   const shadow = loadShadowMatch();
   add('shadow-match', { lineId: 'shadow.intro.fr', lang: 'fr', text: shadow.introFr });
   add('shadow-match', { lineId: 'he.shadow.help', lang: 'he', text: shadow.helpTextHe });
+  add('shadow-match', { lineId: SHADOW_HELP_FR.lineId, lang: 'fr', text: SHADOW_HELP_FR.text });
   for (const lang of LANGS)
     for (const level of shadow.adaptive.levels)
       for (const a of hiding.animals) {
