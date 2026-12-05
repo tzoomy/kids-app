@@ -128,6 +128,7 @@ export const levelDef = z.object({
   }),
   vo: z.object({
     intro: z.array(z.string()).default([]), // VoRegistry logical keys
+    help: z.array(z.string()).default([]), // French help rungs for a tap on Bip (1st, 2nd); `ear` (Hebrew) plays from the 3rd tap. Empty: `ear` at once
     ear: z.string(),
     win: z.array(z.string()).default([]),
     failByReason: z.record(z.array(z.string())).default({}),
@@ -197,7 +198,7 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
     if (!deps.hooks.has(id)) throw new Error(`${tag}: hooks.${slot} "${id}" is not a registered hook id`);
   }
 
-  const voKeys = [...def.vo.intro, def.vo.ear, ...def.vo.win, ...Object.values(def.vo.failByReason).flat()];
+  const voKeys = [...def.vo.intro, ...def.vo.help, def.vo.ear, ...def.vo.win, ...Object.values(def.vo.failByReason).flat()];
   for (const key of voKeys) {
     if (!deps.voKeys.has(key)) throw new Error(`${tag}: VO key "${key}" is not in the VoRegistry`);
   }

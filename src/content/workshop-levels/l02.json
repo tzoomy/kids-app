@@ -267,10 +267,14 @@
   },
   "vo": {
     "intro": [],
+    "help": [
+      "l2-help",
+      "help-slot"
+    ],
     "ear": "l2-hint",
     "win": [
       "l2-farine",
-      "win-bravo-he"
+      "win-bravo"
     ],
     "failByReason": {}
   },

@@ -138,7 +138,7 @@ test.describe('number bridge', () => {
           const hasAllNumbers = seq.every((n) =>
             lines.some((l) => l.lineId === `bridge.number.${n}.${lang}` && l.lang === lang),
           );
-          const hasCrossed = lines.some((l) => l.lineId === 'bridge.crossed.he' && l.lang === 'he');
+          const hasCrossed = lines.some((l) => l.lineId === 'bridge.crossed.fr' && l.lang === 'fr');
           return hasOneMore && hasAllNumbers && hasCrossed;
         },
         { timeout: 10_000 },
@@ -179,7 +179,7 @@ test.describe('number bridge', () => {
       .poll(
         async () => {
           const lines = await getSpokenLines(page, spokenBefore);
-          const hasNotThis = lines.some((l) => l.lineId === 'bridge.notThis.he' && l.lang === 'he');
+          const hasNotThis = lines.some((l) => l.lineId === 'bridge.notThis.fr' && l.lang === 'fr');
           const hasPrefix = expectedPrefix.every((n) =>
             lines.some((l) => l.lineId === `bridge.number.${n}.${info.language}` && l.lang === info.language),
           );
@@ -239,7 +239,7 @@ test.describe('number bridge: age-5 stretch (equation bridges L6-L8)', () => {
     await expect
       .poll(async () => {
         const ids = (await getSpokenLines(page, spokenStart)).map((l) => l.lineId);
-        return ['bridge.intro.sub.he', `bridge.number.${a}.${lang}`, `bridge.op.minus.${lang}`, `bridge.number.${b}.${lang}`, `bridge.op.equals.${lang}`].every((id) => ids.includes(id));
+        return ['bridge.intro.sub.fr', `bridge.number.${a}.${lang}`, `bridge.op.minus.${lang}`, `bridge.number.${b}.${lang}`, `bridge.op.equals.${lang}`].every((id) => ids.includes(id));
       }, { timeout: 15_000 })
       .toBe(true);
 
@@ -251,7 +251,7 @@ test.describe('number bridge: age-5 stretch (equation bridges L6-L8)', () => {
     expect(afterMiss.gaps).toEqual([2]);
     expect(await readStarCount(page)).toBe(starsBefore);
     await expect
-      .poll(async () => (await getSpokenLines(page, spokenBefore)).some((l) => l.lineId === 'bridge.notThis.he'), { timeout: 10_000 })
+      .poll(async () => (await getSpokenLines(page, spokenBefore)).some((l) => l.lineId === 'bridge.notThis.fr'), { timeout: 10_000 })
       .toBe(true);
 
     await tapRect(page, afterMiss.choiceRects[String(info.answer!)]);

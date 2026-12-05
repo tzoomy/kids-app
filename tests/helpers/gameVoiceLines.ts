@@ -18,6 +18,7 @@ import {
 } from '@/content/loadContent';
 import type { SpeechRequest } from '@/core/audio/types';
 import { buildBalloonRound, balloonLevel, eligibleItemIds } from '@/games/balloon/balloonRound';
+import { allBalloonFrenchLines } from '@/games/balloon/balloonVoice';
 import { restaurantStretchVoiceLines } from '@/games/restaurant/restaurantVoice';
 import { allFrenchNarratorLines } from '@/games/languageHouse/frenchLines';
 import { COLOURING_VOICE } from '@/games/colouring/voice';
@@ -128,8 +129,7 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
 
   // Balloon Pop (static and floating stage share the same lines).
   const balloon = loadBalloonPop();
-  add('balloon-pop', { lineId: 'he.balloon.intro', lang: 'he', text: balloon.introHe });
-  add('balloon-pop', { lineId: 'he.balloon.help', lang: 'he', text: balloon.helpTextHe });
+  for (const r of allBalloonFrenchLines()) add('balloon-pop', { lineId: r.lineId, lang: r.lang, text: r.text });
   for (const lang of LANGS) {
     balloon.popped[lang].forEach((t, i) => add('balloon-pop', { lineId: `balloon.popped.${lang}.${i}`, lang, text: t }));
     for (const level of balloon.adaptive.levels)
@@ -175,7 +175,6 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
   // Number Bridge (the game's own render list, incl. the age-5 equation lines).
   const nb = loadNumberBridge();
   for (const r of bridge.allBridgeVoiceLines(nb)) add('number-bridge', r);
-  add('number-bridge', { lineId: 'bridge.help.he', lang: 'he', text: nb.helpTextHe });
 
   // Potion Lab.
   const pl = loadPotionLab();

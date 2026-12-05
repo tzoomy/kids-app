@@ -18,7 +18,7 @@ export const voLine = z
     key: z.string().regex(/^[a-z0-9-]+$/), // 'l20-story', 'hint-breathe'
     character: z.enum(['bip', 'narrator', 'moustache', 'bruno', 'plume', 'coco', 'pom', 'pip', 'grandpere', 'capybara']),
     role: z.enum(['intro', 'hint', 'ear', 'fail', 'win', 'reaction', 'part-name']),
-    lang: z.enum(['he', 'fr']), // the language this line plays in today (HE hints, FR gags)
+    lang: z.enum(['he', 'fr']), // the language this line plays in today (FR everywhere; HE only Bip's 3rd-tap help)
     slots: z.object({ he: voSlot.optional(), fr: voSlot.optional(), en: voSlot.optional() }),
     durationSec: z.number().positive().optional(), // optional: the provider already probes duration
     /** Optional marker for a line spoken by a placeholder voice; nothing requires it and engine code never branches on it. */
@@ -96,8 +96,15 @@ export const VO_LINES: readonly VoLine[] = [
   { key: 'l2-farine', character: 'moustache', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l02-farine') },
   { key: 'l3-debout', character: 'moustache', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l03-debout') },
   { key: 'l4-colis', character: 'bruno', role: 'win', lang: 'fr', ...fr('vo-fr-ws-l04-colis') },
-  { key: 'hint-look-he', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-hint-look') },
-  { key: 'win-bravo-he', character: 'bip', role: 'win', lang: 'he', ...he('vo-he-win-bravo') },
+  // French-first (Maor, 2026-12-05): the shared bravo and the level help rungs are French. A tap on Bip plays `help[0]`, `help[1]` (FR), then `ear` (the Hebrew line above).
+  { key: 'win-bravo', character: 'bip', role: 'win', lang: 'fr', ...fr('vo-fr-win-bravo') },
+  { key: 'l1-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-robot-help-goal') },
+  { key: 'help-slot', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-robot-help-slot') },
+  { key: 'l2-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l02-hint') },
+  { key: 'l3-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l03-hint') },
+  { key: 'l3-help-2', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l03-hint2') },
+  { key: 'l4-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l04-hint') },
+  { key: 'l4-help-2', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l04-hint2') },
   { key: 'dominoes-gap', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-dominoes-gap') },
   { key: 'scissors-which', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-scissors-which') },
 ];

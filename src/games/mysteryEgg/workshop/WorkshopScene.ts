@@ -42,7 +42,7 @@ import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } fr
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
 import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement, playButtonPlacement } from './hud';
 import { RotateHandleView } from './rotateHandleView';
-import { createVoiceChainPlayer, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
+import { createVoiceChainPlayer, helpKeyFor, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
 import { createPartNameVoice, type PartNameVoice } from './voice/partName';
 import { speakerOfLine, type Speaker } from './voice/speakerOf';
@@ -210,6 +210,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   protected runToken = 0;
   /** A tap on Bip cancels the running id-based voice chain (fail lines) without touching runToken. */
   private readonly voiceEpoch = new VoiceEpoch();
+  /** Taps on Bip so far in this level visit: the help ladder is French, French, then Hebrew (`helpKeyFor`). Reset in create(). */
+  private robotTaps = 0;
   /** The def's keyed lines (intro, ear) through the shared VO registry; made per create(), cancelled by Play, a tap on Bip and SHUTDOWN. */
   private voice!: VoiceChainPlayer;
   /** Part names on pickup (docs/specs/workshop-features.md AC-21): made per create(), queued behind the current line. */
@@ -392,6 +394,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.trajectoryView = null;
     this.trajectoryTimer = null;
     this.introDone = false;
+    this.robotTaps = 0;
     this.resetLevelState();
     this.runToken++;
     const voice = createVoiceChainPlayer({
@@ -842,8 +845,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   /**
-   * A tap on Bip (the ear button's replacement, decided by Maor 2026-12-01): he wiggles and says the level's goal hint (`def.vo.ear`) in
-   * Hebrew, at any time. Not a ladder step: the failed-run counter and the ladder pointer are untouched.
+   * A tap on Bip (the ear button's replacement, decided by Maor 2026-12-01): he wiggles and helps, at any time. The help ladder is French,
+   * French (`def.vo.help`), then Hebrew (`def.vo.ear`) from the 3rd tap (French-first, Maor 2026-12-05). Not a failed-run ladder step: the
+   * failed-run counter and the ladder pointer are untouched.
    */
   protected onRobotTap(): void {
     if (!this.alive || this.phase === 'success') return;
@@ -853,7 +857,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // Stale every running chain BEFORE the goal line cuts its clip: the cut clip settles, and the chain must not ask for its next line.
     // The id-based fail chain through the scene's epoch; the keyed intro chain through the player, which then plays only the goal line.
     this.voiceEpoch.bump();
-    void this.voice.onEar(this.def.vo.ear).catch(() => undefined);
+    void this.voice.onEar(helpKeyFor(this.def.vo, this.robotTaps++)).catch(() => undefined);
   }
 
   /** Plays the lines one after another, each on the previous clip's end; a new Play (stopAll) or leaving the scene ends the chain. */

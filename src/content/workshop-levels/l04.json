@@ -279,10 +279,14 @@
   },
   "vo": {
     "intro": [],
+    "help": [
+      "l4-help",
+      "l4-help-2"
+    ],
     "ear": "l4-hint",
     "win": [
       "l4-colis",
-      "win-bravo-he"
+      "win-bravo"
     ],
     "failByReason": {}
   },

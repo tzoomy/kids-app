@@ -171,9 +171,9 @@ describe('picnic-train: leisure (AC-08)', () => {
 
 describe('picnic-train: voice lines and number words (AC-09)', () => {
   it('[AC-09] the instruction line depends on the task; load names the number', () => {
-    expect(askLine(plan(2))).toEqual({ lineId: 'picnic.ask.one-each.he', lang: 'he' });
-    expect(askLine(plan(5))).toEqual({ lineId: 'picnic.ask.load.5.he', lang: 'he' });
-    expect(askLine(plan(7))).toEqual({ lineId: 'picnic.ask.missing.he', lang: 'he' });
+    expect(askLine(plan(2))).toEqual({ lineId: 'picnic.ask.one-each.fr', lang: 'fr' });
+    expect(askLine(plan(5))).toEqual({ lineId: 'picnic.ask.load.5.fr', lang: 'fr' });
+    expect(askLine(plan(7))).toEqual({ lineId: 'picnic.ask.missing.fr', lang: 'fr' });
   });
 
   it('[AC-09] counting tokens are requested in the round language with the spec line ids', () => {
@@ -215,15 +215,16 @@ describe('picnic-train: voice lines and number words (AC-09)', () => {
     }
     expect(PICNIC_LINE_TEXT['picnic.ask.load.1.fr']).toBeUndefined();
     for (const id of [
-      'picnic.ask.one-each.he',
-      'picnic.ask.missing.he',
-      'picnic.missing.give.he',
-      'picnic.wrong.given.he',
-      'picnic.wrong.count.he',
-      'picnic.ready.he',
-      'picnic.help.he',
+      'picnic.ask.one-each.fr',
+      'picnic.ask.missing.fr',
+      'picnic.missing.give.fr',
+      'picnic.wrong.given.fr',
+      'picnic.wrong.count.fr',
+      'picnic.ready.fr',
+      'picnic.help.fr',
     ]) {
-      expect(PICNIC_LINE_TEXT[id], id).toMatch(/[֐-׿]/);
+      expect(PICNIC_LINE_TEXT[id], id).toBeTruthy();
+      expect(PICNIC_LINE_TEXT[id], id).not.toMatch(/[֐-׿]/);
     }
   });
 

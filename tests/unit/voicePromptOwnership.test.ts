@@ -10,7 +10,6 @@ import { WORLD_GAMES, type PickerGameId } from '../../src/ui/picker/pickerModel'
 import heLines from '../../src/content/voice-lines-he.json';
 import manifest from '../../src/content/audio-manifest.json';
 import splits from '../../scripts/tts/verified-splits.json';
-import balloon from '../../src/content/games/balloon-pop.json';
 import gameLines from '../../scripts/tts/game-lines.json';
 import { retiredEnglishGameLines } from '../helpers/gameVoiceLines';
 
@@ -78,12 +77,13 @@ describe('Balloon Pop speaks its own guidance', () => {
   const src = gameSources(SCENE['balloon-pop']!);
 
   it('intro and help use Balloon Pop line ids and Balloon Pop text', () => {
-    expect(src).toContain("INTRO_LINE_ID = 'he.balloon.intro'");
-    expect(src).toContain("HELP_LINE_ID = 'he.balloon.help'");
-    expect(src).toMatch(/lineId: INTRO_LINE_ID[^}]*text: (?:this\.context\.content\.balloon|content)\.introHe/);
-    expect(src).toMatch(/lineId: HELP_LINE_ID[^}]*text: content\.helpTextHe/);
-    expect(balloon.introHe).toContain('בלון');
-    expect(balloon.helpTextHe).toContain('בלון');
+    expect(src).toContain('INTRO_LINE_ID = BALLOON_INTRO_LINE.lineId');
+    expect(src).toContain("lineId: 'balloon.intro.fr'");
+    expect(src).toContain("lineId: 'balloon.help.fr'");
+    expect(src).toMatch(/BALLOON_INTRO_LINE: SpeechRequest = \{[^}]*text: BALLOON_FR_TEXT\.intro/);
+    expect(src).toMatch(/BALLOON_HELP_LINE: SpeechRequest = \{[^}]*text: BALLOON_FR_TEXT\.help/);
+    expect(src).toMatch(/intro: [^\n]*ballon/);
+    expect(src).toMatch(/help: [^\n]*ballon/);
   });
 
   it('never reaches another game\'s line or the animal retry line', () => {

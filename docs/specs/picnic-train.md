@@ -27,19 +27,19 @@ There are three **tasks**, chosen by the level (`extra.task`):
 
 1. **`one-each`** (L1–L3, "match"). Every passenger needs exactly one item.
    - **Child's action:** tap a passenger who has no item yet. The item in the basket flies to that passenger (`handOutItem`), the passenger cheers, the count is spoken aloud (`picnic.number.<k>`), and the next item pops into the basket. There is no select step.
-   - **Wrong tap:** tapping a passenger who already has an item. The free passengers' ghost items pulse, `picnic.wrong.given.he` is spoken, nothing is removed and nothing is lost. The first wrong tap of the train records the trial's `miss`; later ones record nothing. After a wrong tap, passenger taps are ignored for 400 ms (`WRONG_TAP_LOCK_MS`), so a double tap is one try.
+   - **Wrong tap:** tapping a passenger who already has an item. The free passengers' ghost items pulse, `picnic.wrong.given.fr` is spoken, nothing is removed and nothing is lost. The first wrong tap of the train records the trial's `miss`; later ones record nothing. After a wrong tap, passenger taps are ignored for 400 ms (`WRONG_TAP_LOCK_MS`), so a double tap is one try.
    - **Ready:** when every passenger has an item the train is ready (see below).
 2. **`load`** (L4–L6, "load N items", `request: 'quantity'`). The instruction names a number N (equal to the number of passengers, which the child can count).
    - **Child's action:** tap the basket to load one item onto the cargo shelf above the train; the running count is spoken aloud (`picnic.number.<k>` in the round language). Tapping a loaded item takes it back (no penalty). When she thinks she has N she taps the green **go flag** (`picnic-go`).
-   - **Wrong go:** tapping go with a count other than N. The cargo is counted again slowly and returned to the basket, `picnic.wrong.count.he` is spoken, and she can try again. The first wrong go records the `miss`. The shelf holds at most 10 items; tapping the basket when it is full only bounces the basket (no miss).
+   - **Wrong go:** tapping go with a count other than N. The cargo is counted again slowly and returned to the basket, `picnic.wrong.count.fr` is spoken, and she can try again. The first wrong go records the `miss`. The shelf holds at most 10 items; tapping the basket when it is full only bounces the basket (no miss).
    - **Ready:** go with exactly N loaded items.
 3. **`missing`** (L7–L8, "how many are missing", `request: 'two-step'`). `k` of the `n` passengers already hold an item (`1 ≤ k < n`).
    - **Step 1 (answer):** the instruction asks how many items are missing. Number cards `1 … n−1` are shown; she taps one. The right answer is `m = n − k`.
-   - **Wrong card:** the free passengers' ghost items pulse, `picnic.wrong.count.he` is spoken, the first wrong card records the `miss`. Cards are ignored for 400 ms after a wrong card.
+   - **Wrong card:** the free passengers' ghost items pulse, `picnic.wrong.count.fr` is spoken, the first wrong card records the `miss`. Cards are ignored for 400 ms after a wrong card.
    - **Step 2 (hand out):** after the right card the number `m` is spoken, then she gives one item to each of the `m` free passengers, as in `one-each` (and the same wrong-tap rule).
    - **Ready:** when all passengers have an item.
 
-**Train ready.** The passengers cheer together, `picnic.ready.he` is spoken, the whistle sound plays, the star count rises by 1, `LearningSession.complete()` marks the celebration, and the train slides off the screen (`arriveTrain` to an off-screen x; the chug and steam are Pass 2). A new train arrives after a short pause, with a new round language and level (a pending between-rounds level change is applied at the round end).
+**Train ready.** The passengers cheer together, `picnic.ready.fr` is spoken, the whistle sound plays, the star count rises by 1, `LearningSession.complete()` marks the celebration, and the train slides off the screen (`arriveTrain` to an off-screen x; the chug and steam are Pass 2). A new train arrives after a short pause, with a new round language and level (a pending between-rounds level change is applied at the round end).
 
 - **How she leaves the game:** the HUD back button (`hud-back`), as in every learning game: stop audio, persist state, `SkillSession.endVisit()`, `LearningSession.exit()`, back to the map.
 - **Input mode per age:** tap only on both age tracks in Pass 1 (a tap is the only action; there is no drag).
@@ -75,18 +75,18 @@ Follows `docs/adaptive-engine.md` §2.2 (Picnic Train), with the refinements mar
 - **Age-2 start level:** L2. **Age-5 start level:** L5 (3 steps above; a new task, no scaffold, more passengers).
 - **Min / max:** `min: 1`; `max: 8` on age 2 (unchanged, so age 2 never reaches the stretch levels) and **`max: 10` on age 5** (age-5 stretch, 2026-11-23).
 - **Adaptive rules:** the engine defaults (`upCleanStreak: 3`, `downMisses: 2` in `downWindow: 3`, `maxChangesPerRound: 1`, `retryAfterTrials: 2`, `masteredBox: 3`) except `trialsPerRound: 1` (see the open decision). Level change timing: `between-rounds` on age 2, `after-trial` on age 5 (`trackPolicy`). No response-time scoring. One train records exactly one trial: `miss` at the first wrong tap, otherwise `clean` (or `assisted` after an idle hint).
-- **Languages:** `languages: ['en', 'fr']`. The counting-token language is picked per round with `nextRoundLanguage` from the parent's `settings.languages`, and each round feeds that language's skill `number-garden.picnic-train.<lang>`.
+- **Languages:** `languages: ['en', 'fr']` stays in the content file, but since 2026-12-05 every round is French (`roundLang = 'fr'`, no `nextRoundLanguage` call), and each round feeds the skill `number-garden.picnic-train.fr`.
 
 ### Age-5 stretch (L9–L10, 2026-11-23)
 
 Approved by Maor on 2026-11-23 (Elli's harder track; Shai's age-2 track stays L1–L8). Defaults are reversible and listed in `docs/PENDING-DECISIONS.md`.
 
 - **Task:** the existing `load` task with `extra.op` (`add`, `sub` or `mix`) and `extra.aMin/aMax/bMin/bMax`. The engine picks the request (`add-<a>-<b>` or `sub-<a>-<b>`) instead of the train size; the train shows 10 friends as on L8.
-- **Add:** "ארזי שבעה פריטים ועוד ארבעה, ואז לחצי על הדגל!" (`picnic.ask.add.<a>.<b>.he`) — the right cargo is a + b.
-- **Sub (take-away):** "ארזי שנים עשר פריטים, הוציאי שלושה, ואז לחצי על הדגל!" (`picnic.ask.sub.<a>.<b>.he`) — she packs a, taps b items to take them back (the existing take-back tap), and the right cargo is a − b. Loading a − b directly is also right.
+- **Add:** "Emporte sept objets et encore quatre, puis appuie sur le drapeau !" (`picnic.ask.add.<a>.<b>.fr`) — the right cargo is a + b.
+- **Sub (take-away):** "Emporte douze objets, enlève trois, puis appuie sur le drapeau !" (`picnic.ask.sub.<a>.<b>.fr`) — she packs a, taps b items to take them back (the existing take-back tap), and the right cargo is a − b. Loading a − b directly is also right.
 - **Shelf:** 20 slots on these levels only (`PICNIC_STRETCH_CAPACITY`): two rows of ten in landscape (64 px) and four rows of five in portrait (122 px, about 55 CSS px on a 360 px phone, above the #97 48 px floor). L1–L8 keep the 10-slot shelf exactly. The counting token goes up to 20 (`picnic.number.<11-20>.<lang>`).
 - **Go:** unchanged: a wrong go records the miss and returns the cargo; the right go makes the train ready. Age 5 still has no idle hint.
-- **Hebrew:** feminine singular address (ארזי, הוציאי, לחצי) and masculine numbers for פריטים (אחד עשר … חמישה עשר; standalone שניים … חמישה for b). One line per request the content can make (68 lines).
+- **French:** informal `tu` address (emporte, enlève, appuie) and spoken number words (`onze … quinze`; `un objet` for a count of 1). One line per request the content can make (68 lines).
 
 ## Leisure
 
@@ -161,9 +161,9 @@ Test titles start with the id, in `tests/**/picnic-train*` files.
 | AC-14 | Device check: touch, rotation mid-game, audible voice, visuals | 1 | device | both | |
 | AC-15 | Recorded Leda clips exist for every line in the voice table, with matching text hashes | 2 | unit | @single-orientation | |
 | AC-16 | The Number Garden building opens the three-station trail picker (Sorting Beds, Balloon Pop, Picnic Train, in registry order; all cards at least 64 CSS px, inside the screen, not overlapping, RTL); the Sorting Beds card opens Sorting Beds; the close button returns to the map | 1 | e2e | both | `getBuildingHit` |
-| AC-17 | Train ready: after the last give the passengers cheer, `picnic.ready.he` is spoken, the star count rises by 1, and a new train arrives | 1 | e2e | @single-orientation | `getBuildingHit`, `getPicnicInfo`, `getSpokenLines` |
+| AC-17 | Train ready: after the last give the passengers cheer, `picnic.ready.fr` is spoken, the star count rises by 1, and a new train arrives | 1 | e2e | @single-orientation | `getBuildingHit`, `getPicnicInfo`, `getSpokenLines` |
 | AC-18 | Round plan: train size is within `{setSize − 1, setSize}`; passengers are distinct animals; `rows` has `size` seats, `scattered` has `min(10, size + 2)`; `missing` has `1 ≤ k < n` served and `m = n − k` | 1 | unit | @single-orientation | |
-| AC-19 | Load task: a basket tap loads one item and speaks the count; a loaded-item tap takes it back; go with N items makes the train ready; go with another count records one miss, returns the cargo and speaks `picnic.wrong.count.he` | 1 | e2e+seed | @single-orientation | `getBuildingHit`, `seedPicnicLevel`, `getPicnicInfo`, `getSpokenLines` |
+| AC-19 | Load task: a basket tap loads one item and speaks the count; a loaded-item tap takes it back; go with N items makes the train ready; go with another count records one miss, returns the cargo and speaks `picnic.wrong.count.fr` | 1 | e2e+seed | @single-orientation | `getBuildingHit`, `seedPicnicLevel`, `getPicnicInfo`, `getSpokenLines` |
 | AC-20 | Missing task: a wrong number card gives the hint and records one miss; the right card speaks `m`, then the free passengers are served one by one and the train is ready | 1 | e2e+seed | @single-orientation | `getBuildingHit`, `seedPicnicLevel`, `getPicnicInfo`, `getSpokenLines` |
 | AC-21 | Train layout never shrinks a passenger below the minimum height; it pans to the focus seat; every passenger that must be tapped is inside the screen after the pan, in both orientations, for 2–10 seats | 1 | unit | @single-orientation | |
 | AC-22 | Scaffolds per level: L1–L2 ghost items, L3–L4 tally dots, L5–L8 none; content validation rejects other `request`, `scaffold`, `extra.task`, `extra.layout`, or a `setSize` outside 2..10 | 1 | unit | @single-orientation | |
@@ -173,9 +173,9 @@ Test titles start with the id, in `tests/**/picnic-train*` files.
 | AC-26 | 400 ms lock: after a wrong tap, taps are ignored for 400 ms (`tries` unchanged) | 1 | unit | @single-orientation | |
 | AC-27 | Wiring: `AppScreen` includes `'picnic'` and it is unsafe for mid-game updates; the `WORLD_GAMES` registry holds one Picnic Train entry and, with content, gives the Number Garden trail Sorting Beds, Balloon Pop, Picnic Train; `worlds.json` keeps `number-garden` open with `earnsLeisure: true` | 1 | unit | @single-orientation | |
 | AC-28 | Age-5 stretch content: L1–L8 and the age-2 track are unchanged, age 5 reaches L10, L9–L10 are load levels with an operation; the schema rejects an operation on a non-load level, sums past 20 and differences below 1; age 5 climbs to L10 and age 2 stays within L1–L8 | 1 | unit | @single-orientation | |
-| AC-29 | Stretch trains: every request is a + b or a − b with a result 1–20 and a 20-slot shelf; taking b out with the take-back tap and then go makes the train ready; real taps on a seeded L10 hear `picnic.ask.<op>.<a>.<b>.he` and finish the train with one clean trial | 1 | unit, e2e+seed | @single-orientation | `seedPicnicLevel`, `getPicnicInfo`, `getSpokenLines` |
+| AC-29 | Stretch trains: every request is a + b or a − b with a result 1–20 and a 20-slot shelf; taking b out with the take-back tap and then go makes the train ready; real taps on a seeded L10 hear `picnic.ask.<op>.<a>.<b>.fr` and finish the train with one clean trial | 1 | unit, e2e+seed | @single-orientation | `seedPicnicLevel`, `getPicnicInfo`, `getSpokenLines` |
 | AC-30 | 20-slot shelf layout: every slot ≥ 64 game px, inside the screen, below the train, clear of the basket and the go flag, in both orientations; portrait phone slots ≥ 48 CSS px; the 10-slot shelf is unchanged; seeded L9 fits 20 real items | 1 | unit, e2e+seed | both | `seedPicnicLevel`, `getPicnicInfo` |
-| AC-31 | Stretch voice lines: one Hebrew line per request (feminine address, masculine numbers), no stray lines, counting words to twenty in EN and FR | 1 | unit | @single-orientation | |
+| AC-31 | Stretch voice lines: one French line per request (tu address, spoken number words), no stray lines, counting words to twenty in French (legacy EN lines are not requested) | 1 | unit | @single-orientation | |
 
 By default Pass-1 criteria do not require polished animation or new recorded clips (`docs/PROCESS.md` §3).
 
@@ -194,18 +194,17 @@ Existing approved art only; no new SVG and no new recording.
 
 | lineId | lang | Text | Trigger |
 |---|---|---|---|
-| `picnic.ask.one-each.he` | he | בואי נאכיל את החברים ברכבת! תני לכל חבר פריט אחד לפיקניק. | Train start, `one-each`; replay |
-| `picnic.ask.load.<n>.he` | he | ארזי `<מספר במילים>` פריטים לפיקניק, ואז לחצי על הדגל! (n = 2 is the construct `שני`: ארזי שני פריטים…) | Train start, `load`; replay |
-| `picnic.ask.missing.he` | he | לחלק מהחברים כבר יש פריט. כמה פריטים עוד חסרים? | Train start, `missing`; replay |
-| `picnic.missing.give.he` | he | נכון! עכשיו תני פריט לכל חבר שחסר לו. | After the right number card |
-| `picnic.wrong.given.he` | he | לחבר הזה כבר יש פריט. נסי חבר שעוד אין לו! | Wrong passenger tap |
-| `picnic.wrong.count.he` | he | בואי נספור שוב ביחד. | Wrong go or wrong number card |
-| `picnic.ready.he` | he | הרכבת מוכנה לדרך! צ'ו צ'ו! | Train ready |
-| `picnic.help.he` | he | תני לכל חבר ברכבת את מה שחסר לו, וסופרים ביחד. | Help button fallback (hud-help plays `vo-he-game-picnic-hint` when the active profile language has that clip; otherwise this line, including locked en/fr profiles while those clips are absent) |
-| `picnic.number.<n>.en` | en | one … ten | Counting aloud (a give, a load, the right answer m), round language `en` |
-| `picnic.number.<n>.fr` | fr | un … dix | Same, round language `fr` |
+| `picnic.ask.one-each.fr` | fr | Allons nourrir les copains dans le train ! Donne un objet de pique-nique à chaque copain. | Train start, `one-each`; replay |
+| `picnic.ask.load.<n>.fr` | fr | Emporte `<nombre en lettres>` objets pour le pique-nique, puis appuie sur le drapeau ! | Train start, `load`; replay |
+| `picnic.ask.missing.fr` | fr | Certains copains ont déjà un objet. Combien d'objets manquent encore ? | Train start, `missing`; replay |
+| `picnic.missing.give.fr` | fr | Oui ! Maintenant, donne un objet à chaque copain qui n'en a pas. | After the right number card |
+| `picnic.wrong.given.fr` | fr | Ce copain a déjà un objet. Essaie avec un copain qui n'en a pas encore ! | Wrong passenger tap |
+| `picnic.wrong.count.fr` | fr | Comptons encore ensemble. | Wrong go or wrong number card |
+| `picnic.ready.fr` | fr | Le train est prêt à partir ! Tchou tchou ! | Train ready |
+| `picnic.help.fr` | fr | Donne à chaque copain du train ce qui lui manque, et on compte ensemble. | Help button (hud-help plays a recorded `vo-fr-game-picnic-hint` clip when one ships; otherwise this line; never the Hebrew Puck hint) |
+| `picnic.number.<n>.fr` | fr | un … dix (up to vingt on the stretch levels) | Counting aloud (a give, a load, the right answer m) |
 
-The Hebrew number words are masculine (`שניים, שלושה, ארבעה, חמישה, שישה, שבעה, שמונה, תשעה, עשרה`) because the noun is `פריטים`; directly before the noun, 2 is the construct `שני` (`hebrewNumberBeforeNoun`). **Open decision for the owner:** EN/FR number voicing. The repo already speaks EN/FR learning tokens in Number Garden (Sorting Beds colour and size words, per-language skills, the parent's `settings.languages`), so Pass 1 counts aloud in the round language and keeps all instructions in Hebrew. If Maor prefers Hebrew-only numbers, set `languages` to `['he']` content-side and replace the number lines; reversible.
+**French-first (Maor, 2026-12-05):** every kid-facing line is French on both age tracks (age 2 follows the same rules as age 5): the asks, the wrong, ready and help lines, and the counting words. English is dropped for now (the `.en` clips and `.en` / `.he` text entries stay in place as legacy assets, but no code path requests them), and the Hebrew number words and Hebrew asks are legacy as well. Device `fr-FR` TTS speaks any line without a recorded clip. Counts of exactly 1 use `un objet`; all other counts use `objets`.
 
 - **World and PWA wiring:** `number-garden` keeps `earnsLeisure: true`; new `AppScreen` `'picnic'` marked unsafe for mid-game updates in `src/pwa/updatePolicy.ts`; scene `PicnicScene` registered in `src/game/createGame.ts`; `main.ts` stops it when returning to the profile screen; `src/ui/picker/pickerModel.ts` gets one `WORLD_GAMES` entry after Balloon Pop (no per-world picker list).
 
@@ -230,7 +229,7 @@ Only after Maor approves the finished Pass 1.
 - **Open decision for the owner:** EN/FR number voicing (see the voice table).
 - **Open decision for the owner:** placeholder art (go flag, number cards, cargo shelf, tally dots, picker card art), to be replaced in Pass 2.
 - **Open decision for the owner:** one train per round (`trialsPerRound: 1`) and the extended level table up to 10 passengers.
-- **Open decision for the owner:** age-5 stretch L9–L10 ("pack a and b more", "pack a, take b out", up to 20 on a 20-slot shelf, Hebrew-only requests) (2026-11-23 defaults, `docs/PENDING-DECISIONS.md`).
+- **Open decision for the owner:** age-5 stretch L9–L10 ("pack a and b more", "pack a, take b out", up to 20 on a 20-slot shelf; French-only requests since 2026-12-05) (2026-11-23 defaults, `docs/PENDING-DECISIONS.md`).
 
 ## Changelog
 
@@ -240,3 +239,4 @@ Only after Maor approves the finished Pass 1.
 - `2026-11-24` — voice-text hygiene: `picnic.ask.load.2.he` reads `ארזי שני פריטים לפיקניק, ואז לחצי על הדגל!` (construct `שני` before the noun, was standalone `שניים`); stretch lines unchanged — minor
 - `2026-11-24` — voice-text hygiene: `equationAskText` uses `hebrewNumberBeforeNoun` before `פריטים` (`שני` when a === 2), matching `load.2`; current stretch counts still start at 5 — minor
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) the task asks (`picnic.ask.*.en/.fr`, incl. L9–L10 equations; prompt bubble shows the same text, no RTL isolate) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; help, wrong, missing-give and ready lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
+- `2026-12-05` — French-first (Maor): every kid-facing Picnic Train line is French on both age tracks (asks, wrong, ready, help, counting words), the round language is always `fr`, English is dropped (legacy `.en` / `.he` entries and clips stay), hud-help speaks `picnic.help.fr`; layout and tap sizes untouched — substantive

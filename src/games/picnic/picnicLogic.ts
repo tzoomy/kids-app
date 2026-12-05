@@ -398,10 +398,10 @@ export interface LineRequest {
   lang: TaskLang;
 }
 
-/** Train-start instruction (also the replay and the idle-hint line). `lang` defaults to Hebrew (age 2 and legacy callers). */
+/** Train-start instruction (also the replay and the idle-hint line). `lang` defaults to French (French-first, both age tracks). */
 export function askLine(
   plan: Pick<TrainPlan, 'task' | 'target'> & { equation?: PicnicEquation | null },
-  lang: TaskLang = 'he',
+  lang: TaskLang = 'fr',
 ): LineRequest {
   const line = (id: string): LineRequest => ({ lineId: `${id}.${lang}`, lang });
   if (plan.task === 'load' && plan.equation) return { lineId: equationAskId(plan.equation, lang), lang };
@@ -410,8 +410,8 @@ export function askLine(
   return line('picnic.ask.one-each');
 }
 
-/** Request of a stretch train: `picnic.ask.add.<a>.<b>.<lang>` / `picnic.ask.sub.<a>.<b>.<lang>` (Hebrew by default). */
-export function equationAskId(eq: PicnicEquation, lang: TaskLang = 'he'): string {
+/** Request of a stretch train: `picnic.ask.add.<a>.<b>.<lang>` / `picnic.ask.sub.<a>.<b>.<lang>` (French by default). */
+export function equationAskId(eq: PicnicEquation, lang: TaskLang = 'fr'): string {
   return `picnic.ask.${eq.op}.${eq.a}.${eq.b}.${lang}`;
 }
 
@@ -420,8 +420,8 @@ export function numberLine(n: number, lang: Lang): LineRequest {
   return { lineId: `picnic.number.${n}.${lang}`, lang };
 }
 
-export const WRONG_GIVEN_LINE: LineRequest = { lineId: 'picnic.wrong.given.he', lang: 'he' };
-export const WRONG_COUNT_LINE: LineRequest = { lineId: 'picnic.wrong.count.he', lang: 'he' };
-export const MISSING_GIVE_LINE: LineRequest = { lineId: 'picnic.missing.give.he', lang: 'he' };
-export const READY_LINE: LineRequest = { lineId: 'picnic.ready.he', lang: 'he' };
-export const HELP_LINE: LineRequest = { lineId: 'picnic.help.he', lang: 'he' };
+export const WRONG_GIVEN_LINE: LineRequest = { lineId: 'picnic.wrong.given.fr', lang: 'fr' };
+export const WRONG_COUNT_LINE: LineRequest = { lineId: 'picnic.wrong.count.fr', lang: 'fr' };
+export const MISSING_GIVE_LINE: LineRequest = { lineId: 'picnic.missing.give.fr', lang: 'fr' };
+export const READY_LINE: LineRequest = { lineId: 'picnic.ready.fr', lang: 'fr' };
+export const HELP_LINE: LineRequest = { lineId: 'picnic.help.fr', lang: 'fr' };

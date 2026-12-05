@@ -37,6 +37,14 @@ export async function playFinaleQueue(
 }
 
 /**
+ * The VO key a tap on Bip plays (French-first, Maor 2026-12-05): tap 1 and 2 play the level's French help rungs (`vo.help`), tap 3 and every
+ * later one the Hebrew `vo.ear` line. `taps` counts the taps before this one (0 for the first). A level with no `help` plays `ear` at once.
+ */
+export function helpKeyFor(vo: { help: readonly string[]; ear: string }, taps: number): string {
+  return taps < vo.help.length ? vo.help[taps] : vo.ear;
+}
+
+/**
  * A counter that cancels voice chains. A chain captures it when it starts; `bump()` (a tap on Bip, the old ear button) makes every earlier capture stale,
  * so a chain whose clip was just cut asks for nothing more. It is separate from the scene's run token, which Play flows and the
  * feedback timer use.
