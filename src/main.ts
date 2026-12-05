@@ -24,6 +24,8 @@ import { collectParentLevelGames } from './ui/parentLevels';
 import { buildSkillMetaIndex } from './core/adaptive';
 import { applyProfileEdit, commitProfileEdit, resetProfileProgress } from './ui/parentProfileEdits';
 import { applyE2eTimeEconomyOverride } from './config/features';
+import { installFullscreenOnTap } from './ui/fullscreen';
+import { mountSceneBackdrop } from './ui/sceneBackdrop';
 
 applyE2eTimeEconomyOverride(window.location.search); // e2e-only ?timeEconomy=1; must run before the Store/AppContext
 
@@ -80,6 +82,9 @@ document.addEventListener('visibilitychange', () => {
 setPersistBeforePwaUpdate(() => store.persist());
 setAppScreen('profile');
 initPwa();
+// Edge to edge (docs/specs/game-shell.md AC-35): the scene backdrop fills the letterbox; the first tap hides the system bars.
+mountSceneBackdrop();
+installFullscreenOnTap(document, window, navigator);
 
 function openParentGate(onDone: () => void): void {
   setAppScreen('parent');

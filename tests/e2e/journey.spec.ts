@@ -64,7 +64,7 @@ async function gameClientPoint(page: Page, x: number, y: number): Promise<{ cx: 
   const size = await page.evaluate(() =>
     (window as unknown as { __testHooks__: { getGameSize: () => { width: number; height: number } } }).__testHooks__.getGameSize(),
   );
-  const box = await page.locator('canvas').boundingBox();
+  const box = await page.locator('#game-root canvas').boundingBox();
   if (!box) throw new Error('no canvas');
   return { cx: box.x + (x / size.width) * box.width, cy: box.y + (y / size.height) * box.height };
 }

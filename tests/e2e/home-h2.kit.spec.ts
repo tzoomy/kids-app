@@ -175,6 +175,13 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 820, height: 1180 }, { 
         expect(overlaps(box!, info.kit.back), `${id} overlaps the kit back button`).toBe(false);
         expect(overlaps(box!, info.kit.bip), `${id} overlaps Bip`).toBe(false);
       }
+      // The letterbox shows the shared scene backdrop (game-shell AC-35): it covers the whole viewport (scaled 1.06 so its blur has no edge).
+      const backdrop = await page.locator('#scene-backdrop').boundingBox();
+      expect(backdrop, 'scene-backdrop').not.toBeNull();
+      expect(backdrop!.x).toBeLessThanOrEqual(0);
+      expect(backdrop!.y).toBeLessThanOrEqual(0);
+      expect(backdrop!.x + backdrop!.width).toBeGreaterThanOrEqual(vp.width);
+      expect(backdrop!.y + backdrop!.height).toBeGreaterThanOrEqual(vp.height);
       await tapRect(page, info.kit.back);
       await waitForScene(page, 'MapScene');
     });
