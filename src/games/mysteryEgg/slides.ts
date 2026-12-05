@@ -1,5 +1,5 @@
 // Game shell slide player (docs/specs/game-shell.md AC-09, AC-12): the pure model of a tap-to-advance sequence of
-// pictures, each with ordered voice lines (French hero line, then Hebrew robot line). No Phaser, no audio: the view
+// pictures, each with ordered voice lines (French hero line, then French narrator or robot line). No Phaser, no audio: the view
 // (slideView.ts) shows the image and plays the lines. No video and no auto-advance.
 import type { WorldId } from './worlds';
 
@@ -13,7 +13,7 @@ export interface SlideDef {
 
 /**
  * The intro: 4 beats (Gemini's contract): 1 the egg is found, 2 the robot's five empty hearts, 3 the friends promise to
- * help and build a nest, 4 the map and the goal. Clips per slide: the French hero line first, then a Hebrew line.
+ * help and build a nest, 4 the map and the goal. Clips per slide: the French hero line first, then a French narrator or robot line.
  */
 export const INTRO_SLIDES: readonly SlideDef[] = [
   { id: 'intro-1', image: 'shell-intro-1', lines: ['vo-shell-intro-1-hero', 'vo-shell-intro-1-narr'] },
@@ -87,8 +87,8 @@ export class SlidePlayer {
 }
 
 /**
- * Pause between the French hero clip and the Hebrew clip of a two-clip slide. The clips play at their natural 1.0x length
- * (PR #115): the intro speaks 26.06 s (27.66 s with its four gaps), the Workshop entry 11.77 s (12.17 s). Nothing here assumes
+ * Pause between the French hero clip and the French narrator or robot clip of a two-clip slide. The clips play at their natural 1.0x length
+ * (French-first retakes, 2026-12-05): the intro speaks 37.54 s (39.14 s with its four gaps), the Workshop entry 14.47 s (14.87 s). Nothing here assumes
  * a total: each clip is awaited to its end and a slide only advances on a tap.
  */
 export const SLIDE_LINE_GAP_MS = 400;

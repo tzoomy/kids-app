@@ -282,8 +282,8 @@ describe('game-shell persistence and migration', () => {
 describe('game-shell intro version (tablet fix: existing players see the new intro once)', () => {
   const legacyV2 = { v: 2, worlds: { workshop: { level: 1, completed: [1] } }, pieces: ['feather'], introSeen: true, entrySeen: ['workshop'] };
 
-  it('[AC-26] INTRO_VERSION is 2 and a fresh state has seen no intro version', () => {
-    expect(INTRO_VERSION).toBe(2);
+  it('[AC-26] INTRO_VERSION is 3 and a fresh state has seen no intro version', () => {
+    expect(INTRO_VERSION).toBe(3);
     const p = createProgress();
     expect(p.introSeenVersion).toBe(0);
     expect(p.introSeen).toBe(false);
@@ -293,6 +293,16 @@ describe('game-shell intro version (tablet fix: existing players see the new int
     const storage = memoryStorage({ [mysteryEggKey('p')]: JSON.stringify(legacyV2) });
     const p = loadProgress(storage, 'p');
     expect(p.introSeenVersion).toBe(0);
+    expect(p.introSeen).toBe(false);
+    expect(p.worlds.workshop).toEqual({ level: 1, completed: [1] });
+    expect(p.pieces).toEqual(['feather']);
+    expect(p.entrySeen).toEqual(['workshop']);
+  });
+
+  it('[AC-26] a save that last saw version 2 has NOT seen the current (French-first) intro, and loses nothing else', () => {
+    const storage = memoryStorage({ [mysteryEggKey('p')]: JSON.stringify({ ...legacyV2, introSeenVersion: 2 }) });
+    const p = loadProgress(storage, 'p');
+    expect(p.introSeenVersion).toBe(2);
     expect(p.introSeen).toBe(false);
     expect(p.worlds.workshop).toEqual({ level: 1, completed: [1] });
     expect(p.pieces).toEqual(['feather']);
