@@ -76,8 +76,8 @@ async function placeRound(page: Page): Promise<void> {
 
 const centerY = (r: PageRect): number => r.y + r.height / 2;
 
-/** Round-start rule line for a rule (spec voice table). Hebrew for age 2 (default); age 5 passes the round language. */
-function ruleLineId(rule: SortingInfo['rule'], lang: 'he' | 'en' | 'fr' = 'he'): string {
+/** Round-start rule line for a rule (spec voice table). French for both age tracks (default). */
+function ruleLineId(rule: SortingInfo['rule'], lang: 'he' | 'en' | 'fr' = 'fr'): string {
   return rule === 'size+color' ? `sorting.rule.two-attr.${lang}` : `sorting.rule.${rule}.${lang}`;
 }
 
@@ -169,7 +169,7 @@ test.describe('sorting beds: placing flowers', () => {
         return info ? (info.beds.find((b) => b.id === target.id)?.count ?? -1) : -1;
       }, { timeout: 8_000 })
       .toBe(1);
-    await waitForSpokenLine(page, (l) => l.lineId === 'sorting.correct.he' && l.lang === 'he', 8_000, lines0);
+    await waitForSpokenLine(page, (l) => l.lineId === 'sorting.correct.fr' && l.lang === 'fr', 8_000, lines0);
 
     // The round advances: the next flower pops into the basket, fresh.
     const next = await waitForSortingReady(page);
@@ -189,7 +189,7 @@ test.describe('sorting beds: placing flowers', () => {
     const lines0 = await getSpokenLineCount(page);
 
     await tapBed(page, wrongBedId(before));
-    await waitForSpokenLine(page, (l) => l.lineId === 'sorting.wrong.hint.he' && l.lang === 'he', 8_000, lines0);
+    await waitForSpokenLine(page, (l) => l.lineId === 'sorting.wrong.hint.fr' && l.lang === 'fr', 8_000, lines0);
 
     const after = await getSortingInfo(page);
     expect(after?.currentItem?.id).toBe(before.currentItem.id);
@@ -242,7 +242,7 @@ test.describe('sorting beds: placing flowers', () => {
     expect(during?.currentItem?.id).toBe(before.currentItem.id);
     expect(during?.currentItem?.tries).toBe(1);
     expect(during ? placedCount(during) : -1).toBe(0);
-    const hints = (await getSpokenLines(page, lines0)).filter((l) => l.lineId === 'sorting.wrong.hint.he');
+    const hints = (await getSpokenLines(page, lines0)).filter((l) => l.lineId === 'sorting.wrong.hint.fr');
     expect(hints).toHaveLength(1);
 
     // After the lock a tap counts again.
@@ -320,10 +320,10 @@ test.describe('sorting beds: levels', () => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
     // Pin the language: only the skill of the language that was played rises, and 'both' picks the next round's language at random.
-    await enter(page, 'profile-a', { level: 1, lang: 'en' });
+    await enter(page, 'profile-a', { level: 1, lang: 'fr' });
     const first = await waitForSortingReady(page);
     expect(first.level).toBe(1);
-    expect(first.lang).toBe('en');
+    expect(first.lang).toBe('fr');
 
     await placeCurrentCorrectly(page);
     await placeCurrentCorrectly(page);
@@ -331,7 +331,7 @@ test.describe('sorting beds: levels', () => {
     await placeCurrentCorrectly(page);
 
     await expect.poll(async () => (await getSortingInfo(page))?.level, { timeout: 20_000 }).toBe(2);
-    expect((await readStoredSkill(page, 'profile-a', 'en'))?.level).toBe(2);
+    expect((await readStoredSkill(page, 'profile-a', 'fr'))?.level).toBe(2);
   });
 
   test('[AC-06] @single-orientation e2e+seed L6 plays with 4 size x colour conjunction beds and symbol plaques', async ({ page }, testInfo) => {
@@ -439,7 +439,7 @@ test.describe('sorting beds: hints', () => {
     await enter(page, 'profile-a');
     const ready = await waitForSortingReady(page);
     const ruleId = ruleLineId(ready.rule);
-    const ruleRequests = async (): Promise<number> => (await getSpokenLines(page)).filter((l) => l.lineId === ruleId && l.lang === 'he').length;
+    const ruleRequests = async (): Promise<number> => (await getSpokenLines(page)).filter((l) => l.lineId === ruleId && l.lang === 'fr').length;
     const requestsAtReady = await ruleRequests();
     expect(requestsAtReady).toBeGreaterThanOrEqual(1);
 
@@ -493,7 +493,7 @@ test.describe('sorting beds: hints', () => {
     expect((await getSortingInfo(page))?.currentItem?.hinted).toBe(false);
 
     await tapBed(page, wrongBedId(before));
-    await waitForSpokenLine(page, (l) => l.lineId === 'sorting.wrong.hint.he' && l.lang === 'he', 8_000, lines0);
+    await waitForSpokenLine(page, (l) => l.lineId === 'sorting.wrong.hint.fr' && l.lang === 'fr', 8_000, lines0);
     expect((await getSortingInfo(page))?.currentItem?.tries).toBe(1);
   });
 });
@@ -504,16 +504,16 @@ test.describe('sorting beds: voice', () => {
     test.setTimeout(90_000);
     await enter(page, 'profile-a');
     const first = await waitForSortingReady(page);
-    expect(['en', 'fr']).toContain(first.lang);
+    expect(first.lang).toBe('fr');
 
     const rule = await waitForSpokenLine(page, (l) => l.lineId === ruleLineId(first.rule), 10_000);
-    expect(rule.lang).toBe('he');
+    expect(rule.lang).toBe('fr');
 
     // Help button: its line, the card, and a close by tapping the overlay.
     const helpFrom = await getSpokenLineCount(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-sorting-hint', 8_000, helpFrom);
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => /^(sorting\.help\.fr|vo-fr-game-sorting-hint)$/.test(l.lineId), 8_000, helpFrom);
+    expect(help.lang).toBe('fr');
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     await clickOverlayOutsideCard(page);
     await expect(page.locator('[data-testid="help-card"]')).toHaveCount(0);
@@ -521,14 +521,14 @@ test.describe('sorting beds: voice', () => {
     // Wrong bed: the hint line, in Hebrew.
     const wrongFrom = await getSpokenLineCount(page);
     await wrongTapAndSettle(page, first, 1);
-    const hint = await waitForSpokenLine(page, (l) => l.lineId === 'sorting.wrong.hint.he', 8_000, wrongFrom);
-    expect(hint.lang).toBe('he');
+    const hint = await waitForSpokenLine(page, (l) => l.lineId === 'sorting.wrong.hint.fr', 8_000, wrongFrom);
+    expect(hint.lang).toBe('fr');
 
     // Correct placement: the positive line plus the learning token(s) in the round language.
     const correctFrom = await getSpokenLineCount(page);
     const placed = await placeCurrentCorrectly(page);
-    const correct = await waitForSpokenLine(page, (l) => l.lineId === 'sorting.correct.he', 8_000, correctFrom);
-    expect(correct.lang).toBe('he');
+    const correct = await waitForSpokenLine(page, (l) => l.lineId === 'sorting.correct.fr', 8_000, correctFrom);
+    expect(correct.lang).toBe('fr');
     for (const wordId of wordLineIds(placed.rule, placed.currentItem, first.lang)) {
       const word = await waitForSpokenLine(page, (l) => l.lineId === wordId, 8_000, correctFrom);
       expect(word.lang).toBe(first.lang);
@@ -537,8 +537,8 @@ test.describe('sorting beds: voice', () => {
     // Finishing the round fills every targeted bed, so a bed-full line was requested.
     await placeCurrentCorrectly(page);
     await placeCurrentCorrectly(page);
-    const full = await waitForSpokenLine(page, (l) => l.lineId === 'sorting.bed-full.he', 10_000);
-    expect(full.lang).toBe('he');
+    const full = await waitForSpokenLine(page, (l) => l.lineId === 'sorting.bed-full.fr', 10_000);
+    expect(full.lang).toBe('fr');
   });
 
   test('[AC-31] @single-orientation e2e+seed L5: round start requests the rule line in the round language, a correct placement requests the token in the round language', async ({ page }, testInfo) => {
@@ -547,10 +547,10 @@ test.describe('sorting beds: voice', () => {
     await enter(page, 'profile-b', { level: 5 });
     const info = await waitForSortingReady(page);
     expect(['color', 'size']).toContain(info.rule); // L5 alternates colour and size between rounds
-    // Age 5 hears the rule in the round's learning language (Wave 2 French-first), never in Hebrew.
+    // Age 5 hears the rule in the round's learning language (Wave 2 French-first), never in Hebrew (French is the only round language).
     const rule = await waitForSpokenLine(page, (l) => l.lineId === ruleLineId(info.rule, info.lang), 10_000);
     expect(rule.lang).toBe(info.lang);
-    expect((await getSpokenLines(page)).filter((l) => l.lineId.startsWith('sorting.rule.') && l.lineId.endsWith('.he'))).toEqual([]);
+    expect((await getSpokenLines(page)).filter((l) => l.lineId.startsWith('sorting.rule.') && !l.lineId.endsWith('.fr'))).toEqual([]);
 
     const from = await getSpokenLineCount(page);
     const placed = await placeCurrentCorrectly(page);

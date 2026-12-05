@@ -14,10 +14,8 @@ import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, squashStretch, wait, wobble } from '../../anim/tweens';
 import { propArtKey, sceneArtKey } from '../../anim/artRegistry';
 import { drawAnimal } from '../../assets/vectorArt';
-import { heLine } from '../../content/voiceLines';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
-import { nextRoundLanguage } from '../restaurant/trialTracker';
 import type { Lang } from '../templates/choiceServe';
 import type { SpeechRequest } from '../../core/audio/types';
 import {
@@ -31,6 +29,8 @@ import {
   type PreviousBridge,
 } from './bridgeMachine';
 import {
+  BRIDGE_HELP_LINE,
+  BRIDGE_PRAISE_LINE,
   countUpToGapLines,
   crossedLine,
   equationHopLines,
@@ -45,7 +45,7 @@ import {
   type NumberBridgePlan,
 } from './bridgeRound';
 import type { NumberBridgeInfo } from './numberBridgeTypes';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: NumberBridgeContent | null = null;
 function content(): NumberBridgeContent {
@@ -56,6 +56,10 @@ function content(): NumberBridgeContent {
 const DEPTH = { background: -10, stream: -5, gaps: 10, stones: 20, choices: 30, rabbit: 60, flying: 300 } as const;
 const OUTLINE_COLOR = 0x3b2a22;
 const LINE_MAX_MS = 2200;
+/** Cap for a French sentence (intro, retry, praise): longer than a counting word, so the next line never cuts it. */
+const SENTENCE_MAX_MS = 6000;
+/** Number words, operator words and "Encore une !" keep the short cap; every other line is a sentence. */
+const capFor = (request: SpeechRequest): number => (/^bridge\.(number|op|oneMore)\./.test(request.lineId) ? LINE_MAX_MS : SENTENCE_MAX_MS);
 const HOP_LINE_MAX_MS = 950;
 const BRIDGE_HOLD_MS = 700;
 
@@ -484,8 +488,8 @@ export class NumberBridgeScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('number-bridge', homeGameHintLang(this.context.languageSetting()), { lineId: 'bridge.help.he', lang: 'he', text: content().helpTextHe }));
-    this.context.shell.showHelp(content().helpTextHe, () => {
+    void this.speak(homeGameHintRequest('number-bridge', 'fr', BRIDGE_HELP_LINE));
+    this.context.shell.showHelp(BRIDGE_HELP_LINE.text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       this.context.audio.stopAll();
@@ -493,7 +497,7 @@ export class NumberBridgeScene extends Phaser.Scene {
     });
   }
 
-  private speak(request: SpeechRequest, maxMs = LINE_MAX_MS): Promise<void> {
+  private speak(request: SpeechRequest, maxMs = capFor(request)): Promise<void> {
     const seq = ++this.speakSeq;
     this.session.reportListening(true);
     const played = this.context.audio.play(request);
@@ -504,7 +508,7 @@ export class NumberBridgeScene extends Phaser.Scene {
     return Promise.race([played.then(() => undefined), wait(this, maxMs)]).then(done);
   }
 
-  private async speakSequence(requests: readonly SpeechRequest[], token: number, maxMs = LINE_MAX_MS): Promise<void> {
+  private async speakSequence(requests: readonly SpeechRequest[], token: number, maxMs?: number): Promise<void> {
     const batch = ++this.speechBatch;
     for (const req of requests) {
       // The first bridge is presented from create(), when the scene is still CREATING (isActive() is false);
@@ -519,7 +523,7 @@ export class NumberBridgeScene extends Phaser.Scene {
 
   private refreshRoundPlan(): void {
     const c = content();
-    this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), this.context.languageSetting());
+    this.lang = 'fr';
     this.levelNo = this.skills.level(this.lang);
     this.plan = planForLevel(c.adaptive.levels[this.levelNo - 1]);
   }
@@ -595,7 +599,7 @@ export class NumberBridgeScene extends Phaser.Scene {
     if (this.introPending || (this.plan.mode === 'equation' && key !== this.lastIntroKey)) {
       this.introPending = false;
       this.lastIntroKey = key;
-      lines.push(introLine(content(), this.bridge.mode, this.plan.op));
+      lines.push(introLine(this.bridge.mode, this.plan.op));
     }
     // Equation bridges ask their question every time, in the learning language ("three" "plus" "four" "equals").
     if (this.bridge.mode === 'equation' && this.lang) lines.push(...equationLines(content(), this.bridge, this.lang));
@@ -703,7 +707,7 @@ export class NumberBridgeScene extends Phaser.Scene {
       const wobblePromise = choiceView ? wobble(this, choiceView) : Promise.resolve();
       const again =
         this.bridge.mode === 'equation' ? equationLines(content(), this.bridge, lang) : countUpToGapLines(content(), this.bridge, lang);
-      const lines = [notThisLine(content()), ...again];
+      const lines = [notThisLine(), ...again];
       await Promise.all([wobblePromise, this.speakSequence(lines, token)]);
       if (!alive()) return;
       this.ready = true;
@@ -807,7 +811,7 @@ export class NumberBridgeScene extends Phaser.Scene {
     juice.burst('star', fxX, fxY);
     this.flyStarToCounter(fxX, fxY);
 
-    await this.speakSequence([crossedLine(c), heLine('praise.0')], token);
+    await this.speakSequence([crossedLine(), BRIDGE_PRAISE_LINE], token);
     if (!alive()) return;
     await wait(this, BRIDGE_HOLD_MS);
     if (!alive()) return;

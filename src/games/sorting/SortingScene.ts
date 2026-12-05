@@ -26,7 +26,6 @@ import { bounce, hintPulse, popIn, wait, wobble } from '../../anim/tweens';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect } from '../../testing/pageRect';
 import type { Lang } from '../templates/choiceServe';
-import { nextRoundLanguage } from '../restaurant/trialTracker';
 import {
   RULE_SWITCH_AFTER_PLACEMENTS,
   SortingTrialTracker,
@@ -35,6 +34,10 @@ import {
   buildRound,
   chooseFirstFlower,
   levelLevers,
+  BED_FULL_LINE,
+  CORRECT_LINE,
+  HELP_LINE,
+  WRONG_HINT_LINE,
   placementWordLines,
   ruleLine,
   switchLine,
@@ -51,16 +54,15 @@ import { computeSortingLayout, type BedSlotLayout, type LayoutRect, type Sorting
 import { addBackground, makeBasket, makeBed, makeFlower, makeRuleIcon, makeSign } from './sortingArt';
 import { bloomFlowers, dropIntoBed, hopToward, shakeBed, switchRule } from './sortingMotion';
 import { SORTING_LINE_TEXT } from './sortingVoice';
-import { taskInstructionLang, type TaskLang, type TaskTrack } from '../../core/audio/taskInstruction';
 import type { SortingInfo, SortRule } from './types';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
 import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
 export type { SortingInfo, SortingBedInfo, SortingCurrentItem, SortRule, SortAttribute, FlowerColor, FlowerShape, FlowerSize, PageRect } from './types';
 
 /** Longest wait for a Hebrew guidance line before the game moves on (device TTS can hang without a voice). */
-const HE_LINE_MAX_MS = 3600;
+const LINE_MAX_MS = 3600;
 /** Longest wait for one English or French token. */
 const WORD_LINE_MAX_MS = 1600;
 const ROUND_END_HOLD_MS = 900;
@@ -102,8 +104,8 @@ export class SortingScene extends Phaser.Scene {
   private plan: RoundPlan | null = null;
   private presentation: BedPresentation | null = null;
   private roundLevel = 1;
-  private roundLang: Lang = 'en';
-  private track: TaskTrack = 'age5';
+  /** French-first: every round, both age tracks, runs in French. */
+  private roundLang: Lang = 'fr';
   private roundIndex = 0;
   private rule: SortRule = 'color';
   private ruleSwitched = false;
@@ -133,7 +135,6 @@ export class SortingScene extends Phaser.Scene {
     const profileId = this.context.requireProfileId();
     const profile = this.context.store.getState().profiles.find((p) => p.id === profileId);
     const track = profile?.ageTrack ?? 'age5';
-    this.track = track;
     const adaptive = this.content.adaptive;
     this.ageConfig = this.content.ageTracks[track];
     this.meta = buildMeta({ levelCount: adaptive.levels.length, tracks: adaptive.tracks, rules: adaptive.rules });
@@ -178,7 +179,7 @@ export class SortingScene extends Phaser.Scene {
     this.replayButton = createReplayButton(this, { game: 'sorting', spot: replaySpot(this.scale.width, this.scale.height), depth: 900, onTap: () => this.onReplayButton() });
     this.buildHud();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
-    this.startRound(true);
+    this.startRound();
     window.__GAME_READY__ = true;
   }
 
@@ -286,8 +287,8 @@ export class SortingScene extends Phaser.Scene {
   private showHelp(): void {
     this.session.reportInteraction();
     this.helpOpen = true;
-    const text = SORTING_LINE_TEXT['sorting.help.he'];
-    void this.say(homeGameHintRequest('sorting', homeGameHintLang(this.context.languageSetting()), { lineId: 'sorting.help.he', lang: 'he', text }), HE_LINE_MAX_MS);
+    const text = SORTING_LINE_TEXT[HELP_LINE.lineId];
+    void this.say(homeGameHintRequest('sorting', 'fr', { ...HELP_LINE, text }), LINE_MAX_MS);
     this.context.shell.showHelp(text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
@@ -324,13 +325,8 @@ export class SortingScene extends Phaser.Scene {
   private async sayAll(lines: readonly LineRequest[], token: number): Promise<void> {
     for (const line of lines) {
       if (token !== this.token) return;
-      await this.say(line, line.lang === 'he' ? HE_LINE_MAX_MS : WORD_LINE_MAX_MS);
+      await this.say(line, line.lineId.startsWith('sorting.word.') ? WORD_LINE_MAX_MS : LINE_MAX_MS);
     }
-  }
-
-  /** Language of the rule / switch ask: Hebrew for age 2, the round's learning language for age 5. Feedback and help stay Hebrew. */
-  private taskLang(): TaskLang {
-    return taskInstructionLang(this.track, this.roundLang);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -342,7 +338,7 @@ export class SortingScene extends Phaser.Scene {
    * Age 2 (levelChange 'between-rounds') changes level only at a round boundary. Age 5 ('after-trial') may record a
    * level change after any placement, but the scene shows it from the NEXT round (a round never changes level midway).
    */
-  private startRound(first: boolean): void {
+  private startRound(): void {
     const token = ++this.token;
     this.hintTimer?.remove();
     this.ready = false;
@@ -350,7 +346,7 @@ export class SortingScene extends Phaser.Scene {
     this.tracker = null;
     this.session.reportCelebrating(false);
 
-    this.roundLang = nextRoundLanguage(first ? null : this.roundLang, this.skills.atRoundBoundary(this.roundLang), this.context.languageSetting());
+    this.roundLang = 'fr';
     this.roundLevel = this.skills.level(this.roundLang);
     const level = this.content.adaptive.levels[this.roundLevel - 1];
     const levers = levelLevers(level);
@@ -373,7 +369,7 @@ export class SortingScene extends Phaser.Scene {
     void (async () => {
       await wait(this, 350);
       if (token !== this.token) return;
-      await this.say(ruleLine(this.rule, this.taskLang()), HE_LINE_MAX_MS);
+      await this.say(ruleLine(this.rule), LINE_MAX_MS);
       if (token !== this.token) return;
       this.nextFlower(token);
     })();
@@ -580,7 +576,7 @@ export class SortingScene extends Phaser.Scene {
       Juice.for(this).burst('sparkle', bed.slot.x, bed.slot.y - bed.slot.height * 0.4);
       void hopToward(this, this.current.view, bed.slot.x, bed.slot.soilY);
     }
-    void this.say(ruleLine(this.rule, this.taskLang()), HE_LINE_MAX_MS);
+    void this.say(ruleLine(this.rule), LINE_MAX_MS);
   }
 
   /** The replay button: repeats the rule in a live, ready round while the help card is closed (a voluntary replay, never a hint). */
@@ -595,7 +591,7 @@ export class SortingScene extends Phaser.Scene {
       this.tracker?.onReplay();
       void wobble(this, this.current.view);
     }
-    void this.say(ruleLine(this.rule, this.taskLang()), HE_LINE_MAX_MS);
+    void this.say(ruleLine(this.rule), LINE_MAX_MS);
     // A replay is activity: restart the idle-hint countdown (age 2, before the trial's hint or result).
     if (this.current && this.ready && this.tracker && !this.tracker.isHinted && !this.tracker.isRecorded) {
       this.scheduleHint(this.token);
@@ -633,7 +629,7 @@ export class SortingScene extends Phaser.Scene {
     void shakeBed(this, view.root, view.slot.x, WRONG_TAP_LOCK_MS);
     const target = this.beds.find((b) => b.plan.id === this.current?.plan.targetBedId);
     if (target) this.pulseBed(target, true);
-    void this.say({ lineId: 'sorting.wrong.hint.he', lang: 'he' }, HE_LINE_MAX_MS);
+    void this.say(WRONG_HINT_LINE, LINE_MAX_MS);
   }
 
   private placeCurrent(view: BedView): void {
@@ -667,12 +663,12 @@ export class SortingScene extends Phaser.Scene {
       Juice.for(this).burst('sparkle', toX, toY - view.slot.flowerHeight * 0.5);
       this.context.sfx.yay();
 
-      const lines: LineRequest[] = [{ lineId: 'sorting.correct.he', lang: 'he' }, ...placementWordLines(placedRule, spec, this.roundLang)];
+      const lines: LineRequest[] = [CORRECT_LINE, ...placementWordLines(placedRule, spec, this.roundLang)];
       if (filled) {
         this.session.reportCelebrating(true);
         void bloomFlowers(this, view.planted);
         Juice.for(this).burst('sparkle', view.slot.x, view.slot.y - view.slot.height * 0.6);
-        lines.push({ lineId: 'sorting.bed-full.he', lang: 'he' });
+        lines.push(BED_FULL_LINE);
       }
       await this.sayAll(lines, token);
       if (token !== this.token) return;
@@ -698,7 +694,7 @@ export class SortingScene extends Phaser.Scene {
     this.ruleSwitched = true;
     for (const b of this.beds) b.accepts = { ...(b.plan.acceptsAfterSwitch ?? b.accepts) };
     const flips = this.beds.map((b) => switchRule(this, b.sign, () => this.fillPlaque(b.sign, b.accepts, this.presentation!, b.slot)));
-    await Promise.all([...flips, this.say(switchLine(this.rule, this.taskLang()), HE_LINE_MAX_MS)]);
+    await Promise.all([...flips, this.say(switchLine(this.rule), LINE_MAX_MS)]);
     if (token !== this.token) return;
   }
 
@@ -721,6 +717,6 @@ export class SortingScene extends Phaser.Scene {
     });
     await wait(this, ROUND_END_HOLD_MS);
     if (token !== this.token) return;
-    this.startRound(false);
+    this.startRound();
   }
 }

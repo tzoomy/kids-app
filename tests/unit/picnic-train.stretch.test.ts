@@ -118,7 +118,7 @@ describe('picnic-train age-5 stretch: trains', () => {
         expect(plan.target).toBeGreaterThanOrEqual(1);
         expect(plan.target).toBeLessThanOrEqual(STRETCH_LOAD);
         expect(plan.capacity).toBe(STRETCH_LOAD);
-        expect(askLine(plan).lineId).toBe(`picnic.ask.${eq.op}.${eq.a}.${eq.b}.he`);
+        expect(askLine(plan).lineId).toBe(`picnic.ask.${eq.op}.${eq.a}.${eq.b}.fr`);
       }
     }
   });
@@ -177,29 +177,27 @@ describe('picnic-train age-5 stretch: 20-slot shelf layout', () => {
 });
 
 describe('picnic-train age-5 stretch: voice lines', () => {
-  it('[AC-31] every stretch request has its own Hebrew line, addressed to one girl, with masculine numbers for פריטים', () => {
+  it('[AC-31] every stretch request has its own French line (tu form, spoken number words)', () => {
     const ids = levels.slice(8).flatMap((l) => roundCandidates(levelLevers(l)));
     const asks = new Set(ids.map((id) => askLine({ task: 'load', target: 0, equation: parseEquationId(id) }).lineId));
     expect(asks.size).toBe(24 + 24 - 4 + 24); // L9 add (a 5-10) + L10 add (a 10-15; a = 10 shared with L9) + L10 sub
     for (const id of asks) {
       const text = PICNIC_LINE_TEXT[id];
       expect(text, id).toBeTruthy();
-      expect(text).toMatch(/^ארזי /);
-      expect(text).toMatch(/לחצי על הדגל!$/);
-      expect(text).toMatch(/פריטים/);
-      expect(text).not.toMatch(/(^|\s)(ארוז|לחץ|הוצא)(\s|,|$)/);
+      expect(text).toMatch(/^Emporte /);
+      expect(text).toMatch(/puis appuie sur le drapeau !$/);
+      expect(text).toMatch(/objets?/);
+      expect(text).not.toMatch(/[֐-׿]/);
     }
-    expect(PICNIC_LINE_TEXT['picnic.ask.add.7.4.he']).toBe('ארזי שבעה פריטים ועוד ארבעה, ואז לחצי על הדגל!');
-    expect(PICNIC_LINE_TEXT['picnic.ask.sub.12.3.he']).toBe('ארזי שנים עשר פריטים, הוציאי שלושה, ואז לחצי על הדגל!');
-    expect(PICNIC_LINE_TEXT['picnic.ask.add.15.2.he']).toBe('ארזי חמישה עשר פריטים ועוד שניים, ואז לחצי על הדגל!');
+    expect(PICNIC_LINE_TEXT['picnic.ask.add.7.4.fr']).toBe('Emporte sept objets et encore quatre, puis appuie sur le drapeau !');
+    expect(PICNIC_LINE_TEXT['picnic.ask.sub.12.3.fr']).toBe('Emporte douze objets, enlève trois, puis appuie sur le drapeau !');
+    expect(PICNIC_LINE_TEXT['picnic.ask.add.15.2.fr']).toBe('Emporte quinze objets et encore deux, puis appuie sur le drapeau !');
     // Only the requests the content can make get a line (no stray clips for the TTS job).
-    const all = Object.keys(PICNIC_LINE_TEXT).filter((k) => /^picnic\.ask\.(add|sub)\..*\.he$/.test(k));
+    const all = Object.keys(PICNIC_LINE_TEXT).filter((k) => /^picnic\.ask\.(add|sub)\..*\.fr$/.test(k));
     expect(new Set(all)).toEqual(asks);
-    // Wave 2: the age-5 English and French requests cover exactly the same set of requests, no strays.
-    for (const lang of ['en', 'fr']) {
-      const langAll = Object.keys(PICNIC_LINE_TEXT).filter((k) => new RegExp(`^picnic\\.ask\\.(add|sub)\\..*\\.${lang}$`).test(k));
-      expect(new Set(langAll)).toEqual(new Set([...asks].map((id) => id.replace(/\.he$/, `.${lang}`))));
-    }
+    // The legacy English requests cover exactly the same set of requests, no strays.
+    const en = Object.keys(PICNIC_LINE_TEXT).filter((k) => /^picnic\.ask\.(add|sub)\..*\.en$/.test(k));
+    expect(new Set(en)).toEqual(new Set([...asks].map((id) => id.replace(/\.fr$/, '.en'))));
   });
 
   it('[AC-31] counting words go up to twenty in English and French', () => {

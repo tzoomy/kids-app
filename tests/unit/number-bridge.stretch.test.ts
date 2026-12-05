@@ -192,20 +192,20 @@ describe('number-bridge age-5 stretch: voice lines', () => {
     expect(() => numberLine(content, 21, 'en')).toThrow();
   });
 
-  it('[AC-13] each equation level has its own Hebrew intro, addressed to one girl', () => {
+  it('[AC-13] each equation level has its own French intro, in the informal tu form', () => {
     const plans = content.adaptive.levels.slice(5).map(planForLevel);
     expect(plans.map(introKey)).toEqual(['equation-add', 'equation-sub', 'equation-mix']);
-    expect(plans.map((p) => introLine(content, p.mode, p.op).lineId)).toEqual([
-      'bridge.intro.add.he',
-      'bridge.intro.sub.he',
-      'bridge.intro.mix.he',
+    expect(plans.map((p) => introLine(p.mode, p.op).lineId)).toEqual([
+      'bridge.intro.add.fr',
+      'bridge.intro.sub.fr',
+      'bridge.intro.mix.fr',
     ]);
     // L1-L5 keep their intros.
-    expect(introLine(content, 'missing').lineId).toBe('bridge.intro.missing.he');
+    expect(introLine('missing').lineId).toBe('bridge.intro.missing.fr');
     for (const p of plans) {
-      const text = introLine(content, p.mode, p.op).text;
-      expect(text).toMatch(/בחרי/);
-      expect(text).not.toMatch(/(^|\s)(בחר|הקשב|בוא)(\s|[.!?,]|$)/);
+      const text = introLine(p.mode, p.op).text;
+      expect(text).toMatch(/[Cc]hoisis la bonne pierre/);
+      expect(text).not.toMatch(/[֐-׿]/);
     }
   });
 
@@ -221,6 +221,6 @@ describe('number-bridge age-5 stretch: voice lines', () => {
       for (let n = 1; n <= 20; n++) expect(byId.has(`bridge.number.${n}.${lang}`)).toBe(true);
       for (const w of ['plus', 'minus', 'equals']) expect(byId.has(`bridge.op.${w}.${lang}`)).toBe(true);
     }
-    expect(lines).toHaveLength(8 + 2 * (1 + 20 + 3));
+    expect(lines).toHaveLength(9 + 2 * (1 + 20 + 3));
   });
 });

@@ -5067,15 +5067,39 @@
       "game": "shadow-match"
     },
     {
-      "id": "he.balloon.intro",
-      "lang": "he",
-      "text": "ברוכה הבאה לגן המספרים! בלונים עפים לשמיים. הקשיבי איזה בלון לפוצץ, ולחצי עליו.",
+      "id": "balloon.intro.fr",
+      "lang": "fr",
+      "text": "Bienvenue dans le jardin des nombres ! Des ballons s'envolent dans le ciel. Écoute quel ballon éclater, puis appuie dessus.",
       "game": "balloon-pop"
     },
     {
-      "id": "he.balloon.help",
-      "lang": "he",
-      "text": "הקשיבי לבלון שמבקשים ולחצי עליו כדי לפוצץ אותו. אפשר ללחוץ על הרמקול כדי לשמוע שוב.",
+      "id": "balloon.help.fr",
+      "lang": "fr",
+      "text": "Écoute quel ballon on te demande, puis appuie dessus pour l'éclater. Tu peux appuyer sur le haut-parleur pour réécouter.",
+      "game": "balloon-pop"
+    },
+    {
+      "id": "balloon.retry.0.fr",
+      "lang": "fr",
+      "text": "Presque ! Écoutons encore.",
+      "game": "balloon-pop"
+    },
+    {
+      "id": "balloon.retry.1.fr",
+      "lang": "fr",
+      "text": "Hmm, ce n'est pas celui-là. On réessaie ?",
+      "game": "balloon-pop"
+    },
+    {
+      "id": "balloon.praise.fr",
+      "lang": "fr",
+      "text": "Bravo, bien joué !",
+      "game": "balloon-pop"
+    },
+    {
+      "id": "balloon.earned.fr",
+      "lang": "fr",
+      "text": "Tu as gagné encore du temps pour t'amuser !",
       "game": "balloon-pop"
     },
     {
@@ -6363,6 +6387,30 @@
       "game": "sorting-beds"
     },
     {
+      "id": "sorting.correct.fr",
+      "lang": "fr",
+      "text": "Bravo ! La fleur est dans le bon parterre !",
+      "game": "sorting-beds"
+    },
+    {
+      "id": "sorting.wrong.hint.fr",
+      "lang": "fr",
+      "text": "Presque ! Essaie le parterre marqué.",
+      "game": "sorting-beds"
+    },
+    {
+      "id": "sorting.bed-full.fr",
+      "lang": "fr",
+      "text": "Le parterre est plein de fleurs ! Bravo !",
+      "game": "sorting-beds"
+    },
+    {
+      "id": "sorting.help.fr",
+      "lang": "fr",
+      "text": "Mets chaque fleur dans le parterre qui lui va.",
+      "game": "sorting-beds"
+    },
+    {
       "id": "sorting.rule.color.en",
       "lang": "en",
       "text": "Let's sort the flowers by color!",
@@ -6546,6 +6594,36 @@
       "id": "picnic.help.he",
       "lang": "he",
       "text": "תני לכל חבר ברכבת את מה שחסר לו, וסופרים ביחד.",
+      "game": "picnic-train"
+    },
+    {
+      "id": "picnic.missing.give.fr",
+      "lang": "fr",
+      "text": "Oui ! Maintenant, donne un objet à chaque copain qui n'en a pas.",
+      "game": "picnic-train"
+    },
+    {
+      "id": "picnic.wrong.given.fr",
+      "lang": "fr",
+      "text": "Ce copain a déjà un objet. Essaie un copain qui n'en a pas encore !",
+      "game": "picnic-train"
+    },
+    {
+      "id": "picnic.wrong.count.fr",
+      "lang": "fr",
+      "text": "Comptons encore ensemble.",
+      "game": "picnic-train"
+    },
+    {
+      "id": "picnic.ready.fr",
+      "lang": "fr",
+      "text": "Le train est prêt à partir ! Tchou tchou !",
+      "game": "picnic-train"
+    },
+    {
+      "id": "picnic.help.fr",
+      "lang": "fr",
+      "text": "Donne à chaque copain du train ce qui lui manque, et on compte ensemble.",
       "game": "picnic-train"
     },
     {
@@ -13353,51 +13431,57 @@
       "game": "word-train"
     },
     {
-      "id": "bridge.intro.oneMore.he",
-      "lang": "he",
-      "text": "הארנב רוצה לעבור! בואי נוסיף עוד אבן.",
+      "id": "bridge.intro.oneMore.fr",
+      "lang": "fr",
+      "text": "Le lapin veut traverser ! Ajoutons une pierre.",
       "game": "number-bridge"
     },
     {
-      "id": "bridge.intro.missing.he",
-      "lang": "he",
-      "text": "איזה מספר חסר בגשר?",
+      "id": "bridge.intro.missing.fr",
+      "lang": "fr",
+      "text": "Quel nombre manque sur le pont ?",
       "game": "number-bridge"
     },
     {
-      "id": "bridge.intro.add.he",
-      "lang": "he",
-      "text": "בואי נחבר! כמה זה ביחד? בחרי את האבן הנכונה.",
+      "id": "bridge.intro.add.fr",
+      "lang": "fr",
+      "text": "Additionnons ! Combien ça fait en tout ? Choisis la bonne pierre.",
       "game": "number-bridge"
     },
     {
-      "id": "bridge.intro.sub.he",
-      "lang": "he",
-      "text": "בואי נחסר! כמה נשאר? בחרי את האבן הנכונה.",
+      "id": "bridge.intro.sub.fr",
+      "lang": "fr",
+      "text": "Soustrayons ! Combien en reste-t-il ? Choisis la bonne pierre.",
       "game": "number-bridge"
     },
     {
-      "id": "bridge.intro.mix.he",
-      "lang": "he",
-      "text": "עכשיו גם מחברים וגם מחסרים. הקשיבי טוב ובחרי את האבן הנכונה.",
+      "id": "bridge.intro.mix.fr",
+      "lang": "fr",
+      "text": "Maintenant, on additionne et on soustrait. Écoute bien et choisis la bonne pierre.",
       "game": "number-bridge"
     },
     {
-      "id": "bridge.notThis.he",
-      "lang": "he",
-      "text": "הממ, בואי נספור שוב.",
+      "id": "bridge.notThis.fr",
+      "lang": "fr",
+      "text": "Hmm, comptons encore une fois.",
       "game": "number-bridge"
     },
     {
-      "id": "bridge.crossed.he",
-      "lang": "he",
-      "text": "הארנב עבר!",
+      "id": "bridge.crossed.fr",
+      "lang": "fr",
+      "text": "Le lapin a traversé !",
       "game": "number-bridge"
     },
     {
-      "id": "bridge.help.he",
-      "lang": "he",
-      "text": "עזרי לארנב לחצות את הנחל! לחצי על האבנים כדי להשלים את הגשר.",
+      "id": "bridge.help.fr",
+      "lang": "fr",
+      "text": "Aide le lapin à traverser le ruisseau ! Appuie sur les pierres pour finir le pont.",
+      "game": "number-bridge"
+    },
+    {
+      "id": "bridge.praise.fr",
+      "lang": "fr",
+      "text": "Bravo, bien joué !",
       "game": "number-bridge"
     },
     {
