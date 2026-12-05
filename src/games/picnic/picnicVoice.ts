@@ -75,7 +75,7 @@ function buildLineText(): Record<string, string> {
     'picnic.help.he': 'תני לכל חבר ברכבת את מה שחסר לו, וסופרים ביחד.',
     // French feedback and help lines (both age tracks).
     'picnic.missing.give.fr': "Oui ! Maintenant, donne un objet à chaque copain qui n'en a pas.",
-    'picnic.wrong.given.fr': "Ce copain a déjà un objet. Essaie un copain qui n'en a pas encore !",
+    'picnic.wrong.given.fr': "Ce copain a déjà un objet. Essaie avec un copain qui n'en a pas encore !",
     'picnic.wrong.count.fr': 'Comptons encore ensemble.',
     'picnic.ready.fr': 'Le train est prêt à partir ! Tchou tchou !',
     'picnic.help.fr': "Donne à chaque copain du train ce qui lui manque, et on compte ensemble.",

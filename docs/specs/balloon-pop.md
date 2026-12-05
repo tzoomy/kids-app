@@ -123,7 +123,7 @@ Profile → tap the Number Garden building → tap the `game-picker-balloon-pop`
 | `balloon.color-<id>.<lang>` | en / fr | `Pop the {name} balloon!` / `Éclate le ballon {name} !` | colour request |
 | `balloon.digit-<n>.<lang>` | en / fr | `Pop the number {name}!` / `Éclate le chiffre {name} !` | digit request |
 | `balloon.popped.<lang>.<i>` | en / fr | `content.popped[lang][i]` | correct pop |
-| `balloon.intro.fr` | fr | Bienvenue dans le jardin des nombres ! Des ballons s'envolent dans le ciel. Écoute quel ballon éclater, puis appuie dessus. | first trial of a visit |
+| `balloon.intro.fr` | fr | Bienvenue dans le jardin des nombres ! Des ballons s'envolent dans le ciel. Écoute bien, puis appuie sur le bon ballon ! | first trial of a visit |
 | `balloon.help.fr` | fr | Écoute quel ballon on te demande, puis appuie dessus pour l'éclater. Tu peux appuyer sur le haut-parleur pour réécouter. | help button (hud-help plays a recorded `vo-fr-game-balloon-hint` clip when one ships; otherwise this line; never the Hebrew Puck hint); also the help-card text |
 | `balloon.retry.0.fr` / `balloon.retry.1.fr` | fr | Presque ! Écoutons encore. / Hmm, ce n'est pas celui-là. On réessaie ? | first wrong tap of a trial |
 | `balloon.praise.fr` | fr | Bravo, bien joué ! | every 3rd win |

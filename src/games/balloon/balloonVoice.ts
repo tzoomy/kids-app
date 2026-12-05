@@ -4,7 +4,7 @@
 import type { SpeechRequest } from '../../core/audio/types';
 
 export const BALLOON_FR_TEXT = {
-  intro: "Bienvenue dans le jardin des nombres ! Des ballons s'envolent dans le ciel. Écoute quel ballon éclater, puis appuie dessus.",
+  intro: "Bienvenue dans le jardin des nombres ! Des ballons s'envolent dans le ciel. Écoute bien, puis appuie sur le bon ballon !",
   help: "Écoute quel ballon on te demande, puis appuie dessus pour l'éclater. Tu peux appuyer sur le haut-parleur pour réécouter.",
   retry0: 'Presque ! Écoutons encore.',
   retry1: "Hmm, ce n'est pas celui-là. On réessaie ?",

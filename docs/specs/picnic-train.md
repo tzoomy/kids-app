@@ -198,7 +198,7 @@ Existing approved art only; no new SVG and no new recording.
 | `picnic.ask.load.<n>.fr` | fr | Emporte `<nombre en lettres>` objets pour le pique-nique, puis appuie sur le drapeau ! | Train start, `load`; replay |
 | `picnic.ask.missing.fr` | fr | Certains copains ont déjà un objet. Combien d'objets manquent encore ? | Train start, `missing`; replay |
 | `picnic.missing.give.fr` | fr | Oui ! Maintenant, donne un objet à chaque copain qui n'en a pas. | After the right number card |
-| `picnic.wrong.given.fr` | fr | Ce copain a déjà un objet. Essaie un copain qui n'en a pas encore ! | Wrong passenger tap |
+| `picnic.wrong.given.fr` | fr | Ce copain a déjà un objet. Essaie avec un copain qui n'en a pas encore ! | Wrong passenger tap |
 | `picnic.wrong.count.fr` | fr | Comptons encore ensemble. | Wrong go or wrong number card |
 | `picnic.ready.fr` | fr | Le train est prêt à partir ! Tchou tchou ! | Train ready |
 | `picnic.help.fr` | fr | Donne à chaque copain du train ce qui lui manque, et on compte ensemble. | Help button (hud-help plays a recorded `vo-fr-game-picnic-hint` clip when one ships; otherwise this line; never the Hebrew Puck hint) |

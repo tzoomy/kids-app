@@ -5069,7 +5069,7 @@
     {
       "id": "balloon.intro.fr",
       "lang": "fr",
-      "text": "Bienvenue dans le jardin des nombres ! Des ballons s'envolent dans le ciel. Écoute quel ballon éclater, puis appuie dessus.",
+      "text": "Bienvenue dans le jardin des nombres ! Des ballons s'envolent dans le ciel. Écoute bien, puis appuie sur le bon ballon !",
       "game": "balloon-pop"
     },
     {
@@ -6605,7 +6605,7 @@
     {
       "id": "picnic.wrong.given.fr",
       "lang": "fr",
-      "text": "Ce copain a déjà un objet. Essaie un copain qui n'en a pas encore !",
+      "text": "Ce copain a déjà un objet. Essaie avec un copain qui n'en a pas encore !",
       "game": "picnic-train"
     },
     {
