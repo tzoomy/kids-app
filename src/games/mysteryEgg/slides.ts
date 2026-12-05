@@ -88,7 +88,7 @@ export class SlidePlayer {
 
 /**
  * Pause between the French hero clip and the French narrator or robot clip of a two-clip slide. The clips play at their natural 1.0x length
- * (French-first retakes, 2026-12-05): the intro speaks 37.23 s (38.83 s with its four gaps), the Workshop entry 14.47 s (14.87 s). Nothing here assumes
+ * (French-first retakes, 2026-12-05): the intro speaks 37.54 s (39.14 s with its four gaps), the Workshop entry 14.47 s (14.87 s). Nothing here assumes
  * a total: each clip is awaited to its end and a slide only advances on a tap.
  */
 export const SLIDE_LINE_GAP_MS = 400;

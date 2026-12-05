@@ -10,7 +10,7 @@ export const SLIDE_CLIP_SECONDS: Readonly<Record<string, number>> = {
   'vo-shell-intro-2-hero': 2.63,
   'vo-shell-intro-2-robot': 5.05,
   'vo-shell-intro-3-hero': 1.72,
-  'vo-shell-intro-3-robot': 6.60,
+  'vo-shell-intro-3-robot': 6.91,
   'vo-shell-intro-4-hero': 3.61,
   'vo-shell-intro-4-narr': 11.58,
   'vo-shell-ws-1-hero': 2.86,

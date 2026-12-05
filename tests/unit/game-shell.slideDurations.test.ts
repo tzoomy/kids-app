@@ -21,9 +21,9 @@ describe('game-shell slide durations at 1.0x', () => {
   // The per-clip figures are rounded to 10 ms, so their sums differ from Gemini's unrounded totals by up to 0.02 s.
   const near = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.02);
 
-  it('[AC-27] the intro speaks 37.23 s (38.83 s with the four 400 ms gaps) and the Workshop entry 14.47 s (14.87 s with its one gap)', () => {
-    near(sum(intro, clipsOnly), 37.23);
-    near(sum(intro, slideSeconds), 38.83);
+  it('[AC-27] the intro speaks 37.54 s (39.14 s with the four 400 ms gaps) and the Workshop entry 14.47 s (14.87 s with its one gap)', () => {
+    near(sum(intro, clipsOnly), 37.54);
+    near(sum(intro, slideSeconds), 39.14);
     near(sum(workshop, clipsOnly), 14.47);
     near(sum(workshop, slideSeconds), 14.87);
   });
