@@ -178,7 +178,7 @@ test.describe('picnic train: one item for each friend (age 2)', () => {
     expect(first.hinted).toBe(false);
     await expect.poll(async () => (await getPicnicInfo(page))?.hinted, { timeout: 15_000 }).toBe(true);
     await expect
-      .poll(async () => (await getSpokenLines(page)).filter((l) => l.lineId === 'picnic.ask.one-each.he').length, { timeout: 10_000 })
+      .poll(async () => (await getSpokenLines(page)).filter((l) => l.lineId === 'picnic.ask.one-each.en').length, { timeout: 10_000 })
       .toBeGreaterThanOrEqual(2);
   });
 
@@ -348,8 +348,8 @@ test.describe('picnic train: voice lines', () => {
     await enterPicnic(page, 'profile-a', { level: 2, lang: 'fr' });
     const info = await waitForPicnicReady(page);
     expect(info.lang).toBe('fr');
-    const ask = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ask.one-each.he');
-    expect(ask.lang).toBe('he');
+    const ask = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ask.one-each.fr');
+    expect(ask.lang).toBe('fr');
 
     await giveToNextFree(page);
     const one = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.number.1.fr');
@@ -374,7 +374,7 @@ test.describe('picnic train: voice lines', () => {
     await enterPicnic(page, 'profile-a', { level: 2 });
     await waitForPicnicReady(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-picnic-hint');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.help.he');
     expect(help.lang).toBe('he');
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
   });

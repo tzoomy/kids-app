@@ -10,13 +10,15 @@ ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
 - **Who:** the younger child (about 2.5) must be able to play every Band 1 level; the older one (5) should breeze through it.
 - **One placed part per level.** One new idea per level (L6 is a recap and adds none).
 - **Always guided:** a socket or the soft magnet puts the part in place; markers always on (`markerBand: early`); `short-2` ladder
-  (1st failure: the level's hint line; 2nd and later: glow + ghost of the right part in its facing with `vo-he-hint-look`
-  « תראי לכאן! »; the 3rd adds `vo-he-robot-breathe` once). Bip never places a part in Band 1.
+  (French-first, Maor 2026-12-05: each level has `vo.help` with two French lines on the 1st and 2nd help/failure; the Hebrew
+  `ear` line plays on the 3rd tap; glow + ghost use `vo-fr-robot-regarde`; the 3rd may still add the breathe once). Bip never
+  places a part in Band 1.
 - **Sleepers:** Moustache (bakery: L1-L3, L6) and Bruno (mailroom: L4-L5). Win: the sleeper wakes and says the level's French line,
-  then Bip's `vo-he-win-bravo` « כל הכבוד! ».
+  then Bip's French bravo.
 - **Reward:** L3's whisk (existing exception) and the Band 1 reward prop at L6.
-- **Art:** image-model art only (existing library art or new WebP slots Gemini fills); nothing code-drawn. Hint lines are Hebrew
-  (Bip), win lines French (the sleepers); no English, no on-screen text.
+- **Art:** image-model art only (existing library art or new WebP slots Gemini fills); nothing code-drawn. Help is French-first
+  (`vo.help` twice, then the Hebrew `ear` line on the 3rd tap). Win lines are French (the sleepers and Bip's bravo). No English,
+  no on-screen text.
 
 ## Overview
 
@@ -35,13 +37,13 @@ ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
 - **Parts:** one ↘ ramp in the tray (no other part). Start object: the ball. Goal: the bell.
 - **New idea:** drag a part to its glowing spot and press Play. Nothing can go wrong except leaving the spot empty.
 - **Board:** Moustache's bakery, the chute at the top, one wide ramp socket under it, the bell to the right. **No paint pot.**
-- **Hint (Bip, Hebrew, new clip `vo-he-ws-l01-hint`):** « שימי את הרמפה כאן! » ("put the ramp here!").
+- **Help / hint:** `vo.help` is two new French lines (1st and 2nd tap). The 3rd tap is the Hebrew `ear` (new clip `vo-he-ws-l01-hint`): « שימי את הרמפה כאן! » ("put the ramp here!").
 - **Win (Moustache, French, new clip `vo-fr-ws-l01-ding`):** « Ding ! Bonjour, mon petit robot ! »
 - **Config change vs the ported placeholder** (`l01.json` today is L2's machine with one ramp):
   - `placement.mode: "sockets"` with S1 `snapRadius` about 150 (a drop near the spot snaps in; anywhere else springs back to the tray);
     drop the `free` socket `ramp-a` and its build entry.
   - Remove the paint pot (`basket` `pot`) and the `pot` fail reason; the only failure is `no-goal` (the spot left empty).
-  - `vo.ear` → the new L1 hint; `vo.win` → the L1 line + `win-bravo-he`; `decor.scene.placeholder` removed.
+  - `vo.help` → two French L1 help lines; `vo.ear` → the Hebrew L1 hint (3rd tap); `vo.win` → the L1 line + the French bravo; `decor.scene.placeholder` removed.
   - Re-run sim50 for the one solution (S1 ↘) and the `empty` wrong row.
 - **Sketch slot:** `docs/specs/workshop-levels/sketches/band-1/l01.webp` — one chunky ↘ ramp with a clear slope, a brass bell,
   a simple chute, the wide hint socket, an uncluttered bakery background, Moustache asleep; no paint pot.
@@ -51,7 +53,7 @@ ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
 - **Goal:** the ball needs to go right to the bell.
 - **Parts:** two ramps in the tray, one ↘ and one ↙; one goes in S1. Hint socket S1, a wrong slot S2, magnet in free mode.
 - **New idea:** the facing matters (the ↙ ramp, or S2, sends the ball into the paint pot: a flour/paint puff, Moustache stirs).
-- **Hint (existing `vo-he-ws-l02-hint`):** « לאיזה צד הכדור צריך ללכת? נסי את הרמפה השנייה ».
+- **Help / hint:** `vo.help` is two French lines; the 3rd tap is the Hebrew `ear` (existing `vo-he-ws-l02-hint`): « לאיזה צד הכדור צריך ללכת? נסי את הרמפה השנייה ».
 - **Win (existing `vo-fr-ws-l02-farine`):** « Qui a mis de la farine sur mon nez ? »
 - **Config:** no change. Note for the younger child: the ↙ ramp is the first choice in the band; the rung-2 ghost shows the ↘
   ramp in S1 from the second failure.
@@ -62,7 +64,7 @@ ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
 - **Goal:** the ball must go right on ramp A, then fixed ramp B sends it back to the bell.
 - **Parts:** one ramp that starts ↙ in the tray (`startFlipped`, `flip: "tap"`); hint socket A, a wrong slot C.
 - **New idea:** a tap on a placed ramp flips it.
-- **Hint (existing `vo-he-ws-l03-hint`):** « הפכי את הרמפה – תלחצי עליה ».
+- **Help / hint:** `vo.help` is two French lines; the 3rd tap is the Hebrew `ear` (existing `vo-he-ws-l03-hint`): « הפכי את הרמפה – תלחצי עליה ».
 - **Win (existing `vo-fr-ws-l03-debout`):** « Debout ! Les croissants sont prêts ! » — the whisk flies to Bip.
 - **Config:** no change. Follow-up (scene, not config; not Band 1 blocking): a 2.5-year-old may not discover the tap, so after the
   first failure the placed ramp could pulse once as a "tap me" cue (existing art only). Listed for Maor; not designed here.
@@ -73,7 +75,7 @@ ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
 - **Goal:** the parcel slides off Bruno's shelf; a plank standing on P1 stops it so it drops into Bruno's basket; Bruno wakes.
 - **Parts:** one plank in the tray (stands at 90°). Start object: the parcel. Goal: the basket.
 - **New idea:** a standing plank stops something. Bruno, the parcel and the basket are story dressing, not a choice.
-- **Hint (existing `vo-he-ws-l04-hint`):** « העמידי את הקרש ».
+- **Help / hint:** `vo.help` is two French lines; the 3rd tap is the Hebrew `ear` (existing `vo-he-ws-l04-hint`): « העמידי את הקרש ».
 - **Win (existing `vo-fr-ws-l04-colis`):** « Un colis ? Pour moi ? »
 - **Config change vs ported (the split):**
   - Tray: the plank only — remove the decoy ↙ ramp (and the `ramp-P1` build entry and the `ramp ↙ P1` wrong row).
@@ -90,7 +92,7 @@ ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
   in L4). Goal: the basket.
 - **New idea:** the same plank lying down makes a bridge (in L4 it stood up as a stopper).
 - **Wrong:** the gap left empty → the parcel falls into the gap (a soft thud, Bruno stirs) — `no-goal`. No decoy.
-- **Hint (Bip, Hebrew, new clip `vo-he-ws-l05-hint`):** « שימי את הקרש כמו גשר » ("put the plank like a bridge").
+- **Help / hint:** `vo.help` is two new French lines; the 3rd tap is the Hebrew `ear` (new clip `vo-he-ws-l05-hint`): « שימי את הקרש כמו גשר » ("put the plank like a bridge").
 - **Win (Bruno, French, new clip `vo-fr-ws-l05-pont`):** « Mon colis a traversé le pont ! »
 - **Config:** new `l05.json`: `placement.mode: "sockets"`, one plank socket over the gap with `snapAngles: ["0"]`, `snapRadius`
   about 130; the plank built with the `plankAt` part (exists in the engine, not yet used by a live level) — confirm in the sim that
@@ -106,7 +108,7 @@ ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
 - **Parts:** two parts in the tray: a ramp that starts ↙ (flip by a tap) and a plank (the decoy: a different shape, easy to tell
   apart). One hint socket, the magnet in free mode (as L2/L3), the paint pot as the hazard.
 - **New idea:** none (recap): pick the right part (L4/L5's plank is not the answer here), flip it (L3), place it (L1/L2).
-- **Hint (Bip, Hebrew, new clip `vo-he-ws-l06-hint`):** « קחי את הרמפה, ולחצי עליה כדי להפוך אותה » ("take the ramp, and tap it to
+- **Help / hint:** `vo.help` is two new French lines; the 3rd tap is the Hebrew `ear` (new clip `vo-he-ws-l06-hint`): « קחי את הרמפה, ולחצי עליה כדי להפוך אותה » ("take the ramp, and tap it to
   turn it around").
 - **Win (Moustache, French, new clip `vo-fr-ws-l06-chapeau`):** « Mon chapeau ! Pour toi, petit robot ! » — the reward prop flies to Bip.
 - **Config:** new `l06.json`: L3-style board (chute, hint socket, paint pot, bell); tray `ramp` (`startFlipped`, `flip: "tap"`) +
@@ -115,7 +117,12 @@ ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
 - **Sketch slot:** `docs/specs/workshop-levels/sketches/band-1/l06.webp` — the bakery board with the hint socket and the paint pot,
   the tray with a ramp (shown ↙) and an obvious plank decoy, Moustache asleep, and the reward prop (one object: a baker's hat).
 
-## Voice-over for Band 1 (6 new clips, inside the curve's ~48 cap)
+## Voice-over for Band 1 (French-first help plus the existing Hebrew `ear` and French win lines)
+
+Each level has `vo.help` with two French help lines (Gemini's lane, free quota), then the Hebrew `ear` on the 3rd tap.
+The look line is `vo-fr-robot-regarde`. The bravo is French. The Hebrew `ear` clips below stay as the 3rd-tap line.
+The new French `vo.help` lines are additional clips on top of this table (count TBD in Gemini's voice lane).
+
 
 | Key (proposed) | Speaker | Lang | Line |
 |---|---|---|---|
@@ -126,7 +133,7 @@ ported configs `src/content/workshop-levels/l01.json`-`l04.json` (PR #161).
 | `vo-he-ws-l06-hint` | Bip | he | « קחי את הרמפה, ולחצי עליה כדי להפוך אותה » |
 | `vo-fr-ws-l06-chapeau` | Moustache | fr | « Mon chapeau ! Pour toi, petit robot ! » |
 
-Reused: the L2-L4 hint and win lines, `vo-he-hint-look`, `vo-he-robot-breathe`, `vo-he-win-bravo`. Audio is Gemini's lane;
+Reused: the L2-L4 Hebrew `ear` and French win lines, `vo-fr-robot-regarde`, `vo-he-robot-breathe`, and the French bravo. Audio is Gemini's lane;
 any paid TTS needs Maor's approval first.
 
 ## New art for Band 1 (Gemini, after the sketches are approved)

@@ -11,25 +11,25 @@ function landscapeOnly(testInfo: TestInfo): void {
 }
 
 test.describe('home game Puck hints', () => {
-  test('@single-orientation Picnic Train hud-help requests vo-he-game-picnic-hint', async ({ page }, testInfo) => {
+  test('@single-orientation Picnic Train hud-help falls back to picnic.help.he when the FR Puck clip is missing', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
     await enterPicnic(page, 'profile-a');
     await waitForPicnicReady(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-picnic-hint', 8_000);
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.help.he' || l.lineId === 'vo-fr-game-picnic-hint', 8_000);
+    expect(['he', 'fr']).toContain(help.lang);
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
   });
 
-  test('@single-orientation Balloon Pop hud-help requests vo-he-game-balloon-hint', async ({ page }, testInfo) => {
+  test('@single-orientation Balloon Pop hud-help falls back to he.balloon.help when the FR Puck clip is missing', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
     await enterWorldByTap(page, 'profile-a', 'number-garden', 'balloon-pop');
     await waitForBalloonReady(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-balloon-hint', 8_000);
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.help' || l.lineId === 'vo-fr-game-balloon-hint', 8_000);
+    expect(['he', 'fr']).toContain(help.lang);
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
   });
 

@@ -148,7 +148,7 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
         lang: 'en',
         audioOnly: false,
       }),
-    ).toEqual([introLine(content, 'free', 'fr')]);
+    ).toEqual([introLine(content, 'free', 'en')]);
 
     expect(
       roundStartLines(content, {
@@ -168,7 +168,7 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
         lang: 'en',
         audioOnly: false,
       }),
-    ).toEqual([introLine(content, 'predict', 'fr'), ...askLines(content, 'nail', 'en')]);
+    ).toEqual([introLine(content, 'predict', 'en'), ...askLines(content, 'nail', 'en')]);
 
     expect(
       roundStartLines(content, {

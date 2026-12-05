@@ -54,11 +54,11 @@ const LANGS = ['en', 'fr'] as const;
 const isHe = (r: { lineId: string; lang: string }) => r.lang === 'he' || r.lineId.endsWith('.he');
 
 describe('[AC-fr-first] taskInstructionLang', () => {
-  it('every age track is French, including when the round language argument is still en', () => {
+  it('both age tracks follow the round language (age-2 is no longer forced to Hebrew)', () => {
     expect(taskInstructionLang('age5', 'fr')).toBe('fr');
-    expect(taskInstructionLang('age5', 'en')).toBe('fr');
+    expect(taskInstructionLang('age5', 'en')).toBe('en');
     expect(taskInstructionLang('age2', 'fr')).toBe('fr');
-    expect(taskInstructionLang('age2', 'en')).toBe('fr');
+    expect(taskInstructionLang('age2', 'en')).toBe('en');
   });
 });
 
@@ -167,13 +167,13 @@ describe('[AC-fr-first] Potion Lab', () => {
     expect(potionVisit(content, { ...input, track: 'age2' })).toEqual(expected);
   });
 
-  it('age5 visit intros and requests go through taskInstructionLang and are French, even if the round lang argument is en', () => {
+  it('age5 speaks intro + a single idiomatic request in the learning language (no Hebrew, no color follow-up)', () => {
     for (const lang of LANGS) {
       const lines = potionVisit(content, { includeIntro: true, mode: 'request', request: 'orange', learningLang: lang, track: 'age5' });
-      expect(lines.map((l) => l.lineId)).toEqual(['potion.intro.request.fr', 'potion.request.orange.fr']);
-      expect(lines.every((l) => l.lang === 'fr')).toBe(true);
+      expect(lines.map((l) => l.lineId)).toEqual([`potion.intro.request.${lang}`, `potion.request.orange.${lang}`]);
+      expect(lines.every((l) => l.lang === lang)).toBe(true);
       const free = potionVisit(content, { includeIntro: true, mode: 'free', request: null, learningLang: lang, track: 'age5' });
-      expect(free.map((l) => l.lineId)).toEqual(['potion.intro.free.fr']);
+      expect(free.map((l) => l.lineId)).toEqual([`potion.intro.free.${lang}`]);
     }
     expect(potionIntro(content, 'free', 'fr').text).toBe('Mélangeons des couleurs ! Appuie sur deux pots.');
     expect(potionIntro(content, 'free', 'en').text).toBe("Let's mix colors! Tap two pots.");
@@ -214,7 +214,7 @@ describe('[AC-fr-first] Magic Magnet', () => {
     expect(magnetIntro(content, 'predict').lineId).toBe('magnet.intro.predict.he');
     expect(testLine(content).lineId).toBe('magnet.test.he');
     expect(roundStartLines(content, { includeIntro: true, mode: 'predict', targetId: 'nail', lang: 'en', audioOnly: false }).map((l) => l.lineId)).toEqual([
-      'magnet.intro.predict.fr',
+      'magnet.intro.predict.en',
       'magnet.ask.nail.he',
       'magnet.word.nail.en',
     ]);
@@ -325,10 +325,10 @@ describe('[AC-fr-first] regression guards (both tracks French via taskInstructio
   const sink = loadSinkOrFloat();
   const seed = loadSeedToFlower();
 
-  it('age2 primary asks built with taskInstructionLang are French, never Hebrew', () => {
+  it('age2 primary asks built with taskInstructionLang follow the round language and are never Hebrew', () => {
     const age2 = (['en', 'fr'] as const).flatMap((roundLang) => {
       const lang = taskInstructionLang('age2', roundLang);
-      expect(lang).toBe('fr');
+      expect(lang).toBe(roundLang);
       return [
         picnicAskLine({ task: 'load', target: 4 }, lang),
         picnicAskLine({ task: 'missing', target: 0 }, lang),
@@ -345,7 +345,7 @@ describe('[AC-fr-first] regression guards (both tracks French via taskInstructio
     });
     for (const l of age2) {
       expect(isHe(l), l.lineId).toBe(false);
-      expect(l.lang, l.lineId).toBe('fr');
+      expect(l.lineId.endsWith(`.${l.lang}`), l.lineId).toBe(true);
     }
   });
 

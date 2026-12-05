@@ -77,11 +77,11 @@ test.describe('potion lab', () => {
 
     const intro = await waitForSpokenLine(
       page,
-      (l) => l.lineId === 'potion.intro.free.he' && l.lang === 'he',
+      (l) => l.lineId === 'potion.intro.free.fr' && l.lang === 'fr',
       10_000,
     );
     const lines = await getSpokenLines(page, intro.index);
-    expect(lines.some((l) => l.lineId === 'potion.intro.free.he' && l.lang === 'he')).toBe(true);
+    expect(lines.some((l) => l.lineId === 'potion.intro.free.fr' && l.lang === 'fr')).toBe(true);
   });
 
   test('[AC-04] @single-orientation free mode (age 2): every mix is named in Hebrew and in the learning language', async ({ page }, testInfo) => {

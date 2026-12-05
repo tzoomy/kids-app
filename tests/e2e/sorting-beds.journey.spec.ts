@@ -76,7 +76,7 @@ async function placeRound(page: Page): Promise<void> {
 
 const centerY = (r: PageRect): number => r.y + r.height / 2;
 
-/** Round-start rule line for a rule (spec voice table). Hebrew for age 2 (default); age 5 passes the round language. */
+/** Round-start rule line for a rule (spec voice table). Both tracks follow the round language (French-first). */
 function ruleLineId(rule: SortingInfo['rule'], lang: 'he' | 'en' | 'fr' = 'he'): string {
   return rule === 'size+color' ? `sorting.rule.two-attr.${lang}` : `sorting.rule.${rule}.${lang}`;
 }
@@ -438,8 +438,8 @@ test.describe('sorting beds: hints', () => {
     test.setTimeout(60_000);
     await enter(page, 'profile-a');
     const ready = await waitForSortingReady(page);
-    const ruleId = ruleLineId(ready.rule);
-    const ruleRequests = async (): Promise<number> => (await getSpokenLines(page)).filter((l) => l.lineId === ruleId && l.lang === 'he').length;
+    const ruleId = ruleLineId(ready.rule, ready.lang);
+    const ruleRequests = async (): Promise<number> => (await getSpokenLines(page)).filter((l) => l.lineId === ruleId && l.lang === ready.lang).length;
     const requestsAtReady = await ruleRequests();
     expect(requestsAtReady).toBeGreaterThanOrEqual(1);
 
@@ -506,14 +506,14 @@ test.describe('sorting beds: voice', () => {
     const first = await waitForSortingReady(page);
     expect(['en', 'fr']).toContain(first.lang);
 
-    const rule = await waitForSpokenLine(page, (l) => l.lineId === ruleLineId(first.rule), 10_000);
-    expect(rule.lang).toBe('he');
+    const rule = await waitForSpokenLine(page, (l) => l.lineId === ruleLineId(first.rule, first.lang), 10_000);
+    expect(rule.lang).toBe(first.lang);
 
     // Help button: its line, the card, and a close by tapping the overlay.
     const helpFrom = await getSpokenLineCount(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-sorting-hint', 8_000, helpFrom);
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'sorting.help.he' || l.lineId === 'vo-fr-game-sorting-hint', 8_000, helpFrom);
+    expect(['he', 'fr']).toContain(help.lang);
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     await clickOverlayOutsideCard(page);
     await expect(page.locator('[data-testid="help-card"]')).toHaveCount(0);

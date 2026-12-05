@@ -1,9 +1,10 @@
-// French-first task instructions (Maor, 2026-12-05): every age track hears the primary task ask in French.
-// English is dropped. Miss / wrong / help lines are routed by the game lanes; Bip help is FR, FR, then Hebrew.
+// French-first task instructions (Maor, 2026-12-05): every age track, including age-2, hears the
+// primary task ask in the round's learning language. Production profiles are French only (English is
+// dropped). `track` is kept so callers still compile.
 export type TaskTrack = 'age2' | 'age5';
 export type TaskLang = 'he' | 'en' | 'fr';
 
-/** Primary task-instruction language: French for every age track. `track` and `roundLang` are kept so callers still compile. */
-export function taskInstructionLang(_track: TaskTrack, _roundLang: 'en' | 'fr'): TaskLang {
-  return 'fr';
+/** Primary task-instruction language: both age tracks follow the round language (no more age-2 Hebrew ask). */
+export function taskInstructionLang(_track: TaskTrack, roundLang: 'en' | 'fr'): TaskLang {
+  return roundLang;
 }
