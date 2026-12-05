@@ -78,7 +78,7 @@ export function seedTaskLine(content: SeedToFlowerContent, key: SeedTaskKey, lan
   return { lineId: `seed.${key}.${lang}`, lang, text: SEED_INTRO_TEXT[lang][key] };
 }
 
-/** Bloom art for the n-th plant of a visit (existing `art/flowers/bloom-<id>.svg`), in turn. */
+/** Bloom art for the n-th plant of a visit (existing `art/flowers/bloom-<id>.webp`), in turn. */
 export function bloomFor(content: SeedToFlowerContent, plantIndex: number): string {
   return content.blooms[((plantIndex % content.blooms.length) + content.blooms.length) % content.blooms.length];
 }

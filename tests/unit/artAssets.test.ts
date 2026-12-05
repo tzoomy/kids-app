@@ -15,6 +15,8 @@ const PUBLIC_DIR = path.resolve(__dirname, '../../public');
 // Mirrors ANIMAL_KINDS in src/assets/vectorArt.ts (not imported: it pulls in Phaser).
 const ANIMAL_KINDS = ['lion', 'rabbit', 'cat', 'bear', 'dog', 'panda'];
 const MAX_SVG_BYTES = 15 * 1024;
+// Image-model raster art (CLAUDE.md: WebP ~512px, <= 60 KB per file).
+const MAX_WEBP_BYTES = 60 * 1024;
 
 beforeEach(() => {
   resetArtRegistry();
@@ -30,11 +32,13 @@ describe('real art manifest', () => {
     expect(new Set(ART_MANIFEST.map((e) => e.url)).size).toBe(ART_MANIFEST.length);
   });
 
-  it('points every entry at an existing SVG under public/ below 15 KB', () => {
+  it('points every entry at an existing file under public/ (SVG below 15 KB, WebP at most 60 KB)', () => {
     for (const e of ART_MANIFEST) {
       const file = path.join(PUBLIC_DIR, e.url);
       expect(fs.existsSync(file), `${e.url} exists`).toBe(true);
-      expect(fs.statSync(file).size, `${e.url} size`).toBeLessThan(MAX_SVG_BYTES);
+      expect(e.url, `${e.url} format`).toMatch(/\.(svg|webp)$/);
+      const max = e.url.endsWith('.webp') ? MAX_WEBP_BYTES + 1 : MAX_SVG_BYTES;
+      expect(fs.statSync(file).size, `${e.url} size`).toBeLessThan(max);
       expect(e.width).toBeGreaterThan(0);
       expect(e.height).toBeGreaterThan(0);
     }
