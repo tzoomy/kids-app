@@ -1,4 +1,4 @@
-// Queues every SVG in the registered art manifest on a Phaser loader. Missing files
+// Queues every SVG (and WebP) in the registered art manifest on a Phaser loader. Missing files
 // only log a warning; the PreloadScene also has a hard timeout so it never blocks.
 import type Phaser from 'phaser';
 import type { ArtManifestEntry } from './rigTypes';
@@ -27,7 +27,9 @@ export function queueArtManifest(
   let queued = 0;
   for (const e of entries) {
     if (scene.textures.exists(e.key) || isInactiveOrientationKey(e.key, landscape)) continue;
-    scene.load.svg(e.key, assetUrl(base, e.url), { width: e.width, height: e.height });
+    // Image-model art ships as WebP and is loaded at its natural size; callers size it with setDisplaySize.
+    if (e.url.endsWith('.webp')) scene.load.image(e.key, assetUrl(base, e.url));
+    else scene.load.svg(e.key, assetUrl(base, e.url), { width: e.width, height: e.height });
     queued++;
   }
   return queued;
