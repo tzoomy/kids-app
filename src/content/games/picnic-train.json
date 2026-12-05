@@ -2,7 +2,7 @@
   "id": "picnic-train",
   "world": "number-garden",
   "helpTextFr": "Écoute combien il en faut, et compte à voix haute en donnant.",
-  "helpTextFr2": "Donne à chaque ami du train ce qui lui manque, et comptez ensemble : un, deux, trois…",
+  "helpTextFr2": "Donne à chaque ami du train ce qui lui manque, et on compte ensemble : un, deux, trois…",
   "languages": ["en", "fr"],
   "ageTracks": {
     "age2": { "hintMode": "demonstrate", "hintDelayMs": 6000 },

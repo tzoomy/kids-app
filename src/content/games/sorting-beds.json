@@ -2,7 +2,7 @@
   "id": "sorting-beds",
   "world": "number-garden",
   "helpTextFr": "Chaque fleur va dans son carré. Regarde la couleur, la forme ou la taille.",
-  "helpTextFr2": "Prends une fleur et pose-la dans le carré qui lui ressemble : même couleur, même forme ou même taille.",
+  "helpTextFr2": "Regarde la fleur, puis touche le carré qui lui ressemble : même couleur, même forme ou même taille.",
   "languages": ["en", "fr"],
   "ageTracks": {
     "age2": { "hintMode": "demonstrate", "hintDelayMs": 6000 },
