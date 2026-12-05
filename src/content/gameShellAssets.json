@@ -26,14 +26,14 @@
   "map-frog-idle": { "path": "art/game-shell/map-frog-idle.webp", "kind": "webp", "w": 110, "h": 130 },
   "map-frog-walk": { "path": "art/game-shell/map-frog-walk.webp", "kind": "sprite", "w": 110, "h": 130, "frames": 4, "fps": 8 },
   "vo-shell-intro-1-hero": { "path": "audio/game-shell/vo-shell-intro-1-hero.ogg", "kind": "vo", "transcript": "Oh ! Un œuf !", "lang": "fr" },
-  "vo-shell-intro-1-narr": { "path": "audio/game-shell/vo-shell-intro-1-narr.ogg", "kind": "vo", "transcript": "ביצה חמה התגלגלה לכיכר!", "lang": "he" },
+  "vo-shell-intro-1-narr": { "path": "audio/game-shell/vo-shell-intro-1-narr.ogg", "kind": "vo", "transcript": "Un œuf tout chaud a roulé sur la place !", "lang": "fr" },
   "vo-shell-intro-2-hero": { "path": "audio/game-shell/vo-shell-intro-2-hero.ogg", "kind": "vo", "transcript": "Mon petit robot… tu ne sais pas encore sentir.", "lang": "fr" },
-  "vo-shell-intro-2-robot": { "path": "audio/game-shell/vo-shell-intro-2-robot.ogg", "kind": "vo", "transcript": "הלב שלי עוד ריק. אני לא יודע להרגיש.", "lang": "he" },
+  "vo-shell-intro-2-robot": { "path": "audio/game-shell/vo-shell-intro-2-robot.ogg", "kind": "vo", "transcript": "Mon cœur est encore vide. Je ne sais pas encore sentir.", "lang": "fr" },
   "vo-shell-intro-3-hero": { "path": "audio/game-shell/vo-shell-intro-3-hero.ogg", "kind": "vo", "transcript": "On va t'aider, petit œuf. Promis !", "lang": "fr" },
-  "vo-shell-intro-3-robot": { "path": "audio/game-shell/vo-shell-intro-3-robot.ogg", "kind": "vo", "transcript": "נבנה לך קן חם, un nid. וגם אני אלמד להרגיש.", "lang": "he" },
+  "vo-shell-intro-3-robot": { "path": "audio/game-shell/vo-shell-intro-3-robot.ogg", "kind": "vo", "transcript": "On va te construire un nid tout chaud. Et moi aussi, je vais apprendre à sentir !", "lang": "fr" },
   "vo-shell-intro-4-hero": { "path": "audio/game-shell/vo-shell-intro-4-hero.ogg", "kind": "vo", "transcript": "Regarde ! Des cœurs… et des trésors pour le nid.", "lang": "fr" },
-  "vo-shell-intro-4-narr": { "path": "audio/game-shell/vo-shell-intro-4-narr.ogg", "kind": "vo", "transcript": "מצליחים — הרובוט מקבל לב, un cœur. כמה משחקים — מתנה לקן. ככה הביצה תבקע!", "lang": "he" },
+  "vo-shell-intro-4-narr": { "path": "audio/game-shell/vo-shell-intro-4-narr.ogg", "kind": "vo", "transcript": "Quand tu réussis, le robot reçoit un cœur. Quelques jeux, et c'est un cadeau pour le nid. Comme ça, l'œuf va éclore !", "lang": "fr" },
   "vo-shell-ws-1-hero": { "path": "audio/game-shell/vo-shell-ws-1-hero.ogg", "kind": "vo", "transcript": "Voici l'atelier ! Monsieur Moustache dort !", "lang": "fr" },
-  "vo-shell-ws-1-narr": { "path": "audio/game-shell/vo-shell-ws-1-narr.ogg", "kind": "vo", "transcript": "החתול האופה ישן. בואי נעיר אותו!", "lang": "he" },
-  "vo-shell-ws-2-robot": { "path": "audio/game-shell/vo-shell-ws-2-robot.ogg", "kind": "vo", "transcript": "שמים חלקים, לוחצים על נגן, והכדור, la balle, מתגלגל!", "lang": "he" }
+  "vo-shell-ws-1-narr": { "path": "audio/game-shell/vo-shell-ws-1-narr.ogg", "kind": "vo", "transcript": "Le chat boulanger dort. Viens, on le réveille !", "lang": "fr" },
+  "vo-shell-ws-2-robot": { "path": "audio/game-shell/vo-shell-ws-2-robot.ogg", "kind": "vo", "transcript": "On pose les pièces, on appuie sur jouer, et la balle roule !", "lang": "fr" }
 }

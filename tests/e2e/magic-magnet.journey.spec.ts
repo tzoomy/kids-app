@@ -54,6 +54,8 @@ async function waitForMagnet(
 /** Re-enters Magic Magnet from an already-open MapScene without reloading the page. */
 async function reenterMagicMagnetFromMap(page: Page): Promise<MagnetInfo> {
   await waitForScene(page, 'MapScene');
+  // Back from Magic Magnet reopened the Science World trail: close it before tapping the building.
+  await tapTestId(page, 'game-picker-close');
   let previous: PageRect | null = null;
   let rect: PageRect | null = null;
   const deadline = Date.now() + 15_000;
@@ -114,24 +116,24 @@ test.describe('magic magnet', () => {
     expect(await getActiveScenes(page)).not.toContain('MagnetScene');
   });
 
-  test('[AC-04] free mode intro (age 2): plays magnet.intro.free.he on enter and again after re-entering from the map', async ({ page }) => {
+  test('[AC-04] free mode intro (age 2): plays magnet.intro.free.fr on enter and again after re-entering from the map', async ({ page }) => {
     test.setTimeout(60_000);
     const info = await enterMagicMagnet(page, 'profile-a');
     expect(info.mode).toBe('free');
 
-    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'magnet.intro.free.he' && l.lang === 'he');
-    expect((await getSpokenLines(page)).filter((l) => l.lineId === 'magnet.intro.free.he')).toHaveLength(1);
+    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'magnet.intro.free.fr' && l.lang === 'fr');
+    expect((await getSpokenLines(page)).filter((l) => l.lineId === 'magnet.intro.free.fr')).toHaveLength(1);
 
     const afterFirstVisit = (await getSpokenLines(page)).at(-1)?.index ?? intro.index;
     await tapTestId(page, 'hud-back');
     await reenterMagicMagnetFromMap(page);
     await waitForSpokenLine(
       page,
-      (l) => l.lineId === 'magnet.intro.free.he' && l.lang === 'he',
+      (l) => l.lineId === 'magnet.intro.free.fr' && l.lang === 'fr',
       10_000,
       afterFirstVisit + 1,
     );
-    expect((await getSpokenLines(page)).filter((l) => l.lineId === 'magnet.intro.free.he')).toHaveLength(2);
+    expect((await getSpokenLines(page)).filter((l) => l.lineId === 'magnet.intro.free.fr')).toHaveLength(2);
   });
 
   test('[AC-05] [AC-fr-first] predict mode intro (age 5, L2): plays the intro and ONE target ask sentence in the round language, with no Hebrew ask and no extra word line, before any touch', async ({ page }) => {

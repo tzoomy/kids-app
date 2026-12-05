@@ -150,6 +150,8 @@ async function waitForRequest(page: Page, since?: number): Promise<SpokenLine> {
 /** Taps the Nature Lab building from an already-open map (no page reload). */
 async function enterNatureLabFromMap(page: Page): Promise<void> {
   await waitForScene(page, 'MapScene');
+  // Back from Who's Hiding? reopened the Nature Lab trail: close it before tapping the building.
+  await tapTestId(page, 'game-picker-close');
   let previous: PageRect | null = null;
   let rect: PageRect | null = null;
   const deadline = Date.now() + 15_000;

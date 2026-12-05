@@ -8,11 +8,23 @@ export type AgeTrack = 'age2' | 'age5';
 export type LanguageSetting = 'both' | 'en' | 'fr';
 export type DifficultyPreference = 'regular' | 'challenging';
 
-export const LANGUAGE_SETTINGS: readonly LanguageSetting[] = ['both', 'en', 'fr'];
+/**
+ * Only French is an active learning language (Maor, 2026-12-05).
+ * The `LanguageSetting` union still includes `'both'` and `'en'` so other lanes compile;
+ * runtime storage, defaults and the parent control use `'fr'` only.
+ */
+export const LANGUAGE_SETTINGS: readonly LanguageSetting[] = ['fr'];
+/** Historical values that may still appear in types, test seeds, or unmigrated in-memory state. */
+const STORED_LANGUAGE_SETTINGS: readonly LanguageSetting[] = ['both', 'en', 'fr'];
 export const DIFFICULTY_PREFERENCES: readonly DifficultyPreference[] = ['regular', 'challenging'];
 
 export function isLanguageSetting(v: unknown): v is LanguageSetting {
-  return typeof v === 'string' && (LANGUAGE_SETTINGS as readonly string[]).includes(v);
+  return typeof v === 'string' && (STORED_LANGUAGE_SETTINGS as readonly string[]).includes(v);
+}
+
+/** Maps a stored or historical language value to French. */
+export function coerceLanguageSetting(_v: unknown): 'fr' {
+  return 'fr';
 }
 
 export function isDifficultyPreference(v: unknown): v is DifficultyPreference {
@@ -90,7 +102,7 @@ export const DEFAULT_SETTINGS: LeisureSettings = {
   leisureMinutes: 5,
   dailyEarnCapMinutes: 30,
   idleSeconds: 20,
-  languages: 'both',
+  languages: 'fr',
   timeEarning: { enabled: false },
   alwaysShowMarkers: false,
   snapMagnet: true,
@@ -98,8 +110,8 @@ export const DEFAULT_SETTINGS: LeisureSettings = {
 };
 
 export const DEFAULT_PROFILES: ProfileSettings[] = [
-  { id: 'a', name: 'הקטנה', avatar: 'bunny', ageTrack: 'age2', languages: 'both', startFrenchHigher: false, difficulty: 'regular' },
-  { id: 'b', name: 'הגדולה', avatar: 'butterfly', ageTrack: 'age5', languages: 'both', startFrenchHigher: false, difficulty: 'regular' },
+  { id: 'a', name: 'הקטנה', avatar: 'bunny', ageTrack: 'age2', languages: 'fr', startFrenchHigher: false, difficulty: 'regular' },
+  { id: 'b', name: 'הגדולה', avatar: 'butterfly', ageTrack: 'age5', languages: 'fr', startFrenchHigher: false, difficulty: 'regular' },
 ];
 
 export function defaultAppState(): AppState {
@@ -125,6 +137,7 @@ export function isTimeEarningEnabled(settings: Pick<LeisureSettings, 'timeEarnin
 export function normalizeSettings(settings: LeisureSettings): LeisureSettings {
   return {
     ...settings,
+    languages: coerceLanguageSetting(settings.languages),
     timeEarning: { enabled: isTimeEarningSettingOn(settings) },
     alwaysShowMarkers: isAlwaysShowMarkers(settings),
     snapMagnet: isSnapMagnet(settings),
@@ -157,28 +170,32 @@ export function defaultProfileState(day: string): ProfileState {
 }
 
 /**
- * Fills the per-profile fields of a state read from storage, in place: `languages` (the profile's own value, else the
- * deprecated global `settings.languages`, else 'both'), `startFrenchHigher` (false) and `difficulty` ('regular').
- * A valid existing value is never overwritten.
+ * Fills the per-profile fields of a state read from storage, in place: `languages` is coerced to `'fr'`
+ * (stored `'both'` / `'en'` / invalid values migrate to French), `startFrenchHigher` (false) and
+ * `difficulty` ('regular'). A valid existing start-preference value is never overwritten.
  */
 export function normalizeAppState(state: AppState): AppState {
-  const legacy = isLanguageSetting(state.settings?.languages) ? state.settings.languages : 'both';
+  state.settings.languages = coerceLanguageSetting(state.settings?.languages);
   for (const p of state.profiles) {
-    if (!isLanguageSetting(p.languages)) p.languages = legacy;
+    p.languages = coerceLanguageSetting(p.languages);
     if (typeof p.startFrenchHigher !== 'boolean') p.startFrenchHigher = false;
     if (!isDifficultyPreference(p.difficulty)) p.difficulty = 'regular';
   }
   return state;
 }
 
-/** The learning language of a profile: its own value, else the deprecated global one, else 'both'. */
+/**
+ * The learning language of a profile.
+ * After `normalizeAppState`, stored profiles are `'fr'`. An in-memory test seed may still set `'en'` or
+ * `'both'` (the type is kept for compile stability); a missing or invalid value falls back to `'fr'`.
+ */
 export function profileLanguageSetting(
   state: Pick<AppState, 'profiles' | 'settings'>,
   profileId: string | null | undefined,
 ): LanguageSetting {
   const own = state.profiles.find((p) => p.id === profileId)?.languages;
   if (isLanguageSetting(own)) return own;
-  return isLanguageSetting(state.settings?.languages) ? state.settings.languages : 'both';
+  return isLanguageSetting(state.settings?.languages) ? state.settings.languages : 'fr';
 }
 
 /** Start-level preferences of a profile, with safe defaults. */
@@ -193,7 +210,7 @@ export function profileStartPrefs(
   };
 }
 
-/** E2E seed: sets the profile's language and also the deprecated global value (any leftover reader). Without a profile, only the global one. */
+/** E2E seed: sets the profile's language and also the deprecated global value (any leftover reader). Without a profile, only the global one. Does not coerce, so a test can still seed `'en'` or `'both'` in memory. */
 export function seedProfileLanguage(state: AppState, profileId: string | null | undefined, lang: LanguageSetting): void {
   const p = state.profiles.find((pr) => pr.id === profileId);
   if (p) p.languages = lang;
