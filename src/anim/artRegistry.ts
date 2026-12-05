@@ -67,8 +67,9 @@ export function foodArtKey(foodId: string, color?: string): string | undefined {
   return keyForUrl(`art/foods/${foodId}.svg`);
 }
 
+/** Props migrate to image-model WebPs one game at a time; the SVG lookup stays for props that still ship vector art. */
 export function propArtKey(name: string): string | undefined {
-  return keyForUrl(`art/props/${name}.svg`);
+  return keyForUrl(`art/props/${name}.webp`) ?? keyForUrl(`art/props/${name}.svg`);
 }
 
 export function sceneArtKey(scene: string, name: string): string | undefined {
@@ -112,8 +113,9 @@ export function buildingArtKey(worldId: string): string | undefined {
   return keyForUrl(`art/buildings/${worldId}.svg`);
 }
 
+/** Travel Suitcase items are image-model WebPs; the SVG lookup stays as a fallback. */
 export function itemArtKey(name: string): string | undefined {
-  return keyForUrl(`art/items/${name}.svg`);
+  return keyForUrl(`art/items/${name}.webp`) ?? keyForUrl(`art/items/${name}.svg`);
 }
 
 /**
