@@ -1,5 +1,7 @@
 // Device-TTS text for the Picnic Train voice table (docs/specs/picnic-train.md, "Voice table"). Pass 1 only: Pass 2 adds
 // Leda clips with text hashes in voice-lines-he.json and audio-manifest.json, which this file does not touch.
+// French-first (Maor, 2026-12-05): the game requests only the `.fr` ids, for both age tracks. The Hebrew and English
+// entries stay as legacy text for the clips already recorded; no code path asks for them any more.
 import picnicJson from '../../content/games/picnic-train.json';
 import type { LevelDescriptor } from '../../content/schema';
 import { equationAskId, equationCandidates, levelLevers, parseEquationId } from './picnicLogic';
@@ -71,11 +73,17 @@ function buildLineText(): Record<string, string> {
     'picnic.wrong.count.he': 'בואי נספור שוב ביחד.',
     'picnic.ready.he': "הרכבת מוכנה לדרך! צ'ו צ'ו!",
     'picnic.help.he': 'תני לכל חבר ברכבת את מה שחסר לו, וסופרים ביחד.',
+    // French feedback and help lines (both age tracks).
+    'picnic.missing.give.fr': "Oui ! Maintenant, donne un objet à chaque copain qui n'en a pas.",
+    'picnic.wrong.given.fr': "Ce copain a déjà un objet. Essaie avec un copain qui n'en a pas encore !",
+    'picnic.wrong.count.fr': 'Comptons encore ensemble.',
+    'picnic.ready.fr': 'Le train est prêt à partir ! Tchou tchou !',
+    'picnic.help.fr': "Donne à chaque copain du train ce qui lui manque, et on compte ensemble.",
   };
   for (let n = 2; n <= 10; n++) {
     text[`picnic.ask.load.${n}.he`] = `ארזי ${hebrewNumberBeforeNoun(n)} פריטים לפיקניק, ואז לחצי על הדגל!`;
   }
-  // Age-5 French-first / English-first task asks (Hebrew above stays for age 2).
+  // French (both age tracks) and legacy English task asks.
   text['picnic.ask.one-each.en'] = "Let's feed the friends on the train! Give each friend one picnic item.";
   text['picnic.ask.one-each.fr'] = 'Allons nourrir les copains dans le train ! Donne un objet de pique-nique à chaque copain.';
   text['picnic.ask.missing.en'] = 'Some friends already have an item. How many items are still missing?';
@@ -94,7 +102,7 @@ function buildLineText(): Record<string, string> {
     if (!range) continue;
     for (const id of equationCandidates(range)) {
       const eq = parseEquationId(id)!;
-      text[equationAskId(eq)] = equationAskText(eq.op, eq.a, eq.b);
+      text[equationAskId(eq, 'he')] = equationAskText(eq.op, eq.a, eq.b);
       for (const lang of ['en', 'fr'] as const) text[equationAskId(eq, lang)] = equationAskTextLang(eq.op, eq.a, eq.b, lang);
     }
   }

@@ -27,7 +27,8 @@ describe('per-profile language wiring', () => {
 
   it('the game scenes read the active profile language through the app context', () => {
     const scenes = walk('src/games').filter((f) => /Scene\.ts$/.test(f) && /nextRoundLanguage|pickLanguage|langSetting/.test(fs.readFileSync(f, 'utf8')));
-    expect(scenes.length).toBeGreaterThanOrEqual(16);
+    // French-first (2026-12-05): scenes that fixed their rounds to French no longer pick a language, so the count shrinks.
+    expect(scenes.length).toBeGreaterThan(0);
     for (const f of scenes) expect(fs.readFileSync(f, 'utf8'), f).toMatch(/languageSetting\(\)/);
   });
 });

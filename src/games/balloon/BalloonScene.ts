@@ -10,9 +10,16 @@ import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { floatIdle, flyArc, hintPulse, popIn, tweenAsync, wait, wobble } from '../../anim/tweens';
 import { sceneArtKey } from '../../anim/artRegistry';
-import { heLine } from '../../content/voiceLines';
+import {
+  BALLOON_EARNED_LINE,
+  BALLOON_FR_TEXT,
+  BALLOON_HELP_LINE,
+  BALLOON_INTRO_LINE,
+  BALLOON_PRAISE_LINE,
+  BALLOON_RETRY_LINES,
+} from './balloonVoice';
 import { setAppScreen } from '../../pwa';
-import { TrialTracker, nextRoundLanguage } from '../restaurant/trialTracker';
+import { TrialTracker } from '../restaurant/trialTracker';
 import { crossedWholeMinute, shouldPraise, shouldSayRetry } from '../restaurant/voiceRules';
 import type { Lang } from '../templates/choiceServe';
 import type { SpeechRequest } from '../../core/audio/types';
@@ -33,7 +40,7 @@ import {
   type FloatBalloon,
   type FloatingConfig,
 } from './balloonFloat';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
 import { canReplay } from '../../ui/gameReplayStyle';
 
@@ -72,8 +79,7 @@ const OUTLINE = 0x3b2a22;
 
 const DEPTH = { background: -10, balloon: 10, zone: 100, ui: 200, flying: 300 } as const;
 
-const INTRO_LINE_ID = 'he.balloon.intro';
-const HELP_LINE_ID = 'he.balloon.help';
+const INTRO_LINE_ID = BALLOON_INTRO_LINE.lineId;
 
 export class BalloonScene extends Phaser.Scene {
   private context!: AppContext;
@@ -264,19 +270,18 @@ export class BalloonScene extends Phaser.Scene {
     this.hintTimer?.remove();
     // Help cut the intro short: play it again when the card closes.
     if (this.introPlaying) this.introPending = true;
-    const content = this.context.content.balloon;
     const seq = ++this.speakSeq;
     this.introPlaying = false;
     this.helpPlaying = true;
     this.session.reportListening(true);
-    void this.context.audio.play(homeGameHintRequest('balloon', homeGameHintLang(this.context.languageSetting()), { lineId: HELP_LINE_ID, lang: 'he', text: content.helpTextHe })).finally(() => {
+    void this.context.audio.play(homeGameHintRequest('balloon', 'fr', BALLOON_HELP_LINE)).finally(() => {
       if (seq !== this.speakSeq) return;
       this.helpPlaying = false;
       this.session.reportListening(false);
       if (!this.helpOpen) this.scheduleIdleHint();
     });
     this.context.shell.showHelp(
-      content.helpTextHe,
+      BALLOON_FR_TEXT.help,
       () => {
         this.helpOpen = false;
         this.helpPlaying = false;
@@ -288,7 +293,7 @@ export class BalloonScene extends Phaser.Scene {
         }
         this.scheduleIdleHint();
         if (this.round && !this.round.done && this.ready) {
-          const intro = this.introPending ? { lineId: INTRO_LINE_ID, lang: 'he' as const, text: this.context.content.balloon.introHe } : undefined;
+          const intro = this.introPending ? BALLOON_INTRO_LINE : undefined;
           this.introPending = false;
           void this.speakPrompt(intro);
         }
@@ -313,11 +318,7 @@ export class BalloonScene extends Phaser.Scene {
 
     const content = this.context.content.balloon;
     // One round = trialsPerRound trials in the same language, so each round feeds one skill.
-    this.roundLang = nextRoundLanguage(
-      this.roundLang,
-      this.roundLang === null || this.skills.atRoundBoundary(this.roundLang),
-      this.context.languageSetting(),
-    );
+    this.roundLang = 'fr';
     const language = this.roundLang;
     const levelNumber = this.skills.level(language);
     const descriptor = content.adaptive.levels[levelNumber - 1];
@@ -350,7 +351,7 @@ export class BalloonScene extends Phaser.Scene {
       this.ready = true;
       // Help opened during the pop-in: keep the intro for when the card closes.
       if (this.helpOpen) return;
-      const intro = this.introPending ? { lineId: INTRO_LINE_ID, lang: 'he' as const, text: content.introHe } : undefined;
+      const intro = this.introPending ? BALLOON_INTRO_LINE : undefined;
       this.introPending = false;
       void this.speakPrompt(intro);
       if (!intro) this.scheduleIdleHint();
@@ -531,7 +532,7 @@ export class BalloonScene extends Phaser.Scene {
     void this.speakPrompt(retry);
   }
 
-  /** Speaks the request (device TTS for EN/FR), optionally after one Hebrew line. A newer call supersedes an older one. */
+  /** Speaks the request (device TTS for EN/FR), optionally after one French line (the intro or a retry). A newer call supersedes an older one. */
   private async speakPrompt(before?: SpeechRequest): Promise<void> {
     if (!this.round || this.helpOpen) return;
     const seq = ++this.speakSeq;
@@ -623,7 +624,7 @@ export class BalloonScene extends Phaser.Scene {
 
   private retryLine(): SpeechRequest {
     // Only the generic retry clips; retry.2 talks about an animal.
-    return heLine(Math.random() < 0.5 ? 'retry.0' : 'retry.1');
+    return BALLOON_RETRY_LINES[Math.random() < 0.5 ? 0 : 1];
   }
 
   private choose(view: BalloonView): void {
@@ -721,12 +722,12 @@ export class BalloonScene extends Phaser.Scene {
     this.startRound();
   }
 
-  /** Optional Hebrew follow-up: praise every 3rd win, else the leisure-earned line. */
+  /** Optional French follow-up: praise every 3rd win, else the leisure-earned line. */
   private async afterPop(alive: () => boolean): Promise<void> {
     const praise = shouldPraise(this.correctCount);
     if ((!praise && !this.earnedPending) || this.helpOpen) return;
     if (!alive()) return;
-    const line = praise ? heLine('praise.0') : heLine('leisure.earned');
+    const line = praise ? BALLOON_PRAISE_LINE : BALLOON_EARNED_LINE;
     if (!praise) this.earnedPending = false;
     await Promise.race([this.context.audio.play(line), wait(this, FOLLOWUP_MAX_WAIT_MS)]);
   }

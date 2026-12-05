@@ -1,6 +1,8 @@
 // Device-TTS text for the Sorting Beds voice table (docs/specs/sorting-beds.md, "Voice table", strings as corrected
 // in the team-lead voice-string review). Pass 1 only: Pass 2 adds Leda clips with text hashes in voice-lines-he.json
 // and audio-manifest.json, which this file does not touch.
+// French-first (Maor, 2026-12-05): the game requests only the `.fr` ids below, for both age tracks. The `.he` / `.en`
+// entries stay as legacy text for the clips already recorded; no code path asks for them any more.
 export const SORTING_LINE_TEXT: Record<string, string> = {
   'sorting.rule.color.he': 'בואי נמיין את הפרחים לפי צבע!',
   'sorting.rule.shape.he': 'בואי נמיין את הפרחים לפי צורה!',
@@ -13,7 +15,12 @@ export const SORTING_LINE_TEXT: Record<string, string> = {
   'sorting.wrong.hint.he': 'כמעט! נסי את הערוגה המסומנת.',
   'sorting.bed-full.he': 'הערוגה מלאה ופורחת! כל הכבוד!',
   'sorting.help.he': 'שימי כל פרח בערוגה שמתאימה לו.',
-  // Age-5 French-first / English-first rule and switch asks (Hebrew above stays for age 2; feedback and help stay Hebrew).
+  // French feedback and help lines (both age tracks).
+  'sorting.correct.fr': 'Bravo ! La fleur est dans le bon parterre !',
+  'sorting.wrong.hint.fr': 'Presque ! Essaie le parterre marqué.',
+  'sorting.bed-full.fr': 'Le parterre est plein de fleurs ! Bravo !',
+  'sorting.help.fr': 'Mets chaque fleur dans le parterre qui lui va.',
+  // Rule and switch asks: French (spoken to both age tracks) and legacy English.
   'sorting.rule.color.en': "Let's sort the flowers by color!",
   'sorting.rule.color.fr': 'Rangeons les fleurs par couleur !',
   'sorting.rule.shape.en': "Let's sort the flowers by shape!",
