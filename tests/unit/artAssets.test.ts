@@ -1,5 +1,5 @@
 // Guards the real art contract: the manifest and the animal rigs agree with each other and
-// with the files under public/ (every SVG < 15 KB, see docs/ANIMATION.md).
+// with the files under public/ (every SVG < 15 KB, see docs/ANIMATION.md; raster WebPs <= 60 KB at their manifest size).
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +15,20 @@ const PUBLIC_DIR = path.resolve(__dirname, '../../public');
 // Mirrors ANIMAL_KINDS in src/assets/vectorArt.ts (not imported: it pulls in Phaser).
 const ANIMAL_KINDS = ['lion', 'rabbit', 'cat', 'bear', 'dog', 'panda'];
 const MAX_SVG_BYTES = 15 * 1024;
+const MAX_WEBP_BYTES = 60 * 1024;
+
+/** Width and height from a WebP header (VP8, VP8L or VP8X), or undefined when the file is not a WebP. */
+function webpSize(buf: Buffer): { width: number; height: number } | undefined {
+  if (buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') return undefined;
+  const chunk = buf.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
+  if (chunk === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+  if (chunk === 'VP8L') {
+    const b = buf.readUInt32LE(21);
+    return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 };
+  }
+  return undefined;
+}
 
 beforeEach(() => {
   resetArtRegistry();
@@ -30,17 +44,23 @@ describe('real art manifest', () => {
     expect(new Set(ART_MANIFEST.map((e) => e.url)).size).toBe(ART_MANIFEST.length);
   });
 
-  it('points every entry at an existing SVG under public/ below 15 KB', () => {
+  it('points every entry at an existing SVG below 15 KB or a WebP at its manifest size below 60 KB', () => {
     for (const e of ART_MANIFEST) {
       const file = path.join(PUBLIC_DIR, e.url);
       expect(fs.existsSync(file), `${e.url} exists`).toBe(true);
-      expect(fs.statSync(file).size, `${e.url} size`).toBeLessThan(MAX_SVG_BYTES);
+      if (e.url.endsWith('.webp')) {
+        expect(fs.statSync(file).size, `${e.url} size`).toBeLessThanOrEqual(MAX_WEBP_BYTES);
+        expect(webpSize(fs.readFileSync(file)), `${e.url} WebP size`).toEqual({ width: e.width, height: e.height });
+      } else {
+        expect(e.url.endsWith('.svg'), `${e.url} is an SVG`).toBe(true);
+        expect(fs.statSync(file).size, `${e.url} size`).toBeLessThan(MAX_SVG_BYTES);
+      }
       expect(e.width).toBeGreaterThan(0);
       expect(e.height).toBeGreaterThan(0);
     }
   });
 
-  it('has no SVG under public/art that the manifest does not list', () => {
+  it('has no SVG or scene WebP under public/art that the manifest does not list', () => {
     // Colouring Time art is lazy-loaded (never in the boot ART_MANIFEST, AC-34).
     const lazyColouring = COLOURING_ART_MANIFEST.map((e) => e.url);
     // Sticker Board art is lazy-loaded when its scene opens (docs/specs/sticker-board.md).
@@ -50,7 +70,8 @@ describe('real art manifest', () => {
     const listed = new Set([...ART_MANIFEST.map((e) => e.url), ...lazyColouring, ...lazyStickers, ...lazyWardrobe]);
     const walk = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
-    for (const f of walk(path.join(PUBLIC_DIR, 'art')).filter((f) => f.endsWith('.svg'))) {
+    const sceneArt = (f: string) => f.endsWith('.svg') || (f.endsWith('.webp') && /art[\\/](scenes|ui[\\/]picker)[\\/]/.test(f));
+    for (const f of walk(path.join(PUBLIC_DIR, 'art')).filter(sceneArt)) {
       expect(listed.has(path.relative(PUBLIC_DIR, f).split(path.sep).join('/')), f).toBe(true);
     }
   });

@@ -29,14 +29,14 @@ export const PICKER_ART_SIZES: Record<PickerAssetKey, { width: number; height: n
   'picker-card-animal-restaurant': { width: 640, height: 800 },
   'picker-card-kitchen-orchestra': { width: 640, height: 800 },
   'picker-close': { width: 128, height: 128 }, // shown at about 120 CSS px
-  'picker-bg': { width: 1280, height: 800 }, // cover in portrait
+  'picker-bg': { width: 1600, height: 1000 }, // cover in portrait
 };
 
 /** Placeholder block: each key maps to an existing art file under `public/` or to a CSS shape. */
 const PLACEHOLDERS: Record<PickerAssetKey, { url: string } | { css: string }> = {
-  'picker-card-animal-restaurant': { url: 'art/scenes/restaurant/bg-landscape.svg' },
-  'picker-card-kitchen-orchestra': { url: 'art/scenes/kitchen/bg-landscape.svg' },
-  'picker-bg': { url: 'art/scenes/restaurant/bg-landscape.svg' },
+  'picker-card-animal-restaurant': { url: 'art/scenes/restaurant/bg-landscape.webp' },
+  'picker-card-kitchen-orchestra': { url: 'art/scenes/kitchen/bg-landscape.webp' },
+  'picker-bg': { url: 'art/scenes/restaurant/bg-landscape.webp' },
   'picker-close': { css: 'background:#FFFDF9;border-radius:50%' },
 };
 
@@ -55,15 +55,15 @@ const CARD_PLACEHOLDERS: Record<string, { url: string } | { css: string }> = {
   'picker-card-travel-suitcase': { url: 'art/props/suitcase-front.svg' },
   'picker-card-word-train': { css: 'background:linear-gradient(180deg,#fff1c1,#ffc857)' },
   // Number Garden.
-  'picker-card-sorting-beds': { url: 'art/scenes/number-garden/bg-landscape.svg' },
+  'picker-card-sorting-beds': { url: 'art/scenes/number-garden/bg-landscape.webp' },
   'picker-card-balloon-pop': { css: 'background:radial-gradient(circle at 35% 40%,#ff6fb5 0 14%,transparent 15%),radial-gradient(circle at 62% 30%,#ffd93d 0 13%,transparent 14%),radial-gradient(circle at 50% 62%,#4d96ff 0 14%,transparent 15%),linear-gradient(180deg,#b8e6ff,#e7f7ff)' },
-  'picker-card-picnic-train': { url: 'art/scenes/picnic-train/bg-landscape.svg' },
+  'picker-card-picnic-train': { url: 'art/scenes/picnic-train/bg-landscape.webp' },
   'picker-card-number-bridge': { css: 'background:linear-gradient(180deg,#98d886 0 36%,#5eb8ff 36% 64%,#98d886 64% 100%)' },
   // Nature Lab.
-  'picker-card-who-is-hiding': { url: 'art/scenes/hiding/bg-landscape.svg' },
+  'picker-card-who-is-hiding': { url: 'art/scenes/hiding/bg-landscape.webp' },
   'picker-card-shadow-match': { css: 'background:radial-gradient(ellipse at 50% 70%,#2e2a3a 0 22%,transparent 23%),linear-gradient(180deg,#ffd38a,#b8e6ff)' },
   'picker-card-seed-to-flower': { url: 'art/flowers/bloom-daisy-yellow.svg' },
-  'picker-card-who-lives-here': { url: 'art/scenes/habitats/bg-landscape.svg' },
+  'picker-card-who-lives-here': { url: 'art/scenes/habitats/bg-landscape.webp' },
   // Science World, in science blue.
   'picker-card-potion-lab': { css: 'background:linear-gradient(180deg,#cfeaff,#7ec8ff)' },
   'picker-card-sink-or-float': { css: 'background:linear-gradient(180deg,#cfeaff,#7ec8ff)' },
@@ -71,7 +71,7 @@ const CARD_PLACEHOLDERS: Record<string, { url: string } | { css: string }> = {
   // Memory World.
   'picker-card-memory-game': { css: 'background:linear-gradient(180deg,#e6f0ff,#9db7ff)' },
   // Art Studio.
-  'picker-card-sticker-board': { url: 'art/scenes/sticker-board/space-landscape.svg' },
+  'picker-card-sticker-board': { url: 'art/scenes/sticker-board/space-landscape.webp' },
 };
 
 

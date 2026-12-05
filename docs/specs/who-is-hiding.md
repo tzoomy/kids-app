@@ -275,8 +275,8 @@ Needed before `Pass in progress` can move to `1`:
   - `prop-bush-round-front` → `art/props/bush-round-front.svg` (360 × 280)
   - `prop-bush-tall-back` → `art/props/bush-tall-back.svg` (280 × 360)
   - `prop-bush-tall-front` → `art/props/bush-tall-front.svg` (280 × 360)
-  - `hiding-bg-landscape` → `art/scenes/hiding/bg-landscape.svg` (1280 × 800)
-  - `hiding-bg-portrait` → `art/scenes/hiding/bg-portrait.svg` (800 × 1280)
+  - `hiding-bg-landscape` → `art/scenes/hiding/bg-landscape.webp` (1600 × 1000 WebP)
+  - `hiding-bg-portrait` → `art/scenes/hiding/bg-portrait.webp` (1000 × 1600 WebP)
   - **Decided by the owner (2026-11-13):** rename the scene art folder to `public/art/scenes/hiding/` (named after the game, as the template asks). **Implementation item:** on `3fd6d7e` the files are `art/scenes/nature-lab/bg-landscape.svg` and `bg-portrait.svg` under the manifest keys `nature-lab-bg-landscape` / `nature-lab-bg-portrait`; move the files, rename the keys to `hiding-bg-*` (the names above are the target), and update `src/assets/art/manifest.ts`, the scene's use of the keys, and `tests/unit/artAssets.test.ts`.
   - Animals: the six existing animal kinds (cat, lion, bear, panda, dog, rabbit) through `Character` with `kind` from the content, i.e. the existing restaurant animal art; no new `CHARACTER_RIGS` entry.
   - Procedural fallbacks keep the game playable without art: green ellipses for bushes and a sky/grass fill for the background (`bushImage`, `paintBackground`).
@@ -350,3 +350,4 @@ All open decisions were resolved by the owner on 2026-11-13.
 - 2026-11-13 — Nature Lab building now opens a picker (Who's Hiding? first, then Shadow Match, `docs/specs/shadow-match.md`) as a reversible default pending the owner; this game's content, levels and skill key are unchanged; e2e entries tap `game-picker-who-is-hiding` — minor
 - 2026-11-24 — voice-id hygiene: the L8 (short sound) audio-only hint now has its own id `hiding.<id>.hint.clue-short.<lang>`; L7 keeps `hint.clue` (one id, one text) — minor
 - 2026-11-24 — Wave 2 age-5 stretch: L9–L10 "Who is missing?" (line-up, one runs away, answer cards; L10 six animals, voice only); age-5 `max` 8 → 10, age 2 unchanged; L1–L8 ids unchanged; `getRoundInfo` gains `request: 'missing'`, `phase`, `lineupIds`; 4 ACs added (AC-41 to AC-44) — substantive
+- 2026-12-05 — scene backgrounds replaced by image-model WebPs (approved by the owner, T-75): `hiding/bg-{landscape,portrait}.webp` (also Shadow Match, Seed to Flower and the Who's Hiding? picker card); manifest keys unchanged, display code scales the art to the canvas — minor

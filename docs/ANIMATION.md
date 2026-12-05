@@ -61,7 +61,7 @@ export const ANIMAL_ART_KINDS: string[];
 
 - Foods: `public/art/foods/{id}.svg`, 256 x 256, centered, for ids `apple banana carrot grapes cheese strawberry broccoli cookie egg pear orange fish` (same ids as `src/content/games/animal-restaurant.json`; `color`/`shape` there stay as metadata).
 - Plate: `public/art/props/plate.svg` (wide oval plate seen from a slight top angle, 320 x 140) and `plate-shadow.svg`.
-- Restaurant scene layers in `public/art/scenes/restaurant/`: `bg-landscape.svg` (1280 x 800) and `bg-portrait.svg` (800 x 1280) — wall, window, warm lights; `counter.svg` (a wide counter/table front the animal stands behind, sized to the scene width) — so the animal can stand "behind the counter" and plates sit on it. Keep the backgrounds calm and lower-contrast than characters and plates.
+- Restaurant scene layers in `public/art/scenes/restaurant/`: `bg-landscape.webp` (1600 x 1000) and `bg-portrait.webp` (1000 x 1600), image-model WebPs scaled to the canvas — wall, window, warm lights; `counter.webp` (1600 x 325, transparent; a wide counter/table front the animal stands behind, stretched to the scene width) — so the animal can stand "behind the counter" and plates sit on it. Keep the backgrounds calm and lower-contrast than characters and plates.
 - FX: `public/art/fx/star.svg`, `sparkle.svg`, `heart.svg`, `crumb.svg` (small, 64 x 64).
 - `src/assets/art/manifest.ts` exports the list of every SVG with key, url (relative, no leading slash, e.g. `art/foods/apple.svg`), width and height, so the loader can preload them.
 

@@ -71,8 +71,9 @@ export function propArtKey(name: string): string | undefined {
   return keyForUrl(`art/props/${name}.svg`);
 }
 
+/** Scene backgrounds are image-model WebPs; the SVG lookup stays for scenes that still ship vector art. */
 export function sceneArtKey(scene: string, name: string): string | undefined {
-  return keyForUrl(`art/scenes/${scene}/${name}.svg`);
+  return keyForUrl(`art/scenes/${scene}/${name}.webp`) ?? keyForUrl(`art/scenes/${scene}/${name}.svg`);
 }
 
 export function fxArtKey(name: string): string | undefined {

@@ -19,7 +19,7 @@ import {
   sceneArtKey,
 } from '../../src/anim/artRegistry';
 import { fallbackAnchors, fallbackRigFor, planCharacterArt, FALLBACK_SIZE } from '../../src/anim/fallbackRig';
-import { assetUrl } from '../../src/anim/assetLoader';
+import { assetUrl, isRasterArtUrl } from '../../src/anim/assetLoader';
 import type { AnimalRig } from '../../src/anim/rigTypes';
 
 function part(key: string, extra: Partial<AnimalRig['parts'][string]> = {}) {
@@ -65,7 +65,12 @@ describe('art registry fallbacks', () => {
       { key: 'foodApple', url: './art/foods/apple.svg', width: 256, height: 256 },
       { key: 'plate', url: '/art/props/plate.svg', width: 320, height: 140 },
       { key: 'fx-star', url: 'art/fx/star.svg', width: 64, height: 64 },
+      { key: 'restaurant-bg-landscape', url: 'art/scenes/restaurant/bg-landscape.webp', width: 1600, height: 1000 },
+      { key: 'puppet-stage-bg-landscape', url: 'art/scenes/puppet-stage/bg-landscape.svg', width: 1280, height: 800 },
     ]);
+    // Scene backgrounds resolve whether they ship as a WebP or (not yet replaced) as an SVG.
+    expect(sceneArtKey('restaurant', 'bg-landscape')).toBe('restaurant-bg-landscape');
+    expect(sceneArtKey('puppet-stage', 'bg-landscape')).toBe('puppet-stage-bg-landscape');
     expect(foodArtKey('apple')).toBe('foodApple');
     expect(propArtKey('plate')).toBe('plate');
     expect(fxArtKey('star')).toBe('fx-star');
@@ -145,6 +150,13 @@ describe('assetUrl', () => {
     expect(assetUrl('/kids-app/', 'art/foods/apple.svg')).toBe('/kids-app/art/foods/apple.svg');
     expect(assetUrl('/kids-app', './art/x.svg')).toBe('/kids-app/art/x.svg');
     expect(assetUrl('/', 'art/x.svg')).toBe('/art/x.svg');
+  });
+
+  it('loads WebP/PNG/JPEG manifest files as images and SVGs as SVGs', () => {
+    expect(isRasterArtUrl('art/scenes/hiding/bg-landscape.webp')).toBe(true);
+    expect(isRasterArtUrl('art/ui/picker/bg.PNG')).toBe(true);
+    expect(isRasterArtUrl('art/x.jpg')).toBe(true);
+    expect(isRasterArtUrl('art/scenes/puppet-stage/bg-landscape.svg')).toBe(false);
   });
 });
 

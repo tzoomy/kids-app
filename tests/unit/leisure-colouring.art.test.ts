@@ -13,6 +13,20 @@ const PUBLIC_DIR = path.resolve(__dirname, '../../public');
 const PAGE_DIR = path.join(PUBLIC_DIR, 'art/colouring/pages');
 const BG_DIR = path.join(PUBLIC_DIR, 'art/scenes/leisure-colouring');
 const MAX_SVG_BYTES = 15 * 1024;
+const MAX_WEBP_BYTES = 60 * 1024;
+
+/** Width and height from a WebP header (VP8, VP8L or VP8X), or undefined when the file is not a WebP. */
+function webpSize(buf: Buffer): { width: number; height: number } | undefined {
+  if (buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') return undefined;
+  const chunk = buf.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
+  if (chunk === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+  if (chunk === 'VP8L') {
+    const b = buf.readUInt32LE(21);
+    return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 };
+  }
+  return undefined;
+}
 const PAPER = '#FFFDF9';
 const OUTLINE = '#3B2A22';
 
@@ -136,9 +150,9 @@ describe('leisure-colouring page art', () => {
       expect(e).toMatchObject({ url: `art/colouring/pages/${p.id}.svg`, width: 800, height: 800 });
     }
     expect(COLOURING_ART_MANIFEST.find((m) => m.key === 'leisure-colouring-bg-landscape'))
-      .toMatchObject({ url: 'art/scenes/leisure-colouring/bg-landscape.svg', width: 1280, height: 800 });
+      .toMatchObject({ url: 'art/scenes/leisure-colouring/bg-landscape.webp', width: 1600, height: 1000 });
     expect(COLOURING_ART_MANIFEST.find((m) => m.key === 'leisure-colouring-bg-portrait'))
-      .toMatchObject({ url: 'art/scenes/leisure-colouring/bg-portrait.svg', width: 800, height: 1280 });
+      .toMatchObject({ url: 'art/scenes/leisure-colouring/bg-portrait.webp', width: 1000, height: 1600 });
   });
 
   for (const page of PAGES) {
@@ -210,14 +224,12 @@ describe('leisure-colouring page art', () => {
     });
   }
 
-  for (const [name, w, h] of [['bg-landscape', 1280, 800], ['bg-portrait', 800, 1280]] as const) {
-    it(`[AC-26] background ${name} is a clean ${w}x${h} SVG under 15 KB`, () => {
-      const file = path.join(BG_DIR, `${name}.svg`);
+  for (const [name, w, h] of [['bg-landscape', 1600, 1000], ['bg-portrait', 1000, 1600]] as const) {
+    it(`[AC-26] background ${name} is a ${w}x${h} WebP under 60 KB`, () => {
+      const file = path.join(BG_DIR, `${name}.webp`);
       expect(fs.existsSync(file), file).toBe(true);
-      expect(fs.statSync(file).size).toBeLessThan(MAX_SVG_BYTES);
-      const { text, doc } = readSvg(file);
-      expect(doc.documentElement.getAttribute('viewBox')).toBe(`0 0 ${w} ${h}`);
-      expectCleanSvg(text, doc, name);
+      expect(fs.statSync(file).size).toBeLessThanOrEqual(MAX_WEBP_BYTES);
+      expect(webpSize(fs.readFileSync(file))).toEqual({ width: w, height: h });
     });
   }
 });
