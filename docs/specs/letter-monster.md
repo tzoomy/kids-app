@@ -5,6 +5,8 @@ Pass in progress: **1**
 
 > Written by the Gemini expert under the team lead's continuous-development mode (2026-11-14): build without stopping, take reversible defaults, and list them as pending owner decisions. The idea itself is owner-approved (`docs/WORLDS.md`, Language House §4 Letter Monster, 2026-11-13). This spec and every default below still need Maor's approval; see [Open decisions for the owner](#open-decisions-for-the-owner) and `docs/PENDING-DECISIONS.md`.
 
+> **French-first (2026-12-05, Maor via the team lead; supersedes every English / Hebrew statement below).** All kid-facing speech and on-screen text is French, for both age tracks. English is dropped for now: the round language is always `fr` (the scene passes `FRENCH_ONLY` to `nextRoundLanguage`; the parent language setting is no longer read), the skill key is `language-house.letter-monster.fr`, and the English words stay in `letter-monster.json` unused. The Hebrew narrator lines became French lines (`src/games/languageHouse/frenchLines.ts` for the fixed ones, `monsterRound.ts` for the color ask), with no clip yet (device `fr-FR` TTS): `monster.intro.fr`, `monster.askColor.<color>.fr` ("Le monstre veut quelque chose de rouge."), `monster.askLetter.fr`, `monster.askEnding.fr`, `monster.askWord.fr`, `monster.notThis.fr`, help `monster.help.fr` (also the help-card text) and the fed praise `lh.praise.0.fr`. The `linesHe` block of the content file is no longer played. The parent area and the menus stay Hebrew and are outside this spec. Read every `monster.*.he` id and `he.praise.0` below as the French id above.
+
 ## Summary
 
 A friendly, hungry monster sits behind the Language House counter. It asks for a food, and the child feeds it by tapping the matching food on the table. The food flies into its mouth, it munches and cheers, and the next request comes. **No failure state:** a food that does not match makes the monster shake its head gently ("hmm, not this one"), the food hops back to the table, and the same request stays until it is fed. Age 2 feeds by color; age 5 feeds by the first letter of the food's word in English or French.
@@ -12,7 +14,7 @@ A friendly, hungry monster sits behind the Language House counter. It asks for a
 ## Learning goals
 
 - **Age 2:** colors, and food words heard in the learning language.
-- **Age 5:** the initial sound and letter of a word in English or French (letter name, then a word that starts with it). From 2026-11-23 the ceiling is kindergarten-plus: the **ending** letter of a word, then **reading a short written word** and matching it to its picture (L5–L8). Age 2 is untouched.
+- **Age 5:** the initial sound and letter of a word in French (letter name, then a word that starts with it). From 2026-11-23 the ceiling is kindergarten-plus: the **ending** letter of a word, then **reading a short written word** and matching it to its picture (L5–L8). Age 2 is untouched.
 
 ## World and why
 
@@ -29,7 +31,7 @@ The monster is a **simple prop**, not a new main character and not one of the ap
 
 **Foods** (reused art `public/art/foods/*.svg` and names from `animal-restaurant.json`): apple (red), banana (yellow), carrot (orange), grapes (purple), strawberry (red), broccoli (green), pear (green), orange (orange), cheese (yellow), cookie (brown), egg (white), fish (blue). Each food has its English and French word and its initial letter per language (content `foods`), for example banana B / banane B, fish F / poisson P, egg E / œuf O.
 
-**Rounds.** Each request offers `extra.choices` foods (2 or 3 on L1–L4, 4 or 6 on L5–L8; the schema allows 2–6). Exactly one food matches the request; the others never match (different color, or a different initial / ending letter, or a different word, in the round's language). The same request is never asked twice in a row. Each food also has an `ending` letter per language (the last letter of its word, validated in the schema; French œuf ends in F, while its initial stays O). French endings are E-heavy (7 of 12 foods): an E request still builds a 6-choice round, because the 5 non-E foods (raisin N, brocoli I, biscuit T, œuf F, poisson N) are exactly enough.
+**Rounds.** Each request offers `extra.choices` foods (2 or 3 on L1–L4, 4 or 6 on L5–L8; the schema allows 2–6). Exactly one food matches the request; the others never match (different color, or a different initial / ending letter, or a different word, in the round's language). The same request is never asked twice in a row. Each food also has an `ending` letter per language (the last letter of its word, validated in the schema; French œuf ends in F, while its initial stays O). French ending rounds use only foods whose final written letter is pronounced (`frenchFinalLetterIsPronounced`): brocoli I, œuf F, pizza A, kiwi I, miel L, ananas S, maïs S (ananas and maïs are listed exceptions: their final s is pronounced; the model line elides to "d'ananas"). Silent-final words (pomme, banane, carotte, fraise, poire, orange, fromage: silent e; raisin, poisson: nasal n; biscuit: silent t) stay in the catalog for color, initial-letter and word rounds but are never asked or offered in a French ending round. The match, the distractors and the spoken model word all come from that pool; the schema validates French ending levels against it.
 
 **Request kinds** (`extra.request`): `color`, `letter` (initial), `ending` (last letter; sign shows "…T"), `word` (reading: the written word of the food is on the sign, which widens; only words of up to 6 letters are asked, 10 of 12 in English and 7 of 12 in French; all foods can be distractors, and no distractor has the same word).
 
@@ -44,7 +46,7 @@ The monster is a **simple prop**, not a new main character and not one of the ap
 
 **Idle hint.** After the track's `hintDelayMs` without a tap the request is repeated; on `picture-audio` levels the matching food also wiggles once.
 
-**Voice.** Requests in Hebrew with the key word in the learning language; on letter levels the letter name and a model word in the learning language. Every fed food is named in the learning language ("A banana!" / "Une banane !").
+**Voice.** Requests in French followed by the key word, also French; on letter levels the letter name and a French model word. Every fed food is named in French ("Une banane !"), then a short French praise.
 
 ## Difficulty curve
 
@@ -82,7 +84,7 @@ Profile → Language House building → picker → `game-picker-letter-monster` 
 | AC-01 | Full real-tap journey: profile → Language House → picker card → feed the monster once → back to the map | 1 | e2e | both | `getLetterMonsterInfo` |
 | AC-02 | Every round has exactly one matching food; the distractors never match in the round's language; no request repeats twice in a row | 1 | unit | @single-orientation | |
 | AC-03 | No failure state: the machine has only `asking` and `eating`; any tap sequence reaches `fed` | 1 | unit | @single-orientation | |
-| AC-04 | Age 2 color levels: the request names the color in Hebrew and the learning language; feeding names the food in the learning language (speech spy) | 1 | unit, e2e+seed | @single-orientation | `seedLetterMonsterLevel`, `getSpokenLines` |
+| AC-04 | Age 2 color levels: the request names the color in French (ask + color word); feeding names the food in French (speech spy) | 1 | unit, e2e+seed | @single-orientation | `seedLetterMonsterLevel`, `getSpokenLines` |
 | AC-05 | Age 5 letter levels: a wrong food gives "not this one", keeps the request, never reduces stars or the balance; the right food is eaten and gives a star | 1 | unit, e2e+seed | @single-orientation | `seedLetterMonsterLevel`, `getLetterMonsterInfo` |
 | AC-06 | Adaptive steps: first-tap feeds are clean, retries are not; age 2 stays within L1-L2; age 5 starts at L3 | 1 | unit | @single-orientation | |
 | AC-07 | Content validates; every food has a non-empty English and French word whose first letter matches its `initial` | 1 | unit | @single-orientation | |
@@ -90,7 +92,7 @@ Profile → Language House building → picker → `game-picker-letter-monster` 
 | AC-09 | Device check: touch, rotation mid-game, audible device-TTS voice, visuals | 1 | device | both | |
 | AC-10 | Ceiling curve: L5–L8 appended (L1–L4 unchanged), `tracks.age2` pinned `{1,1,2}`, `tracks.age5` start 3 / min 2 / max 8, schema accepts `ending` and `word` requests and 2–6 choices | 1 | unit | @single-orientation | |
 | AC-11 | Ending and word rounds: every `ending` is the last letter of its word (œuf → F, initial O kept); L5–L7 and word rounds are satisfiable with exactly one match over many seeded draws in both languages (including 6-choice French E endings) | 1 | unit | @single-orientation | |
-| AC-12 | Voice for ending and word requests: Hebrew feminine lead + learning-language line; adaptive item ids `ending:<L>` / `word:<food>` | 1 | unit | @single-orientation | |
+| AC-12 | Voice for ending and word requests: French lead + French line; adaptive item ids `ending:<L>` / `word:<food>` | 1 | unit | @single-orientation | |
 | AC-13 | L6 ending request journey: lines spoken, wrong food keeps the request, right food earns a star | 1 | e2e+seed | @single-orientation | `seedLetterMonsterLevel`, `getLetterMonsterInfo`, `getSpokenLines` |
 | AC-14 | L8 word reading journey in French: written word on the sign, six foods, word line spoken, right food earns a star | 1 | e2e+seed | @single-orientation | `seedLanguageSetting`, `seedLetterMonsterLevel`, `getLetterMonsterInfo`, `getSpokenLines` |
 | AC-15 | 4 and 6 foods are at least 64 CSS px, on screen and not overlapping in both orientations | 1 | e2e+seed | both | `seedLetterMonsterLevel`, `getLetterMonsterInfo` |
@@ -100,26 +102,26 @@ Profile → Language House building → picker → `game-picker-letter-monster` 
 
 ### Pass 1 — working game
 
-- **Reused:** food art `public/art/foods/*.svg` (already in the manifest), HUD, Juice bursts, the existing `he.praise.0` clip.
+- **Reused:** food art `public/art/foods/*` (already in the manifest; broccoli, egg, pizza, kiwi, honey, pineapple and corn are image-model WebPs `brocoli`, `oeuf`, `pizza`, `kiwi`, `miel`, `ananas`, `mais`.webp, 512px shown at the food size with `setDisplaySize`, precached offline). No vector fallback: until a texture loads, a food is a plain rounded card in its colour, HUD, Juice bursts, the French praise line `lh.praise.0.fr`.
 - **New art** (gemini-4-hydrogen-medium, flat prop style): `public/art/props/monster-closed.svg` and `monster-open.svg` (`prop-monster-closed`, `prop-monster-open`). Procedural fallback. Same SVG contract as the other props.
 - **Animation:** basic tweens only (`pressSquash`, a fly arc from the counter into the mouth, a munch squash, a gentle head shake, a hop back, Juice bursts).
 - **Voice** (device TTS via `AudioManager.play({ lineId, lang, text })`; no new recordings):
 
 | lineId | lang | Text | Trigger |
 |---|---|---|---|
-| `monster.intro.he` | he | המפלצת רעבה! בואי נאכיל אותה. | First request of a visit |
-| `monster.askColor.<color>.he` | he | המפלצת רוצה משהו <color he>. | Color request |
-| `monster.color.<color>.<lang>` | en / fr | e.g. Red! / Rouge ! | After the Hebrew color request |
-| `monster.askLetter.he` | he | המפלצת רוצה משהו שמתחיל באות הזו. | Letter request |
-| `monster.letter.<L>.<lang>` | en / fr | e.g. B... like banana! / B... comme banane ! | After the Hebrew letter request |
-| `monster.askEnding.he` | he | המפלצת רוצה משהו שמסתיים באות הזו. | Ending request |
-| `monster.ending.<L>.<lang>` | en / fr | e.g. T... at the end of carrot! / T... à la fin de biscuit ! | After the Hebrew ending request |
-| `monster.askWord.he` | he | המפלצת רוצה את המילה... | Word-reading request |
-| `monster.word.<food>.<lang>` | en / fr | e.g. apple! / pomme ! | After the Hebrew word request |
-| `monster.help.he` | he | help text | Help pill |
+| `monster.intro.fr` | fr | Le monstre a faim ! Donnons-lui à manger. | First request of a visit |
+| `monster.askColor.<color>.fr` | fr | Le monstre veut quelque chose de <couleur>. | Color request |
+| `monster.color.<color>.fr` | fr | e.g. Rouge ! | After the French color request (the `en` rows are no longer requested) |
+| `monster.askLetter.fr` | fr | Le monstre veut quelque chose qui commence par cette lettre. | Letter request |
+| `monster.letter.<L>.<lang>` | en / fr | e.g. B... like banana! / B... comme banane ! | After the French letter request |
+| `monster.askEnding.fr` | fr | Le monstre veut quelque chose qui finit par cette lettre. | Ending request |
+| `monster.ending.<L>.<lang>` | en / fr | e.g. T... at the end of carrot! / T... à la fin de biscuit ! | After the French ending request |
+| `monster.askWord.fr` | fr | Le monstre veut le mot... | Word-reading request |
+| `monster.word.<food>.<lang>` | en / fr | e.g. apple! / pomme ! | After the French word request |
+| `monster.help.fr` | fr | Le monstre demande à manger : une couleur, la première lettre, la dernière lettre ou un mot écrit. Écoute et choisis le bon aliment. Tu peux toucher le monstre pour réécouter. | Help pill |
 | `monster.food.<food>.<lang>` | en / fr | e.g. A banana! / Une banane ! | Each fed food |
-| `monster.notThis.he` | he | הממ, לא את זה. ננסה שוב? | A non-matching food |
-| `he.praise.0` | he | existing clip | Each fed request |
+| `monster.notThis.fr` | fr | Hmm, pas celui-là. On réessaie ? | A non-matching food |
+| `lh.praise.0.fr` | fr | Bravo ! | Each fed request |
 
 ### Pass 2 — polish
 
@@ -127,7 +129,7 @@ Only after Maor approves Pass 1: a decision on the monster (keep, replace with a
 
 ## Out of scope
 
-- Shapes (age 2 feeds by color only in Pass 1), letter tracing, drag to feed, more foods (the 12 foods are enough for the ending and word levels; no new art), sentences, spelling.
+- Shapes (age 2 feeds by color only in Pass 1), letter tracing, drag to feed, more foods (17 foods since 2026-12-05), sentences, spelling.
 
 ## Open decisions for the owner
 
@@ -144,3 +146,5 @@ Only after Maor approves Pass 1: a decision on the monster (keep, replace with a
 - `2026-11-14` — created (draft, Pass 1 built under continuous-development mode) — substantive
 - `2026-11-24` — voice-text hygiene: `monster.askLetter.he` is now a complete sentence, `המפלצת רוצה משהו שמתחיל באות הזו.` (was a trailing `ב...`); the letter model line follows as before — minor
 - `2026-11-24` — voice-text hygiene: `monster.askEnding.he` is now a complete sentence matching `askLetter`, `המפלצת רוצה משהו שמסתיים באות הזו.` (was a trailing `ב...`) — minor
+- `2026-12-05` — French ending rounds (lead default, Maor may override): only foods whose final written letter is pronounced are eligible in French (match, distractors, model word, schema check). Five foods added: pizza, kiwi, honey (miel), yogurt (yaourt), corn (maïs); vector placeholder art. `elideFrenchDe` no longer elides before a y + vowel ("de yaourt"). — minor
+- `2026-12-05` — Ending-foods art (#187): the seven pronounced-final foods (brocoli, œuf, pizza, kiwi, miel, ananas, maïs) show image-model WebPs; the `drawFoodIcon` vector fallback is gone from Letter Monster (plain colour card until the texture loads) and the legacy `broccoli.svg` / `egg.svg` are replaced. `yogurt` (yaourt) is swapped for `pineapple` (ananas, yellow, he אננס, initial A, ending S in French): French T has no ending model word any more, S uses ananas ("S... à la fin d'ananas !"). — minor

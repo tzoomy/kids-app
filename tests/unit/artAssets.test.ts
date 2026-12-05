@@ -1,5 +1,5 @@
 // Guards the real art contract: the manifest and the animal rigs agree with each other and
-// with the files under public/ (every SVG < 15 KB, see docs/ANIMATION.md).
+// with the files under public/ (every SVG < 15 KB, every image-model WebP <= 60 KB, see docs/ANIMATION.md).
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +15,7 @@ const PUBLIC_DIR = path.resolve(__dirname, '../../public');
 // Mirrors ANIMAL_KINDS in src/assets/vectorArt.ts (not imported: it pulls in Phaser).
 const ANIMAL_KINDS = ['lion', 'rabbit', 'cat', 'bear', 'dog', 'panda'];
 const MAX_SVG_BYTES = 15 * 1024;
+const MAX_WEBP_BYTES = 60 * 1024;
 
 beforeEach(() => {
   resetArtRegistry();
@@ -30,11 +31,13 @@ describe('real art manifest', () => {
     expect(new Set(ART_MANIFEST.map((e) => e.url)).size).toBe(ART_MANIFEST.length);
   });
 
-  it('points every entry at an existing SVG under public/ below 15 KB', () => {
+  it('points every entry at an existing SVG under public/ below 15 KB (WebP art: at most 60 KB)', () => {
     for (const e of ART_MANIFEST) {
       const file = path.join(PUBLIC_DIR, e.url);
       expect(fs.existsSync(file), `${e.url} exists`).toBe(true);
-      expect(fs.statSync(file).size, `${e.url} size`).toBeLessThan(MAX_SVG_BYTES);
+      expect(e.url.endsWith('.svg') || e.url.endsWith('.webp'), `${e.url} format`).toBe(true);
+      const max = e.url.endsWith('.webp') ? MAX_WEBP_BYTES + 1 : MAX_SVG_BYTES;
+      expect(fs.statSync(file).size, `${e.url} size`).toBeLessThan(max);
       expect(e.width).toBeGreaterThan(0);
       expect(e.height).toBeGreaterThan(0);
     }
@@ -136,6 +139,8 @@ describe('real art manifest', () => {
     expect(foodArtKey('banana')).toBe('food-banana');
     expect(foodArtKey('grapes')).toBe('food-grapes');
     expect(foodArtKey('pear')).toBe('food-pear');
+    // Image-model WebPs keep French file names and resolve by the food-<id> key.
+    for (const id of ['broccoli', 'egg', 'pizza', 'kiwi', 'honey', 'pineapple', 'corn']) expect(foodArtKey(id), id).toBe(`food-${id}`);
   });
 
   it('registers Sorting Beds flower-basket and layered back/front props with matching dimensions', () => {

@@ -60,11 +60,14 @@ export function animalPartKey(kind: string, partKey: string): string | undefined
 // registered art whenever choice.color is set and draws procedurally. To use the colour-variant
 // SVGs, call foodArtKey(choice.item.id, choice.color) and load that texture the same way as the
 // default food art, instead of always calling drawFoodIcon.
+// WebP food art keeps its French file name (art/foods/brocoli.webp), so it resolves by the `food-<id>` key.
 export function foodArtKey(foodId: string, color?: string): string | undefined {
-  if (color) {
-    return keyForUrl(`art/foods/${foodId}-${color}.svg`) ?? keyForUrl(`art/foods/${foodId}.svg`);
-  }
-  return keyForUrl(`art/foods/${foodId}.svg`);
+  const variant = color ? keyForUrl(`art/foods/${foodId}-${color}.svg`) : undefined;
+  return variant ?? keyForUrl(`art/foods/${foodId}.svg`) ?? keyForKey(`food-${foodId}`);
+}
+
+function keyForKey(key: string): string | undefined {
+  return manifest.some((m) => m.key === key) ? key : undefined;
 }
 
 export function propArtKey(name: string): string | undefined {

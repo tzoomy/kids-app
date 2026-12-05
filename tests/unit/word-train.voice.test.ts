@@ -27,11 +27,10 @@ import {
 } from '../../src/games/wordTrain/wordTrainRound';
 
 describe('word-train voice catalogue', () => {
-  it('[AC-15] every line Word Train can emit is catalogued (load objects, English and French spelling, letter names)', () => {
+  it('[AC-15] every line Word Train can emit is catalogued (load objects, French spelling, French letter names)', () => {
     const content = loadWordTrain();
     const emitted = new Set<string>();
     for (const mode of ['load', 'spell'] as const) emitted.add(trainIntro(content, mode).lineId);
-    emitted.add(trainIntro(content, 'spell', 'fr').lineId);
     for (const obj of content.objects) {
       emitted.add(loadLine(content, obj.id).lineId);
       emitted.add(trainName(content, obj.id).lineId);
@@ -41,7 +40,7 @@ describe('word-train voice catalogue', () => {
     for (const level of content.adaptive.levels) {
       const plan = trainPlan(level);
       if (plan.mode !== 'spell') continue;
-      for (const lang of ['en', 'fr'] as const) {
+      for (const lang of ['fr'] as const) {
         const rng = lcg(5 + plan.wordLength);
         for (let i = 0; i < 30; i++) {
           const w = pickWord(wordsForLang(content.words, lang), plan.wordLength, null, rng, plan.wordLengthMax);

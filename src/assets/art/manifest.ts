@@ -79,19 +79,24 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'animal-lion-mouth-open', url: 'art/animals/lion/mouth-open.svg', width: 68, height: 48 },
   { key: 'animal-lion-mouth-hmm', url: 'art/animals/lion/mouth-hmm.svg', width: 68, height: 48 },
 
-  // Foods (256x256)
+  // Foods (256x256 display size; the .webp files are 512px image-model art, shown with setDisplaySize)
   { key: 'food-apple', url: 'art/foods/apple.svg', width: 256, height: 256 },
   { key: 'food-banana', url: 'art/foods/banana.svg', width: 256, height: 256 },
   { key: 'food-carrot', url: 'art/foods/carrot.svg', width: 256, height: 256 },
   { key: 'food-grapes', url: 'art/foods/grapes.svg', width: 256, height: 256 },
   { key: 'food-cheese', url: 'art/foods/cheese.svg', width: 256, height: 256 },
   { key: 'food-strawberry', url: 'art/foods/strawberry.svg', width: 256, height: 256 },
-  { key: 'food-broccoli', url: 'art/foods/broccoli.svg', width: 256, height: 256 },
+  { key: 'food-broccoli', url: 'art/foods/brocoli.webp', width: 256, height: 256 },
   { key: 'food-cookie', url: 'art/foods/cookie.svg', width: 256, height: 256 },
-  { key: 'food-egg', url: 'art/foods/egg.svg', width: 256, height: 256 },
+  { key: 'food-egg', url: 'art/foods/oeuf.webp', width: 256, height: 256 },
   { key: 'food-pear', url: 'art/foods/pear.svg', width: 256, height: 256 },
   { key: 'food-orange', url: 'art/foods/orange.svg', width: 256, height: 256 },
   { key: 'food-fish', url: 'art/foods/fish.svg', width: 256, height: 256 },
+  { key: 'food-pizza', url: 'art/foods/pizza.webp', width: 256, height: 256 },
+  { key: 'food-kiwi', url: 'art/foods/kiwi.webp', width: 256, height: 256 },
+  { key: 'food-honey', url: 'art/foods/miel.webp', width: 256, height: 256 },
+  { key: 'food-pineapple', url: 'art/foods/ananas.webp', width: 256, height: 256 },
+  { key: 'food-corn', url: 'art/foods/mais.webp', width: 256, height: 256 },
 
   // Props
   { key: 'prop-plate', url: 'art/props/plate.svg', width: 320, height: 140 },

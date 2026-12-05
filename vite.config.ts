@@ -33,8 +33,9 @@ export default defineConfig({
         // Shadow Match and Picnic Train are in the same bundle.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // art/ui/*.webp: parent icons, games-room replay faces (AC-34), and in-game ui-* button faces.
-        // art/memory/*.webp: Memory Match cards. Other world webp stay on the runtime cache.
-        globPatterns: ['**/*.{js,css,html,woff,woff2,json,svg,png,webmanifest,ico,mp3}', 'art/ui/*.webp', 'art/memory/*.webp'],
+        // art/memory/*.webp: Memory Match cards. art/foods/*.webp: image-model food art (boot ART_MANIFEST).
+        // Other world webp stay on the runtime cache.
+        globPatterns: ['**/*.{js,css,html,woff,woff2,json,svg,png,webmanifest,ico,mp3}', 'art/ui/*.webp', 'art/memory/*.webp', 'art/foods/*.webp'],
         runtimeCaching: [
           {
             urlPattern: /\.(?:png|jpg|jpeg|svg|webp|ogg|mp3|woff2?|json)$/,
