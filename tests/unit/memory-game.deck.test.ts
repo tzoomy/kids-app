@@ -1,7 +1,7 @@
-// Memory Game deck, shuffle, match logic, board rules, voice names (docs/specs/memory-game.md AC-03 to AC-06, AC-14).
+// Memory Game deck, shuffle, match logic, board rules, voice names (docs/specs/memory-game.md AC-03 to AC-06, AC-14, AC-17).
 import { describe, expect, it } from 'vitest';
 import { loadMemoryGame } from '@/content/loadContent';
-import { MemoryBoard, adjustSelection, buildDeck, isMatch, nameLines, randomPairIds, seededRandom, shuffled, type MemoryCard } from '@/games/memory/deck';
+import { MemoryBoard, adjustSelection, buildDeck, isMatch, nameLines, pairsOfKind, randomPairIds, seededRandom, shuffled, type MemoryCard } from '@/games/memory/deck';
 
 const content = loadMemoryGame();
 const pairs = content.pairs;
@@ -95,6 +95,27 @@ describe('memory-game deck', () => {
     expect(grown).toHaveLength(16);
     expect(new Set(grown).size).toBe(16);
     expect(eight.every((id) => grown.includes(id))).toBe(true);
+  });
+
+  it('[AC-17] each mode pool holds only its kind, and Start/Surprise/count changes never pull the other kind', () => {
+    for (const mode of ['identical', 'related'] as const) {
+      const pool = pairsOfKind(pairs, mode);
+      expect(pool.length).toBeGreaterThanOrEqual(16);
+      expect(pool.every((p) => p.kind === mode)).toBe(true);
+      const ids = new Set(pool.map((p) => p.id));
+      for (const seed of [1, 2, 3]) {
+        const sixteen = randomPairIds(pool, 16, seed);
+        expect(sixteen.every((id) => ids.has(id))).toBe(true);
+        // A selection carried over from the other mode is replaced from this mode's pool only.
+        const other = randomPairIds(pairsOfKind(pairs, mode === 'identical' ? 'related' : 'identical'), 8, seed);
+        const switched = adjustSelection(pool, other, 8, seed);
+        expect(switched).toHaveLength(8);
+        expect(switched.every((id) => ids.has(id))).toBe(true);
+        const grown = adjustSelection(pool, sixteen.slice(0, 4), 16, seed);
+        expect(grown).toHaveLength(16);
+        expect(grown.every((id) => ids.has(id))).toBe(true);
+      }
+    }
   });
 
   it('[AC-05] partners match in identical and related selections; other cards and the same card do not', () => {
