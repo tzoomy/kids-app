@@ -374,20 +374,20 @@ test.describe('picnic train: voice lines', () => {
     await enterPicnic(page, 'profile-a', { level: 2 });
     await waitForPicnicReady(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-picnic-hint');
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-picnic-hint');
+    expect(help.lang).toBe('fr');
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
   });
 
-  test('[AC-fr-first] age 5: the help button still speaks the Hebrew help line after an English task ask', async ({ page }, testInfo) => {
+  test('[AC-fr-first] age 5: the help button speaks the French help line after an English task ask', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await enterPicnic(page, 'profile-b', { level: 5, lang: 'en' });
     await waitForPicnicReady(page);
     await waitForSpokenLine(page, (l) => l.lineId.startsWith('picnic.ask.load.') && l.lang === 'en');
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.help.he');
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-picnic-hint');
+    expect(help.lang).toBe('fr');
   });
 });
 

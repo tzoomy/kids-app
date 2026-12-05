@@ -8,6 +8,8 @@
     "age5": { "hintMode": "repeat-then-demonstrate", "hintDelayMs": 8000 }
   },
   "helpTextHe": "עזרי לכל חיה למצוא את הבית שלה. הקישי על הבית שבו היא גרה. אפשר ללחוץ על החיה כדי לשמוע שוב.",
+  "helpTextFr": "Chaque animal cherche sa maison. Réfléchis où il habite et touche cette maison.",
+  "helpTextFr2": "Touche l'animal pour réentendre son nom. Puis touche la maison où il vit.",
   "homes": [
     { "id": "pond", "family": "water", "name": { "en": "the pond", "fr": "la mare" } },
     { "id": "nest", "family": "tree", "name": { "en": "the nest", "fr": "le nid" } },

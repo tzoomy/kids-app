@@ -512,8 +512,8 @@ test.describe('sorting beds: voice', () => {
     // Help button: its line, the card, and a close by tapping the overlay.
     const helpFrom = await getSpokenLineCount(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-sorting-hint', 8_000, helpFrom);
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-sorting-hint', 8_000, helpFrom);
+    expect(help.lang).toBe('fr');
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     await clickOverlayOutsideCard(page);
     await expect(page.locator('[data-testid="help-card"]')).toHaveCount(0);

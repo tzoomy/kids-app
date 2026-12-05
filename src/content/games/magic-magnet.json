@@ -105,6 +105,8 @@
     "buttonNotSticks": "לא נדבק"
   },
   "helpTextHe": "גררי את המגנט אל החפצים שעל השולחן כדי לגלות מה נדבק, ובגן של הגדולות ננחש קודם ואז נבדוק.",
+  "helpTextFr": "Devine si l'objet va coller à l'aimant, puis fais glisser l'aimant pour vérifier !",
+  "helpTextFr2": "Prends l'aimant avec ton doigt et amène-le tout près d'un objet. Est-ce que ça colle ?",
   "adaptive": {
     "tracks": {
       "age2": { "start": 1, "min": 1, "max": 1 },
