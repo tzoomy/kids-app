@@ -31,7 +31,7 @@ The monster is a **simple prop**, not a new main character and not one of the ap
 
 **Foods** (reused art `public/art/foods/*.svg` and names from `animal-restaurant.json`): apple (red), banana (yellow), carrot (orange), grapes (purple), strawberry (red), broccoli (green), pear (green), orange (orange), cheese (yellow), cookie (brown), egg (white), fish (blue). Each food has its English and French word and its initial letter per language (content `foods`), for example banana B / banane B, fish F / poisson P, egg E / œuf O.
 
-**Rounds.** Each request offers `extra.choices` foods (2 or 3 on L1–L4, 4 or 6 on L5–L8; the schema allows 2–6). Exactly one food matches the request; the others never match (different color, or a different initial / ending letter, or a different word, in the round's language). The same request is never asked twice in a row. Each food also has an `ending` letter per language (the last letter of its word, validated in the schema; French œuf ends in F, while its initial stays O). French ending rounds use only foods whose final written letter is pronounced (`frenchFinalLetterIsPronounced`): brocoli I, œuf F, pizza A, kiwi I, miel L, yaourt T, maïs S. Silent-final words (pomme, banane, carotte, fraise, poire, orange, fromage: silent e; raisin, poisson: nasal n; biscuit: silent t) stay in the catalog for color, initial-letter and word rounds but are never asked or offered in a French ending round. The match, the distractors and the spoken model word all come from that pool; the schema validates French ending levels against it.
+**Rounds.** Each request offers `extra.choices` foods (2 or 3 on L1–L4, 4 or 6 on L5–L8; the schema allows 2–6). Exactly one food matches the request; the others never match (different color, or a different initial / ending letter, or a different word, in the round's language). The same request is never asked twice in a row. Each food also has an `ending` letter per language (the last letter of its word, validated in the schema; French œuf ends in F, while its initial stays O). French ending rounds use only foods whose final written letter is pronounced (`frenchFinalLetterIsPronounced`): brocoli I, œuf F, pizza A, kiwi I, miel L, ananas S, maïs S (ananas and maïs are listed exceptions: their final s is pronounced; the model line elides to "d'ananas"). Silent-final words (pomme, banane, carotte, fraise, poire, orange, fromage: silent e; raisin, poisson: nasal n; biscuit: silent t) stay in the catalog for color, initial-letter and word rounds but are never asked or offered in a French ending round. The match, the distractors and the spoken model word all come from that pool; the schema validates French ending levels against it.
 
 **Request kinds** (`extra.request`): `color`, `letter` (initial), `ending` (last letter; sign shows "…T"), `word` (reading: the written word of the food is on the sign, which widens; only words of up to 6 letters are asked, 10 of 12 in English and 7 of 12 in French; all foods can be distractors, and no distractor has the same word).
 
@@ -102,7 +102,7 @@ Profile → Language House building → picker → `game-picker-letter-monster` 
 
 ### Pass 1 — working game
 
-- **Reused:** food art `public/art/foods/*.svg` (already in the manifest), HUD, Juice bursts, the French praise line `lh.praise.0.fr`.
+- **Reused:** food art `public/art/foods/*` (already in the manifest; broccoli, egg, pizza, kiwi, honey, pineapple and corn are image-model WebPs `brocoli`, `oeuf`, `pizza`, `kiwi`, `miel`, `ananas`, `mais`.webp, 512px shown at the food size with `setDisplaySize`, precached offline). No vector fallback: until a texture loads, a food is a plain rounded card in its colour, HUD, Juice bursts, the French praise line `lh.praise.0.fr`.
 - **New art** (gemini-4-hydrogen-medium, flat prop style): `public/art/props/monster-closed.svg` and `monster-open.svg` (`prop-monster-closed`, `prop-monster-open`). Procedural fallback. Same SVG contract as the other props.
 - **Animation:** basic tweens only (`pressSquash`, a fly arc from the counter into the mouth, a munch squash, a gentle head shake, a hop back, Juice bursts).
 - **Voice** (device TTS via `AudioManager.play({ lineId, lang, text })`; no new recordings):
@@ -129,7 +129,7 @@ Only after Maor approves Pass 1: a decision on the monster (keep, replace with a
 
 ## Out of scope
 
-- Shapes (age 2 feeds by color only in Pass 1), letter tracing, drag to feed, more foods (17 foods since 2026-12-05; the five added for French endings use the vector fallback until art ships), sentences, spelling.
+- Shapes (age 2 feeds by color only in Pass 1), letter tracing, drag to feed, more foods (17 foods since 2026-12-05), sentences, spelling.
 
 ## Open decisions for the owner
 
@@ -147,3 +147,4 @@ Only after Maor approves Pass 1: a decision on the monster (keep, replace with a
 - `2026-11-24` — voice-text hygiene: `monster.askLetter.he` is now a complete sentence, `המפלצת רוצה משהו שמתחיל באות הזו.` (was a trailing `ב...`); the letter model line follows as before — minor
 - `2026-11-24` — voice-text hygiene: `monster.askEnding.he` is now a complete sentence matching `askLetter`, `המפלצת רוצה משהו שמסתיים באות הזו.` (was a trailing `ב...`) — minor
 - `2026-12-05` — French ending rounds (lead default, Maor may override): only foods whose final written letter is pronounced are eligible in French (match, distractors, model word, schema check). Five foods added: pizza, kiwi, honey (miel), yogurt (yaourt), corn (maïs); vector placeholder art. `elideFrenchDe` no longer elides before a y + vowel ("de yaourt"). — minor
+- `2026-12-05` — Ending-foods art (#187): the seven pronounced-final foods (brocoli, œuf, pizza, kiwi, miel, ananas, maïs) show image-model WebPs; the `drawFoodIcon` vector fallback is gone from Letter Monster (plain colour card until the texture loads) and the legacy `broccoli.svg` / `egg.svg` are replaced. `yogurt` (yaourt) is swapped for `pineapple` (ananas, yellow, he אננס, initial A, ending S in French): French T has no ending model word any more, S uses ananas ("S... à la fin d'ananas !"). — minor

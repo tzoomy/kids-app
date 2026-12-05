@@ -13,7 +13,6 @@ import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { bounce, flyArc, popIn, pressSquash, squashStretch, wait, wobble } from '../../anim/tweens';
 import { foodArtKey, propArtKey } from '../../anim/artRegistry';
-import { drawFoodIcon } from '../../assets/vectorArt';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
@@ -405,7 +404,14 @@ export class LetterMonsterScene extends Phaser.Scene {
     if (key && this.textures.exists(key)) {
       return this.add.image(0, 0, key).setDisplaySize(FOOD_IMG_SIZE, FOOD_IMG_SIZE);
     }
-    return drawFoodIcon(this, food.id, food.color, FOOD_IMG_SIZE * 0.52);
+    // Every food has image-model art; until a texture loads, a plain rounded card in the food colour (no drawing).
+    const s = FOOD_IMG_SIZE * 0.8;
+    const card = this.add.graphics();
+    card.fillStyle(hexToNumber(content().colors[food.color]?.hex ?? '#FFF6E8'), 1);
+    card.lineStyle(4, OUTLINE_COLOR, 1);
+    card.fillRoundedRect(-s / 2, -s / 2, s, s, s * 0.2);
+    card.strokeRoundedRect(-s / 2, -s / 2, s, s, s * 0.2);
+    return card;
   }
 
   private renderOfferedFoods(): Promise<void[]> {

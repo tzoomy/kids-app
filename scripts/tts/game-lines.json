@@ -8289,6 +8289,12 @@
       "game": "letter-monster"
     },
     {
+      "id": "monster.letter.A.fr",
+      "lang": "fr",
+      "text": "A... comme ananas !",
+      "game": "letter-monster"
+    },
+    {
       "id": "monster.letter.B.fr",
       "lang": "fr",
       "text": "B... comme banane !",
@@ -8337,12 +8343,6 @@
       "game": "letter-monster"
     },
     {
-      "id": "monster.letter.Y.fr",
-      "lang": "fr",
-      "text": "Y... comme yaourt !",
-      "game": "letter-monster"
-    },
-    {
       "id": "monster.ending.A.fr",
       "lang": "fr",
       "text": "A... à la fin de pizza !",
@@ -8369,13 +8369,7 @@
     {
       "id": "monster.ending.S.fr",
       "lang": "fr",
-      "text": "S... à la fin de maïs !",
-      "game": "letter-monster"
-    },
-    {
-      "id": "monster.ending.T.fr",
-      "lang": "fr",
-      "text": "T... à la fin de yaourt !",
+      "text": "S... à la fin d'ananas !",
       "game": "letter-monster"
     },
     {
@@ -8529,15 +8523,15 @@
       "game": "letter-monster"
     },
     {
-      "id": "monster.food.yogurt.fr",
+      "id": "monster.food.pineapple.fr",
       "lang": "fr",
-      "text": "Un yaourt !",
+      "text": "Un ananas !",
       "game": "letter-monster"
     },
     {
-      "id": "monster.word.yogurt.fr",
+      "id": "monster.word.pineapple.fr",
       "lang": "fr",
-      "text": "yaourt !",
+      "text": "ananas !",
       "game": "letter-monster"
     },
     {

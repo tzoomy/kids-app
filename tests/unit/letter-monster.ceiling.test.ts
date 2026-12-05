@@ -177,15 +177,17 @@ describe('letter-monster ceilings (L5-L8)', () => {
     });
     expect(endingModelLine(content, 'L', 'fr').text).toBe('L... à la fin de miel !');
     expect(endingModelLine(content, 'F', 'fr').text).toBe("F... à la fin d'œuf !");
-    // T's French model is yaourt (pronounced t), not biscuit (silent t); a y before a vowel does not elide.
-    expect(modelWordForEnding(content, 'T', 'fr')).toBe('yaourt');
-    expect(endingModelLine(content, 'T', 'fr').text).toBe('T... à la fin de yaourt !');
+    // S's French model is ananas (pronounced s, elided "d'ananas"); no pronounced-final French food ends in T (biscuit is silent).
+    expect(modelWordForEnding(content, 'S', 'fr')).toBe('ananas');
+    expect(endingModelLine(content, 'S', 'fr').text).toBe("S... à la fin d'ananas !");
+    expect(() => modelWordForEnding(content, 'T', 'fr')).toThrow();
     expect(() => modelWordForEnding(content, 'E', 'fr')).toThrow();
     expect(() => modelWordForEnding(content, 'N', 'fr')).toThrow();
     expect(modelWordForEnding(content, 'T', 'en')).toBe('carrot');
     expect(elideFrenchDe('E... à la fin de orange !')).toBe("E... à la fin d'orange !");
     expect(elideFrenchDe('T... à la fin de biscuit !')).toBe('T... à la fin de biscuit !');
-    expect(elideFrenchDe('T... à la fin de yaourt !')).toBe('T... à la fin de yaourt !');
+    // A y before a vowel is a consonant sound, so it does not elide.
+    expect(elideFrenchDe('O... à la fin de yoyo !')).toBe('O... à la fin de yoyo !');
     expect(wordLine(content, 'apple', 'fr')).toEqual({ lineId: 'monster.word.apple.fr', lang: 'fr', text: 'pomme !' });
     expect(wordLine(content, 'egg', 'fr')).toEqual({ lineId: 'monster.word.egg.fr', lang: 'fr', text: 'œuf !' });
 
@@ -199,13 +201,13 @@ describe('letter-monster ceilings (L5-L8)', () => {
   });
 
   it('[AC-11] French ending pool: only words whose final written letter is pronounced (lead default 2026-12-05)', () => {
-    const keep = ['brocoli', 'œuf', 'pizza', 'kiwi', 'miel', 'yaourt', 'maïs', 'sac', 'lac', 'bus', 'ours', 'café', 'mer'];
+    const keep = ['brocoli', 'œuf', 'pizza', 'kiwi', 'miel', 'ananas', 'maïs', 'sac', 'lac', 'bus', 'ours', 'café', 'mer'];
     const drop = ['pomme', 'banane', 'carotte', 'raisin', 'fraise', 'poire', 'orange', 'fromage', 'biscuit', 'poisson', 'riz', 'jus', 'noix', 'chou', 'gâteau', 'boulanger', 'persil'];
     for (const w of keep) expect(frenchFinalLetterIsPronounced(w), w).toBe(true);
     for (const w of drop) expect(frenchFinalLetterIsPronounced(w), w).toBe(false);
 
     const frPool = endingEligibleFoods(content.foods, 'fr').map((f) => f.id);
-    expect(frPool).toEqual(['broccoli', 'egg', 'pizza', 'kiwi', 'honey', 'yogurt', 'corn']);
+    expect(frPool).toEqual(['broccoli', 'egg', 'pizza', 'kiwi', 'honey', 'pineapple', 'corn']);
     // English keeps the whole catalog; the silent-final foods stay for color, initial and word rounds.
     expect(endingEligibleFoods(content.foods, 'en')).toHaveLength(content.foods.length);
     for (const id of ['apple', 'carrot', 'grapes', 'cookie', 'fish']) expect(byId.has(id)).toBe(true);
@@ -213,7 +215,7 @@ describe('letter-monster ceilings (L5-L8)', () => {
 
   it('[AC-11] the schema checks French ending levels against the pronounced-final pool only', () => {
     const json = structuredClone(content) as unknown as { foods: Array<{ word: { fr: string } }> };
-    const pronounced = new Set(['yogurt', 'corn', 'honey', 'pizza', 'kiwi']);
+    const pronounced = new Set(['pineapple', 'corn', 'honey', 'pizza', 'kiwi']);
     // Without the new pronounced-final foods, only brocoli and œuf remain: 4- and 6-choice French ending levels cannot be built.
     (json as { foods: unknown[] }).foods = (json.foods as Array<{ id: string; word: { fr: string } }>).filter((f) => !pronounced.has(f.id));
     expect(() => LetterMonsterContentSchema.parse(json)).toThrow(/ending level with \d choices cannot be built in fr/);

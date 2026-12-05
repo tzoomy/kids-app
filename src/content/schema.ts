@@ -1080,7 +1080,7 @@ export function normalizeFinalLetter(word: string): string {
  * Words whose final consonant is pronounced although the default rule below says silent (s, t, x, d, z, p, g),
  * or whose final c / f / l / r is silent although CaReFuL says pronounced. Lower-case, accents kept.
  */
-const FR_FINAL_PRONOUNCED = new Set(['maïs', 'yaourt', 'bus', 'ours', 'cassis', 'couscous', 'os', 'fils', 'lys', 'as', 'hiver', 'fer', 'mer', 'ver', 'hamster', 'album', 'rhum']);
+const FR_FINAL_PRONOUNCED = new Set(['maïs', 'ananas', 'bus', 'ours', 'cassis', 'couscous', 'os', 'fils', 'lys', 'as', 'hiver', 'fer', 'mer', 'ver', 'hamster', 'album', 'rhum']);
 const FR_FINAL_SILENT = new Set(['porc', 'estomac', 'tabac', 'clef', 'nerf', 'gentil', 'outil', 'fusil', 'persil', 'sourcil']);
 const FR_VOWELS = 'aeiouyàâäéèêëïîôöùûüœæ';
 /** Vowel digraphs whose last letter is not heard on its own (chou, gâteau, vrai, roi). */
@@ -1090,7 +1090,7 @@ const FR_SILENT_VOWEL_ENDINGS = ['au', 'eu', 'ou', 'ai', 'ei', 'oi', 'ay', 'ey',
  * True when the final *written* letter of a French word is actually pronounced (Letter Monster "ends with" rounds,
  * product default 2026-12-05: only such words are eligible in French). Keeps: final é (café), a final vowel letter
  * after a consonant (brocoli, kiwi, pizza), c / f / l / r (sac, œuf, miel; "-er" only in short words like mer),
- * plus the listed exceptions (maïs, yaourt, bus, ours). Drops: silent e (pomme), nasal n / m (raisin, poisson),
+ * plus the listed exceptions (maïs, ananas, bus, ours). Drops: silent e (pomme), nasal n / m (raisin, poisson),
  * silent t / s / x / d / z / p / g (biscuit, jus, noix, riz), vowel digraphs (chou, gâteau, vrai).
  */
 export function frenchFinalLetterIsPronounced(word: string): boolean {

@@ -114,8 +114,8 @@ export function modelWordForEnding(content: LetterMonsterContent, letter: string
 
 
 /**
- * French "de" + vowel, œ/æ, or mute h becomes "d'". Leaves "de biscuit" / "de pomme" alone, and "de yaourt":
- * a y before a vowel is a consonant sound, so it does not elide.
+ * French "de" + vowel, œ/æ, or mute h becomes "d'" ("d'ananas"). Leaves "de biscuit" / "de pomme" alone, and
+ * "de yoyo": a y before a vowel is a consonant sound, so it does not elide.
  */
 export function elideFrenchDe(text: string): string {
   return text.replace(
@@ -124,7 +124,7 @@ export function elideFrenchDe(text: string): string {
   );
 }
 
-/** Learning-language letter + model word ("T... at the end of carrot!" / "T... à la fin de yaourt !"). */
+/** Learning-language letter + model word ("T... at the end of carrot!" / "S... à la fin d'ananas !"). */
 export function endingModelLine(content: LetterMonsterContent, letter: string, lang: Lang): SpeechRequest {
   const upper = letter.toUpperCase();
   const word = modelWordForEnding(content, upper, lang);
