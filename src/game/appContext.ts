@@ -106,7 +106,7 @@ export class AppContext {
     });
   }
 
-  /** Learning language setting of the current profile (falls back to the deprecated global value, then 'both'). */
+  /** Learning language setting of the current profile (falls back to the deprecated global value, then 'fr'). */
   languageSetting(): LanguageSetting {
     return profileLanguageSetting(this.store.getState(), this.requireProfileId());
   }
