@@ -180,7 +180,7 @@ export interface L20WinFinale extends WinFinaleHook {
   sfxMs: Record<FinaleSfx, number>;
 }
 export const l20WinFinale: L20WinFinale = {
-  voices: ['vo-fr-ws-l20-bonjour', 'vo-he-win-bravo'],
+  voices: ['vo-fr-ws-l20-bonjour', 'vo-fr-win-bravo'],
   voiceGapMs: 300,
   wakeStaggerMs: 150,
   wakePopMs: 150,

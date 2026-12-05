@@ -1,5 +1,6 @@
 // French-first [AC-fr-first]: taskInstructionLang returns French for every age track (Maor, 2026-12-05).
 // Per-game ask / help / miss lines are owned by the sibling game lanes; those describes are left unchanged here.
+// Number Garden (#186): Picnic Train and Sorting Beds speak every line in French for both tracks (2026-12-05).
 import { describe, expect, it } from 'vitest';
 import {
   loadMagicMagnet,
@@ -10,6 +11,8 @@ import {
 import { taskInstructionLang } from '@/core/audio/taskInstruction';
 import {
   HELP_LINE as PICNIC_HELP,
+  MISSING_GIVE_LINE,
+  READY_LINE,
   WRONG_COUNT_LINE,
   WRONG_GIVEN_LINE,
   askLine as picnicAskLine,
@@ -21,7 +24,14 @@ import {
 import { PICNIC_LINE_TEXT, equationAskText, equationAskTextLang } from '@/games/picnic/picnicVoice';
 import picnicJson from '@/content/games/picnic-train.json';
 import type { LevelDescriptor } from '@/content/schema';
-import { ruleLine, switchLine } from '@/games/sorting/sortingLogic';
+import {
+  BED_FULL_LINE,
+  CORRECT_LINE,
+  HELP_LINE as SORTING_HELP_LINE,
+  WRONG_HINT_LINE,
+  ruleLine,
+  switchLine,
+} from '@/games/sorting/sortingLogic';
 import { SORTING_LINE_TEXT } from '@/games/sorting/sortingVoice';
 import {
   colorLine,
@@ -68,12 +78,12 @@ describe('[AC-fr-first] Picnic Train', () => {
     .filter((r): r is NonNullable<typeof r> => !!r)
     .flatMap((r) => equationCandidates(r));
 
-  it('default / Hebrew asks are unchanged', () => {
-    expect(picnicAskLine({ task: 'load', target: 5 })).toEqual({ lineId: 'picnic.ask.load.5.he', lang: 'he' });
-    expect(picnicAskLine({ task: 'missing', target: 0 })).toEqual({ lineId: 'picnic.ask.missing.he', lang: 'he' });
-    expect(picnicAskLine({ task: 'give', target: 0 } as never)).toEqual({ lineId: 'picnic.ask.one-each.he', lang: 'he' });
-    expect(equationAskId({ op: 'add', a: 3, b: 4 })).toBe('picnic.ask.add.3.4.he');
-    expect(picnicAskLine({ task: 'load', target: 0, equation: { op: 'sub', a: 9, b: 4 } }).lineId).toBe('picnic.ask.sub.9.4.he');
+  it('default asks are French (both age tracks)', () => {
+    expect(picnicAskLine({ task: 'load', target: 5 })).toEqual({ lineId: 'picnic.ask.load.5.fr', lang: 'fr' });
+    expect(picnicAskLine({ task: 'missing', target: 0 })).toEqual({ lineId: 'picnic.ask.missing.fr', lang: 'fr' });
+    expect(picnicAskLine({ task: 'give', target: 0 } as never)).toEqual({ lineId: 'picnic.ask.one-each.fr', lang: 'fr' });
+    expect(equationAskId({ op: 'add', a: 3, b: 4 })).toBe('picnic.ask.add.3.4.fr');
+    expect(picnicAskLine({ task: 'load', target: 0, equation: { op: 'sub', a: 9, b: 4 } }).lineId).toBe('picnic.ask.sub.9.4.fr');
   });
 
   it('EN / FR asks carry the new ids and idiomatic text', () => {
@@ -115,17 +125,25 @@ describe('[AC-fr-first] Picnic Train', () => {
     expect(PICNIC_LINE_TEXT[equationAskId(sub, 'en')]).toMatch(/^Pack \S+ items, take out \S+, then tap the flag!$/);
   });
 
-  it('help / wrong lines stay Hebrew', () => {
-    for (const l of [PICNIC_HELP, WRONG_COUNT_LINE, WRONG_GIVEN_LINE]) expect(isHe(l)).toBe(true);
+  it('help / wrong / success lines are French with their own text (both age tracks)', () => {
+    for (const l of [PICNIC_HELP, WRONG_COUNT_LINE, WRONG_GIVEN_LINE, MISSING_GIVE_LINE, READY_LINE]) {
+      expect(l.lang).toBe('fr');
+      expect(l.lineId.endsWith('.fr')).toBe(true);
+      expect(isHe(l)).toBe(false);
+      expect(PICNIC_LINE_TEXT[l.lineId], l.lineId).toBeTruthy();
+      expect(PICNIC_LINE_TEXT[l.lineId], l.lineId).not.toMatch(/[֐-׿]/);
+    }
+    expect(PICNIC_LINE_TEXT[WRONG_COUNT_LINE.lineId]).toBe('Comptons encore ensemble.');
+    expect(PICNIC_LINE_TEXT[READY_LINE.lineId]).toBe('Le train est prêt à partir ! Tchou tchou !');
   });
 });
 
 describe('[AC-fr-first] Sorting Beds', () => {
-  it('default rule / switch lines are unchanged Hebrew', () => {
-    expect(ruleLine('color')).toEqual({ lineId: 'sorting.rule.color.he', lang: 'he' });
-    expect(ruleLine('size+color')).toEqual({ lineId: 'sorting.rule.two-attr.he', lang: 'he' });
-    expect(ruleLine('size+shape')).toEqual({ lineId: 'sorting.switch.shape.he', lang: 'he' });
-    expect(switchLine('size+shape')).toEqual({ lineId: 'sorting.switch.shape.he', lang: 'he' });
+  it('default rule / switch lines are French (both age tracks)', () => {
+    expect(ruleLine('color')).toEqual({ lineId: 'sorting.rule.color.fr', lang: 'fr' });
+    expect(ruleLine('size+color')).toEqual({ lineId: 'sorting.rule.two-attr.fr', lang: 'fr' });
+    expect(ruleLine('size+shape')).toEqual({ lineId: 'sorting.switch.shape.fr', lang: 'fr' });
+    expect(switchLine('size+shape')).toEqual({ lineId: 'sorting.switch.shape.fr', lang: 'fr' });
   });
 
   it('EN / FR rule and switch lines use the new ids and texts', () => {
@@ -145,12 +163,15 @@ describe('[AC-fr-first] Sorting Beds', () => {
     expect(t['sorting.switch.shape.fr']).toBe('Surprise ! Maintenant, fais attention à la forme !');
   });
 
-  it('feedback and help lines are still Hebrew-only entries', () => {
-    for (const id of ['sorting.correct', 'sorting.wrong.hint', 'sorting.bed-full', 'sorting.help']) {
-      expect(SORTING_LINE_TEXT[`${id}.he`]).toBeTruthy();
-      expect(SORTING_LINE_TEXT[`${id}.en`]).toBeUndefined();
-      expect(SORTING_LINE_TEXT[`${id}.fr`]).toBeUndefined();
+  it('feedback and help lines are French entries with their own text', () => {
+    for (const l of [CORRECT_LINE, WRONG_HINT_LINE, BED_FULL_LINE, SORTING_HELP_LINE]) {
+      expect(l.lang).toBe('fr');
+      expect(l.lineId.endsWith('.fr')).toBe(true);
+      expect(SORTING_LINE_TEXT[l.lineId], l.lineId).toBeTruthy();
+      expect(SORTING_LINE_TEXT[l.lineId], l.lineId).not.toMatch(/[֐-׿]/);
+      expect(SORTING_LINE_TEXT[l.lineId.replace(/\.fr$/, '.en')], l.lineId).toBeUndefined();
     }
+    expect(SORTING_LINE_TEXT[CORRECT_LINE.lineId]).toBe('Bravo ! La fleur est dans le bon parterre !');
   });
 });
 

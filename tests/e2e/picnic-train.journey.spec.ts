@@ -115,7 +115,7 @@ test.describe('picnic train: one item for each friend (age 2)', () => {
   test('[AC-02] a tap on a free passenger gives the item, counts it aloud and offers the next free passenger', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
-    await enterPicnic(page, 'profile-a', { level: 2, lang: 'en' });
+    await enterPicnic(page, 'profile-a', { level: 2, lang: 'fr' });
     const before = await waitForPicnicReady(page);
     expect(before.task).toBe('one-each');
     expect(servedCount(before)).toBe(0);
@@ -126,20 +126,20 @@ test.describe('picnic train: one item for each friend (age 2)', () => {
     expect(after.passengers[0].hasItem).toBe(true);
     expect(servedCount(after)).toBe(1);
     expect(after.nextFreeId).toBe('p-1');
-    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.number.1.en' && l.lang === 'en');
+    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.number.1.fr' && l.lang === 'fr');
   });
 
   test('[AC-03] a wrong tap (a passenger who already has an item) gives the hint, removes nothing and never reduces the balance', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
-    await enterPicnic(page, 'profile-a', { level: 2, lang: 'en', balanceSec: 100 });
+    await enterPicnic(page, 'profile-a', { level: 2, lang: 'fr', balanceSec: 100 });
     await giveToNextFree(page);
     const served = await waitForPicnic(page, (i) => i.ready && servedCount(i) === 1, 'ready after the first give');
     const balanceBefore = await readBalanceSec(page);
 
     await tapRect(page, served.passengers[0].hit); // p-0 already has an item
     await expect.poll(async () => (await getPicnicInfo(page))?.tries, { timeout: 5_000 }).toBe(1);
-    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.wrong.given.he' && l.lang === 'he');
+    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.wrong.given.fr' && l.lang === 'fr');
     await page.waitForTimeout(500);
 
     const after = await waitForPicnicReady(page);
@@ -157,11 +157,11 @@ test.describe('picnic train: one item for each friend (age 2)', () => {
   test('[AC-17] when every friend has an item the train is ready: the line is spoken, the star rises and a new train arrives', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
-    await enterPicnic(page, 'profile-a', { level: 2, lang: 'en' });
+    await enterPicnic(page, 'profile-a', { level: 2, lang: 'fr' });
     const first = await waitForPicnicReady(page);
     expect(await readStarCount(page)).toBe(0);
     await playTrain(page);
-    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ready.he' && l.lang === 'he');
+    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ready.fr' && l.lang === 'fr');
     expect(await readStarCount(page)).toBe(1);
     // A new train arrives: nobody has an item and input is accepted again.
     const next = await waitForPicnicReady(page);
@@ -173,19 +173,19 @@ test.describe('picnic train: one item for each friend (age 2)', () => {
   test('[AC-25] age 2: with no tap for 6 s the next free passenger is shown, hinted becomes true and the instruction is asked again', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
-    await enterPicnic(page, 'profile-a', { level: 2, lang: 'en' });
+    await enterPicnic(page, 'profile-a', { level: 2, lang: 'fr' });
     const first = await waitForPicnicReady(page);
     expect(first.hinted).toBe(false);
     await expect.poll(async () => (await getPicnicInfo(page))?.hinted, { timeout: 15_000 }).toBe(true);
     await expect
-      .poll(async () => (await getSpokenLines(page)).filter((l) => l.lineId === 'picnic.ask.one-each.en').length, { timeout: 10_000 })
+      .poll(async () => (await getSpokenLines(page)).filter((l) => l.lineId === 'picnic.ask.one-each.fr').length, { timeout: 10_000 })
       .toBeGreaterThanOrEqual(2);
   });
 
   test('[AC-25] age 5 gets no idle hint: after 10 s nothing is hinted and the instruction was asked once', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
-    await enterPicnic(page, 'profile-b', { level: 5, lang: 'en' });
+    await enterPicnic(page, 'profile-b', { level: 5, lang: 'fr' });
     await waitForPicnicReady(page);
     await page.waitForTimeout(10_000);
     expect((await getPicnicInfo(page))?.hinted).toBe(false);
@@ -197,20 +197,20 @@ test.describe('picnic train: levels', () => {
   test('[AC-05] one real-tap level change at a low level: from a seeded L1, three clean trains raise the level to 2', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(180_000);
-    await enterPicnic(page, 'profile-a', { level: 1, lang: 'en' });
+    await enterPicnic(page, 'profile-a', { level: 1, lang: 'fr' });
     const first = await waitForPicnicReady(page);
     expect(first.level).toBe(1);
     for (let i = 0; i < 3; i++) await playTrain(page);
     const next = await waitForPicnic(page, (info) => info.ready && info.level === 2, 'the level did not rise to 2');
     expect(next.level).toBe(2);
-    expect((await readStoredPicnicSkill(page, 'profile-a', 'en'))?.level).toBe(2);
+    expect((await readStoredPicnicSkill(page, 'profile-a', 'fr'))?.level).toBe(2);
     expect(await readStarCount(page)).toBe(3);
   });
 
   test('[AC-06] high level: a seeded L5 (load N, scattered) is completed by real taps, with one recorded trial', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
-    await enterPicnic(page, 'profile-b', { level: 5, lang: 'en' });
+    await enterPicnic(page, 'profile-b', { level: 5, lang: 'fr' });
     const info = await waitForPicnicReady(page);
     expect(info.level).toBe(5);
     expect(info.task).toBe('load');
@@ -219,14 +219,14 @@ test.describe('picnic train: levels', () => {
     expect(info.passengers.length).toBe(info.size);
     await playTrain(page);
     expect(await readStarCount(page)).toBe(1);
-    const skill = await readStoredPicnicSkill(page, 'profile-b', 'en');
+    const skill = await readStoredPicnicSkill(page, 'profile-b', 'fr');
     expect(skill?.recent).toEqual(['clean']);
   });
 
   test('[AC-06] high level: a seeded L8 (10 friends, how many are missing) is completed by real taps, panning along the train', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
-    await enterPicnic(page, 'profile-b', { level: 8, lang: 'en', sizeId: 'n10', missing: 3 });
+    await enterPicnic(page, 'profile-b', { level: 8, lang: 'fr', sizeId: 'n10', missing: 3 });
     const info = await waitForPicnicReady(page);
     expect(info.level).toBe(8);
     expect(info.task).toBe('missing');
@@ -274,16 +274,16 @@ test.describe('picnic train: load and missing tasks (age 5)', () => {
   test('[AC-19] load: a basket tap loads one item and counts it; a loaded item can be taken back; a wrong go records one miss and returns the cargo; the right go makes the train ready', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
-    await enterPicnic(page, 'profile-b', { level: 5, lang: 'en' });
+    await enterPicnic(page, 'profile-b', { level: 5, lang: 'fr' });
     const info = await waitForPicnicReady(page);
     expect(info.task).toBe('load');
     const n = info.target;
-    // Age 5 (Elli) hears the task ask in the round language (EN here), never a Hebrew one.
-    await waitForSpokenLine(page, (l) => l.lineId === `picnic.ask.load.${n}.en` && l.lang === 'en');
-    expect((await getSpokenLines(page)).filter((l) => l.lineId.startsWith('picnic.ask.') && l.lineId.endsWith('.he'))).toEqual([]);
+    // Age 5 (Elli) hears the task ask in French (the only round language), never a Hebrew or English one.
+    await waitForSpokenLine(page, (l) => l.lineId === `picnic.ask.load.${n}.fr` && l.lang === 'fr');
+    expect((await getSpokenLines(page)).filter((l) => l.lineId.startsWith('picnic.ask.') && !l.lineId.endsWith('.fr'))).toEqual([]);
 
     await loadOne(page);
-    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.number.1.en' && l.lang === 'en');
+    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.number.1.fr' && l.lang === 'fr');
     const one = await waitForPicnicReady(page);
     expect(one.loaded).toBe(1);
     expect(one.cargoHits).toHaveLength(1);
@@ -296,7 +296,7 @@ test.describe('picnic train: load and missing tasks (age 5)', () => {
     // One item too few, then go: wrong.
     await loadOne(page);
     await tapGo(page);
-    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.wrong.count.he' && l.lang === 'he');
+    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.wrong.count.fr' && l.lang === 'fr');
     const afterWrong = await waitForPicnic(page, (i) => i.ready && i.loaded === 0, 'the cargo did not return to the basket');
     expect(afterWrong.phase).toBe('load');
     expect(afterWrong.tries).toBe(1);
@@ -305,38 +305,38 @@ test.describe('picnic train: load and missing tasks (age 5)', () => {
     for (let k = 0; k < n; k++) await loadOne(page);
     await tapGo(page);
     await expect.poll(() => readStarCount(page), { timeout: 15_000 }).toBe(1);
-    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ready.he');
-    const skill = await readStoredPicnicSkill(page, 'profile-b', 'en');
+    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ready.fr');
+    const skill = await readStoredPicnicSkill(page, 'profile-b', 'fr');
     expect(skill?.recent).toEqual(['miss']);
   });
 
   test('[AC-20] missing: a wrong number card gives the hint and records one miss; the right card speaks m, then the free friends are served and the train is ready', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
-    await enterPicnic(page, 'profile-b', { level: 7, lang: 'en' });
+    await enterPicnic(page, 'profile-b', { level: 7, lang: 'fr' });
     const info = await waitForPicnicReady(page);
     expect(info.task).toBe('missing');
     expect(info.phase).toBe('answer');
     const m = info.target;
     const wrong = m === 1 ? 2 : 1;
-    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ask.missing.en' && l.lang === 'en');
+    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ask.missing.fr' && l.lang === 'fr');
 
     await tapCard(page, wrong);
-    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.wrong.count.he' && l.lang === 'he');
+    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.wrong.count.fr' && l.lang === 'fr');
     await page.waitForTimeout(500);
     const afterWrong = await waitForPicnicReady(page);
     expect(afterWrong.phase).toBe('answer');
     expect(afterWrong.tries).toBe(1);
 
     await tapCard(page, m);
-    await waitForSpokenLine(page, (l) => l.lineId === `picnic.number.${m}.en` && l.lang === 'en');
-    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.missing.give.he' && l.lang === 'he');
+    await waitForSpokenLine(page, (l) => l.lineId === `picnic.number.${m}.fr` && l.lang === 'fr');
+    await waitForSpokenLine(page, (l) => l.lineId === 'picnic.missing.give.fr' && l.lang === 'fr');
     const give = await waitForPicnic(page, (i) => i.ready && i.phase === 'give', 'the give phase did not start');
     expect(give.passengers.filter((p) => !p.hasItem)).toHaveLength(m);
 
     await playTrain(page);
     expect(await readStarCount(page)).toBe(1);
-    const skill = await readStoredPicnicSkill(page, 'profile-b', 'en');
+    const skill = await readStoredPicnicSkill(page, 'profile-b', 'fr');
     expect(skill?.recent).toEqual(['miss']);
   });
 });
@@ -357,13 +357,13 @@ test.describe('picnic train: voice lines', () => {
 
     const served = await waitForPicnic(page, (i) => i.ready && servedCount(i) === 1, 'ready after the first give');
     await tapRect(page, served.passengers[0].hit);
-    const wrong = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.wrong.given.he');
-    expect(wrong.lang).toBe('he');
+    const wrong = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.wrong.given.fr');
+    expect(wrong.lang).toBe('fr');
     await page.waitForTimeout(500);
 
     await playTrain(page);
-    const ready = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ready.he');
-    expect(ready.lang).toBe('he');
+    const ready = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.ready.fr');
+    expect(ready.lang).toBe('fr');
     // No English line was requested in a French round.
     expect((await getSpokenLines(page)).filter((l) => l.lineId.endsWith('.en'))).toEqual([]);
   });
@@ -374,20 +374,20 @@ test.describe('picnic train: voice lines', () => {
     await enterPicnic(page, 'profile-a', { level: 2 });
     await waitForPicnicReady(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.help.he');
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => /^(picnic\.help\.fr|vo-fr-game-picnic-hint)$/.test(l.lineId));
+    expect(help.lang).toBe('fr');
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
   });
 
-  test('[AC-fr-first] age 5: the help button still speaks the Hebrew help line after an English task ask', async ({ page }, testInfo) => {
+  test('[AC-fr-first] age 5: the help button speaks the French help line after a French task ask', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
-    await enterPicnic(page, 'profile-b', { level: 5, lang: 'en' });
+    await enterPicnic(page, 'profile-b', { level: 5, lang: 'fr' });
     await waitForPicnicReady(page);
-    await waitForSpokenLine(page, (l) => l.lineId.startsWith('picnic.ask.load.') && l.lang === 'en');
+    await waitForSpokenLine(page, (l) => l.lineId.startsWith('picnic.ask.load.') && l.lang === 'fr');
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'picnic.help.he');
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => /^(picnic\.help\.fr|vo-fr-game-picnic-hint)$/.test(l.lineId));
+    expect(help.lang).toBe('fr');
   });
 });
 
@@ -426,7 +426,7 @@ test.describe('picnic train: age-5 stretch (L9-L10)', () => {
   test('[AC-30] the 20-slot shelf: 20 items fit, each slot at least 64 CSS px inside the screen, clear of the basket and the go flag', async ({ page }) => {
     test.setTimeout(150_000);
     const vp = page.viewportSize()!;
-    await enterPicnic(page, 'profile-b', { level: 9, lang: 'en' });
+    await enterPicnic(page, 'profile-b', { level: 9, lang: 'fr' });
     const info = await waitForPicnicReady(page);
     expect(info.level).toBe(9);
     expect(info.capacity).toBe(20);

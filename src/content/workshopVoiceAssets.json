@@ -467,6 +467,18 @@
     "transcript": "le ressort",
     "lang": "fr"
   },
+  "vo-fr-robot-help-goal": {
+    "path": "audio/mystery-egg/vo-fr-robot-help-goal.ogg",
+    "kind": "vo",
+    "transcript": "Réveillons-le ! La balle doit sonner la cloche !",
+    "lang": "fr"
+  },
+  "vo-fr-robot-help-slot": {
+    "path": "audio/mystery-egg/vo-fr-robot-help-slot.ogg",
+    "kind": "vo",
+    "transcript": "Mets la rampe là où ça brille !",
+    "lang": "fr"
+  },
   "vo-fr-win-bravo": {
     "path": "audio/mystery-egg/vo-fr-win-bravo.ogg",
     "kind": "vo",
@@ -479,16 +491,46 @@
     "transcript": "Qui a mis de la farine sur mon nez ?",
     "lang": "fr"
   },
+  "vo-fr-ws-l02-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l02-hint.ogg",
+    "kind": "vo",
+    "transcript": "Par où va la balle ? Essaie l'autre rampe !",
+    "lang": "fr"
+  },
   "vo-fr-ws-l03-debout": {
     "path": "audio/mystery-egg/vo-fr-ws-l03-debout.ogg",
     "kind": "vo",
     "transcript": "Debout ! Les croissants sont prêts !",
     "lang": "fr"
   },
+  "vo-fr-ws-l03-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l03-hint.ogg",
+    "kind": "vo",
+    "transcript": "Retourne la rampe : appuie dessus !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l03-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l03-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Retourne la rampe, puis mets-la là où ça brille !",
+    "lang": "fr"
+  },
   "vo-fr-ws-l04-colis": {
     "path": "audio/mystery-egg/vo-fr-ws-l04-colis.ogg",
     "kind": "vo",
     "transcript": "Un colis ? Pour moi ?",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l04-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l04-hint.ogg",
+    "kind": "vo",
+    "transcript": "Mets la planche debout !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l04-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l04-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Mets la planche debout là où ça brille !",
     "lang": "fr"
   },
   "vo-fr-ws-l05-cinq": {

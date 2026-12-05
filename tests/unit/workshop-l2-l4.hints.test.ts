@@ -1,6 +1,6 @@
 // Workshop L2-L4 pack hint ladder (docs/specs/workshop-l2-l4.md AC-08): `pack-fail-plan`. 1st failure: the level's hint line, no glow;
-// 2nd and later: the solution socket glows and a ghost of the solution part (in its facing) pulses there, with « תראי לכאן! »; the 3rd
-// adds Bip's breathe once. Never a trajectory, never a Bip placement. The Bip tap (def.vo.ear) is the base scene's, checked by source.
+// 2nd and later: the solution socket glows and a ghost of the solution part (in its facing) pulses there, with « Regarde ici ! » (French since 2026-12-05); the 3rd
+// adds Bip's breathe once. Never a trajectory, never a Bip placement. The Bip tap ladder (def.vo.help, then def.vo.ear) is the base scene's, checked by source.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lookup } from '../../src/games/mysteryEgg/workshop/engine/hooks/registry';
@@ -9,7 +9,7 @@ import { packFailInputFor, planPackFailure, type PackFailInput } from '../../src
 import type { PartState } from '../../src/games/mysteryEgg/workshop/engine/hints';
 import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 
-const HINT: Record<number, string> = { 2: 'vo-he-ws-l02-hint', 3: 'vo-he-ws-l03-hint', 4: 'vo-he-ws-l04-hint' };
+const HINT: Record<number, string> = { 2: 'vo-fr-ws-l02-hint', 3: 'vo-fr-ws-l03-hint', 4: 'vo-fr-ws-l04-hint' };
 const TRAY: Record<number, PartState[]> = {
   2: [{ id: 'ramp1', kind: 'ramp', socketId: null, variant: 'down-right' }, { id: 'ramp2', kind: 'ramp', socketId: 'S1', variant: 'down-left' }],
   3: [{ id: 'ramp', kind: 'ramp', socketId: 'A', variant: 'down-left' }],
@@ -37,21 +37,21 @@ describe('workshop L2-L4 pack hint ladder', () => {
       expect(plan.voices).toEqual([HINT[n]]);
     });
 
-    it(`[AC-08] L${String(n)}: 2nd failure = glow + ghost of the solution part in its socket and facing, « תראי לכאן! » (rung 2)`, () => {
+    it(`[AC-08] L${String(n)}: 2nd failure = glow + ghost of the solution part in its socket and facing, « Regarde ici ! » (rung 2)`, () => {
       const plan = planPackFailure(input(n, 2));
       expect(plan.rung).toBe(2);
-      expect(plan.hint).toEqual({ lineId: 'vo-he-hint-look', glow: GHOST[n].socketId });
+      expect(plan.hint).toEqual({ lineId: 'vo-fr-robot-regarde', glow: GHOST[n].socketId });
       expect(plan.ghost).toEqual(GHOST[n]);
-      expect(plan.voices).toEqual(['vo-he-hint-look']);
+      expect(plan.voices).toEqual(['vo-fr-robot-regarde']);
     });
 
     it(`[AC-08] L${String(n)}: 3rd failure adds the breathe line once; the 4th and 5th keep the glow and ghost without it`, () => {
-      expect(planPackFailure(input(n, 3)).voices).toEqual(['vo-he-hint-look', 'vo-he-robot-breathe']);
+      expect(planPackFailure(input(n, 3)).voices).toEqual(['vo-fr-robot-regarde', 'vo-fr-hint-breathe']);
       for (const f of [4, 5, 9]) {
         const plan = planPackFailure(input(n, f));
         expect(plan.rung).toBe(2);
         expect(plan.ghost).toEqual(GHOST[n]);
-        expect(plan.voices).toEqual(['vo-he-hint-look']);
+        expect(plan.voices).toEqual(['vo-fr-robot-regarde']);
       }
     });
 
@@ -70,14 +70,18 @@ describe('workshop L2-L4 pack hint ladder', () => {
   it('[AC-08] once the solution part sits right, the 2nd+ failure has no ghost (only the look line and the glow)', () => {
     const plan = planPackFailure(packFailInputFor(LEVELS[2], { failedRuns: 2, reason: 'no-goal', parts: [{ id: 'ramp1', kind: 'ramp', socketId: 'S1', variant: 'down-right' }, { id: 'ramp2', kind: 'ramp', socketId: null, variant: 'down-left' }] }));
     expect(plan.ghost).toBeNull();
-    expect(plan.hint).toEqual({ lineId: 'vo-he-hint-look', glow: 'S1' });
+    expect(plan.hint).toEqual({ lineId: 'vo-fr-robot-regarde', glow: 'S1' });
   });
 
-  it('[AC-08] a tap on Bip plays def.vo.ear (the level hint key) through the base scene', () => {
-    for (const n of [2, 3, 4]) expect(LEVELS[n].vo.ear).toBe(`l${String(n)}-hint`);
+  it('[AC-08] a tap on Bip plays two French help lines (def.vo.help), then the Hebrew hint (def.vo.ear), through the base scene', () => {
+    const HELP: Record<number, string[]> = { 2: ['l2-help', 'help-slot'], 3: ['l3-help', 'l3-help-2'], 4: ['l4-help', 'l4-help-2'] };
+    for (const n of [2, 3, 4]) {
+      expect(LEVELS[n].vo.ear).toBe(`l${String(n)}-hint`);
+      expect(LEVELS[n].vo.help).toEqual(HELP[n]);
+    }
     const PATH = 'src/games/mysteryEgg/workshop/WorkshopScene.ts';
     const source = existsSync(PATH) ? readFileSync(PATH, 'utf8') : '';
-    expect(source).toMatch(/protected onRobotTap\(\): void \{[\s\S]*?this\.voice\.onEar\(this\.def\.vo\.ear\)/);
+    expect(source).toMatch(/protected onRobotTap\(\): void \{[\s\S]*?this\.voice\.onEar\(helpKeyFor\(this\.def\.vo, this\.robotTaps\+\+\)\)/);
   });
 });
 
@@ -115,13 +119,13 @@ describe('workshop pack hint ladder: the next needed socket (multi-part levels)'
 
   it('[AC-08] nothing placed: the first needed socket glows and ghosts its part', () => {
     const p = plan([ramp(null), plank(null)]);
-    expect(p.hint).toEqual({ lineId: 'vo-he-hint-look', glow: 'R1' });
+    expect(p.hint).toEqual({ lineId: 'vo-fr-robot-regarde', glow: 'R1' });
     expect(p.ghost).toEqual({ partId: 'ramp', socketId: 'R1', orientation: 'down-right' });
   });
 
   it('[AC-08] the first part sits right: the second socket glows and ghosts the second part', () => {
     const p = plan([ramp('R1'), plank(null)]);
-    expect(p.hint).toEqual({ lineId: 'vo-he-hint-look', glow: 'P1' });
+    expect(p.hint).toEqual({ lineId: 'vo-fr-robot-regarde', glow: 'P1' });
     expect(p.ghost).toEqual({ partId: 'plank', socketId: 'P1', orientation: 'upright' });
   });
 
