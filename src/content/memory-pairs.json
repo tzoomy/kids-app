@@ -294,14 +294,14 @@
         {
           "id": "superhero",
           "art": "memory-superhero",
-          "he": "גיבור-על",
-          "fr": "le super-héros"
+          "he": "גיבורת-על",
+          "fr": "la super-héroïne"
         },
         {
           "id": "superhero",
           "art": "memory-superhero",
-          "he": "גיבור-על",
-          "fr": "le super-héros"
+          "he": "גיבורת-על",
+          "fr": "la super-héroïne"
         }
       ]
     },
@@ -523,13 +523,13 @@
           "id": "ball",
           "art": "memory-ball",
           "he": "כדור",
-          "fr": "le ballon"
+          "fr": "la balle"
         },
         {
           "id": "ball",
           "art": "memory-ball",
           "he": "כדור",
-          "fr": "le ballon"
+          "fr": "la balle"
         }
       ]
     },
@@ -542,13 +542,13 @@
           "id": "balloon",
           "art": "memory-balloon",
           "he": "בלון",
-          "fr": "le ballon gonflable"
+          "fr": "le ballon"
         },
         {
           "id": "balloon",
           "art": "memory-balloon",
           "he": "בלון",
-          "fr": "le ballon gonflable"
+          "fr": "le ballon"
         }
       ]
     },
@@ -755,7 +755,7 @@
       "id": "ship-anchor",
       "kind": "related",
       "topic": "vehicles",
-      "relationFr": "L'ancre retient le bateau.",
+      "relationFr": "L'ancre arrête le bateau.",
       "faces": [
         {
           "id": "ship",
@@ -895,13 +895,13 @@
       "id": "rocket-moon",
       "kind": "related",
       "topic": "vehicles",
-      "relationFr": "Le vaisseau spatial va sur la lune.",
+      "relationFr": "La fusée va sur la lune.",
       "faces": [
         {
           "id": "rocket",
           "art": "memory-rocket",
-          "he": "חללית",
-          "fr": "le vaisseau spatial"
+          "he": "רקטה",
+          "fr": "la fusée"
         },
         {
           "id": "moon",

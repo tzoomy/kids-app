@@ -14741,13 +14741,13 @@
     {
       "id": "memory.superhero.fr",
       "lang": "fr",
-      "text": "le super-héros",
+      "text": "la super-héroïne",
       "game": "memory-game"
     },
     {
       "id": "memory.superhero.he",
       "lang": "he",
-      "text": "גיבור-על",
+      "text": "גיבורת-על",
       "game": "memory-game"
     },
     {
@@ -14885,7 +14885,7 @@
     {
       "id": "memory.ball.fr",
       "lang": "fr",
-      "text": "le ballon",
+      "text": "la balle",
       "game": "memory-game"
     },
     {
@@ -14897,7 +14897,7 @@
     {
       "id": "memory.balloon.fr",
       "lang": "fr",
-      "text": "le ballon gonflable",
+      "text": "le ballon",
       "game": "memory-game"
     },
     {
@@ -15215,7 +15215,7 @@
     {
       "id": "memory.ship-anchor.relation.fr",
       "lang": "fr",
-      "text": "L'ancre retient le bateau.",
+      "text": "L'ancre arrête le bateau.",
       "game": "memory-game"
     },
     {
@@ -15401,13 +15401,13 @@
     {
       "id": "memory.rocket.fr",
       "lang": "fr",
-      "text": "le vaisseau spatial",
+      "text": "la fusée",
       "game": "memory-game"
     },
     {
       "id": "memory.rocket.he",
       "lang": "he",
-      "text": "חללית",
+      "text": "רקטה",
       "game": "memory-game"
     },
     {
@@ -15425,7 +15425,7 @@
     {
       "id": "memory.rocket-moon.relation.fr",
       "lang": "fr",
-      "text": "Le vaisseau spatial va sur la lune.",
+      "text": "La fusée va sur la lune.",
       "game": "memory-game"
     },
     {
