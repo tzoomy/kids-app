@@ -54,6 +54,8 @@ async function waitForMagnet(
 /** Re-enters Magic Magnet from an already-open MapScene without reloading the page. */
 async function reenterMagicMagnetFromMap(page: Page): Promise<MagnetInfo> {
   await waitForScene(page, 'MapScene');
+  // Back from Magic Magnet reopened the Science World trail: close it before tapping the building.
+  await tapTestId(page, 'game-picker-close');
   let previous: PageRect | null = null;
   let rect: PageRect | null = null;
   const deadline = Date.now() + 15_000;

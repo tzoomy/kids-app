@@ -1,11 +1,10 @@
-// Wave 2 French-first task instructions: which language speaks the primary task ask (the ask / rule / intro that tells the
-// child what to do). Age 5 hears the round's active learning language (`en` or `fr`); age 2 stays Hebrew.
-// Miss / wrong / help lines are NOT routed through this helper: they stay Hebrew on both tracks (pending Maor decision,
-// docs/PENDING-DECISIONS.md, 2026-11-24).
+// French-first task instructions (Maor, 2026-12-05): every age track, including age-2, hears the
+// primary task ask in the round's learning language. Production profiles are French only (English is
+// dropped). `track` is kept so callers still compile.
 export type TaskTrack = 'age2' | 'age5';
 export type TaskLang = 'he' | 'en' | 'fr';
 
-/** Primary task-instruction language: age5 uses the round's learning language; age2 stays Hebrew. */
-export function taskInstructionLang(track: TaskTrack, roundLang: 'en' | 'fr'): TaskLang {
-  return track === 'age5' ? roundLang : 'he';
+/** Primary task-instruction language: both age tracks follow the round language (no more age-2 Hebrew ask). */
+export function taskInstructionLang(_track: TaskTrack, roundLang: 'en' | 'fr'): TaskLang {
+  return roundLang;
 }

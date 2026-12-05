@@ -43,7 +43,7 @@ export function migrateLegacyState(raw: string, now: Date): AppState | null {
       leisureMinutes: legacy.settings?.leisureMin ?? 5,
       dailyEarnCapMinutes: legacy.settings?.dailyEarnCapMin ?? 30,
       idleSeconds: legacy.settings?.idleSec ?? 20,
-      languages: legacy.settings?.langs ?? 'both',
+      languages: 'fr',
       timeEarning: { enabled: false },
       alwaysShowMarkers: false,
       snapMagnet: true,

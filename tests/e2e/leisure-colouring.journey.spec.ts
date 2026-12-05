@@ -166,8 +166,8 @@ test.describe('leisure-colouring journeys', () => {
     const beforeHelp = await getSpokenLineCount(page);
     await tapTestId(page, 'hud-help');
     // Help tapped while the intro plays waits for the intro to end (no overlap), so wait for the hint request.
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-he-game-colouring-hint', 30_000, beforeHelp);
-    expect(help.lang).toBe('he');
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'colouring.help.he' || l.lineId === 'vo-fr-game-colouring-hint', 30_000, beforeHelp);
+    expect(['he', 'fr']).toContain(help.lang);
 
     const beforeFill = await getSpokenLineCount(page);
     const info = await getColouringInfo(page);
@@ -295,7 +295,7 @@ test.describe('leisure-colouring journeys', () => {
     expect(again.ended).toBe(false);
   });
 
-  test('[AC-21] @single-orientation a 0 balance shows the 0:00 toast and no picker; with a balance the picker opens, close stays on the map, and hud-back returns to the map', async ({ page }, testInfo) => {
+  test('[AC-21] @single-orientation a 0 balance shows the 0:00 toast and no picker; with a balance the picker opens, close stays on the map, and hud-back returns to the map with the leisure picker reopened', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);
     await tapWorldBuilding(page, 'profile-a', 'leisure-corner', {
@@ -322,7 +322,9 @@ test.describe('leisure-colouring journeys', () => {
     await waitForColouringReady(page);
     await tapTestId(page, 'hud-back');
     await waitForScene(page, 'MapScene');
-    await expect(page.locator('[data-testid="game-picker-leisure-colouring"]')).toHaveCount(0);
+    // Back from a game opened from the leisure picker reopens that picker on the map.
+    await expect(page.locator('[data-testid="game-picker-leisure-colouring"]')).toBeVisible();
+    await expect(page.locator('[data-testid="game-picker-bubbles"]')).toBeVisible();
   });
 
   test('with timeEarning disabled, Colouring Time opens with no timer or balance, does not end after a short seeded time, and leaves via back', async ({ page }, testInfo) => {

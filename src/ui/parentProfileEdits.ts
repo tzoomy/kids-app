@@ -1,6 +1,6 @@
 // What a parent's edit on a child's profile page does to the saved state (no DOM, no Phaser).
 import { liftProfileSkills, liftScopeFor, type SkillMetaIndex, type SkillStoreLike } from '../core/adaptive';
-import type { ProfileSettings, AppState } from '../core/storage/schema';
+import { coerceLanguageSetting, type ProfileSettings, type AppState } from '../core/storage/schema';
 import type { ParentProfileEdit } from './parent';
 import type { StorageDriver } from '../core/storage/store';
 import { resetMysteryEggProgress } from '../games/mysteryEgg/progress';
@@ -12,7 +12,7 @@ export function applyProfileEdit(profiles: ProfileSettings[], edit: ParentProfil
   if (!p) return undefined;
   if (edit.name) p.name = edit.name;
   p.ageTrack = edit.ageTrack;
-  p.languages = edit.languages;
+  p.languages = coerceLanguageSetting(edit.languages);
   p.startFrenchHigher = edit.startFrenchHigher;
   p.difficulty = edit.difficulty;
   return p;

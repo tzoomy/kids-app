@@ -77,44 +77,43 @@ test.describe('parent profile page', () => {
     }
   });
 
-  test('[AC-13] @single-orientation a language set on her page is saved per profile, reloads, and drives the game', async ({ page }, testInfo) => {
+  test('[AC-13] @single-orientation the language control is locked to French, reloads as French, and drives the game', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await openSettingsFromProfileSelect(page);
     await openProfilePage(page, 'b');
-    await page.locator(id('parent-profile-languages')).selectOption('fr');
+    await expect(page.locator(id('parent-profile-languages'))).toHaveValue('fr');
+    await expect(page.locator(id('parent-profile-languages'))).toBeDisabled();
     await page.locator(id('parent-profile-back')).click();
     await page.locator(id('parent-save-btn')).click();
 
-    // After a reload both profiles read back: b is French, a is still the default.
+    // After a reload both profiles stay French.
     await openSettingsFromProfileSelect(page);
     await openProfilePage(page, 'b');
     await expect(page.locator(id('parent-profile-languages'))).toHaveValue('fr');
+    await expect(page.locator(id('parent-profile-languages'))).toBeDisabled();
     await page.locator(id('parent-profile-back')).click();
     await openProfilePage(page, 'a');
-    await expect(page.locator(id('parent-profile-languages'))).toHaveValue('both');
+    await expect(page.locator(id('parent-profile-languages'))).toHaveValue('fr');
+    await expect(page.locator(id('parent-profile-languages'))).toBeDisabled();
     await page.locator(id('parent-profile-back')).click();
     await page.locator(id('parent-exit-btn')).click();
 
-    // Her game then uses French only (letter-monster, entered by real taps through the world building and picker).
+    // Her game then uses French (letter-monster, entered by real taps through the world building and picker).
     await enterWorldByTap(page, 'profile-b', 'language-house', 'letter-monster');
     const info = await waitForLetterMonsterReady(page);
     expect(info.language).toBe('fr');
   });
 
-  test('[AC-13] @single-orientation two profiles hold different languages and the page reflects both', async ({ page }, testInfo) => {
+  test('[AC-13] @single-orientation both profiles are locked to French', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await openSettingsFromProfileSelect(page);
     await openProfilePage(page, 'a');
-    await page.locator(id('parent-profile-languages')).selectOption('en');
-    await page.locator(id('parent-profile-back')).click();
-    await openProfilePage(page, 'b');
-    await page.locator(id('parent-profile-languages')).selectOption('fr');
-    await page.locator(id('parent-profile-back')).click();
-    await openProfilePage(page, 'a');
-    await expect(page.locator(id('parent-profile-languages'))).toHaveValue('en');
+    await expect(page.locator(id('parent-profile-languages'))).toHaveValue('fr');
+    await expect(page.locator(id('parent-profile-languages'))).toBeDisabled();
     await page.locator(id('parent-profile-back')).click();
     await openProfilePage(page, 'b');
     await expect(page.locator(id('parent-profile-languages'))).toHaveValue('fr');
+    await expect(page.locator(id('parent-profile-languages'))).toBeDisabled();
   });
 
   test('[AC-01] the profile page is generic: name, age track, language and the age5 options, with no per-game level list or controls', async ({ page }) => {
@@ -189,7 +188,7 @@ test.describe('parent profile page', () => {
     await page.locator(id('parent-gate-btn')).click();
     await openProfilePage(page, 'b');
     await page.locator(id('parent-profile-difficulty')).selectOption('challenging');
-    await page.locator(id('parent-profile-languages')).selectOption('fr');
+    await expect(page.locator(id('parent-profile-languages'))).toHaveValue('fr');
     await page.locator(id('plus-five-b')).click();
     await expect(page.locator(id('parent-profile-page-b'))).toBeVisible();
     const balanceNote = page.locator('.shell-profile-page .shell-note', { hasText: '5:00' });

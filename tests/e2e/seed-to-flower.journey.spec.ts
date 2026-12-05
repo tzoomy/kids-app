@@ -7,6 +7,7 @@ import {
   readBalanceSec,
   readStarCount,
   seedSeedFlowerLevel,
+  tapBuildingOnMap,
   tapRect,
   tapTestId,
   tapWorldBuilding,
@@ -78,8 +79,12 @@ test.describe('seed to flower', () => {
 
     await tapTestId(page, 'hud-back');
     await waitForScene(page, 'MapScene');
+    // Back reopens the Nature Lab trail; close it, then tap the building again on the same map session (no reload).
+    await expect(page.locator('[data-testid="station-trail"]')).toBeVisible();
+    await tapTestId(page, 'game-picker-close');
+    await expect(page.locator('[data-testid="station-trail"]')).toHaveCount(0);
 
-    await tapWorldBuilding(page, 'profile-b', 'nature-lab');
+    await tapBuildingOnMap(page, 'nature-lab');
     await tapTestId(page, 'game-picker-who-is-hiding');
     await waitForScene(page, 'HidingScene');
   });

@@ -183,19 +183,19 @@ test.describe('workshop-features: in-level HUD size', () => {
 
 // ------------------------------------------------------------------ part names on pickup (AC-21)
 test.describe('workshop-features: part names on pickup', () => {
-  test('[AC-21] @single-orientation L2: picking the ramp up says its name in the profile language (both -> English first), once; a quick second pickup says nothing', async ({ page }, testInfo) => {
+  test('[AC-21] @single-orientation L2: picking the ramp up says its name in French, once; a quick second pickup says nothing', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     const spokenIds = async (): Promise<string[]> =>
       page.evaluate(() => (window as unknown as { __testHooks__: { getSpokenLines: () => { lineId: string }[] } }).__testHooks__.getSpokenLines().map((l) => l.lineId));
     const i = await openL2(page);
     const s1 = i.sockets.find((s) => s.id === 'S1')!;
     await drag(page, centre(i.rects['part-ramp1'] as Rect), centre(s1.rect));
-    await expect.poll(spokenIds, { timeout: 10_000 }).toContain('vo-en-part-ramp');
+    await expect.poll(spokenIds, { timeout: 10_000 }).toContain('vo-fr-part-ramp');
     // Lift it again at once (within the debounce): no second name.
     const placed = await l2(page, (x) => x.parts.find((p) => p.id === 'ramp1')?.socketId === 'S1', 'the ramp never landed in S1');
     await drag(page, centre(placed.rects['part-ramp1'] as Rect), { x: centre(s1.rect).x, y: centre(s1.rect).y + 120 });
     await page.waitForTimeout(800);
-    expect((await spokenIds()).filter((id) => /^vo-(en|fr|he)-part-/.test(id))).toEqual(['vo-en-part-ramp']);
+    expect((await spokenIds()).filter((id) => /^vo-(en|fr|he)-part-/.test(id))).toEqual(['vo-fr-part-ramp']);
   });
 });
 

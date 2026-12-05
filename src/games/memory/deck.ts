@@ -8,6 +8,17 @@ export function isPairCount(n: number): n is MemoryPairCount {
   return (MEMORY_PAIR_COUNTS as readonly number[]).includes(n);
 }
 
+export type MemoryMode = 'identical' | 'related';
+
+export function isMemoryMode(value: unknown): value is MemoryMode {
+  return value === 'identical' || value === 'related';
+}
+
+/** Pairs of one mode; the picker grid, count pool, Start and Surprise use this subset. */
+export function pairsOfKind(pairs: readonly MemoryPair[], kind: MemoryMode): MemoryPair[] {
+  return pairs.filter((p) => p.kind === kind);
+}
+
 /** Deterministic 32-bit PRNG (mulberry32): the same seed always gives the same sequence. */
 export function seededRandom(seed: number): () => number {
   let a = seed >>> 0;

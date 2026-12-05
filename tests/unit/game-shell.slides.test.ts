@@ -49,14 +49,14 @@ describe('game-shell slide player model', () => {
     expect(skipped.state).toBe('skipped');
   });
 
-  it('[AC-09] an empty sequence is already finished; a two-clip slide lists its French hero clip first and the Hebrew clip second, with a short gap constant', () => {
+  it('[AC-09] an empty sequence is already finished; a two-clip slide lists its French hero clip first and the French narrator or robot clip second, with a short gap constant', () => {
     const empty = new SlidePlayer([]);
     expect(empty.state).toBe('ended');
     expect(empty.current).toBeNull();
     expect(empty.advance().finished).toBe(true);
     for (const s of [...INTRO_SLIDES, ...(ENTRY_SLIDES.workshop ?? [])]) {
       const langs = s.lines.map((id) => assetEntry(id).lang);
-      expect(langs, s.id).toEqual(s.lines.length === 2 ? ['fr', 'he'] : ['he']);
+      expect(langs, s.id).toEqual(s.lines.map(() => 'fr'));
     }
     expect(SLIDE_LINE_GAP_MS).toBe(400);
   });
@@ -65,7 +65,7 @@ describe('game-shell slide player model', () => {
 describe('game-shell slide data', () => {
   const text = (id: string): string | undefined => assetEntry(id).transcript;
 
-  it('[AC-12] the intro is 4 slides (egg found, empty hearts, promise and nest, map and goal) with Gemini\'s clips per slide, hero line before the Hebrew one', () => {
+  it('[AC-12] the intro is 4 slides (egg found, empty hearts, promise and nest, map and goal) with Gemini\'s clips per slide, hero line before the French narrator or robot line', () => {
     expect(INTRO_SLIDES.map((s) => s.image)).toEqual(['shell-intro-1', 'shell-intro-2', 'shell-intro-3', 'shell-intro-4']);
     expect(INTRO_SLIDES.map((s) => s.lines)).toEqual([
       ['vo-shell-intro-1-hero', 'vo-shell-intro-1-narr'],
@@ -74,13 +74,13 @@ describe('game-shell slide data', () => {
       ['vo-shell-intro-4-hero', 'vo-shell-intro-4-narr'],
     ]);
     expect(text('vo-shell-intro-1-hero')).toBe('Oh ! Un œuf !');
-    expect(text('vo-shell-intro-1-narr')).toBe('ביצה חמה התגלגלה לכיכר!');
+    expect(text('vo-shell-intro-1-narr')).toBe('Un œuf tout chaud a roulé sur la place !');
     expect(text('vo-shell-intro-2-hero')).toBe('Mon petit robot… tu ne sais pas encore sentir.');
-    expect(text('vo-shell-intro-2-robot')).toBe('הלב שלי עוד ריק. אני לא יודע להרגיש.');
+    expect(text('vo-shell-intro-2-robot')).toBe('Mon cœur est encore vide. Je ne sais pas encore sentir.');
     expect(text('vo-shell-intro-3-hero')).toBe("On va t'aider, petit œuf. Promis !");
-    expect(text('vo-shell-intro-3-robot')).toBe('נבנה לך קן חם, un nid. וגם אני אלמד להרגיש.');
+    expect(text('vo-shell-intro-3-robot')).toBe('On va te construire un nid tout chaud. Et moi aussi, je vais apprendre à sentir !');
     expect(text('vo-shell-intro-4-hero')).toBe('Regarde ! Des cœurs… et des trésors pour le nid.');
-    expect(text('vo-shell-intro-4-narr')).toBe('מצליחים — הרובוט מקבל לב, un cœur. כמה משחקים — מתנה לקן. ככה הביצה תבקע!');
+    expect(text('vo-shell-intro-4-narr')).toBe('Quand tu réussis, le robot reçoit un cœur. Quelques jeux, et c\'est un cadeau pour le nid. Comme ça, l\'œuf va éclore !');
   });
 
   it('[AC-12] the Workshop entry is 2 slides: two clips on the first, only the robot clip on the second', () => {
@@ -90,8 +90,8 @@ describe('game-shell slide data', () => {
       ['vo-shell-ws-2-robot'],
     ]);
     expect(text('vo-shell-ws-1-hero')).toBe("Voici l'atelier ! Monsieur Moustache dort !");
-    expect(text('vo-shell-ws-1-narr')).toBe('החתול האופה ישן. בואי נעיר אותו!');
-    expect(text('vo-shell-ws-2-robot')).toBe('שמים חלקים, לוחצים על נגן, והכדור, la balle, מתגלגל!');
+    expect(text('vo-shell-ws-1-narr')).toBe('Le chat boulanger dort. Viens, on le réveille !');
+    expect(text('vo-shell-ws-2-robot')).toBe('On pose les pièces, on appuie sur jouer, et la balle roule !');
   });
 
   it('[AC-12] the locked worlds have no entry slides yet, and there is no locked voice line', () => {

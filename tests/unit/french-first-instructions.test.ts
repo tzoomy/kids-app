@@ -1,9 +1,7 @@
-// Wave 2 [AC-fr-first]: age-5 (Elli) hears task instructions in the round's learning language (FR or EN) in Picnic Train,
-// Sorting Beds, Potion Lab, Magic Magnet, Sink or Float and Seed to Flower. Age 2 (Shai) stays strictly Hebrew, and
-// every miss / wrong / help line stays Hebrew for both tracks. Helpers default (no track / lang) to today's Hebrew.
-// SUPERSEDED for the Nature Lab / Science World games (Potion Lab, Magic Magnet, Sink or Float, Seed to Flower): since the
-// French-first decision (2026-12-05) they are French-only on both tracks, and their blocks below assert exactly that.
-// Picnic Train and Sorting Beds changed on 2026-12-05 (French-first): every line there is French for both tracks.
+// French-first [AC-fr-first]: taskInstructionLang returns French for every age track (Maor, 2026-12-05).
+// Number Garden (#186): Picnic Train and Sorting Beds speak every line in French for both tracks (2026-12-05).
+// Nature Lab / Science World (Potion Lab, Magic Magnet, Sink or Float, Seed to Flower) are French-only on both
+// tracks; their blocks below assert exactly that.
 import { describe, expect, it } from 'vitest';
 import {
   loadMagicMagnet,
@@ -72,11 +70,11 @@ const LANGS = ['en', 'fr'] as const;
 const isHe = (r: { lineId: string; lang: string }) => r.lang === 'he' || r.lineId.endsWith('.he');
 
 describe('[AC-fr-first] taskInstructionLang', () => {
-  it('age5 follows the round language; age2 is always Hebrew', () => {
+  it('both age tracks follow the round language (age-2 is no longer forced to Hebrew)', () => {
     expect(taskInstructionLang('age5', 'fr')).toBe('fr');
     expect(taskInstructionLang('age5', 'en')).toBe('en');
-    expect(taskInstructionLang('age2', 'fr')).toBe('he');
-    expect(taskInstructionLang('age2', 'en')).toBe('he');
+    expect(taskInstructionLang('age2', 'fr')).toBe('fr');
+    expect(taskInstructionLang('age2', 'en')).toBe('en');
   });
 });
 
@@ -344,13 +342,14 @@ describe('[AC-fr-first] Nature Lab / Science World shared lines', () => {
   });
 });
 
-// Mutation guards: these fail if age 2 ever gets EN/FR primary asks, or age 5 falls back to a Hebrew primary ask (Picnic, Sorting).
-describe('[AC-fr-first] regression guards (age2 never EN/FR, age5 never Hebrew)', () => {
+// Mutation guards: primary asks built with taskInstructionLang are French on both tracks and never Hebrew (Picnic, Sorting).
+describe('[AC-fr-first] regression guards (both tracks French via taskInstructionLang, never Hebrew)', () => {
   // Potion Lab, Magic Magnet, Sink or Float and Seed to Flower are French-only on both tracks (see their own blocks above).
 
-  it('age2 primary asks are never .en/.fr', () => {
+  it('age2 primary asks built with taskInstructionLang follow the round language and are never Hebrew', () => {
     const age2 = (['en', 'fr'] as const).flatMap((roundLang) => {
       const lang = taskInstructionLang('age2', roundLang);
+      expect(lang).toBe(roundLang);
       return [
         picnicAskLine({ task: 'load', target: 4 }, lang),
         picnicAskLine({ task: 'missing', target: 0 }, lang),
@@ -358,7 +357,10 @@ describe('[AC-fr-first] regression guards (age2 never EN/FR, age5 never Hebrew)'
         switchLine('size', lang),
       ];
     });
-    for (const l of age2) expect(isHe(l), l.lineId).toBe(true);
+    for (const l of age2) {
+      expect(isHe(l), l.lineId).toBe(false);
+      expect(l.lineId.endsWith(`.${l.lang}`), l.lineId).toBe(true);
+    }
   });
 
   it('age5 primary asks are never Hebrew', () => {
