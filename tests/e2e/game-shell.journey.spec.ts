@@ -520,7 +520,7 @@ test.describe('game-shell', () => {
     await tap(page, 'skipBtn');
     const map = await waitInfo(page, (i) => i.phase === 'map', 'the map never opened after the intro');
     expect(map.map?.introSeen).toBe(true);
-    expect(map.map?.introSeenVersion).toBe(2);
+    expect(map.map?.introSeenVersion).toBe(3);
     // The old progress is untouched.
     expect(map.heartsLit).toEqual([0]);
     expect(map.map?.pieces).toEqual(['feather']);

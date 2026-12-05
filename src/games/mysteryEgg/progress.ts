@@ -18,9 +18,10 @@ export const MYSTERY_EGG_KEY_PREFIX = 'kids-app-mystery-egg:';
 /**
  * The intro's version. A profile sees the intro again once when this goes up past the version it saw (bump it when the
  * slides change substantively). 2 = the first version that stores `introSeenVersion`: saves from the first shell
- * release only had a boolean, which never counts as having seen the current one.
+ * release only had a boolean, which never counts as having seen the current one. 3 = French-first narrator and robot
+ * lines (2026-12-05).
  */
-export const INTRO_VERSION = 2;
+export const INTRO_VERSION = 3;
 export const HEART_SLOT_COUNT = 5;
 /** Egg art has glow levels 0..5 (`egg-nest-0` .. `egg-nest-5`): one step per nest piece. */
 export const MAX_EGG_LEVEL = 5;
