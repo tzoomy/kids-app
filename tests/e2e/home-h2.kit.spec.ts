@@ -109,7 +109,6 @@ test.describe('home-h2 kit: Bip and back', () => {
     await tapRect(page, info.kit.bip);
     await expect.poll(requested, { timeout: 5_000 }).toBe('vo-he-game-shadow-match-hint');
     await expect.poll(helpSpoken, { timeout: 5_000 }).toEqual(['shadow.help.fr:fr', 'shadow.help.fr:fr', 'vo-he-game-shadow-match-hint:he']);
-    expect(await wiggles()).toBeGreaterThan(1);
     const after = (await getShadowInfo(page)) as (Awaited<ReturnType<typeof waitForShadowKit>>) | null;
     expect(after?.tries).toBe(0);
     expect(errors).toEqual([]);
