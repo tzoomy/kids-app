@@ -11,7 +11,7 @@ export const STICKER_BOARD_ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'sticker-palm-tree', url: 'art/stickers/palm-tree.svg', width: 256, height: 256 },
   { key: 'sticker-banana', url: 'art/foods/banana.svg', width: 256, height: 256 },
   { key: 'sticker-leaf', url: 'art/props/clue-icon-leaf.svg', width: 160, height: 160 },
-  { key: 'sticker-flower', url: 'art/flowers/bloom-tulip-red.svg', width: 256, height: 256 },
+  { key: 'sticker-flower', url: 'art/flowers/bloom-tulip-red.webp', width: 256, height: 256 },
   { key: 'sticker-shell', url: 'art/stickers/shell.svg', width: 256, height: 256 },
   { key: 'sticker-starfish', url: 'art/stickers/starfish.svg', width: 256, height: 256 },
   { key: 'sticker-umbrella', url: 'art/items/umbrella.svg', width: 256, height: 256 },

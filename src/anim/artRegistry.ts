@@ -67,8 +67,9 @@ export function foodArtKey(foodId: string, color?: string): string | undefined {
   return keyForUrl(`art/foods/${foodId}.svg`);
 }
 
+/** Props are moving to image-model WebPs; the SVG lookup stays for props that still ship vector art. */
 export function propArtKey(name: string): string | undefined {
-  return keyForUrl(`art/props/${name}.svg`);
+  return keyForUrl(`art/props/${name}.webp`) ?? keyForUrl(`art/props/${name}.svg`);
 }
 
 export function sceneArtKey(scene: string, name: string): string | undefined {
@@ -103,8 +104,9 @@ export function trainArtKey(name: string): string | undefined {
   return keyForUrl(`art/train/${name}.svg`);
 }
 
+/** Flower stems and blooms are image-model WebPs; the SVG lookup stays as a fallback. */
 export function flowerArtKey(name: string): string | undefined {
-  return keyForUrl(`art/flowers/${name}.svg`);
+  return keyForUrl(`art/flowers/${name}.webp`) ?? keyForUrl(`art/flowers/${name}.svg`);
 }
 
 /** Map building art (`art/buildings/<world-id>.svg`); the procedural building is the fallback. */
