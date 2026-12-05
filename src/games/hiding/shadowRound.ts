@@ -34,11 +34,9 @@ export interface ShadowRoundSpec {
   /** Spoken cue, also the LTR prompt bubble. */
   promptText: string;
   lineId: string;
-  /** Spoken after the reveal: the name in the learning language, then in Hebrew. */
+  /** Spoken after the reveal: the name in French ("C'est le chat !"). */
   revealText: string;
   revealLineId: string;
-  revealTextHe: string;
-  revealLineIdHe: string;
 }
 
 /** The cue for one animal: its sound (optionally the short one) or its name. */
@@ -48,14 +46,8 @@ export function promptFor(content: ShadowMatchContent, animal: HidingAnimal, lan
   return content.promptFrames.sound[lang].replace('{sound}', sound);
 }
 
-export function revealFor(content: ShadowMatchContent, animal: HidingAnimal, lang: Lang): { text: string; textHe: string } {
-  // Hebrew demonstrative agrees with the noun's grammatical gender: `זה חתול!` but `זו פנדה!`.
-  const feminine = content.revealFrameFeminineHe !== undefined && (content.feminineHeIds ?? []).includes(animal.id);
-  const frameHe = feminine ? content.revealFrameFeminineHe! : content.revealFrameHe;
-  return {
-    text: content.revealFrame[lang].replace('{name}', animal.name[lang]),
-    textHe: frameHe.replace('{nameHe}', content.namesHe[animal.id] ?? animal.id),
-  };
+export function revealFor(content: ShadowMatchContent, animal: HidingAnimal, lang: Lang): { text: string } {
+  return { text: content.revealFrame[lang].replace('{name}', animal.name[lang]) };
 }
 
 /**
@@ -84,8 +76,6 @@ export function buildShadowRound(
     lineId: `shadow.${target.id}.${level.speak}${level.shortSound ? '-short' : ''}.${language}`,
     revealText: reveal.text,
     revealLineId: `shadow.${target.id}.reveal.${language}`,
-    revealTextHe: reveal.textHe,
-    revealLineIdHe: `he.shadow.${target.id}`,
   };
 }
 

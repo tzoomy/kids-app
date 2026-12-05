@@ -5,7 +5,7 @@ import { loadSeedToFlower, loadShadowMatch, loadWhoLivesHere, loadWhosHiding, lo
 import { SeedToFlowerContentSchema } from '@/content/schema';
 import type { StorageDriver } from '@/core/storage/store';
 import { applyTool, createPlant, type PlantEvent, type PlantState, type Tool } from '@/games/seedFlower/seedFlowerMachine';
-import { bloomFor, planForLevel, seedHeLine, speaksStage, stageLine, trialForGrowth } from '@/games/seedFlower/seedFlowerRound';
+import { bloomFor, planForLevel, seedFrLine, speaksStage, stageLine, trialForGrowth } from '@/games/seedFlower/seedFlowerRound';
 import { nextRoundLanguage } from '@/games/restaurant/trialTracker';
 import { WORLD_GAMES } from '@/ui/picker/pickerModel';
 import { collectTrailGames, stationGamesForWorld } from '@/ui/picker/trailModel';
@@ -109,8 +109,8 @@ describe('Seed to Flower: levels, adaptive trials and content', () => {
         expect(stageLine(content, stage, lang)).toEqual({ lineId: `seed.stage.${stage}.${lang}`, lang, text: content.stageNames[stage][lang] });
       }
     }
-    expect(seedHeLine(content, 'needWater')).toEqual({ lineId: 'seed.needWater.he', lang: 'he', text: content.linesHe.needWater });
-    expect(seedHeLine(content, 'intro.ordered').lineId).toBe('seed.intro.ordered.he');
+    expect(seedFrLine(content, 'needWater')).toEqual({ lineId: 'seed.needWater.fr', lang: 'fr', text: content.linesFr.needWater });
+    expect(seedFrLine(content, 'help').lineId).toBe('seed.help.fr');
     expect(content.world).toBe('nature-lab');
     expect(loadWorlds().worlds.find((w) => w.id === 'nature-lab')?.status).toBe('open');
   });

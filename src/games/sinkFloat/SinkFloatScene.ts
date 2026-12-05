@@ -13,8 +13,8 @@ import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, squashStretch, tweenAsync, wait } from '../../anim/tweens';
 import { propArtKey } from '../../anim/artRegistry';
-import { heLine } from '../../content/voiceLines';
-import { taskInstructionLang, type TaskLang, type TaskTrack } from '../../core/audio/taskInstruction';
+import type { TaskTrack } from '../../core/audio/taskInstruction';
+import { FR_ONLY, frenchOnly, frGuidance, praiseFr } from '../natureScience/frLines';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
@@ -34,7 +34,8 @@ import {
 import {
   askLine,
   letsSeeLine,
-  namingLines,
+  namingLine,
+  SINK_FLOAT_HELP_FR,
   planForLevel,
   trialForDrop,
   trialForPrediction,
@@ -42,7 +43,7 @@ import {
   type SinkFloatPlan,
 } from './sinkFloatRound';
 import type { SinkFloatInfo } from './sinkFloatTypes';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: SinkOrFloatContent | null = null;
 function content(): SinkOrFloatContent {
@@ -123,7 +124,7 @@ export class SinkFloatScene extends Phaser.Scene {
   private ageConfig!: AgeTrackConfig;
   private layout!: Layout;
   private lang: Lang | null = null;
-  /** Age track: age 5 hears task asks in the round's learning language, age 2 stays Hebrew. */
+  /** Age track: picks the hint timing; both tracks hear French. */
   private track: TaskTrack = 'age5';
   private plan!: SinkFloatPlan;
   private machine!: SinkFloatState;
@@ -437,8 +438,8 @@ export class SinkFloatScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('sink-float', homeGameHintLang(this.context.languageSetting()), { lineId: 'sinkFloat.help.he', lang: 'he', text: content().helpTextHe }));
-    this.context.shell.showHelp(content().helpTextHe, () => {
+    void this.speak(homeGameHintRequest('sink-float', FR_ONLY, frGuidance(SINK_FLOAT_HELP_FR.lineId, SINK_FLOAT_HELP_FR.text)));
+    this.context.shell.showHelp(SINK_FLOAT_HELP_FR.text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       this.context.audio.stopAll();
@@ -469,7 +470,7 @@ export class SinkFloatScene extends Phaser.Scene {
 
   private refreshRoundPlan(): void {
     const c = content();
-    this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), this.context.languageSetting());
+    this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), frenchOnly(this.context.languageSetting()));
     this.levelNo = this.skills.level(this.lang);
     this.plan = planForLevel(c.adaptive.levels[this.levelNo - 1]);
   }
@@ -490,7 +491,7 @@ export class SinkFloatScene extends Phaser.Scene {
       if (token !== this.visitToken || !this.sys.isActive()) return;
       const includeIntro = this.introPending;
       this.introPending = false;
-      const lines = visitStartLines(c, { includeIntro, mode: this.plan.mode, track: this.track, learningLang: this.lang });
+      const lines = visitStartLines(c, { includeIntro, mode: this.plan.mode, learningLang: this.lang });
       if (lines.length > 0) void this.speakSequence(lines, token);
     };
     if (fromCreate) {
@@ -507,11 +508,6 @@ export class SinkFloatScene extends Phaser.Scene {
       this.ready = true;
       this.scheduleHint();
     });
-  }
-
-  /** Language of the predict question: Hebrew for age 2, the round's learning language for age 5. */
-  private askLang(): TaskLang {
-    return this.lang ? taskInstructionLang(this.track, this.lang) : 'he';
   }
 
   private scheduleHint(): void {
@@ -532,7 +528,7 @@ export class SinkFloatScene extends Phaser.Scene {
       if (this.floatBtn) void hintPulse(this, this.floatBtn);
       if (this.sinkBtn) void hintPulse(this, this.sinkBtn);
     }
-    void this.speakSequence([askLine(content(), this.askLang())], this.visitToken);
+    void this.speakSequence([askLine(content())], this.visitToken);
   }
 
   private async onObjectTap(id: FloatObjectId): Promise<void> {
@@ -560,7 +556,7 @@ export class SinkFloatScene extends Phaser.Scene {
         if (this.floatBtn) void hintPulse(this, this.floatBtn);
         if (this.sinkBtn) void hintPulse(this, this.sinkBtn);
       }
-      void this.speakSequence([askLine(content(), this.askLang())], this.visitToken);
+      void this.speakSequence([askLine(content())], this.visitToken);
       this.scheduleHint();
       return;
     }
@@ -692,8 +688,8 @@ export class SinkFloatScene extends Phaser.Scene {
       juice.burst('sparkle', tankX, burstY, 8);
     }
 
-    const [heResult, learnResult] = namingLines(c, event.objectId, lang);
-    const lines = earnedStar ? [heResult, learnResult, heLine('praise.0')] : [heResult, learnResult];
+    const result = namingLine(c, event.objectId, lang);
+    const lines = earnedStar ? [result, praiseFr()] : [result];
     await this.speakSequence(lines, token);
     if (!alive()) return;
     await wait(this, HOLD_MS);

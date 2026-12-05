@@ -63,7 +63,7 @@ test.describe('games-room replay control', () => {
     const replay: ReplayInfo = await waitForReplay(page);
     expect(replay.game).toBe('hiding');
 
-    const request = await waitForSpokenLine(page, (l) => l.lineId.startsWith('hiding.') && !l.lineId.includes('found') && !l.lineId.includes('help') && !l.lineId.includes('hint'), 25_000);
+    const request = await waitForSpokenLine(page, (l) => l.lineId.startsWith('hiding.') && !l.lineId.includes('found') && !l.lineId.includes('help') && !l.lineId.includes('intro') && !l.lineId.includes('hint'), 25_000);
     const lineId = request.lineId;
     const beforeCount = (await getSpokenLines(page)).filter((l) => l.lineId === lineId).length;
     const beforeInfo = await getRoundInfo(page);
