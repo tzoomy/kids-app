@@ -28,6 +28,8 @@
   },
   "introHe": "ברוכה הבאה למשחק הצלליות! החיות מסתתרות בצל. הקשיבי ולחצי על הצל של החיה הנכונה.",
   "helpTextHe": "הקשיבי לקול או לשם של החיה, ולחצי על הצל שלה כדי לגלות אותה. אפשר ללחוץ על הרמקול כדי לשמוע שוב.",
+  "helpTextFr": "Écoute le nom de l'animal, et touche son ombre pour le découvrir.",
+  "helpTextFr2": "Regarde bien les ombres. Laquelle a la même forme ? Touche le haut-parleur pour réentendre.",
   "adaptive": {
     "tracks": { "age2": { "start": 1, "min": 1, "max": 4 }, "age5": { "start": 5, "min": 4, "max": 8 } },
     "levels": [

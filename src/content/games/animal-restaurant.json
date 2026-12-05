@@ -47,6 +47,8 @@
     "fr": ["Miam ! Merci !", "Bravo !", "Délicieux !"]
   },
   "helpTextHe": "החיה מבקשת אוכל. הקשיבי ובחרי את הצלחת המתאימה. אפשר ללחוץ על החיה כדי לשמוע שוב.",
+  "helpTextFr": "L'animal a faim ! Écoute ce qu'il demande, et choisis la bonne assiette.",
+  "helpTextFr2": "Écoute encore : touche l'animal pour réentendre. Puis touche l'assiette qu'il veut.",
   "items": [
     {
       "id": "apple",

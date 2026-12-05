@@ -135,10 +135,8 @@ function isIntro(line: SpokenLine): boolean {
 }
 
 function isHelp(line: SpokenLine): boolean {
-  // French-first profiles request vo-fr-game-hiding-hint; when that clip is missing, hud-help
-  // falls back to the existing help line (he.hiding.help). The Hebrew Puck clip is used only
-  // when the profile language is still `both`.
-  return (line.lineId === 'he.hiding.help' || line.lineId === 'vo-fr-game-hiding-hint' || line.lineId === 'vo-he-game-hiding-hint') && (line.lang === 'he' || line.lang === 'fr');
+  // French-first ladder: French help twice, then the Hebrew clip.
+  return /^vo-(fr|he)-game-hiding-hint/.test(line.lineId);
 }
 
 function isRequest(line: SpokenLine): boolean {
@@ -214,7 +212,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     expect(introAgain.index).toBeLessThan(requestAgain.index);
   });
 
-  test('[AC-33] the help pill plays the French-first help line (fallback he.hiding.help until the FR Puck clip exists)', async ({ page }) => {
+  test('[AC-33] the help pill plays the French help (vo-fr-game-hiding-hint) first', async ({ page }) => {
     test.setTimeout(60_000);
     await enterWorldByTap(page, 'profile-a', 'nature-lab');
     await waitForRoundReady(page);
@@ -224,8 +222,8 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     // Help tapped while the intro plays waits for the intro to end (no overlap), so allow for the intro's length.
     const help = await waitForSpokenLine(page, isHelp, 30_000);
-    expect(['he', 'fr']).toContain(help.lang);
-    expect(['he.hiding.help', 'vo-fr-game-hiding-hint', 'vo-he-game-hiding-hint']).toContain(help.lineId);
+    expect(help.lang).toBe('fr');
+    expect(help.lineId).toBe('vo-fr-game-hiding-hint');
   });
 
   test('[AC-35] opening help queues the hint behind any in-game line (no overlap), blocks replay, and closing repeats the request', async ({ page }) => {

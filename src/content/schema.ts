@@ -136,6 +136,8 @@ export const AnimalRestaurantContentSchema = z
       fr: z.array(z.string().min(1)).min(1),
     }),
     helpTextHe: z.string().min(1),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     /** Frames for two-item requests; `{a}` and `{b}` are replaced by the items' noun phrases. */
     twoStepFrames: z.object({ en: z.string().min(1), fr: z.string().min(1) }),
     /** Age-5 ordered two-item requests ("First {a}, then {b}, please!"); required by `sequence` levels. */
@@ -286,6 +288,8 @@ export const KitchenOrchestraContentSchema = z
       })
       .optional(),
     helpTextHe: z.string().min(1),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     instruments: z.array(OrchestraInstrumentSchema).min(3),
     adaptive: GameAdaptiveSchema,
   })
@@ -332,6 +336,8 @@ export const SortingBedsContentSchema = z
   .object({
     id: z.literal('sorting-beds'),
     world: z.literal('number-garden'),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     languages: z.array(z.enum(['en', 'fr'])).min(1),
     ageTracks: z.object({
       age2: AgeTrackConfigSchema,
@@ -381,6 +387,8 @@ export const PicnicTrainContentSchema = z
   .object({
     id: z.literal('picnic-train'),
     world: z.literal('number-garden'),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     languages: z.array(z.enum(['en', 'fr'])).min(1),
     ageTracks: z.object({
       age2: AgeTrackConfigSchema,
@@ -483,6 +491,8 @@ export const WhosHidingContentSchema = z
       })
       .optional(),
     helpTextHe: z.string().min(1),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     animals: z.array(HidingAnimalSchema).min(2),
     adaptive: GameAdaptiveSchema,
   })
@@ -588,6 +598,8 @@ export const WhoLivesHereContentSchema = z
     earnsLeisure: z.boolean(),
     ageTracks: z.object({ age2: AgeTrackConfigSchema, age5: AgeTrackConfigSchema }),
     helpTextHe: z.string().min(1),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     homes: z.array(HabitatHomeSchema).min(2),
     animals: z.array(HabitatAnimalSchema).min(2),
     adaptive: GameAdaptiveSchema,
@@ -668,6 +680,8 @@ export const ShadowMatchContentSchema = z
     namesHe: z.record(z.string().min(1)),
     introHe: z.string().min(1),
     helpTextHe: z.string().min(1),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     adaptive: GameAdaptiveSchema,
   })
   .superRefine((value, ctx) => {
@@ -733,6 +747,8 @@ export const LeisureColouringContentSchema = z
   .object({
     id: z.literal('leisure-colouring'),
     world: z.literal('leisure-corner'),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     earnsLeisure: z.literal(false),
     defaultColor: z.literal('red'),
     pages: z.array(ColouringPageSchema).length(8),
@@ -783,6 +799,8 @@ export const StickerBoardContentSchema = z
   .object({
     id: z.literal('sticker-board'),
     world: z.literal('art-studio'),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     earnsLeisure: z.boolean(),
     defaultBackground: z.string().min(1),
     defaultColor: z.string().min(1),
@@ -887,6 +905,8 @@ export const WordTrainContentSchema = z
       introSpellFr: nonBlankString,
     }),
     helpTextHe: nonBlankString,
+    helpTextFr: nonBlankString,
+    helpTextFr2: nonBlankString,
     adaptive: GameAdaptiveSchema,
   })
   .superRefine((value, ctx) => {
@@ -1131,6 +1151,8 @@ export const LetterMonsterContentSchema = z
     letterFrames: z.object({ en: nonBlankString, fr: nonBlankString }),
     endingFrames: z.object({ en: nonBlankString, fr: nonBlankString }),
     helpTextHe: nonBlankString,
+    helpTextFr: nonBlankString,
+    helpTextFr2: nonBlankString,
     adaptive: GameAdaptiveSchema,
   })
   .superRefine((value, ctx) => {
@@ -1276,6 +1298,8 @@ export const BalloonPopContentSchema = z
     /** Hebrew intro (first trial of a visit) and help texts, spoken by device TTS in Pass 1. */
     introHe: z.string().min(1),
     helpTextHe: z.string().min(1),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     colors: z.array(BalloonColorSchema).min(2),
     digits: z.array(BalloonDigitSchema).min(2),
     /** Floating stage (moving balloons); see src/games/balloon/balloonFloat.ts. Absent = no floating stage. */
@@ -1441,6 +1465,8 @@ export const NumberBridgeContentSchema = z
       introMix: nonBlankString,
     }),
     helpTextHe: nonBlankString,
+    helpTextFr: nonBlankString,
+    helpTextFr2: nonBlankString,
     adaptive: GameAdaptiveSchema,
   })
   .superRefine((value, ctx) => {
@@ -1524,6 +1550,8 @@ export const SeedToFlowerContentSchema = z
       needSun: z.string().min(1),
     }),
     helpTextHe: z.string().min(1),
+    helpTextFr: z.string().min(1),
+    helpTextFr2: z.string().min(1),
     /** Existing bloom art per plant, `art/flowers/bloom-<id>.svg`, used in turn. */
     blooms: z.array(z.string().regex(/^[a-z]+-[a-z]+$/)).min(1),
     adaptive: GameAdaptiveSchema,
@@ -1581,6 +1609,8 @@ export const PotionLabContentSchema = z
       tryAgainFrame: nonBlankString,
     }),
     helpTextHe: nonBlankString,
+    helpTextFr: nonBlankString,
+    helpTextFr2: nonBlankString,
     adaptive: GameAdaptiveSchema,
   })
   .superRefine((value, ctx) => {
@@ -1666,6 +1696,8 @@ export const SinkOrFloatContentSchema = z
       letsSee: nonBlankString,
     }),
     helpTextHe: nonBlankString,
+    helpTextFr: nonBlankString,
+    helpTextFr2: nonBlankString,
     adaptive: GameAdaptiveSchema,
   })
   .superRefine((value, ctx) => {
@@ -1767,6 +1799,8 @@ export const MagicMagnetContentSchema = z
       buttonNotSticks: nonBlankString,
     }),
     helpTextHe: nonBlankString,
+    helpTextFr: nonBlankString,
+    helpTextFr2: nonBlankString,
     adaptive: GameAdaptiveSchema,
   })
   .superRefine((value, ctx) => {
@@ -1906,6 +1940,8 @@ export const TravelSuitcaseContentSchema = z
     sets: z.array(SuitcaseSetSchema),
     linesHe: z.object({ intro: suitcaseNonBlank, closed: suitcaseNonBlank }),
     helpTextHe: suitcaseNonBlank,
+    helpTextFr: suitcaseNonBlank,
+    helpTextFr2: suitcaseNonBlank,
     adaptive: GameAdaptiveSchema,
   })
   .superRefine((value, ctx) => {
@@ -2159,6 +2195,9 @@ export const MemoryPairsFileSchema = z
 export const MemoryGameMetaSchema = z.object({
   id: z.literal('memory-game'),
   world: z.string().min(1),
+  helpTextHe: z.string().min(1),
+  helpTextFr: z.string().min(1),
+  helpTextFr2: z.string().min(1),
 });
 
 export const MemoryGameContentSchema = MemoryGameMetaSchema.extend({
