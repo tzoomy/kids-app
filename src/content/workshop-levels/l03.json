@@ -264,10 +264,14 @@
   },
   "vo": {
     "intro": [],
+    "help": [
+      "l3-help",
+      "l3-help-2"
+    ],
     "ear": "l3-hint",
     "win": [
       "l3-debout",
-      "win-bravo-he"
+      "win-bravo"
     ],
     "failByReason": {}
   },

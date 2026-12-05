@@ -201,10 +201,16 @@
     ]
   },
   "vo": {
-    "intro": [],
-    "ear": "l2-hint",
+    "intro": [
+      "l1-request"
+    ],
+    "help": [
+      "l1-help",
+      "help-slot"
+    ],
+    "ear": "l1-goal",
     "win": [
-      "win-bravo-he"
+      "win-bravo"
     ],
     "failByReason": {}
   },

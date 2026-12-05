@@ -251,11 +251,11 @@ test.describe('workshop-features: part-name queue dropped on Play', () => {
     }
     const ready = (await infoOf<PackInfo>(page))!;
     await page.mouse.click(centre(ready.rects.robot as Rect).x, centre(ready.rects.robot as Rect).y);
-    // Bip's L4 hint is 1.088s at the in-game rate 1.2 (~0.91s). Wait until it has started, then drag and tap Play at
+    // Bip's first L4 help line is ~2.5s at the in-game rate 1.2 (~2.1s). Wait until it has started, then drag and tap Play at
     // once so the part-name is still queued. The old fixed 350ms + 200ms + "Play within 1.2s" window often overran the
     // hint on CI, so the name started before Play and the assertion failed as a flake.
     const isPartName = (l: { lineId: string }) => /^vo-(en|fr|he)-part-/.test(l.lineId);
-    await expect.poll(async () => (await getSpokenLines(page)).some((l) => l.lineId === 'vo-he-ws-l04-hint')).toBe(true);
+    await expect.poll(async () => (await getSpokenLines(page)).some((l) => l.lineId === 'vo-fr-ws-l04-hint')).toBe(true);
     const now = (await infoOf<PackInfo>(page))!;
     const plank = now.rects['part-plank'] as Rect;
     const p1 = now.rects['socket-P1'] as Rect | undefined;

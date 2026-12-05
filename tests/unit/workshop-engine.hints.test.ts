@@ -174,10 +174,11 @@ describe('workshop engine hints: the full6-fail-plan hook', () => {
     tray: [{ part: 'ramp', count: 1, variants: ['down-right', 'down-left'], flip: 'tap' }, { part: 'plank', count: 2, flip: 'none' }],
     solutions: [{ R1: { part: 'ramp', variant: 'down-right' }, P1: { part: 'plank' }, P2: { part: 'plank' } }],
     hints: { ladder: 'full-6', glowOrder: ['R1', 'P1', 'P2'] },
-    vo: { ...LEVELS[4].vo, ear: 'l2-hint', failByReason: { 'no-goal': ['l3-hint'] } },
+    vo: { ...LEVELS[4].vo, help: ['l2-help', 'help-slot'], ear: 'l2-hint', failByReason: { 'no-goal': ['l3-help'] } },
     hooks: { failPlan: 'full6-fail-plan' },
   };
-  const HINT = 'vo-he-ws-l02-hint';
+  const HINT = 'vo-fr-ws-l02-hint'; // help[0] (French)
+  const HINT2 = 'vo-fr-robot-help-slot'; // help[1], the more explicit French line
   const st = (ramp: string | null, p1: string | null, p2: string | null, variant = 'down-right'): PartState[] => [
     { id: 'ramp', kind: 'ramp', socketId: ramp, variant },
     { id: 'plank1', kind: 'plank', socketId: p1 },
@@ -191,17 +192,17 @@ describe('workshop engine hints: the full6-fail-plan hook', () => {
   });
 
   it('rung 1: the reason lines when the config has them, else the hint line; no glow, ghost, trajectory or Bip', () => {
-    expect(plan(1, undefined, 'no-goal')).toMatchObject({ rung: 1, hint: { lineId: 'vo-he-ws-l03-hint', glow: null }, voices: ['vo-he-ws-l03-hint'] });
+    expect(plan(1, undefined, 'no-goal')).toMatchObject({ rung: 1, hint: { lineId: 'vo-fr-ws-l03-hint', glow: null }, voices: ['vo-fr-ws-l03-hint'] });
     const p = plan(1);
     expect(p).toMatchObject({ rung: 1, hint: { lineId: HINT, glow: null }, voices: [HINT], ghost: null, bip: null, trajectory: false });
   });
 
-  it('rung 2: the hint line again, still no glow', () => {
-    expect(plan(2, undefined, 'no-goal')).toMatchObject({ rung: 2, hint: { lineId: HINT, glow: null }, voices: [HINT], ghost: null, trajectory: false });
+  it('rung 2: the second, more explicit French help line, still no glow', () => {
+    expect(plan(2, undefined, 'no-goal')).toMatchObject({ rung: 2, hint: { lineId: HINT2, glow: null }, voices: [HINT2], ghost: null, trajectory: false });
   });
 
   it('rung 3: the next needed socket glows, « look » + breathe once', () => {
-    expect(plan(3)).toMatchObject({ rung: 3, hint: { lineId: 'vo-he-hint-look', glow: 'R1' }, voices: ['vo-he-hint-look', 'vo-he-robot-breathe'], ghost: null, trajectory: false });
+    expect(plan(3)).toMatchObject({ rung: 3, hint: { lineId: 'vo-fr-robot-regarde', glow: 'R1' }, voices: ['vo-fr-robot-regarde', 'vo-fr-hint-breathe'], ghost: null, trajectory: false });
   });
 
   it('rung 4: + the trajectory, a beep and no new line', () => {
@@ -209,7 +210,7 @@ describe('workshop engine hints: the full6-fail-plan hook', () => {
   });
 
   it('rung 5: + a ghost of the next needed part (following the current parts), « look »', () => {
-    expect(plan(5)).toMatchObject({ rung: 5, trajectory: true, trajectorySfx: null, ghost: { partId: 'ramp', socketId: 'R1', orientation: 'down-right' }, bip: null, voices: ['vo-he-hint-look'] });
+    expect(plan(5)).toMatchObject({ rung: 5, trajectory: true, trajectorySfx: null, ghost: { partId: 'ramp', socketId: 'R1', orientation: 'down-right' }, bip: null, voices: ['vo-fr-robot-regarde'] });
     expect(plan(5, st('R1', null, null)).ghost).toEqual({ partId: 'plank1', socketId: 'P1', orientation: 'upright' });
   });
 
@@ -225,7 +226,7 @@ describe('workshop engine hints: the full6-fail-plan hook', () => {
     expect(p.bipSfx).toBeNull();
     expect(p.ghost).toEqual({ partId: 'plank2', socketId: 'P2', orientation: 'upright' });
     expect(p.hint?.glow).toBe('P2');
-    expect(p.voices).toEqual(['vo-he-hint-look']);
+    expect(p.voices).toEqual(['vo-fr-robot-regarde']);
     // a wrong facing as the only thing left is the last part too
     expect(plan(7, st('R1', 'P1', 'P2', 'down-left')).bip).toBeNull();
   });
