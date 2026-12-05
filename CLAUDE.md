@@ -4,7 +4,7 @@ Guidelines for Claude Code in this repository. `AGENTS.md` and `docs/PROCESS.md`
 
 ## Language and in-session token rules
 
-See `AGENTS.md`.
+See `AGENTS.md`. Kid-facing game content is French; the parent area and menus stay Hebrew. English is dropped for now.
 
 ## Role
 

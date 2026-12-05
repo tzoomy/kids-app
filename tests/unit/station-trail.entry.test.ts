@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import he from '../../src/content/i18n/he.json';
 import { renderGamePicker } from '../../src/ui/picker/gamePicker';
 import { PICKER_EMPTY_TEST_ID, STATION_TRAIL_TEST_ID, WORLD_GAMES } from '../../src/ui/picker/pickerModel';
@@ -7,6 +7,7 @@ import { buildTrail, collectTrailGames, worldEntry } from '../../src/ui/picker/t
 import type { GamePickerOptions } from '../../src/ui/picker/gamePicker';
 import type { WorldEntry } from '../../src/ui/picker/trailModel';
 import * as worldTrail from '../../src/worlds/worldTrail';
+import { LEISURE_PENDING_RETURN, pendingReturnForLaunch, setPendingWorldReturn, takePendingWorldReturn } from '../../src/worlds/pendingWorldReturn';
 import { loadAnimalRestaurant, loadKitchenOrchestra, loadLetterMonster, loadPotionLab, loadTravelSuitcase, loadWordTrain } from '../../src/content/loadContent';
 
 /** Contract of the helper the implementation step adds to src/worlds/worldTrail.ts. Looked up by name so this file type-checks (and fails at runtime) until it exists. */
@@ -75,5 +76,33 @@ describe('station trail: map entry path per entry kind', () => {
     expect(root.querySelector(`[data-testid="${STATION_TRAIL_TEST_ID}"]`)).not.toBeNull();
     expect(root.querySelector(`[data-testid="${PICKER_EMPTY_TEST_ID}"]`)).toBeNull();
     expect(root.querySelectorAll('.picker-card')).toHaveLength(stationIds.length);
+  });
+});
+
+// Spec: docs/specs/station-trail.md "Leaving". A station pick leaves its world's trail pending, and the next map
+// visit (the game's back) takes it once and reopens that trail.
+describe('station trail: back from a game reopens its house trail (one-shot pending return)', () => {
+  afterEach(() => {
+    takePendingWorldReturn();
+  });
+
+  it('[AC-01] a pick on a house trail leaves that world pending; the leisure picker leaves "leisure"', () => {
+    expect(pendingReturnForLaunch('trail', 'language-house')).toBe('language-house');
+    expect(pendingReturnForLaunch('trail', 'nature-lab')).toBe('nature-lab');
+    expect(pendingReturnForLaunch('leisure')).toBe(LEISURE_PENDING_RETURN);
+    expect(LEISURE_PENDING_RETURN).toBe('leisure');
+  });
+
+  it('[AC-01] a direct single-game world, the Wardrobe and the egg button leave nothing pending (bare map)', () => {
+    expect(pendingReturnForLaunch('direct', 'art-studio')).toBeNull();
+    expect(pendingReturnForLaunch('wardrobe')).toBeNull();
+    expect(pendingReturnForLaunch('egg')).toBeNull();
+  });
+
+  it('[AC-01] the pending return is taken once: the second take is null', () => {
+    expect(takePendingWorldReturn()).toBeNull();
+    setPendingWorldReturn(pendingReturnForLaunch('trail', 'language-house'));
+    expect(takePendingWorldReturn()).toBe('language-house');
+    expect(takePendingWorldReturn()).toBeNull();
   });
 });

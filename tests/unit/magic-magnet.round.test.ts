@@ -148,7 +148,7 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
         lang: 'en',
         audioOnly: false,
       }),
-    ).toEqual([introLine(content, 'free')]);
+    ).toEqual([introLine(content, 'free', 'en')]);
 
     expect(
       roundStartLines(content, {
@@ -168,7 +168,7 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
         lang: 'en',
         audioOnly: false,
       }),
-    ).toEqual([introLine(content, 'predict'), ...askLines(content, 'nail', 'en')]);
+    ).toEqual([introLine(content, 'predict', 'en'), ...askLines(content, 'nail', 'en')]);
 
     expect(
       roundStartLines(content, {
@@ -188,7 +188,7 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
         lang: 'fr',
         audioOnly: true,
       }),
-    ).toEqual([introLine(content, 'predict'), wordLine(content, 'nail', 'fr')]);
+    ).toEqual([introLine(content, 'predict', 'fr'), wordLine(content, 'nail', 'fr')]);
 
     expect(questionLines(content, 'ball', 'en', false)).toEqual(askLines(content, 'ball', 'en'));
     expect(questionLines(content, 'ball', 'fr', true)).toEqual([wordLine(content, 'ball', 'fr')]);

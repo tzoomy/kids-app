@@ -118,13 +118,15 @@ test.describe('sink or float', () => {
     expect(info.level).toBe(1);
     expect(info.mode).toBe('free');
 
-    await waitForSpokenLine(page, (l) => l.lineId === 'sinkFloat.intro.free.he' && l.lang === 'he');
+    await waitForSpokenLine(page, (l) => l.lineId === 'sinkFloat.intro.free.fr' && l.lang === 'fr');
     const firstVisitLines = await getSpokenLines(page);
-    expect(firstVisitLines.filter((l) => l.lineId === 'sinkFloat.intro.free.he')).toHaveLength(1);
+    expect(firstVisitLines.filter((l) => l.lineId === 'sinkFloat.intro.free.fr')).toHaveLength(1);
 
     const spokenBeforeReentry = firstVisitLines.length;
     await tapTestId(page, 'hud-back');
     await waitForScene(page, 'MapScene');
+    // Back reopened the Science World trail: close it, then tap the building again.
+    await tapTestId(page, 'game-picker-close');
 
     await tapMapBuilding(page, 'science-world');
     await tapTestId(page, 'game-picker-sink-or-float');
@@ -133,12 +135,12 @@ test.describe('sink or float', () => {
 
     await waitForSpokenLine(
       page,
-      (l) => l.lineId === 'sinkFloat.intro.free.he' && l.lang === 'he',
+      (l) => l.lineId === 'sinkFloat.intro.free.fr' && l.lang === 'fr',
       10_000,
       spokenBeforeReentry,
     );
     const reentryLines = await getSpokenLines(page, spokenBeforeReentry);
-    expect(reentryLines.filter((l) => l.lineId === 'sinkFloat.intro.free.he')).toHaveLength(1);
+    expect(reentryLines.filter((l) => l.lineId === 'sinkFloat.intro.free.fr')).toHaveLength(1);
   });
 
   test('[AC-05] [AC-fr-first] @single-orientation predict mode (age 5): speaks the predict-mode intro line in the round language on entry before any tap', async ({

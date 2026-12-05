@@ -7,7 +7,7 @@ This is parent-area infrastructure, not a game: no learning goals, art, voice or
 
 ## Summary
 
-A parent opens Parent Settings, taps a girl's card, and sees one short page: **Name**, **Age track**, **Language**, and, for the age5 track only, **French level boost** and **generic difficulty** (רגיל / מאתגר), then the leisure balance controls (`איפוס יתרה`, `+5 דק׳`), and at the bottom one child-wide **איפוס התקדמות**. There is no per-game level list, no per-game `−` / `+` / Reset, and no world headings.
+A parent opens Parent Settings, taps a girl's card, and sees one short page: **Name**, **Age track**, **Language** (locked to French; the label stays Hebrew), and, for the age5 track only, **French level boost** and **generic difficulty** (רגיל / מאתגר), then the leisure balance controls (`איפוס יתרה`, `+5 דק׳`), and at the bottom one child-wide **איפוס התקדמות**. There is no per-game level list, no per-game `−` / `+` / Reset, and no world headings.
 
 ## Learning goals
 
@@ -25,7 +25,7 @@ Not applicable. The page only changes where age5 games start and lets the parent
 
 ### Profile page (`src/ui/parent.ts`)
 
-1. Name (`parent-profile-name`), Age track (`parent-profile-age-track`: `age2` / `age5`), Language (`parent-profile-languages`: `both` / `en` / `fr`). Every change is committed at once (`onProfileChange`) and persisted without the main Save.
+1. Name (`parent-profile-name`), Age track (`parent-profile-age-track`: `age2` / `age5`), Language (`parent-profile-languages`: locked to `fr`, Hebrew label; English is dropped). Name and age-track changes are committed at once (`onProfileChange`) and persisted without the main Save.
 2. **age5 only** (hidden for age2, also when the age select is switched live): French boost (`parent-profile-start-french-higher`) and difficulty (`parent-profile-difficulty`: `regular` / `challenging`), each with a hint that explains that already-started games below the new floor are raised (French only for the boost; every game for מאתגר) and that switching off does not lower earned progress.
 3. Leisure: totals line, `parent-profile-reset-balance`, `plus-five-<id>`, unchanged.
 4. **איפוס התקדמות** (`parent-profile-reset-progress`) at the bottom, above Back. Two-step **inline** confirmation (no `window.confirm`): the first tap swaps the button for a confirmation text (`parent-profile-reset-progress-confirm-text`), `parent-profile-reset-progress-confirm` and `parent-profile-reset-progress-cancel`. Cancel returns to the single button; confirm calls `onResetProgress(profileId)` and the parent stays on the profile page. Leaving the page drops a pending confirmation.
@@ -74,7 +74,7 @@ Not a game. Journey: profile select → `parent-gate-btn` (under `?e2e=1` the mu
 | AC-10 | Cancel (or leaving the page) after the first tap resets nothing | 1 | unit | both | |
 | AC-11 | E2E: on a real age5 profile the French boost and מאתגר lift seeded started skills in storage (fr only / all, clamped, high levels kept, age2 untouched), persist across Back and reload, and toggling back lowers nothing | 1 | e2e+seed | both | `localStorage` seed |
 | AC-12 | E2E: reset progress asks twice, cancel keeps skills and Workshop progress, confirm clears this child's skills and her Mystery Egg / Workshop progress and keeps her difficulty, language and balance and the other child's skills and Workshop progress | 1 | e2e+seed | both | `localStorage` seed |
-| AC-13 | E2E: a language set on her page is saved per profile, reloads, and drives her game; two profiles hold different languages | 1 | e2e | @single-orientation | |
+| AC-13 | E2E: the profile language control is locked to French (Hebrew label) for every profile, reloads as French, and drives her game in French | 1 | e2e | @single-orientation | |
 | AC-14 | E2E: on a 360 px phone the page does not overflow and its tap targets (Back, reset progress, its confirm and cancel, reset balance, +5) are at least 44 px | 1 | e2e | both | |
 | AC-15 | E2E: the main settings screen has no global language select and lists both girls as cards of at least 44 px | 1 | e2e | @single-orientation | |
 | AC-16 | E2E: `+5 דק׳` returns to the same profile page | 1 | e2e | @single-orientation | |
@@ -92,3 +92,4 @@ Not applicable. No new voice lines; Hebrew parent-addressed text is in `src/cont
 - 2026-11-24: created. Per-game level controls removed (supersedes the 2026-11-23 per-game rows); generic profile page, start-floor lift on switching ON, one child-wide progress reset.
 - `2026-12-03` — the existing איפוס התקדמות also resets this child's Workshop / Mystery Egg progress (`workshopLevel` = 1, completions, nest/egg pieces, entrySeen, intro); `#150`'s monotonic merge only applies when `epoch` matches, so a stale save cannot restore a reset. No new button — decided from the owner's bug report, no product change
 - `2026-12-03` — reset `epoch` is `max(stored.epoch + 1, now, lastIssued + 1)` so two overlapping resets cannot share an epoch; AC-12 wording includes Workshop progress — implementer's follow-up to #154, no product change
+- 2026-12-05 — language control locked to French only (English dropped; Maor's French-first decision). Labels stay Hebrew.

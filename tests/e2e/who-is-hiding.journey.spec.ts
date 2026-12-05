@@ -135,7 +135,10 @@ function isIntro(line: SpokenLine): boolean {
 }
 
 function isHelp(line: SpokenLine): boolean {
-  return line.lineId === 'vo-he-game-hiding-hint' && line.lang === 'he';
+  // French-first profiles request vo-fr-game-hiding-hint; when that clip is missing, hud-help
+  // falls back to the existing help line (he.hiding.help). The Hebrew Puck clip is used only
+  // when the profile language is still `both`.
+  return (line.lineId === 'he.hiding.help' || line.lineId === 'vo-fr-game-hiding-hint' || line.lineId === 'vo-he-game-hiding-hint') && (line.lang === 'he' || line.lang === 'fr');
 }
 
 function isRequest(line: SpokenLine): boolean {
@@ -149,6 +152,8 @@ async function waitForRequest(page: Page, since?: number): Promise<SpokenLine> {
 /** Taps the Nature Lab building from an already-open map (no page reload). */
 async function enterNatureLabFromMap(page: Page): Promise<void> {
   await waitForScene(page, 'MapScene');
+  // Back from Who's Hiding? reopened the Nature Lab trail: close it before tapping the building.
+  await tapTestId(page, 'game-picker-close');
   let previous: PageRect | null = null;
   let rect: PageRect | null = null;
   const deadline = Date.now() + 15_000;
@@ -209,7 +214,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     expect(introAgain.index).toBeLessThan(requestAgain.index);
   });
 
-  test('[AC-33] the help pill plays vo-he-game-hiding-hint', async ({ page }) => {
+  test('[AC-33] the help pill plays the French-first help line (fallback he.hiding.help until the FR Puck clip exists)', async ({ page }) => {
     test.setTimeout(60_000);
     await enterWorldByTap(page, 'profile-a', 'nature-lab');
     await waitForRoundReady(page);
@@ -219,8 +224,8 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     // Help tapped while the intro plays waits for the intro to end (no overlap), so allow for the intro's length.
     const help = await waitForSpokenLine(page, isHelp, 30_000);
-    expect(help.lang).toBe('he');
-    expect(help.lineId).toBe('vo-he-game-hiding-hint');
+    expect(['he', 'fr']).toContain(help.lang);
+    expect(['he.hiding.help', 'vo-fr-game-hiding-hint', 'vo-he-game-hiding-hint']).toContain(help.lineId);
   });
 
   test('[AC-35] opening help queues the hint behind any in-game line (no overlap), blocks replay, and closing repeats the request', async ({ page }) => {

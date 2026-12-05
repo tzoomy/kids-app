@@ -25,8 +25,6 @@ import { bounce, hintPulse, popIn, popOut, tweenAsync, wait } from '../../anim/t
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect } from '../../testing/pageRect';
 import type { Lang } from '../templates/choiceServe';
-import { nextRoundLanguage } from '../restaurant/trialTracker';
-import { taskInstructionLang, type TaskTrack } from '../../core/audio/taskInstruction';
 import {
   HELP_LINE,
   MISSING_GIVE_LINE,
@@ -63,15 +61,15 @@ import {
 } from './picnicArt';
 import { PICNIC_LINE_TEXT } from './picnicVoice';
 import type { PicnicInfo } from './types';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
 import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
 export type { PicnicInfo, PicnicPassengerInfo, PicnicTask, PageRect } from './types';
 
 /** Longest wait for a Hebrew guidance line before the game moves on (device TTS can hang without a voice). */
-const HE_LINE_MAX_MS = 3600;
-/** Long enough for the Puck picnic hint (~3.9 s); HE_LINE_MAX_MS is shorter than that clip. */
+const LINE_MAX_MS = 3600;
+/** Long enough for the Puck picnic hint (~3.9 s); LINE_MAX_MS is shorter than that clip. */
 const HINT_LINE_MAX_MS = 8000;
 /** Longest wait for one English or French token. */
 const WORD_LINE_MAX_MS = 1600;
@@ -99,8 +97,8 @@ export class PicnicScene extends Phaser.Scene {
   private round: TrainRound | null = null;
   private tracker: PicnicTrialTracker | null = null;
   private roundLevel = 1;
-  private roundLang: Lang = 'en';
-  private track: TaskTrack = 'age5';
+  /** French-first: every round, both age tracks, runs in French. */
+  private roundLang: Lang = 'fr';
   private ready = false;
   private replayButton?: ReplayButtonHandle;
   private tries = 0;
@@ -139,7 +137,6 @@ export class PicnicScene extends Phaser.Scene {
     const profileId = this.context.requireProfileId();
     const profile = this.context.store.getState().profiles.find((p) => p.id === profileId);
     const track = profile?.ageTrack ?? 'age5';
-    this.track = track;
     const adaptive = this.content.adaptive;
     this.ageConfig = this.content.ageTracks[track];
     this.meta = buildMeta({ levelCount: adaptive.levels.length, tracks: adaptive.tracks, rules: adaptive.rules });
@@ -186,7 +183,7 @@ export class PicnicScene extends Phaser.Scene {
     this.buildHud();
     this.replayButton = createReplayButton(this, { game: 'picnic', spot: replaySpot(this.scale.width, this.scale.height), depth: 900, onTap: () => this.onReplayButton() });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
-    this.startRound(true);
+    this.startRound();
     window.__GAME_READY__ = true;
   }
 
@@ -300,7 +297,7 @@ export class PicnicScene extends Phaser.Scene {
   private showHelp(): void {
     this.session.reportInteraction();
     this.helpOpen = true;
-    void this.say(homeGameHintRequest('picnic', homeGameHintLang(this.context.languageSetting()), { ...HELP_LINE, text: PICNIC_LINE_TEXT[HELP_LINE.lineId] ?? '' }), HINT_LINE_MAX_MS);
+    void this.say(homeGameHintRequest('picnic', 'fr', { ...HELP_LINE, text: PICNIC_LINE_TEXT[HELP_LINE.lineId] ?? '' }), HINT_LINE_MAX_MS);
     this.context.shell.showHelp(PICNIC_LINE_TEXT[HELP_LINE.lineId] ?? '', () => {
       this.helpOpen = false;
       this.session.reportInteraction();
@@ -338,9 +335,9 @@ export class PicnicScene extends Phaser.Scene {
     return this.say(numberLine(n, this.roundLang), WORD_LINE_MAX_MS);
   }
 
-  /** The train's primary task ask: Hebrew for age 2, the round's learning language for age 5. Misses and help stay Hebrew. */
+  /** The train's primary task ask, in French for both age tracks. */
   private currentAsk(plan: TrainPlan): LineRequest {
-    return askLine(plan, taskInstructionLang(this.track, this.roundLang));
+    return askLine(plan);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -351,7 +348,7 @@ export class PicnicScene extends Phaser.Scene {
    * Level timing: the train's level is read here, once per round, and the plan is fixed for the train. A level change
    * recorded during the train (right after a wrong tap or at the finish) is shown from the NEXT train.
    */
-  private startRound(first: boolean): void {
+  private startRound(): void {
     const token = ++this.token;
     this.hintTimer?.remove();
     this.ready = false;
@@ -359,7 +356,7 @@ export class PicnicScene extends Phaser.Scene {
     this.lockedUntil = 0;
     this.session.reportCelebrating(false);
 
-    this.roundLang = nextRoundLanguage(first ? null : this.roundLang, this.skills.atRoundBoundary(this.roundLang), this.context.languageSetting());
+    this.roundLang = 'fr';
     this.roundLevel = this.skills.level(this.roundLang);
     const levers = levelLevers(this.content.adaptive.levels[this.roundLevel - 1]);
     // The engine chooses the train size among the level's candidates (a known size right after a level drop).
@@ -380,7 +377,7 @@ export class PicnicScene extends Phaser.Scene {
       if (token !== this.token) return;
       this.positionZones();
       this.ready = true;
-      void this.say(this.currentAsk(this.plan!), HE_LINE_MAX_MS);
+      void this.say(this.currentAsk(this.plan!), LINE_MAX_MS);
       this.scheduleHint(token);
     })();
   }
@@ -598,7 +595,7 @@ export class PicnicScene extends Phaser.Scene {
       const card = this.cardViews.find((c) => c.value === this.plan?.target);
       if (card) void this.pulse(card.root, 1);
     }
-    void this.say(this.currentAsk(this.plan!), HE_LINE_MAX_MS);
+    void this.say(this.currentAsk(this.plan!), LINE_MAX_MS);
   }
 
   private pulse(target: Phaser.GameObjects.Container, restScale: number): Promise<void> {
@@ -615,7 +612,7 @@ export class PicnicScene extends Phaser.Scene {
     this.session.reportInteraction();
     if (!this.plan) return;
     this.tracker?.onReplay();
-    void this.say(this.currentAsk(this.plan), HE_LINE_MAX_MS);
+    void this.say(this.currentAsk(this.plan), LINE_MAX_MS);
     // A replay is activity: restart the idle-hint countdown (age 2, before the trial's hint or result).
     if (this.ready && this.tracker && !this.tracker.isHinted && !this.tracker.isRecorded) this.scheduleHint(this.token);
   }
@@ -728,7 +725,7 @@ export class PicnicScene extends Phaser.Scene {
     });
     this.refreshTally();
     if (this.goFlag) void this.pulse(this.goFlag, 1);
-    void this.say(WRONG_COUNT_LINE, HE_LINE_MAX_MS);
+    void this.say(WRONG_COUNT_LINE, LINE_MAX_MS);
     this.scheduleHint(this.token);
   }
 
@@ -745,7 +742,7 @@ export class PicnicScene extends Phaser.Scene {
       for (const view of this.passengers.values()) {
         if (!round.hasItem(view.plan.id)) void this.pulse(view.character.root, view.character.root.scaleX);
       }
-      void this.say(WRONG_COUNT_LINE, HE_LINE_MAX_MS);
+      void this.say(WRONG_COUNT_LINE, LINE_MAX_MS);
       this.scheduleHint(this.token);
       return;
     }
@@ -768,7 +765,7 @@ export class PicnicScene extends Phaser.Scene {
     if (token !== this.token) return;
     await this.say(numberLine(missing, this.roundLang), WORD_LINE_MAX_MS);
     if (token !== this.token) return;
-    await this.say(MISSING_GIVE_LINE, HE_LINE_MAX_MS);
+    await this.say(MISSING_GIVE_LINE, LINE_MAX_MS);
     if (token !== this.token) return;
     this.ready = true;
     this.scheduleHint(token);
@@ -791,7 +788,7 @@ export class PicnicScene extends Phaser.Scene {
         void this.pulse(free.character.root, free.character.root.scaleX);
         if (free.ghost) void this.pulse(free.ghost, 1);
       }
-      void this.say(WRONG_GIVEN_LINE, HE_LINE_MAX_MS);
+      void this.say(WRONG_GIVEN_LINE, LINE_MAX_MS);
       this.scheduleHint(this.token);
       return;
     }
@@ -875,7 +872,7 @@ export class PicnicScene extends Phaser.Scene {
     const juice = Juice.for(this);
     juice.burst('confetti', this.scale.width / 2, this.scale.height * 0.35);
     for (const view of this.passengers.values()) void view.character.happy();
-    await this.say(READY_LINE, HE_LINE_MAX_MS);
+    await this.say(READY_LINE, LINE_MAX_MS);
     if (token !== this.token) return;
 
     // The train sets off: it slides out of the screen (basic animation; Pass 2 adds the chug and steam).
@@ -885,6 +882,6 @@ export class PicnicScene extends Phaser.Scene {
     this.session.reportCelebrating(false);
     await wait(this, ROUND_END_HOLD_MS);
     if (token !== this.token) return;
-    this.startRound(false);
+    this.startRound();
   }
 }

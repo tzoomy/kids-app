@@ -83,16 +83,15 @@ describe('main parent settings screen', () => {
     expect(root.querySelector<HTMLInputElement>('input[type="number"]')!.value).toBe('17');
   });
 
-  it('Save sends the typed time fields and the profile edits including languages', () => {
+  it('Save sends the typed time fields and the profile edits including the locked French language', () => {
     mount();
     click('parent-open-profile-b');
-    setSelect('parent-profile-languages', 'fr');
     click('parent-profile-back');
     click('parent-save-btn');
     const [settings, edits] = (cb.onSave as ReturnType<typeof vi.fn>).mock.calls[0] as [AppState['settings'], ParentProfileEdit[]];
     expect(settings.learnMinutes).toBe(10);
     expect(edits.find((e) => e.id === 'b')).toMatchObject({ languages: 'fr', ageTrack: 'age5', startFrenchHigher: false, difficulty: 'regular' });
-    expect(edits.find((e) => e.id === 'a')?.languages).toBe('both');
+    expect(edits.find((e) => e.id === 'a')?.languages).toBe('fr');
   });
 });
 
@@ -114,27 +113,26 @@ describe('press-through', () => {
 });
 
 describe('profile page: language, French-higher, difficulty', () => {
-  it('each profile keeps its own language (a en, b fr) and the page reflects it', () => {
+  it('the language control is locked to French for every profile, with a Hebrew label', () => {
     mount('a');
-    setSelect('parent-profile-languages', 'en');
+    const aSelect = must<HTMLSelectElement>('parent-profile-languages');
+    expect(aSelect.value).toBe('fr');
+    expect(aSelect.disabled).toBe(true);
+    expect(aSelect.textContent).toContain('צרפתית');
+    expect([...aSelect.options].map((o) => o.value)).toEqual(['fr']);
     click('parent-profile-back');
     click('parent-open-profile-b');
-    expect(must<HTMLSelectElement>('parent-profile-languages').value).toBe('both');
-    setSelect('parent-profile-languages', 'fr');
-    click('parent-profile-back');
-    click('parent-open-profile-a');
-    expect(must<HTMLSelectElement>('parent-profile-languages').value).toBe('en');
-    click('parent-profile-back');
-    click('parent-open-profile-b');
-    expect(must<HTMLSelectElement>('parent-profile-languages').value).toBe('fr');
-    expect(cb.edits.some((e) => e.id === 'b' && e.languages === 'fr')).toBe(true);
-    expect(cb.edits.some((e) => e.id === 'a' && e.languages === 'en')).toBe(true);
+    const bSelect = must<HTMLSelectElement>('parent-profile-languages');
+    expect(bSelect.value).toBe('fr');
+    expect(bSelect.disabled).toBe(true);
+    expect(bSelect.textContent).toContain('צרפתית');
   });
 
-  it('shows the profile language from the state when it is already saved', () => {
-    state.profiles[1].languages = 'fr';
+  it('shows French even when a stored profile still has an old en value', () => {
+    state.profiles[1].languages = 'en';
     mount('b');
     expect(must<HTMLSelectElement>('parent-profile-languages').value).toBe('fr');
+    expect(must<HTMLSelectElement>('parent-profile-languages').disabled).toBe(true);
   });
 
   it('offers French-higher and difficulty for age5 only', () => {
@@ -213,11 +211,11 @@ describe('profile page: generic across games', () => {
     expect(q('parent-profile-difficulty')).toBeNull();
   });
 
-  it('[AC-02] changing the age track, name or language alone reports no start-option change', () => {
+  it('[AC-02] changing the age track or name alone reports no start-option change, and language stays French', () => {
     mount('b');
     setSelect('parent-profile-age-track', 'age2');
-    setSelect('parent-profile-languages', 'fr');
-    for (const edit of cb.edits) expect(edit).toMatchObject({ startFrenchHigher: false, difficulty: 'regular' });
+    expect(must<HTMLSelectElement>('parent-profile-languages').value).toBe('fr');
+    for (const edit of cb.edits) expect(edit).toMatchObject({ startFrenchHigher: false, difficulty: 'regular', languages: 'fr' });
   });
 });
 
@@ -247,7 +245,6 @@ describe('profile page: reset progress (two-step inline confirm)', () => {
 
   it('[AC-08] the second step (confirm) resets exactly this profile once and commits pending edits first', () => {
     mount('b');
-    setSelect('parent-profile-languages', 'fr');
     click('parent-profile-reset-progress');
     click('parent-profile-reset-progress-confirm');
     expect(cb.onResetProgress).toHaveBeenCalledTimes(1);

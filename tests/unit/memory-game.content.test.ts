@@ -1,4 +1,4 @@
-// Memory Game content and wiring (docs/specs/memory-game.md AC-02, AC-13, AC-17).
+// Memory Game content and wiring (docs/specs/memory-game.md AC-02, AC-13, AC-18).
 import { describe, expect, it } from 'vitest';
 import { MemoryPairsFileSchema } from '@/content/schema';
 import { loadMemoryGame, loadWorlds } from '@/content/loadContent';
@@ -66,14 +66,14 @@ describe('memory-game content', () => {
     }
   });
 
-  it('[AC-17] every related pair has a French relation sentence and no identical pair has one', () => {
+  it('[AC-18] every related pair has a French relation sentence and no identical pair has one', () => {
     for (const pair of content.pairs) {
       if (pair.kind === 'related') expect(pair.relationFr?.trim().length ?? 0, pair.id).toBeGreaterThan(0);
       else expect(pair.relationFr, pair.id).toBeUndefined();
     }
   });
 
-  it('[AC-17] the schema rejects relationFr on an identical pair and a blank one on a related pair', () => {
+  it('[AC-18] the schema rejects relationFr on an identical pair and a blank one on a related pair', () => {
     const clone = () => JSON.parse(JSON.stringify(memoryPairsJson)) as { pairs: any[] };
     const ident = clone();
     ident.pairs.find((p) => p.kind === 'identical').relationFr = 'Le chat et le chat.';

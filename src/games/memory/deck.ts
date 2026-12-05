@@ -8,6 +8,17 @@ export function isPairCount(n: number): n is MemoryPairCount {
   return (MEMORY_PAIR_COUNTS as readonly number[]).includes(n);
 }
 
+export type MemoryMode = 'identical' | 'related';
+
+export function isMemoryMode(value: unknown): value is MemoryMode {
+  return value === 'identical' || value === 'related';
+}
+
+/** Pairs of one mode; the picker grid, count pool, Start and Surprise use this subset. */
+export function pairsOfKind(pairs: readonly MemoryPair[], kind: MemoryMode): MemoryPair[] {
+  return pairs.filter((p) => p.kind === kind);
+}
+
 /** Deterministic 32-bit PRNG (mulberry32): the same seed always gives the same sequence. */
 export function seededRandom(seed: number): () => number {
   let a = seed >>> 0;
@@ -176,7 +187,7 @@ export function nameLines(item: MemoryCardItem): Array<{ lineId: string; lang: '
   ];
 }
 
-/** The French sentence said when a related pair is found (AC-17); undefined for identical pairs or a pair without one. */
+/** The French sentence said when a related pair is found (AC-18); undefined for identical pairs or a pair without one. */
 export function relationLine(pair: MemoryPair): { lineId: string; lang: 'fr'; text: string } | undefined {
   if (pair.kind !== 'related' || !pair.relationFr) return undefined;
   return { lineId: `memory.${pair.id}.relation.fr`, lang: 'fr', text: pair.relationFr };
