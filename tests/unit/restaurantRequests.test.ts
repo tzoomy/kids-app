@@ -354,7 +354,7 @@ describe('L7 second food after a drop', () => {
 });
 
 describe('audio for the new request lines', () => {
-  it('attr and not lines have recorded clips; pair lines still use device TTS', () => {
+  it('attr and not lines have recorded clips; French pair lines have clips; English pair lines still use device TTS', () => {
     const manifest = loadAudioManifest();
     const rounds = [L6, L7, L8].flatMap((level) =>
       ['en', 'fr'].flatMap((lang) =>
@@ -362,7 +362,8 @@ describe('audio for the new request lines', () => {
       ),
     );
     for (const r of rounds) {
-      if (r.lineId.startsWith('pair.')) expect(manifest[r.lineId], r.lineId).toBeUndefined();
+      // French two-item requests were recorded in the French-first TTS batch; English pairs are still pending.
+      if (r.lineId.startsWith('pair.') && r.lineId.endsWith('.en')) expect(manifest[r.lineId], r.lineId).toBeUndefined();
       else expect(manifest[r.lineId], r.lineId).toBeDefined();
     }
   });

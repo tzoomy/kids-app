@@ -3,17 +3,23 @@
 
 Usage (from the repo root, with GEMINI_API_KEY in the environment):
     python scripts/tts/generate_voice.py [--dry-run] [--max-requests N] [--resplit-only]
+    python scripts/tts/generate_voice.py --lang fr --max-requests 8
+    python scripts/tts/generate_voice.py --refresh-queue
 
 - Line list comes from src/content/games/animal-restaurant.json (food prompts,
   thanks, and attr.* / not.* colour lines, en + fr), src/content/voice-lines-he.json
   (Hebrew guidance), and the decided Kitchen Orchestra French pan line
   (orchestra.play.pan.fr = "Joue sur la poêle !"), plus every game line in
   scripts/tts/game-lines.json (generated from the games' own line builders by
-  tests/unit/gameVoiceLines.test.ts; lines with the same language and text share one clip).
-- Lines that still need a clip are requested in priority order (pan line, then
-  Who's Hiding Hebrew, then restaurant attr/not, then anything else), one API
+  tests/unit/gameVoiceLines.test.ts; lines with the same language and text share one clip),
+  plus Memory card names in French from src/content/memory-pairs.json (memory.{item}.fr).
+- French lines that still need a clip are ordered by scripts/tts/fr-queue.json
+  (picnic asks, sorting, memory names, restaurant gaps, then the rest). Rebuild the
+  queue with --refresh-queue. Use --lang fr to request only French clips.
+- Lines that still need a clip are requested in priority order, one API
   request per batch. The free tier is treated as ~3 RPM / ~10 RPD; this script
   waits SLEEP_BETWEEN_S seconds between requests and stops immediately on 429.
+  Resume later by running the same --lang fr command; current clips are skipped.
 - Batches are separated by pause tags, then split locally on the n-1 longest
   silences (a single-line batch is just trimmed). The split can land on a pause
   inside a sentence: always listen to new clips. When a boundary is wrong, record
@@ -53,6 +59,8 @@ HE_LINES = ROOT / "src/content/voice-lines-he.json"
 MANIFEST = ROOT / "src/content/audio-manifest.json"
 HASHES = ROOT / "src/content/audio-text-hashes.json"
 GAME_LINES = ROOT / "scripts/tts/game-lines.json"
+MEMORY_PAIRS = ROOT / "src/content/memory-pairs.json"
+QUEUE = ROOT / "scripts/tts/fr-queue.json"
 AUDIO_DIR = ROOT / "public/audio"
 RAW_DIR = Path(os.environ.get("VOICE_RAW_DIR", ROOT.parent / "voice-p1" / "raw"))
 REPORT = RAW_DIR.parent / "report.json"
@@ -63,6 +71,9 @@ STYLE = "warm, cheerful, slow and clear, speaking to a 2 to 5 year old"
 LANG_CODES = {"en": "en-US", "fr": "fr-FR", "he": "he-IL"}
 PAUSE_TAG = "<long pause>"
 BATCH_MAX = {"en": 16, "fr": 16, "he": 15}
+# Short words (memory names, numbers) split more reliably in smaller batches.
+BATCH_MAX_SHORT = 8
+SHORT_TEXT_LIMIT = 28
 SLEEP_BETWEEN_S = 25
 SAMPLE_RATE = 24000
 API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
@@ -135,6 +146,7 @@ def collect_lines() -> list[dict]:
         lines.append({"id": f"he.{key}", "lang": "he", "text": text, "path": f"audio/he/{slug}.mp3"})
     lines.append(dict(POELE_LINE))
     lines.extend(game_lines(lines))
+    lines.extend(memory_lines(lines))
     return lines
 
 
@@ -171,6 +183,203 @@ def game_lines(existing: list[dict]) -> list[dict]:
     return out
 
 
+def memory_lines(existing: list[dict]) -> list[dict]:
+    """French Memory card names from memory-pairs.json (texts already on main).
+
+    The game asks for memory.{itemId}.fr (and the Hebrew twin, which is not recorded
+    here). Lines with the same French text share one clip. Hebrew Memory names stay
+    on device TTS; Bip's Hebrew help is owned by other lanes.
+    """
+    if not MEMORY_PAIRS.exists():
+        return []
+    data = json.loads(MEMORY_PAIRS.read_text(encoding="utf-8"))
+    by_text = {(l["lang"], l["text"]): l["path"] for l in existing}
+    used_paths = {l["path"] for l in existing}
+    out: list[dict] = []
+    seen_ids: set[str] = set()
+    for pair in data.get("pairs") or []:
+        for face in pair.get("faces") or []:
+            item_id = face.get("id")
+            text = (face.get("fr") or "").strip()
+            if not item_id or not text or item_id in seen_ids:
+                continue
+            seen_ids.add(item_id)
+            line_id = f"memory.{item_id}.fr"
+            key = ("fr", text)
+            path = by_text.get(key)
+            if path is None:
+                path = f"audio/fr/{game_slug(line_id, 'fr')}.mp3"
+                if path in used_paths:
+                    raise RuntimeError(f"clip path collision for {line_id}: {path}")
+                by_text[key] = path
+                used_paths.add(path)
+            out.append({
+                "id": line_id,
+                "lang": "fr",
+                "text": text,
+                "path": path,
+                "game": "memory-game",
+            })
+    return out
+
+
+def classify_fr_line(line: dict) -> tuple[int, str]:
+    """Priority (lower first) and group for a French line in fr-queue.json."""
+    lid = line["id"]
+    if (
+        lid.startswith("picnic.ask.one-each.")
+        or lid.startswith("picnic.ask.missing.")
+        or lid.startswith("picnic.ask.load.")
+    ):
+        return 10, "picnic-asks"
+    if lid.startswith("sorting.") or line.get("game") == "sorting-beds":
+        return 20, "sorting"
+    if lid.startswith("memory."):
+        return 30, "memory-names"
+    if lid.startswith("picnic.number."):
+        return 40, "picnic-numbers"
+    if lid.startswith("countattr."):
+        return 50, "restaurant-countattr"
+    if lid.startswith("pair."):
+        return 51, "restaurant-pairs"
+    if lid.startswith("picnic.ask.add.") or lid.startswith("picnic.ask.sub."):
+        return 60, "picnic-add-sub"
+    if line.get("combo") or lid.startswith("seq."):
+        return 90, "combo-rest"
+    return 80, "other"
+
+
+def unique_stale(lines: list[dict], hashes: dict) -> list[dict]:
+    stale: list[dict] = []
+    seen_paths: set[str] = set()
+    for line in lines:
+        if not clip_is_current(line, hashes) and line["path"] not in seen_paths:
+            seen_paths.add(line["path"])
+            stale.append(line)
+    return stale
+
+
+def lines_by_path(lines: list[dict]) -> dict[str, list[dict]]:
+    grouped: dict[str, list[dict]] = defaultdict(list)
+    for line in lines:
+        grouped[line["path"]].append(line)
+    return grouped
+
+
+def best_fr_class(path_lines: list[dict]) -> tuple[int, str, dict]:
+    """Lowest priority wins so a shared Memory name is not left in a later group."""
+    ranked = [(classify_fr_line(l), l) for l in path_lines]
+    (priority, group), chosen = min(ranked, key=lambda item: (item[0][0], item[1]["id"]))
+    return priority, group, chosen
+
+
+def write_fr_queue(lines: list[dict], hashes: dict) -> dict:
+    """Rewrite scripts/tts/fr-queue.json from French texts that have no current clip."""
+    by_path = lines_by_path(lines)
+    entries = []
+    for line in unique_stale(lines, hashes):
+        if line["lang"] != "fr":
+            continue
+        path_lines = [l for l in by_path[line["path"]] if l["lang"] == "fr"]
+        priority, group, chosen = best_fr_class(path_lines)
+        shared = sorted({l["id"] for l in path_lines})
+        entry = {
+            "id": chosen["id"],
+            "lang": "fr",
+            "text": chosen["text"],
+            "path": chosen["path"],
+            "game": chosen.get("game") or "core",
+            "priority": priority,
+            "group": group,
+            "combo": bool(chosen.get("combo")),
+            "status": "pending",
+        }
+        if len(shared) > 1:
+            entry["sharedIds"] = shared
+        entries.append(entry)
+    entries.sort(key=lambda e: (e["priority"], e["combo"], e["id"]))
+    by_group: dict[str, int] = {}
+    for e in entries:
+        by_group[e["group"]] = by_group.get(e["group"], 0) + 1
+    payload = {
+        "_comment": (
+            "Prioritized French TTS queue for the French-first work. Lists FR lines "
+            "whose text is already on main but have no current clip. Resume with: "
+            "python scripts/tts/generate_voice.py --lang fr --max-requests 8 "
+            "(requires GEMINI_API_KEY; stops on 429; never use a paid key). "
+            "Rebuild with --refresh-queue after new texts land on main. See scripts/tts/README.md."
+        ),
+        "updated": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "totals": {"pending": len(entries), "byGroup": by_group},
+        "lines": entries,
+    }
+    QUEUE.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return payload
+
+
+def refresh_queue_statuses(lines: list[dict], hashes: dict) -> None:
+    """Mark queue rows done when their clip is current; keep pending rows in order."""
+    if not QUEUE.exists():
+        write_fr_queue(lines, hashes)
+        return
+    data = json.loads(QUEUE.read_text(encoding="utf-8"))
+    current_paths = {l["path"] for l in lines if clip_is_current(l, hashes)}
+    current_ids = {l["id"] for l in lines if clip_is_current(l, hashes)}
+    known = {e["id"] for e in data.get("lines", [])}
+    known_paths = {e.get("path") for e in data.get("lines", [])}
+    for e in data.get("lines", []):
+        done = e["id"] in current_ids or e.get("path") in current_paths or any(
+            sid in current_ids for sid in e.get("sharedIds", [])
+        )
+        e["status"] = "done" if done else "pending"
+    # Append newly discovered missing FR lines (e.g. after a content update).
+    # Skip ids or paths already in the queue (shared clips must stay one row).
+    for line in unique_stale(lines, hashes):
+        if line["lang"] != "fr" or line["id"] in known or line["path"] in known_paths:
+            continue
+        priority, group = classify_fr_line(line)
+        data["lines"].append({
+            "id": line["id"],
+            "lang": "fr",
+            "text": line["text"],
+            "path": line["path"],
+            "game": line.get("game") or "core",
+            "priority": priority,
+            "group": group,
+            "combo": bool(line.get("combo")),
+            "status": "pending",
+        })
+        known.add(line["id"])
+    data["lines"].sort(key=lambda e: (e["priority"], e.get("combo", False), e["id"]))
+    by_group: dict[str, int] = {}
+    pending = 0
+    done = 0
+    for e in data["lines"]:
+        if e.get("status") == "done":
+            done += 1
+        else:
+            pending += 1
+            by_group[e["group"]] = by_group.get(e["group"], 0) + 1
+    data["updated"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    data["totals"] = {"pending": pending, "done": done, "byGroup": by_group}
+    QUEUE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def queue_priorities() -> dict[str, int]:
+    if not QUEUE.exists():
+        return {}
+    data = json.loads(QUEUE.read_text(encoding="utf-8"))
+    out: dict[str, int] = {}
+    for e in data.get("lines", []):
+        if "priority" not in e:
+            continue
+        pri = int(e["priority"])
+        for lid in [e["id"], *e.get("sharedIds", [])]:
+            if lid not in out or pri < out[lid]:
+                out[lid] = pri
+    return out
+
+
 def propagate_shared(lines: list[dict], hashes: dict) -> None:
     """A line whose (path, text) is shared with a current clip is current too."""
     current = {(l["path"], l["text"]) for l in lines if clip_is_current(l, hashes)}
@@ -192,7 +401,17 @@ def clip_is_current(line: dict, hashes: dict) -> bool:
     return (ROOT / "public" / line["path"]).exists() and hashes.get(line["id"]) == text_hash(line["text"])
 
 
+_QUEUE_PRI: dict[str, int] | None = None
+
+
 def line_priority(line: dict) -> int:
+    global _QUEUE_PRI
+    if line["lang"] == "fr":
+        if _QUEUE_PRI is None:
+            _QUEUE_PRI = queue_priorities()
+        if line["id"] in _QUEUE_PRI:
+            return _QUEUE_PRI[line["id"]]
+        return classify_fr_line(line)[0]
     lid = line["id"]
     if lid == POELE_LINE["id"]:
         return 0
@@ -217,6 +436,13 @@ def make_batches(lines: list[dict]) -> list[list[dict]]:
     return [b for b in batches if b]
 
 
+def batch_size_for(group: list[dict]) -> int:
+    size = BATCH_MAX[group[0]["lang"]]
+    if group[0]["lang"] == "fr" and all(len(l["text"]) <= SHORT_TEXT_LIMIT for l in group):
+        return BATCH_MAX_SHORT
+    return size
+
+
 def make_stale_batches(stale: list[dict]) -> list[list[dict]]:
     """Batch only lines that still need a clip, in the agreed priority order."""
     groups: dict[tuple[int, str], list[dict]] = defaultdict(list)
@@ -225,7 +451,7 @@ def make_stale_batches(stale: list[dict]) -> list[list[dict]]:
     batches: list[list[dict]] = []
     for key in sorted(groups):
         group = groups[key]
-        size = BATCH_MAX[group[0]["lang"]]
+        size = batch_size_for(group)
         for i in range(0, len(group), size):
             batches.append(group[i : i + size])
     return batches
@@ -464,7 +690,7 @@ def clip_is_plausible(stats: dict) -> bool:
 # ---------------------------------------------------------------- main
 
 def write_manifest(lines: list[dict]) -> int:
-    manifest = {"_comment": "lineId -> path under public/ (generated by scripts/tts/generate_voice.py; Gemini TTS gemini-3.8-flash-tts, voice Leda). Only clips that exist are listed; anything missing falls back to device TTS. lineId formats: food.{id}.{count}.{lang}, attr.{id}.{color}.{lang}, not.{id}.{color}.{lang}, thanks.{lang}.{index}, he.{key}, orchestra.play.pan.fr."}
+    manifest = {"_comment": "lineId -> path under public/ (generated by scripts/tts/generate_voice.py; Gemini TTS gemini-3.8-flash-tts, voice Leda). Only clips that exist are listed; anything missing falls back to device TTS. lineId formats: food.{id}.{count}.{lang}, attr.{id}.{color}.{lang}, not.{id}.{color}.{lang}, thanks.{lang}.{index}, he.{key}, orchestra.play.pan.fr, memory.{item}.fr, plus game line ids from scripts/tts/game-lines.json."}
     n = 0
     for l in lines:
         if (ROOT / "public" / l["path"]).exists():
@@ -482,16 +708,20 @@ def main() -> int:
     ap.add_argument("--bootstrap-hashes", action="store_true", help="record hashes for existing clips without re-rendering")
     ap.add_argument("--max-requests", type=int, default=8)
     ap.add_argument("--min-conf", type=float, default=0.0)
+    ap.add_argument("--lang", choices=("en", "fr", "he"), help="only request clips in this language")
+    ap.add_argument("--refresh-queue", action="store_true", help="rebuild scripts/tts/fr-queue.json from missing French lines and exit")
     args = ap.parse_args()
 
     lines = collect_lines()
     hashes = load_hashes()
     propagate_shared(lines, hashes)
-    stale, seen_paths = [], set()
-    for l in lines:
-        if not clip_is_current(l, hashes) and l["path"] not in seen_paths:
-            seen_paths.add(l["path"])
-            stale.append(l)
+    if args.refresh_queue:
+        payload = write_fr_queue(lines, hashes)
+        log(f"wrote {QUEUE.relative_to(ROOT)}: {payload['totals']['pending']} pending French clips, groups={payload['totals']['byGroup']}")
+        return 0
+    stale = unique_stale(lines, hashes)
+    if args.lang:
+        stale = [l for l in stale if l["lang"] == args.lang]
     request_batches = make_stale_batches(stale)
     log(f"{len(lines)} lines, {len(stale)} need a clip, {len(request_batches)} request batches")
     if args.dry_run:
@@ -588,8 +818,9 @@ def main() -> int:
     propagate_shared(lines, hashes)
     HASHES.write_text(json.dumps(dict(sorted(hashes.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     n = write_manifest(lines)
-    remaining = [l["id"] for l in lines if not clip_is_current(l, hashes)]
-    log(f"requests used this run: {used}; clips in manifest: {n}/{len(lines)}; remaining: {remaining or 'none'}")
+    refresh_queue_statuses(lines, hashes)
+    remaining = [l["id"] for l in lines if not clip_is_current(l, hashes) and (not args.lang or l["lang"] == args.lang)]
+    log(f"requests used this run: {used}; clips in manifest: {n}/{len(lines)}; remaining: {len(remaining)}")
     if stopped_for_quota:
         log("stopped because of a quota / 429 error; keep the clips already written")
     return 0
