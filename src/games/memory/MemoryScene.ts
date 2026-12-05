@@ -15,7 +15,9 @@ import {
   buildDeck,
   isPairCount,
   nameLines,
+  pairById,
   randomPairIds,
+  relationLine,
   type MemoryCard,
   type MemoryPairCount,
 } from './deck';
@@ -107,7 +109,6 @@ export class MemoryScene extends Phaser.Scene {
   private ready = false;
   private ended = false;
   private celebrating = false;
-  private nameChain: Promise<void> = Promise.resolve();
   private onPointerDown = (p: Phaser.Input.Pointer) => this.handlePointerDown(p);
   private onPointerMove = (p: Phaser.Input.Pointer) => this.handlePointerMove(p);
   private onPointerUp = (p: Phaser.Input.Pointer) => this.handlePointerUp(p);
@@ -136,7 +137,6 @@ export class MemoryScene extends Phaser.Scene {
     this.views = [];
     this.overlay = [];
     this.buttons = { next: null, again: null };
-    this.nameChain = Promise.resolve();
 
     this.session = this.context.createLearningSession();
     this.session.start();
@@ -275,7 +275,6 @@ export class MemoryScene extends Phaser.Scene {
     this.phase = 'picker';
     this.clearPlay();
     this.context.audio.stopAll();
-    this.nameChain = Promise.resolve();
     this.layoutPicker();
     this.events.once(Phaser.Scenes.Events.UPDATE, () => {
       this.ready = true;
@@ -575,7 +574,6 @@ export class MemoryScene extends Phaser.Scene {
     this.clearOverlay();
     this.clearPicker();
     this.context.audio.stopAll();
-    this.nameChain = Promise.resolve();
     const seed = Math.floor(Math.random() * 2 ** 31);
     this.board = new MemoryBoard(buildDeck(this.pairs(), this.selected, seed));
     this.layoutCards(false);
@@ -683,6 +681,7 @@ export class MemoryScene extends Phaser.Scene {
     this.session.reportInteraction();
     this.context.sfx.tap();
     this.flip(index, true);
+    this.speakCard(index);
     if (result.kind === 'miss') {
       const token = this.generation;
       this.time.delayedCall(MISS_MS, () => {
@@ -691,6 +690,10 @@ export class MemoryScene extends Phaser.Scene {
         if (pair) pair.forEach((i) => this.flip(i, false));
       });
     } else if (result.kind === 'match') {
+      const pair = pairById(this.pairs(), this.board.cards[index].pairId);
+      const relation = pair && relationLine(pair);
+      // Queued after this card's FR + HE names (AC-17); the next flip's play() drops it if the child is already on.
+      if (relation) void this.context.audio.play({ ...relation, afterCurrent: true });
       this.onMatch(result.a, result.b, result.complete);
     }
   }
@@ -729,23 +732,18 @@ export class MemoryScene extends Phaser.Scene {
         juice.burst('sparkle', v.x, v.y);
         this.tweens.add({ targets: v.container, scaleX: 1.12, scaleY: 1.12, duration: 160, yoyo: true });
       }
-      this.speakNames(a, b);
       if (complete) this.time.delayedCall(900, () => token === this.generation && this.onRoundComplete());
     });
   }
 
-  private speakNames(a: number, b: number): void {
-    const items = [this.views[a].card.item];
-    const other = this.views[b].card.item;
-    if (other.id !== items[0].id) items.push(other);
-    const token = this.generation;
-    this.context.audio.stopAll();
-    this.nameChain = Promise.resolve();
-    for (const item of items) {
-      for (const line of nameLines(item)) {
-        this.nameChain = this.nameChain.then(() => (token === this.generation ? this.context.audio.play(line).then(() => undefined) : undefined));
-      }
-    }
+  /**
+   * Says the face-up card's name, French then Hebrew (AC-14). The French play() interrupts the previous card and drops
+   * its queued Hebrew name or relation sentence, so a fast second flip never stacks stale audio; the Hebrew waits its turn.
+   */
+  private speakCard(index: number): void {
+    const card = this.board?.cards[index];
+    if (!card) return;
+    nameLines(card.item).forEach((line, i) => void this.context.audio.play(i === 0 ? line : { ...line, afterCurrent: true }));
   }
 
   private onRoundComplete(): void {
@@ -761,7 +759,8 @@ export class MemoryScene extends Phaser.Scene {
     const juice = Juice.for(this);
     juice.burst('confetti', this.scale.width / 2, this.scale.height * 0.4);
     juice.burst('star', this.scale.width / 2, this.scale.height * 0.4);
-    void this.context.audio.play({ lineId: 'memory.praise.fr', lang: 'fr', text: 'Bravo !' });
+    // Queued so the last names and relation sentence are not clipped.
+    void this.context.audio.play({ lineId: 'memory.praise.fr', lang: 'fr', text: 'Bravo !', afterCurrent: true });
     for (const v of this.views) v.container.setAlpha(0.35);
     this.showEndButtons();
   }

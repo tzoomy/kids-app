@@ -2126,6 +2126,8 @@ export const MemoryPairSchema = z
     id: nonBlankString,
     kind: z.enum(['identical', 'related']),
     topic: nonBlankString,
+    /** Related pairs only: the French sentence said when the pair is found (line `memory.<pairId>.relation.fr`). */
+    relationFr: nonBlankString.optional(),
     faces: z.tuple([MemoryCardItemSchema, MemoryCardItemSchema]),
   })
   .superRefine((p, ctx) => {
@@ -2135,6 +2137,7 @@ export const MemoryPairSchema = z
     if (b.art !== `memory-${b.id}`) issue(`memory-game face "${b.id}" art must be memory-${b.id}`);
     if (p.kind === 'identical') {
       if (a.id !== b.id) issue(`memory-game identical pair "${p.id}" must use the same face twice`);
+      if (p.relationFr !== undefined) issue(`memory-game identical pair "${p.id}" must not have relationFr`);
     } else if (a.id === b.id) {
       issue(`memory-game related pair "${p.id}" must join two different items`);
     }
