@@ -1,8 +1,9 @@
 // Home H1 navigation (docs/specs/home-workshop.md): the workshop is home, the map is the games room.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { GAMES_ROOM_SCENE, HOME_SCENE, bootScene, parentReturnScene } from '../../src/game/homeRoutes';
 import { decidePwaUpdate, isSafeToApplyUpdate } from '../../src/pwa/updatePolicy';
 import { bootTarget, parsePreviewRoute } from '../../src/game/previewRoute';
+import { LEISURE_PENDING_RETURN, pendingReturnForLaunch, setPendingWorldReturn, takePendingWorldReturn } from '../../src/worlds/pendingWorldReturn';
 
 describe('home-workshop routes', () => {
   it('[AC-01] the home scene is the workshop hub and the games room is the map', () => {
@@ -35,5 +36,33 @@ describe('home-workshop routes', () => {
     expect(parsePreviewRoute('', '#/workshop/2')?.scene).toBe('WorkshopL2Scene');
     expect(parsePreviewRoute('?level=20', '')).toBeNull();
     expect(bootTarget('', '')).toBe('profile-select');
+  });
+});
+
+// Back from a game returns to the games room; a game opened from a house trail or the leisure picker reopens that
+// overlay there (one-shot). Direct worlds, the Wardrobe and the egg button leave the bare games room.
+describe('home-workshop: back to the games room reopens the launching overlay', () => {
+  afterEach(() => {
+    takePendingWorldReturn();
+  });
+
+  it('[AC-07] a trail launch leaves its world pending, a leisure launch leaves "leisure"', () => {
+    setPendingWorldReturn(pendingReturnForLaunch('trail', 'nature-lab'));
+    expect(takePendingWorldReturn()).toBe('nature-lab');
+    setPendingWorldReturn(pendingReturnForLaunch('leisure'));
+    expect(takePendingWorldReturn()).toBe(LEISURE_PENDING_RETURN);
+  });
+
+  it('[AC-07] direct worlds, the Wardrobe and the egg button leave the bare games room', () => {
+    for (const source of ['direct', 'wardrobe', 'egg'] as const) {
+      setPendingWorldReturn(pendingReturnForLaunch(source, 'memory-world'));
+      expect(takePendingWorldReturn(), source).toBeNull();
+    }
+  });
+
+  it('[AC-07] the pending return is one-shot: a second games room visit shows the bare room', () => {
+    setPendingWorldReturn(pendingReturnForLaunch('trail', 'nature-lab'));
+    expect(takePendingWorldReturn()).toBe('nature-lab');
+    expect(takePendingWorldReturn()).toBeNull();
   });
 });

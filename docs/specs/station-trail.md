@@ -34,7 +34,7 @@ Not a learning game.
 - **Same for both ages.** The same model and the same UI; the active profile's own skill state and age track drive the star and the pulse. Profiles never share state.
 - **Visuals (Pass 1 placeholders).** The existing picker cards become stations on a dotted trail line. The star is a CSS badge on the card corner. The pulse is a CSS ring animation on the card plus a small marker, switched off under `prefers-reduced-motion: reduce` (the ring stays static, so the suggestion is still visible). Card art is existing art only.
 - **Portrait layout (default, pending Maor decision).** In portrait the trail is a vertical list of **full-width rows**: a 4:5 art thumbnail (real 640x800 art is shown whole) with the full label beside it (the label wraps, never an ellipsis, and a long label makes the row taller), at least 96 px high, in a trail that scrolls vertically when the rows do not fit. The star sits at the row's inline end (left in RTL) in its own space, so it never covers the label or the art. On a phone (portrait, up to 600 px wide) the close button is 72 px (still at least 64) and the title has a symmetric margin and may wrap, so the close button never clips it. Landscape is unchanged: side-by-side 4:5 cards in one row. Alternatives: a 2-column grid of 4:5 cards, or a horizontal swipe carousel (see `docs/PENDING-DECISIONS.md`).
-- **Leaving.** Closing the picker or finishing a game returns to the map; reopening the world rebuilds the trail from the current state.
+- **Leaving.** Closing the picker returns to the map. Back from a game opened from a house trail returns to that trail on the map, rebuilt from the current state (stars and the suggestion follow the round just played); closing the trail then shows the bare map. The return is one-shot: it is recorded only when a station is picked (not on close, not for the empty coming-soon picker) and taken by the next map visit. Direct single-game worlds (Art Studio, Memory) leave the bare map. Reopening the world by a building tap also rebuilds the trail from the current state.
 
 ## Difficulty curve
 
@@ -46,7 +46,7 @@ No effect on leisure. Opening a station by the trail earns and costs exactly wha
 
 ## Player journey from the map
 
-Profile → tap a world building on the map → the trail picker opens (worlds with 2+ games) → tap a station → the game opens → exit to the map.
+Profile → tap a world building on the map → the trail picker opens (worlds with 2+ games) → tap a station → the game opens → back to the map, where the same trail is open again.
 
 - Map building hit target: `getBuildingHit('<world-id>')`, e.g. `language-house` (4 stations), `number-garden` (4), `nature-lab` (3), `science-world` (3).
 - `data-testid`s (DOM, all existing handles are kept):
@@ -63,7 +63,7 @@ Profile → tap a world building on the map → the trail picker opens (worlds w
 
 | ID | Criterion | Pass | Verified by | Orientation | Hooks used |
 |---|---|---|---|---|---|
-| AC-01 | Full real-tap journey: profile → Language House building → trail picker → tap a station that is **not** the suggested one → its game opens → exit to the map | 1 | e2e | both | `getBuildingHit`, `getActiveScenes` |
+| AC-01 | Full real-tap journey: profile → Language House building → trail picker → tap a station that is **not** the suggested one → its game opens → back to the map with the Language House trail open again | 1 | e2e | both | `getBuildingHit`, `getActiveScenes` |
 | AC-02 | Star rule: a game is completed when trials across its languages reach `trialsPerRound`, or a level is above the track start; otherwise not; a game without an adaptive block never | 1 | unit | @single-orientation | |
 | AC-03 | A completed game shows its star on its station (and no other station does); the star is absent on a fresh profile | 1 | e2e+seed | @single-orientation | `seedRestaurantLevel` |
 | AC-04 | Suggestion: the first uncompleted station in trail order | 1 | unit | @single-orientation | |
@@ -122,3 +122,4 @@ Only after Maor approves Pass 1: art for the star, the pulse and the trail path;
 - `2026-11-14` — Who Lives Here? (#68) is the third Nature Lab station (one `WORLD_GAMES` entry after Seed to Flower): Nature Lab is a 3-station trail; AC-09, AC-10 and AC-11 counts updated; no new hook — substantive
 - `2026-11-14` — Number Bridge (#81) is the fourth Number Garden station (one `WORLD_GAMES` entry after Picnic Train); AC-09, AC-10 and AC-11 counts and e2e lengths are derived from the registry. — substantive
 - `2026-11-16` — portrait phone fix: the portrait trail is a vertical list of full-width rows (art thumbnail + full label, star at the row's inline end), the phone header gets a smaller close button and a symmetric title margin; AC-14 now also covers the `440x900` and `360x780` phone viewports and the landscape single-row guard, and its Language House count is 5 (derived from the registry); no new hook. — substantive
+- `2026-12-05` — **Decided by the owner (Maor):** back from a game opened from a house trail returns to that trail on the map (rebuilt from the current state); closing it shows the bare map; direct single-game worlds (Art Studio, Memory) leave the bare map. "Leaving", the player journey and AC-01 updated; no new hook or test id. — product change, decided by the owner
