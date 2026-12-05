@@ -110,7 +110,7 @@ describe('Potion Lab: levels, adaptive trials, voice lines and content', () => {
     expect(['en', 'fr']).toContain(nextRoundLanguage(null, true, 'both', () => 0.8));
 
     expect(visitStartLines(content, { includeIntro: true, mode: 'free', request: null, learningLang: 'en' })).toEqual([
-      introLine(content, 'free'),
+      introLine(content, 'free', 'fr'),
     ]);
     expect(visitStartLines(content, { includeIntro: false, mode: 'free', request: null, learningLang: 'en' })).toEqual(
       [],
@@ -133,7 +133,7 @@ describe('Potion Lab: levels, adaptive trials, voice lines and content', () => {
     });
     expect(
       visitStartLines(content, { includeIntro: true, mode: 'request', request: 'green', learningLang: 'fr' }),
-    ).toEqual([introLine(content, 'request'), requestLine(content, 'green'), colorLine(content, 'green', 'fr')]);
+    ).toEqual([introLine(content, 'request', 'fr'), requestLine(content, 'green'), colorLine(content, 'green', 'fr')]);
     expect(
       visitStartLines(content, { includeIntro: false, mode: 'request', request: 'orange', learningLang: 'en' }),
     ).toEqual([requestLine(content, 'orange'), colorLine(content, 'orange', 'en')]);

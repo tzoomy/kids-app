@@ -83,8 +83,6 @@ export interface ParentSettingsView {
   currentProfileId?: string | null;
 }
 
-const LANGUAGE_OPTIONS: readonly LanguageSetting[] = ['both', 'en', 'fr'];
-
 /**
  * A parent-area icon: Gemini's webp by PATH (`art/ui/*.webp` is not in the asset manifest, whose path rule only allows
  * `art/mystery-egg` and `art/game-shell`), shown at `size` CSS px (the files are 192 px, so they stay crisp). If the file fails to
@@ -115,7 +113,7 @@ export function renderParentSettings(
   view: ParentSettingsView = {},
 ): void {
   const t = heStrings.parent;
-  const languageText: Record<LanguageSetting, string> = { both: t.languagesBoth, en: t.languagesEn, fr: t.languagesFr };
+  // French-only: the control stays in Hebrew and is locked; English / both are no longer offered.
   const ageText: Record<AgeTrack, string> = { age2: t.ageTrack2, age5: t.ageTrack5 };
 
   const draftSettings = { ...state.settings };
@@ -345,12 +343,10 @@ export function renderParentSettings(
     const langLabel = mkLabel(body, t.profileLanguageLabel);
     const langSelect = el('select');
     langSelect.dataset.testid = 'parent-profile-languages';
-    for (const value of LANGUAGE_OPTIONS) langSelect.appendChild(mkOption(value, languageText[value]));
-    langSelect.value = edit.languages;
-    langSelect.addEventListener('change', () => {
-      edit.languages = langSelect.value as LanguageSetting;
-      commit();
-    });
+    langSelect.appendChild(mkOption('fr', t.languagesFr));
+    langSelect.value = 'fr';
+    langSelect.disabled = true;
+    edit.languages = 'fr';
     langLabel.appendChild(langSelect);
 
     // The age5-only preferences: not rendered for age2 (the engine also ignores them there).

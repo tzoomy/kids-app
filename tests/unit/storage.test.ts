@@ -71,8 +71,8 @@ describe('legacy migration from prototype ar_state', () => {
     expect(state.profiles.find((p) => p.id === 'b')?.ageTrack).toBe('age5');
     expect(driver.getItem(STORAGE_KEY)).not.toBeNull();
     expect(state.profiles.map((p) => [p.languages, p.startFrenchHigher, p.difficulty])).toEqual([
-      ['both', false, 'regular'],
-      ['both', false, 'regular'],
+      ['fr', false, 'regular'],
+      ['fr', false, 'regular'],
     ]);
   });
 
@@ -112,12 +112,12 @@ describe('v2 profile state without gameVisits', () => {
     expect(profile.earnedTodaySec).toBe(60);
     expect(profile.carry).toBe(0.2);
     expect(profile.gameVisits).toBeUndefined();
-    // The same old blob gains the per-profile defaults (global language copied, flags off).
+    // The same old blob gains the per-profile defaults (languages migrate to fr, flags off).
     const state = store.getState();
-    expect(state.settings.languages).toBe('both');
+    expect(state.settings.languages).toBe('fr');
     expect(state.profiles.map((p) => [p.languages, p.startFrenchHigher, p.difficulty])).toEqual([
-      ['both', false, 'regular'],
-      ['both', false, 'regular'],
+      ['fr', false, 'regular'],
+      ['fr', false, 'regular'],
     ]);
 
     // Same read as SortingScene: absent gameVisits is treated as 0, so the cycle starts at colour.
