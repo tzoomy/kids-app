@@ -111,6 +111,8 @@ export function renderParentSettings(
   state: AppState,
   callbacks: ParentSettingsCallbacks,
   view: ParentSettingsView = {},
+  /** System Back registration (src/game/backNav.ts): each page registers the same callback as its own button. */
+  setBack?: (id: string, run: () => void) => void,
 ): void {
   const t = heStrings.parent;
   // French-only: the control stays in Hebrew and is locked; English / both are no longer offered.
@@ -284,8 +286,11 @@ export function renderParentSettings(
     saveBtn.dataset.testid = 'parent-save-btn';
     const exitBtn = el('button', 'shell-btn', t.exit);
     exitBtn.dataset.testid = 'parent-exit-btn';
-    saveBtn.addEventListener('click', () => callbacks.onSave(captureTimes(), edits()));
+    const saveAndClose = (): void => callbacks.onSave(captureTimes(), edits());
+    saveBtn.addEventListener('click', saveAndClose);
     exitBtn.addEventListener('click', callbacks.onExit);
+    // System Back on the main page saves the draft, then closes (owner decision Q2): the save button's own callback.
+    setBack?.('parent-settings', saveAndClose);
     buttonRow.appendChild(saveBtn);
     buttonRow.appendChild(exitBtn);
     card.appendChild(buttonRow);
@@ -415,10 +420,13 @@ export function renderParentSettings(
     const buttonRow = el('div', 'shell-row shell-card-actions');
     const backBtn = el('button', 'shell-btn', t.profileBack);
     backBtn.dataset.testid = 'parent-profile-back';
-    backBtn.addEventListener('click', () => {
+    const back = (): void => {
       commit();
       renderMain();
-    });
+    };
+    backBtn.addEventListener('click', back);
+    // System Back on a child's page returns to the settings main page (which re-registers save-and-close).
+    setBack?.('parent-profile', back);
     buttonRow.appendChild(backBtn);
     card.appendChild(buttonRow);
 
