@@ -17,14 +17,26 @@ Usage (from the repo root, with GEMINI_API_KEY in the environment):
   (picnic asks, sorting, memory names, restaurant gaps, then the rest). Rebuild the
   queue with --refresh-queue. Use --lang fr to request only French clips.
 - Lines that still need a clip are requested in priority order, one API
-  request per batch. The free tier is treated as ~3 RPM / ~10 RPD; this script
+  request per batch. Request-time rule (needs_own_request / chunk_lines): a line
+  with an onomatopoeia or short exclamation ("Ouaf !", "Miaou, miaou !"), or a
+  line of at most two words, always gets its own request; other lines go at most
+  REQUEST_BATCH_MAX (4) per request (--batch-max lowers it), and near-identical
+  lines never share a request. --ids-file limits a
+  run to given ids, in file order. The free tier is treated as ~3 RPM / ~10 RPD; this script
   waits SLEEP_BETWEEN_S seconds between requests and stops immediately on 429.
   Resume later by running the same --lang fr command; current clips are skipped.
-- Batches are separated by pause tags, then split locally on the n-1 longest
-  silences (a single-line batch is just trimmed). The split can land on a pause
-  inside a sentence: always listen to new clips. When a boundary is wrong, record
-  hand-checked points in scripts/tts/verified-splits.json and re-cut with
-  scripts/tts/apply_verified_splits.py (no API calls).
+- Batches are separated by pause tags, then split locally (split_points): lines
+  are aligned to the take's speech segments by text length, with onomatopoeia
+  ("Ouaf !", "Miaou,") as their own units so the long pause after them stays
+  inside the line. A batch whose speech segments do not match its lines, or whose
+  alignment is ambiguous, is logged as SPLIT UNSURE and not published. A
+  single-line take is refused when it has more confident speech segments than
+  the line has phrases, or a duration far from its text. A take is all or
+  nothing; a doubtful fresh take is retried once smaller (each line alone),
+  then left on device TTS. The run exits with code 3 when a 429 / quota error
+  stopped it. Always listen to new clips. When a boundary
+  is wrong, record hand-checked points in scripts/tts/verified-splits.json and
+  re-cut with scripts/tts/apply_verified_splits.py (no API calls).
 - Each clip is trimmed, loudness-normalized and encoded as mono 24 kHz 48 kbps
   MP3 into public/audio/{lang}/. src/content/audio-manifest.json is rewritten to
   list only clips that exist, so missing lines fall back to device TTS.
@@ -50,7 +62,7 @@ import time
 import urllib.error
 import urllib.request
 import wave
-from collections import defaultdict
+from collections import defaultdict, deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,10 +82,20 @@ VOICE = "Leda"
 STYLE = "warm, cheerful, slow and clear, speaking to a 2 to 5 year old"
 LANG_CODES = {"en": "en-US", "fr": "fr-FR", "he": "he-IL"}
 PAUSE_TAG = "<long pause>"
+# Legacy batch size, only used by --resplit-only to find old cached takes.
 BATCH_MAX = {"en": 16, "fr": 16, "he": 15}
-# Short words (memory names, numbers) split more reliably in smaller batches.
-BATCH_MAX_SHORT = 8
-SHORT_TEXT_LIMIT = 28
+# Request-time batching (decided 2026-12-05 after the Who's Hiding / Balloon
+# drift, where 16-line takes shifted lines by one and ad-libbed onomatopoeia):
+# - a line with an onomatopoeia / short exclamation, or a short line (at most
+#   SOLO_MAX_WORDS words), always gets its own request, never a batch;
+# - other lines are batched at most REQUEST_BATCH_MAX per request.
+# - near-identical lines (word similarity >= SIMILAR_LINES, e.g. "Où est le
+#   chat ?" / "Où est le lion ?", "Éclate le nombre douze / treize !") never
+#   share a request: the model swaps or shifts their one differing word, and
+#   no split check can see that.
+REQUEST_BATCH_MAX = 4
+SOLO_MAX_WORDS = 2
+SIMILAR_LINES = 0.5
 SLEEP_BETWEEN_S = 25
 SAMPLE_RATE = 24000
 API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
@@ -89,6 +111,7 @@ POELE_LINE = {
 }
 
 MIN_DURATION_S = 0.5
+MIN_DURATION_EXCL_S = 0.3  # "Toc !" alone can be shorter than a word
 MAX_DURATION_S = 18.0
 MIN_RMS = 200.0
 MIN_PEAK = 1000
@@ -436,24 +459,61 @@ def make_batches(lines: list[dict]) -> list[list[dict]]:
     return [b for b in batches if b]
 
 
-def batch_size_for(group: list[dict]) -> int:
-    size = BATCH_MAX[group[0]["lang"]]
-    if group[0]["lang"] == "fr" and all(len(l["text"]) <= SHORT_TEXT_LIMIT for l in group):
-        return BATCH_MAX_SHORT
-    return size
+def needs_own_request(line: dict) -> bool:
+    """Onomatopoeia / exclamations and short lines are never batched with other lines.
+
+    The model stretches, repeats and ad-libs them ("Wouf ! Wouf !"), and a run of
+    near-identical short lines drifts (each clip holding the next line), so a
+    batch containing them cannot be split with confidence.
+    """
+    text = line["text"]
+    if any(excl for _, excl in line_units(text)):
+        return True
+    return len(words(text)) <= SOLO_MAX_WORDS
 
 
-def make_stale_batches(stale: list[dict]) -> list[list[dict]]:
+def words(text: str) -> list[str]:
+    return [w.lower() for w in re.findall(r"[\w'’-]+", text)]
+
+
+def similar_lines(a: dict, b: dict) -> bool:
+    import difflib
+
+    return difflib.SequenceMatcher(None, words(a["text"]), words(b["text"])).ratio() >= SIMILAR_LINES
+
+
+def chunk_lines(lines: list[dict], size: int = REQUEST_BATCH_MAX) -> list[list[dict]]:
+    """Request batches in the given order: own-request lines alone, the rest by <= size.
+
+    A line that is near-identical to one already in the open batch starts a new batch.
+    """
+    size = max(1, min(size, REQUEST_BATCH_MAX))
+    batches: list[list[dict]] = []
+    chunk: list[dict] = []
+    for line in lines:
+        if needs_own_request(line):
+            batches.append([line])
+            continue
+        if chunk and (chunk[0]["lang"] != line["lang"] or any(similar_lines(line, x) for x in chunk)):
+            batches.append(chunk)
+            chunk = []
+        chunk.append(line)
+        if len(chunk) >= size:
+            batches.append(chunk)
+            chunk = []
+    if chunk:
+        batches.append(chunk)
+    return batches
+
+
+def make_stale_batches(stale: list[dict], size: int = REQUEST_BATCH_MAX) -> list[list[dict]]:
     """Batch only lines that still need a clip, in the agreed priority order."""
     groups: dict[tuple[int, str], list[dict]] = defaultdict(list)
     for line in stale:
         groups[(line_priority(line), line["lang"])].append(line)
     batches: list[list[dict]] = []
     for key in sorted(groups):
-        group = groups[key]
-        size = batch_size_for(group)
-        for i in range(0, len(group), size):
-            batches.append(group[i : i + size])
+        batches.extend(chunk_lines(groups[key], size))
     return batches
 
 
@@ -580,63 +640,285 @@ def silences(path: Path, noise_db: str = "-38dB", min_dur: float = 0.18) -> list
     return out
 
 
-def split_points(path: Path, n: int, weights: list[float] | None = None) -> tuple[list[tuple[float, float]], float]:
-    """Return n speech intervals and a confidence score.
+# Onomatopoeia and short exclamations inside a line ("Ouaf ! Il remue la queue",
+# "Qui a disparu ? Miaou, miaou !") are aligned as their own units: the model
+# stretches them freely and often leaves a pause after them as long as its pause
+# between lines, so that pause must stay inside the line. The rest of a line is
+# one unit whose speech duration should follow its text length.
+PHRASE_BREAK = re.compile(r"(?<=[!?.…;:,])\s+(?=\S)")
+SPLIT_FIT = 20.0         # cost weight of log(duration / expected duration)^2
+SPLIT_FIT_HALF = 15.0    # text weight at which a unit gets half of SPLIT_FIT
+SPLIT_CUT = 2.0          # reward weight of log(inter-line gap length)
+SPLIT_INSIDE = 3.0       # cost per second of silence inside an exclamation
+SPLIT_MAX_SPAN = 30      # islands per unit group (keeps the search small)
+SPLIT_MIN_MARGIN = 1.0   # cost an alternative alignment must lose by
+SPLIT_BLIP = 0.3         # seconds of speech; moving a cut across less is the same cut
+SPLIT_SEPARATION = 0.85  # a silence inside an exclamation must be < this x the shortest cut
+SPLIT_EXTRA = 1.0        # a silence inside a line's text must be < this x the median cut
+SPLIT_MIN_CUT = 0.25     # seconds; a shorter cut means two lines run together
+# Single-line takes (own-request lines): no cut to choose, but the take must
+# still hold one line. A silence >= SOLO_GAP separates confident speech
+# segments; a line may have at most one segment per phrase (split at
+# punctuation), so a repeated "Wouf ! Wouf !" or a doubled sentence is refused.
+SOLO_GAP = 0.4
+SOLO_RATE = 0.106        # s per text_weight unit (median of the 2026-12-05 French takes)
 
-    Chooses n-1 internal silences with dynamic programming: prefer long silences
-    (the model's inter-line pauses) while keeping each segment's duration close to
-    what its text length predicts. Short intra-line pauses ("Yummy! Thank you!")
-    therefore do not get picked just because they happen to be long.
+
+def phrases(text: str) -> list[str]:
+    return [p for p in PHRASE_BREAK.split(text.strip()) if p]
+
+
+def line_units(text: str) -> list[tuple[str, bool]]:
+    """(text, is exclamation) units of a line: each exclamation alone, the rest merged."""
+    out: list[tuple[str, bool]] = []
+    for ph in phrases(text) or [text]:
+        excl = is_exclamation(ph)
+        if out and not excl and not out[-1][1]:
+            out[-1] = (out[-1][0] + " " + ph, False)
+        else:
+            out.append((ph, excl))
+    return out
+
+
+def is_exclamation(phrase: str) -> bool:
+    """Onomatopoeia or a one- or two-word exclamation ("Grrr !", "Miaou,", "Toc !").
+
+    The model stretches these freely (a growl can last two seconds), so their
+    duration says little about where a line ends.
+    """
+    words = re.findall(r"[\w'’-]+", phrase)
+    return bool(re.search(r"[!,]\s*$", phrase)) and len(words) <= 2 and text_weight(phrase) <= 9
+
+
+def merge_silences(sil: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    out: list[tuple[float, float]] = []
+    for s, e in sil:
+        if out and s - out[-1][1] < 0.03:
+            out[-1] = (out[-1][0], max(out[-1][1], e))
+        else:
+            out.append((s, e))
+    return out
+
+
+def _align(units, islands, gaps, rate, forbid=frozenset()):
+    """Monotone alignment of line units to speech islands (dynamic programming).
+
+    units: (line index, weight, exclamation, last unit of its line).
+    Consecutive units of one line may share islands (spoken without a pause).
+    A boundary between lines must sit on a gap (an inter-line cut, rewarded by
+    its length, as before); a gap inside an exclamation costs SPLIT_INSIDE per
+    second, so "Wouf ! ... Wouf !" is not absorbed silently.
+    Returns (cost, groups) with groups = [(first unit, end unit, first island, end island)].
     """
     import math
 
-    dur = wav_duration(path)
-    sil = silences(path)
-    lead = sil[0][1] if sil and sil[0][0] <= 0.05 else 0.0
-    tail = sil[-1][0] if sil and sil[-1][1] >= dur - 0.05 else dur
-    cands = [s for s in sil if s[0] > lead + 0.05 and s[1] < tail - 0.05]
-    m = len(cands)
-    if m < n - 1:
-        return [], 0.0
-    weights = weights or [1.0] * n
-    top = sorted((e - s for s, e in cands), reverse=True)[: n - 1]
-    rate = ((tail - lead) - sum(top)) / sum(weights)
-    A, B = 6.0, 1.0
+    P, K = len(units), len(islands)
+    speech = [0.0]
+    for s, e in islands:
+        speech.append(speech[-1] + (e - s))
+    gsum = [0.0]
+    for g in gaps:
+        gsum.append(gsum[-1] + g)
 
-    def seg_cost(i: int, start: float, end: float) -> float:
-        d = max(end - start, 0.05)
-        return A * math.log(d / (weights[i] * rate)) ** 2
+    def fit(w: float, d: float, excl: bool) -> float:
+        r = max(d, 0.05) / (w * rate)
+        if excl:  # free inside a wide band
+            lo, hi = 0.4, 4.0
+            return SPLIT_FIT / 4 * (math.log(r / lo) ** 2 if r < lo else math.log(r / hi) ** 2 if r > hi else 0.0)
+        return SPLIT_FIT * w / (w + SPLIT_FIT_HALF) * math.log(r) ** 2  # long lines keep their pace better
 
     INF = float("inf")
-    # best[k][j]: cost with segments 0..k ending at candidate j (segment k ends at cands[j] start)
-    best = [[INF] * m for _ in range(n - 1)]
-    back = [[-1] * m for _ in range(n - 1)]
-    for j in range(m):
-        best[0][j] = seg_cost(0, lead, cands[j][0]) - B * math.log(cands[j][1] - cands[j][0])
-    for k in range(1, n - 1):
-        for j in range(k, m):
-            for i in range(k - 1, j):
-                if best[k - 1][i] == INF:
-                    continue
-                c = best[k - 1][i] + seg_cost(k, cands[i][1], cands[j][0]) - B * math.log(cands[j][1] - cands[j][0])
-                if c < best[k][j]:
-                    best[k][j], back[k][j] = c, i
+    best = [[INF] * (K + 1) for _ in range(P + 1)]
+    back: list[list[tuple[int, int] | None]] = [[None] * (K + 1) for _ in range(P + 1)]
+    best[0][0] = 0.0
+    for p in range(P):
+        for k in range(K):
+            base = best[p][k]
+            if base == INF:
+                continue
+            w = 0.0
+            excl = True
+            for q in range(p + 1, P + 1):
+                if q - 1 > p and units[q - 1][0] != units[p][0]:
+                    break
+                w += units[q - 1][1]
+                excl = excl and units[q - 1][2]
+                line_end = units[q - 1][3]
+                for k2 in range(k + 1, min(K, k + SPLIT_MAX_SPAN) + 1):
+                    if (q == P) != (k2 == K):
+                        continue
+                    # exclamations: speech only; text: the whole span, pauses included (as before)
+                    d = speech[k2] - speech[k] if excl else islands[k2 - 1][1] - islands[k][0]
+                    c = base + fit(w, d, excl)
+                    if excl:
+                        c += SPLIT_INSIDE * (gsum[k2 - 1] - gsum[k])
+                    if q < P and line_end:
+                        if k2 - 1 in forbid:
+                            continue
+                        c -= SPLIT_CUT * math.log(gaps[k2 - 1])
+                    if c < best[q][k2]:
+                        best[q][k2] = c
+                        back[q][k2] = (p, k)
+    if best[P][K] == INF:
+        return INF, []
+    groups = []
+    q, k2 = P, K
+    while q:
+        p, k = back[q][k2]
+        groups.append((p, q, k, k2))
+        q, k2 = p, k
+    groups.reverse()
+    return best[P][K], groups
+
+
+def split_plan(path: Path, texts: list[str]) -> dict:
+    """Best unit-to-island alignment of a batched take, with the evidence for it.
+
+    Keys: intervals (one per line), cut_gaps, inside (silences inside a unit as
+    (seconds, inside an exclamation)), ratios ((duration / text-predicted
+    duration, text weight) of each line's text units, None for exclamation-only
+    lines), margin (how much worse the best alignment that avoids one of the
+    chosen cuts is), error (set when no alignment exists).
+    """
+    n = len(texts)
+    dur = wav_duration(path)
+    sil = merge_silences(silences(path))
+    lead = sil[0][1] if sil and sil[0][0] <= 0.05 else 0.0
+    tail = sil[-1][0] if sil and sil[-1][1] >= dur - 0.05 else dur
+    inner = [s for s in sil if s[0] > lead + 0.05 and s[1] < tail - 0.05]
+    bounds = [lead] + [x for s in inner for x in s] + [tail]
+    islands = [(bounds[2 * i], bounds[2 * i + 1]) for i in range(len(inner) + 1)]
+    gaps = [e - s for s, e in inner]
+    plan: dict = {"intervals": [], "cut_gaps": [], "inside": [], "ratios": [], "margin": 0.0, "error": ""}
     if n == 1:
-        return [(lead, tail)], 99.0
-    final = [(best[n - 2][j] + seg_cost(n - 1, cands[j][1], tail), j) for j in range(m) if best[n - 2][j] < INF]
-    if not final:
-        return [], 0.0
-    final.sort()
-    _, j = final[0]
-    chosen = []
-    for k in range(n - 2, -1, -1):
-        chosen.append(cands[j])
-        j = back[k][j]
-    chosen.reverse()
-    bounds = [lead] + [x for s in chosen for x in s] + [tail]
-    intervals = [(bounds[2 * i], bounds[2 * i + 1]) for i in range(n)]
-    margin = (final[1][0] - final[0][0]) if len(final) > 1 else 99.0
-    return intervals, margin
+        plan.update(intervals=[(lead, tail)], margin=99.0, inside=[(g, False) for g in gaps])
+        return plan
+    if len(islands) < n:
+        plan["error"] = f"only {len(islands)} speech segments for {n} lines"
+        return plan
+
+    units = []
+    for li, text in enumerate(texts):
+        lu = line_units(text)
+        for j, (t, excl) in enumerate(lu):
+            units.append((li, text_weight(t), excl, j == len(lu) - 1))
+
+    def span(k: int, k2: int) -> float:
+        return islands[k2 - 1][1] - islands[k][0]
+
+    def ordinary(groups) -> tuple[float, float]:
+        sp = sum(span(k, k2) for p, q, k, k2 in groups if not all(u[2] for u in units[p:q]))
+        wt = sum(sum(u[1] for u in units[p:q]) for p, q, k, k2 in groups if not all(u[2] for u in units[p:q]))
+        return sp, wt
+
+    rate = ((tail - lead) - sum(sorted(gaps)[-(n - 1):])) / sum(u[1] for u in units)
+    cost, groups = _align(units, islands, gaps, rate)
+    sp, wt = ordinary(groups)
+    if groups and wt and sp > 0:  # re-estimate the speaking rate from ordinary phrases only
+        rate = sp / wt
+        cost, groups = _align(units, islands, gaps, rate)
+    if not groups:
+        plan["error"] = "no alignment"
+        return plan
+
+    cuts = [k2 - 1 for p, q, k, k2 in groups if units[q - 1][3] and q < len(units)]
+    plan["cut_gaps"] = [gaps[c] for c in cuts]
+    plan["inside"] = [(gaps[g], all(u[2] for u in units[p:q])) for p, q, k, k2 in groups for g in range(k, k2 - 1)]
+    by_line: dict[int, list] = defaultdict(list)
+    for grp in groups:
+        by_line[units[grp[0]][0]].append(grp)
+    for li in range(n):
+        sp, wt = ordinary(by_line[li])
+        plan["ratios"].append((sp / (wt * rate), wt) if wt else None)
+    plan["intervals"] = [(islands[by_line[li][0][2]][0], islands[by_line[li][-1][3] - 1][1]) for li in range(n)]
+
+    def same_cut(c: int) -> frozenset:
+        """Gap c plus neighbours reachable across islands with < SPLIT_BLIP s of speech."""
+        out = {c}
+        for step in (-1, 1):
+            j, sp = c, 0.0
+            while 0 <= j + step < len(gaps):
+                isl = islands[j + 1] if step == 1 else islands[j]
+                sp += isl[1] - isl[0]
+                if sp >= SPLIT_BLIP:
+                    break
+                j += step
+                out.add(j)
+        return frozenset(out)
+
+    plan["margin"] = min(_align(units, islands, gaps, rate, same_cut(c))[0] - cost for c in cuts)
+    return plan
+
+
+def split_points(path: Path, texts: list[str]) -> tuple[list[tuple[float, float]], float, str]:
+    """Return (one speech interval per line, margin, reason); no intervals when unsure.
+
+    The take is cut into speech islands at every silence. Each line is split at
+    mid-line punctuation; onomatopoeia / short exclamations become their own
+    units and the rest of the line stays one unit, and units are aligned to
+    islands with text-length weights while long gaps are preferred as cuts. The
+    long pause after an opening "Ouaf !" / "Rrrah !" is therefore a boundary
+    inside the line and cannot become the cut between lines.
+    Nothing is guessed: the batch is refused (reason set) when the number of
+    confident speech segments does not match the number of lines, i.e.
+    - an exclamation contains a silence about as long as the shortest cut
+      (ad-libbed "Wouf ! Wouf ! Wouf !"), or a silence inside a line's text is
+      at least as long as the median cut (an extra or repeated line, a growl
+      after the line);
+    - a cut is shorter than SPLIT_MIN_CUT (two lines run together);
+    or when a line's duration is far from what its text predicts, or when the
+    best alignment that avoids any one chosen cut is almost as good (margin <
+    SPLIT_MIN_MARGIN: the take is ambiguous).
+    """
+    import statistics
+
+    plan = split_plan(path, texts)
+    if plan["error"]:
+        return [], 0.0, plan["error"]
+    if len(texts) == 1:
+        reason = solo_check(texts[0], plan)
+        return ([], 0.0, reason) if reason else (plan["intervals"], plan["margin"], "")
+    cut_gaps = plan["cut_gaps"]
+    shortest, med = min(cut_gaps), statistics.median(cut_gaps)
+    extra = [round(g, 2) for g, excl in plan["inside"]
+             if (excl and g >= SPLIT_SEPARATION * shortest) or g >= SPLIT_EXTRA * med]
+    if extra:
+        return [], 0.0, (f"{len(texts) + len(extra)} confident speech segments for {len(texts)} lines: "
+                         f"silence(s) {extra}s inside a phrase (shortest cut {shortest:.2f}s, median {med:.2f}s)")
+    short = [round(g, 2) for g in cut_gaps if g < SPLIT_MIN_CUT]
+    if short:
+        return [], 0.0, f"fewer confident speech segments than lines: cut(s) {short}s < {SPLIT_MIN_CUT}s"
+    bad = [(i, round(rw[0], 2)) for i, rw in enumerate(plan["ratios"])
+           if rw is not None and (rw[0] < 0.6 - 2 / rw[1] or rw[0] > 1.65 + 6 / rw[1])]  # short lines vary more
+    if bad:
+        return [], 0.0, f"speech duration far from text length for line(s) {bad}"
+    if plan["margin"] < SPLIT_MIN_MARGIN:
+        return [], plan["margin"], f"ambiguous: avoiding one chosen cut costs only {plan['margin']:.2f}"
+    return plan["intervals"], plan["margin"], ""
+
+
+def solo_check(text: str, plan: dict) -> str:
+    """Reason a single-line take is doubtful ('' when it looks like exactly one line)."""
+    allowed = len(phrases(text)) or 1
+    segments = 1 + sum(1 for g, _ in plan["inside"] if g >= SOLO_GAP)
+    if segments > allowed:
+        long_gaps = [round(g, 2) for g, _ in plan["inside"] if g >= SOLO_GAP]
+        return (f"{segments} confident speech segments for 1 line with {allowed} phrase(s): "
+                f"silence(s) {long_gaps}s (an extra, repeated or ad-libbed part)")
+    s, e = plan["intervals"][0]
+    units = line_units(text)
+    w_text = sum(text_weight(t) for t, excl in units if not excl)
+    w_excl = sum(text_weight(t) for t, excl in units if excl)
+    lo = SOLO_RATE * (0.45 * w_text + 0.3 * w_excl)
+    hi = SOLO_RATE * ((2.2 + 6 / max(w_text, 1)) * w_text + 4.0 * w_excl) + 0.9 * (allowed - 1)
+    if not lo <= e - s <= hi:
+        return f"speech duration {e - s:.2f}s outside {lo:.2f}-{hi:.2f}s expected for the text"
+    return ""
+
+
+def is_exclamation_only(text: str) -> bool:
+    return all(excl for _, excl in line_units(text))
+
 
 def text_weight(text: str) -> float:
     return len(re.sub(r"[^\w]", "", text)) + 2
@@ -679,9 +961,10 @@ def clip_stats(path: Path) -> dict:
     }
 
 
-def clip_is_plausible(stats: dict) -> bool:
+def clip_is_plausible(stats: dict, text: str = "") -> bool:
+    min_dur = MIN_DURATION_EXCL_S if text and is_exclamation_only(text) else MIN_DURATION_S
     return (
-        MIN_DURATION_S <= stats["duration"] <= MAX_DURATION_S
+        min_dur <= stats["duration"] <= MAX_DURATION_S
         and stats["rms"] >= MIN_RMS
         and stats["peak"] >= MIN_PEAK
     )
@@ -700,6 +983,41 @@ def write_manifest(lines: list[dict]) -> int:
     return n
 
 
+def publish_batch(raw: Path, batch: list[dict], hashes: dict, min_conf: float = 0.0) -> str:
+    """Split a take and publish all of its clips, or none ('' on success, else the reason).
+
+    A take is all or nothing: if the split is unsure or any clip fails the
+    duration / RMS check, no clip from it is written and existing clips stay.
+    """
+    import shutil
+    import tempfile
+
+    intervals, conf, unsure = split_points(raw, [l["text"] for l in batch])
+    if not intervals or conf < min_conf:
+        return unsure or f"margin {conf:.2f} < --min-conf"
+    if len(intervals) != len(batch):
+        return f"{len(intervals)} segments for {len(batch)} lines"
+    with tempfile.TemporaryDirectory() as tmp:
+        staged = []
+        for i, (l, (s, e)) in enumerate(zip(batch, intervals)):
+            out = Path(tmp) / f"{i}.mp3"
+            encode_clip(raw, s, e, out)
+            stats = clip_stats(out)
+            log(f"  {l['id']}: dur={stats['duration']:.2f}s rms={stats['rms']:.0f} peak={stats['peak']} bytes={stats['bytes']}")
+            if not clip_is_plausible(stats, l["text"]):
+                return f"{l['id']}: duration or RMS not plausible"
+            staged.append((l, out))
+        for l, out in staged:
+            dest = ROOT / "public" / l["path"]
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(out), dest)
+            hashes[l["id"]] = text_hash(l["text"])
+    # Save hashes right away so an interrupted run does not re-request published clips.
+    HASHES.write_text(json.dumps(dict(sorted(hashes.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    log(f"{raw.stem}: split ok, margin={conf:.2f}, published {len(batch)} clip(s)")
+    return ""
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -707,9 +1025,12 @@ def main() -> int:
     ap.add_argument("--verify-only", action="store_true", help="check duration and RMS of existing clips, do not call the API")
     ap.add_argument("--bootstrap-hashes", action="store_true", help="record hashes for existing clips without re-rendering")
     ap.add_argument("--max-requests", type=int, default=8)
-    ap.add_argument("--min-conf", type=float, default=0.0)
+    ap.add_argument("--min-conf", type=float, default=0.0, help="extra margin required on top of the splitter's own checks")
     ap.add_argument("--lang", choices=("en", "fr", "he"), help="only request clips in this language")
     ap.add_argument("--refresh-queue", action="store_true", help="rebuild scripts/tts/fr-queue.json from missing French lines and exit")
+    ap.add_argument("--ids-file", type=Path, help="only request these line ids (one per line, # comments), in file order")
+    ap.add_argument("--batch-max", type=int, default=REQUEST_BATCH_MAX,
+                    help=f"lines per request for batchable lines (1-{REQUEST_BATCH_MAX}); own-request lines are always alone")
     args = ap.parse_args()
 
     lines = collect_lines()
@@ -722,7 +1043,30 @@ def main() -> int:
     stale = unique_stale(lines, hashes)
     if args.lang:
         stale = [l for l in stale if l["lang"] == args.lang]
-    request_batches = make_stale_batches(stale)
+    if args.ids_file:
+        # One id per line; a "#" comment line starts a new section (never batched with the previous one).
+        wanted: list[tuple[int, str]] = []
+        section = 0
+        for raw_line in args.ids_file.read_text(encoding="utf-8").splitlines():
+            if raw_line.strip().startswith("#"):
+                section += 1
+            lid = raw_line.split("#")[0].strip()
+            if lid:
+                wanted.append((section, lid))
+        path_of = {l["id"]: l["path"] for l in lines}
+        unknown = [x for _, x in wanted if x not in path_of]
+        if unknown:
+            log(f"unknown ids in {args.ids_file}: {unknown}")
+            return 2
+        order: dict[str, tuple[int, int]] = {}
+        for i, (sec, lid) in enumerate(wanted):
+            order.setdefault(path_of[lid], (sec, i))  # a shared clip renders once, at its first id
+        stale = sorted((l for l in stale if l["path"] in order), key=lambda l: order[l["path"]])
+        request_batches = []
+        for sec in sorted({order[l["path"]][0] for l in stale}):
+            request_batches.extend(chunk_lines([l for l in stale if order[l["path"]][0] == sec], args.batch_max))
+    else:
+        request_batches = make_stale_batches(stale, args.batch_max)
     log(f"{len(lines)} lines, {len(stale)} need a clip, {len(request_batches)} request batches")
     if args.dry_run:
         for b in request_batches:
@@ -755,9 +1099,14 @@ def main() -> int:
     used = 0
     stopped_for_quota = False
     batches = request_batches if not args.resplit_only else make_batches(lines)
-    for b in batches:
+    # (batch, attempt): a doubtful fresh take is retried once, smaller: a batch
+    # as single-line requests, a single line as one new request. A second
+    # doubtful take leaves the line on device TTS.
+    work = deque((b, 1) for b in batches)
+    while work:
+        b, attempt = work.popleft()
         key = batch_key(b)
-        raw = RAW_DIR / f"{key}.wav"
+        raw = RAW_DIR / (f"{key}.wav" if attempt == 1 else f"{key}-r{attempt}.wav")
         if all(clip_is_current(l, hashes) for l in b) and not args.resplit_only:
             log(f"skip {key}: all clips exist and match their text")
             continue
@@ -770,9 +1119,10 @@ def main() -> int:
                 continue
             if used:
                 time.sleep(SLEEP_BETWEEN_S)
-            log(f"request {used + 1}: {key} ({len(b)} lines) ids={[l['id'] for l in b]}")
+            log(f"request {used + 1}: {raw.stem} ({len(b)} lines, attempt {attempt}) ids={[l['id'] for l in b]}")
             used += 1
-            entry = {"batch": key, "lines": len(b), "ids": [l["id"] for l in b], "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+            entry = {"batch": raw.stem, "lines": len(b), "ids": [l["id"] for l in b], "attempt": attempt,
+                     "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
             try:
                 save_wav(request_audio(b), raw)
                 entry["ok"] = True
@@ -792,29 +1142,14 @@ def main() -> int:
             RAW_DIR.mkdir(parents=True, exist_ok=True)
             REPORT.write_text(json.dumps(report, indent=2, ensure_ascii=False))
 
-        intervals, conf = split_points(raw, len(b), [text_weight(l['text']) for l in b])
-        if not intervals:
-            log(f"SPLIT FAILED {key}: not enough pauses")
+        reason = publish_batch(raw, b, hashes, args.min_conf)
+        if not reason:
             continue
-        durs = [e - s for s, e in intervals]
-        weights = [text_weight(l["text"]) for l in b]
-        rate = sum(durs) / sum(weights)
-        ratios = [d / (w * rate) for d, w in zip(durs, weights)]
-        bad = [i for i, r in enumerate(ratios) if r < 0.6 - 2 / weights[i] or r > 1.65 + 6 / weights[i]]  # short lines vary more
-        log(f"{key}: conf={conf:.2f} ratios={[round(r, 2) for r in ratios]}")
-        if conf < args.min_conf or bad:
-            log(f"SPLIT UNSURE {key}: conf={conf:.2f} bad={[b[i]['id'] for i in bad]} — not publishing this batch")
-            continue
-        for l, (s, e) in zip(b, intervals):
-            dest = ROOT / "public" / l["path"]
-            encode_clip(raw, s, e, dest)
-            stats = clip_stats(dest)
-            log(f"  {l['id']}: dur={stats['duration']:.2f}s rms={stats['rms']:.0f} peak={stats['peak']} bytes={stats['bytes']}")
-            if not clip_is_plausible(stats):
-                log(f"  REJECT {l['id']}: duration or RMS not plausible")
-                dest.unlink(missing_ok=True)
-                continue
-            hashes[l["id"]] = text_hash(l["text"])
+        log(f"SPLIT UNSURE {raw.stem}: {reason} — not publishing this take")
+        if attempt == 1 and not args.resplit_only:
+            retry = [[l] for l in b] if len(b) > 1 else [b]
+            log(f"  retrying once as {len(retry)} single-line request(s)")
+            work.extendleft((r, 2) for r in reversed(retry))
     propagate_shared(lines, hashes)
     HASHES.write_text(json.dumps(dict(sorted(hashes.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     n = write_manifest(lines)
@@ -823,6 +1158,7 @@ def main() -> int:
     log(f"requests used this run: {used}; clips in manifest: {n}/{len(lines)}; remaining: {len(remaining)}")
     if stopped_for_quota:
         log("stopped because of a quota / 429 error; keep the clips already written")
+        return 3
     return 0
 
 

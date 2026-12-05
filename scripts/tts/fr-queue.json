@@ -1,11 +1,13 @@
 {
   "_comment": "Prioritized French TTS queue for the French-first work. Lists FR lines whose text is already on main but have no current clip. Resume with: python scripts/tts/generate_voice.py --lang fr --max-requests 8 (requires GEMINI_API_KEY; stops on 429; never use a paid key). Rebuild with --refresh-queue after new texts land on main. See scripts/tts/README.md.",
-  "updated": "2026-12-05T15:19:06+0200",
+  "updated": "2026-12-05T16:46:48+0200",
   "totals": {
-    "pending": 578,
-    "done": 469,
+    "pending": 615,
+    "done": 432,
     "byGroup": {
-      "other": 314,
+      "restaurant-pairs": 2,
+      "picnic-add-sub": 2,
+      "other": 347,
       "combo-rest": 264
     }
   },
@@ -1549,7 +1551,7 @@
       "priority": 51,
       "group": "restaurant-pairs",
       "combo": true,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "pair.apple.fish.fr",
@@ -1593,7 +1595,7 @@
       "priority": 51,
       "group": "restaurant-pairs",
       "combo": true,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "pair.apple.strawberry.fr",
@@ -3089,7 +3091,7 @@
       "priority": 60,
       "group": "picnic-add-sub",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "picnic.ask.add.13.4.fr",
@@ -3650,7 +3652,7 @@
       "priority": 60,
       "group": "picnic-add-sub",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "picnic.ask.sub.15.3.fr",
@@ -3804,7 +3806,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "balloon.digit-13.fr",
@@ -3815,7 +3817,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "balloon.digit-14.fr",
@@ -3826,7 +3828,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "balloon.digit-15.fr",
@@ -3837,7 +3839,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "balloon.digit-16.fr",
@@ -3848,7 +3850,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "balloon.digit-17.fr",
@@ -3859,7 +3861,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "balloon.digit-18.fr",
@@ -3870,7 +3872,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "balloon.digit-19.fr",
@@ -3881,7 +3883,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "balloon.digit-2.fr",
@@ -4464,7 +4466,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "balloon.sum-5-3.fr",
@@ -4761,7 +4763,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.bear.hint.clue.fr",
@@ -4813,7 +4815,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.bear.sound.fr",
@@ -4835,7 +4837,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.cat.hint.clue.fr",
@@ -4909,7 +4911,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.dog.hint.clue.fr",
@@ -4961,7 +4963,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.dog.sound.fr",
@@ -5016,7 +5018,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.lion.hint.clue.fr",
@@ -5068,7 +5070,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.lion.sound.fr",
@@ -5090,7 +5092,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.missing.bear.hint.fr",
@@ -5101,7 +5103,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.missing.cat.hint.fr",
@@ -5112,7 +5114,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.missing.dog.hint.fr",
@@ -5123,7 +5125,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.missing.gone.fr",
@@ -5145,7 +5147,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.missing.look.fr",
@@ -5167,7 +5169,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.missing.rabbit.hint.fr",
@@ -5178,7 +5180,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.panda.hint.clue-short.fr",
@@ -5189,7 +5191,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.panda.hint.clue.fr",
@@ -5241,7 +5243,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.panda.sound.fr",
@@ -5252,7 +5254,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.rabbit.hint.clue-short.fr",
@@ -5263,7 +5265,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.rabbit.hint.clue.fr",
@@ -5300,7 +5302,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done",
+      "status": "pending",
       "sharedIds": [
         "hiding.rabbit.hint.name.fr",
         "hiding.rabbit.name.fr"
@@ -5315,7 +5317,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.rabbit.sound.fr",
@@ -6382,7 +6384,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "shadow.cat.sound-short.fr",
@@ -6404,7 +6406,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "shadow.dog.name.fr",
@@ -6470,7 +6472,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "shadow.lion.sound-short.fr",
@@ -6492,7 +6494,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "shadow.panda.name.fr",

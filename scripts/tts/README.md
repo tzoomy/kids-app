@@ -33,12 +33,19 @@ python scripts/tts/generate_voice.py --refresh-queue
 
 ## Resume a quota-limited run
 
-Short words (memory names, numbers) go in batches of 8; longer lines in batches of 16. The script stops immediately on HTTP 429; do not raise the tier or use a paid key. On 2026-12-05 a shared free key completed more than 50 requests in one day without a 429, so the older ~10 RPD assumption may be low — still treat 429 as the cap and resume the next day. To continue where a previous run stopped (current clips are skipped):
+Request batching (since 2026-12-05, after Who's Hiding and Balloon takes drifted by one line and ad-libbed "Wouf ! Wouf !"):
+
+- A line with an onomatopoeia or short exclamation (`Ouaf !`, `Miaou, miaou !`, `Grrr ! Il est grand…`) or a line of at most two words always gets **its own request**, never a batch with sentences.
+- Other lines go **at most 4 per request** (`--batch-max` lowers it), and near-identical lines (`Où est le chat ?` / `Où est le lion ?`, `Éclate le nombre douze / treize !`) never share a request.
+- Each take is all or nothing: if the confident speech-segment count does not equal the line count (or a duration / RMS check fails), it is logged as `SPLIT UNSURE` and nothing from it is published. A doubtful fresh take is retried once, each line alone; a second doubtful take leaves the line on device TTS.
+- `--ids-file FILE` limits a run to given ids, in file order (a `#` line starts a new section that is never batched with the previous one). Use a fresh `VOICE_RAW_DIR` for a re-render so old raw takes are kept.
+
+The script stops immediately on HTTP 429; do not raise the tier or use a paid key. On 2026-12-05 a shared free key completed more than 50 requests in one day without a 429, so the older ~10 RPD assumption may be low — still treat 429 as the cap and resume the next day. To continue where a previous run stopped (current clips are skipped):
 
 ```bash
 python scripts/tts/generate_voice.py --lang fr --max-requests 8
 ```
 
-Optional: keep raw API takes out of the repo with `VOICE_RAW_DIR` (default `../voice-p1/raw`). After a 429, wait until the next daily reset and run the same command again. A failed silence-split can be retried without a new request using `--resplit-only` if the raw wav is still in `VOICE_RAW_DIR`.
+Optional: keep raw API takes out of the repo with `VOICE_RAW_DIR` (default `../voice-p1/raw`). After a 429 (the script exits with code 3), wait until the next daily reset and run the same command again, with the same `VOICE_RAW_DIR` and `--ids-file`: published clips are skipped (their hashes are saved after each take) and cached raw takes are re-split without a new request. A failed silence-split can be retried without a new request using `--resplit-only` if the raw wav is still in `VOICE_RAW_DIR`.
 
 Hand-checked split points live in `verified-splits.json` and are applied with `apply_verified_splits.py` (no API calls).
