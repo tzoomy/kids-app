@@ -7,12 +7,12 @@ Design sources (kept outside the repo): `design/game-shell-scripts.md` (the open
 
 ## Summary
 
-The Mystery Egg hub becomes an interactive storybook **world map**. The nest (`map-nest-home`) is HOME in the centre; five worlds (workshop, bakery, detective, jungle, garden) sit around it, joined to the nest by the cobblestone paths of `map-bg`: the Machine Workshop is open, four are closed in a cute way. The child taps a world: if it is open the four friends (bunny, robot, capybara, frog) walk along the path to it and the world opens; if it is closed the tile only wiggles (no voice), nothing else happens. The first time a profile opens the map a 4-slide **intro** (picture + French hero line + Hebrew robot line per slide) tells the story; the first arrival at a world shows 2 **entry slides**. Both are tap-to-advance and always skippable. Each world has one game with ordered levels; a success unlocks the next level, lights the world's robot-heart slot, fills its gear, and after `PIECE_LEVELS` levels earns the world's nest piece (it flies into the nest on the return to the map). Mission 1.1 is Workshop level 1 and the existing build scene is reused unchanged.
+The Mystery Egg hub becomes an interactive storybook **world map**. The nest (`map-nest-home`) is HOME in the centre; five worlds (workshop, bakery, detective, jungle, garden) sit around it, joined to the nest by the cobblestone paths of `map-bg`: the Machine Workshop is open, four are closed in a cute way. The child taps a world: if it is open the four friends (bunny, robot, capybara, frog) walk along the path to it and the world opens; if it is closed the tile only wiggles (no voice), nothing else happens. The first time a profile opens the map a 4-slide **intro** (picture + French hero line + French narrator or robot line per slide) tells the story; the first arrival at a world shows 2 **entry slides**. Both are tap-to-advance and always skippable. Each world has one game with ordered levels; a success unlocks the next level, lights the world's robot-heart slot, fills its gear, and after `PIECE_LEVELS` levels earns the world's nest piece (it flies into the nest on the return to the map). Mission 1.1 is Workshop level 1 and the existing build scene is reused unchanged.
 
 ## Learning goals
 
 - **Age 2:** none new (the shell is navigation and story). The frog walks with the friends on the shared map for every profile. The Workshop game itself is unchanged.
-- **Age 5:** none new. The French hero lines in the slides are listening reinforcement; the Hebrew robot lines explain in short words.
+- **Age 5:** none new. The French hero, narrator and robot lines in the slides are listening reinforcement.
 
 ## World and why
 
@@ -29,7 +29,7 @@ Views (all in `MysteryEggScene`; the Workshop game is the unchanged `MysteryEggB
 4. **Entry slides** (phase `entry`): on the first arrival per profile (`entrySeen` lacks the world) the world's entry slides play (Workshop: 2). On later arrivals the world game starts straight away.
 5. **Return** (phase `hub` while the map loads and while a piece flies, then `map`): after a game, the map shows the progress; a nest piece earned since the map was last shown flies from the world into the nest and the egg glow steps up.
 
-**Slide player** (`slides.ts` pure model + `slideView.ts` thin Phaser view): a slide = one image id + an ordered list of voice line ids (French hero line, then Hebrew robot line), played through the Mystery Egg voice path (`context.audio.play`). On a two-clip slide the French hero clip plays first and the Hebrew clip follows after a short gap (`SLIDE_LINE_GAP_MS` = 400 ms). A tap anywhere advances to the next slide and stops the current voice, including a pending second clip; the tap on the last slide ends the sequence. A picture-only skip button (drawn code UI, no art id, >= 96 CSS px, `skipBtn`) is ALWAYS shown, on the intro and on every entry, the first time included, and skips the whole sequence. No video, no auto-advance. Ending or skipping marks it seen for the profile. **Real durations at 1.0x** (Gemini's PR #115, the natural-speed takes; there is no time budget on the intro, Maor allowed it to run past 20 s): intro 26.06 s of speech, 27.66 s with the four 400 ms gaps (slide 1: 1.53 + 2.15, slide 2: 2.63 + 3.21, slide 3: 1.72 + 4.31, slide 4: 3.61 + 6.91); Workshop entry 11.77 s, 12.17 s with its one gap (ws-1: 2.86 + 3.41, ws-2: 5.51). The player waits for each clip's end event and never auto-advances, so nothing depends on these numbers; slide 4 needs at least 3.61 + 0.4 + 6.91 = 10.92 s to play out, which any test that waits for it must allow (`tests/e2e/helpers/slideTimings.ts`). Slide clips always play at 1.0x (AC-27).
+**Slide player** (`slides.ts` pure model + `slideView.ts` thin Phaser view): a slide = one image id + an ordered list of voice line ids (French hero line, then French narrator or robot line), played through the Mystery Egg voice path (`context.audio.play`). On a two-clip slide the French hero clip plays first and the French narrator or robot clip follows after a short gap (`SLIDE_LINE_GAP_MS` = 400 ms). A tap anywhere advances to the next slide and stops the current voice, including a pending second clip; the tap on the last slide ends the sequence. A picture-only skip button (drawn code UI, no art id, >= 96 CSS px, `skipBtn`) is ALWAYS shown, on the intro and on every entry, the first time included, and skips the whole sequence. No video, no auto-advance. Ending or skipping marks it seen for the profile. **Real durations at 1.0x** (hero clips: Gemini's PR #115; narrator and robot clips: French-first retakes, 2026-12-05; there is no time budget on the intro, Maor allowed it to run past 20 s): intro 37.23 s of speech, 38.83 s with the four 400 ms gaps (slide 1: 1.53 + 4.51, slide 2: 2.63 + 5.05, slide 3: 1.72 + 6.60, slide 4: 3.61 + 11.58); Workshop entry 14.47 s, 14.87 s with its one gap (ws-1: 2.86 + 4.70, ws-2: 6.91). The player waits for each clip's end event and never auto-advances, so nothing depends on these numbers; slide 4 needs at least 3.61 + 0.4 + 11.58 = 15.59 s to play out, which any test that waits for it must allow (`tests/e2e/helpers/slideTimings.ts`). Slide clips always play at 1.0x (AC-27).
 
 **Closed world**: the tile wiggles and three drawn "z" float up with a soft pop (an existing placeholder sfx). **No voice line.** The child stays on the map (phase stays `map`), nothing walks, nothing opens. A wiggle never stacks: a new tap stops the running wiggle and restores the rest angle first. World taps (open or closed) count only in phase `map`.
 
@@ -109,21 +109,21 @@ All media belong to the Gemini agent and follow their contract (`game-shell/plan
 
 - Placeholders for missing media: drawn Phaser shapes for art (a storybook meadow with paths, houses with a padlock, a sleeping animal or fog, nest, friends, slides), the existing chime for voice (no speech bubble; the speaker moves, AC-31). The skip button, the path glow, the nest glow and the nest pieces other than the feather are code only.
 - Animation: tweens only, plus the 4-frame walk strips when they exist (walk along a polyline with a bob, tile wiggle, floating "z", a flying nest piece).
-- **Voice table** (device TTS is not used; transcripts are Gemini's; no names in the voice-over this pass):
+- **Voice table** (device TTS is not used; a missing clip plays a chime, not device TTS; no names in the voice-over). Hero clips keep Gemini's French. Narrator and robot clips were retaken in French (Maor, French-first, 2026-12-05):
 
 | lineId | lang | Text | Trigger |
 |---|---|---|---|
 | `vo-shell-intro-1-hero` | fr | Oh ! Un œuf ! | Intro slide 1, first |
-| `vo-shell-intro-1-narr` | he | ביצה חמה התגלגלה לכיכר! | Intro slide 1, after the gap |
+| `vo-shell-intro-1-narr` | fr | Un œuf tout chaud a roulé sur la place ! | Intro slide 1, after the gap |
 | `vo-shell-intro-2-hero` | fr | Mon petit robot… tu ne sais pas encore sentir. | Intro slide 2, first |
-| `vo-shell-intro-2-robot` | he | הלב שלי עוד ריק. אני לא יודע להרגיש. | Intro slide 2, after the gap |
+| `vo-shell-intro-2-robot` | fr | Mon cœur est encore vide. Je ne sais pas encore sentir. | Intro slide 2, after the gap |
 | `vo-shell-intro-3-hero` | fr | On va t'aider, petit œuf. Promis ! | Intro slide 3, first |
-| `vo-shell-intro-3-robot` | he | נבנה לך קן חם, un nid. וגם אני אלמד להרגיש. | Intro slide 3, after the gap |
+| `vo-shell-intro-3-robot` | fr | On va te construire un nid tout chaud. Et moi aussi, je vais apprendre à sentir ! | Intro slide 3, after the gap |
 | `vo-shell-intro-4-hero` | fr | Regarde ! Des cœurs… et des trésors pour le nid. | Intro slide 4, first |
-| `vo-shell-intro-4-narr` | he | מצליחים — הרובוט מקבל לב, un cœur. כמה משחקים — מתנה לקן. ככה הביצה תבקע! | Intro slide 4, after the gap |
+| `vo-shell-intro-4-narr` | fr | Quand tu réussis, le robot reçoit un cœur. Quelques jeux, et c'est un cadeau pour le nid. Comme ça, l'œuf va éclore ! | Intro slide 4, after the gap |
 | `vo-shell-ws-1-hero` | fr | Voici l'atelier ! Monsieur Moustache dort ! | Workshop entry slide 1, first |
-| `vo-shell-ws-1-narr` | he | החתול האופה ישן. בואי נעיר אותו! | Workshop entry slide 1, after the gap |
-| `vo-shell-ws-2-robot` | he | שמים חלקים, לוחצים על נגן, והכדור, la balle, מתגלגל! | Workshop entry slide 2 (the only clip) |
+| `vo-shell-ws-1-narr` | fr | Le chat boulanger dort. Viens, on le réveille ! | Workshop entry slide 1, after the gap |
+| `vo-shell-ws-2-robot` | fr | On pose les pièces, on appuie sur jouer, et la balle roule ! | Workshop entry slide 2 (the only clip) |
 
 - **World and PWA wiring:** none new (`mystery-egg` and `mystery-egg-build` screens exist; no `entryGameId`, no `earnsLeisure`).
 
@@ -139,7 +139,7 @@ Hatching, the other four worlds' games and their entry slides, film scene 6, vid
 
 All are rows in `docs/PENDING-DECISIONS.md` (2026-11-26, "Game shell"):
 
-- **Open decision for the owner:** Gemini's seven defaults: narrator voice Sulafat (fallback Vindemiatrix); two clips per intro slide (French then Hebrew); a procedural path glow; skip always shown, first launch included; a closed world only wiggles (no voice); the frog on the shared map; no names in the voice-over this pass.
+- **Open decision for the owner:** Gemini's seven defaults: narrator voice Sulafat (fallback Vindemiatrix); two clips per intro slide (French hero, then French narrator or robot — Maor, French-first, 2026-12-05; previously French then Hebrew); a procedural path glow; skip always shown, first launch included; a closed world only wiggles (no voice); the frog on the shared map; no names in the voice-over this pass.
 - **Open decision for the owner:** world ids and names (`workshop`, `bakery`, `detective`, `jungle`, `garden`) and placement.
 - **Open decision for the owner:** the intro's four beats (egg found, empty hearts, promise and nest, map and goal) and the entry-slide rule (first arrival only).
 - **Open decision for the owner:** `PIECE_LEVELS = 3`, the `min(PIECE_LEVELS, levels)` rule and the gear-fill meaning.
@@ -166,3 +166,4 @@ All are rows in `docs/PENDING-DECISIONS.md` (2026-11-26, "Game shell"):
 - `2026-12-01` — PR-H1 (`docs/specs/home-workshop.md`, decided by the owner 2026-12-01): this map is the home screen after the profile pick; the home button now goes to the profile select (AC-22/AC-28 still hold: it leaves the map); a door to the games room is added on the board (its tap zone stays clear of every world rectangle, AC-03 unchanged); the shell screen counts as learning time. H1's own criteria live in `home-workshop.md` — minor here
 - `2026-12-03` — the white speech bubbles are removed (the owner's request): AC-31 now says the speaker animates while its line plays (bob and pulse on its art, hit areas untouched, restored at the end); the slide-clip bubble timing (`cueTiming.ts`, old AC-31) is gone — minor
 - `2026-12-03` — the games-room DOM request bubble is also removed (the owner's follow-up, 20:29): AC-34, a per-game replay control whose face is a Gemini WebP under `public/art/ui/` (plain disc fallback if the file is missing; no code-drawn icon). The PENDING-DECISIONS item is closed — minor
+- `2026-12-05` — French-first shell intro (Maor, 14:38): the six narrator and robot intro and Workshop-entry lines are French, same meaning, recorded with Gemini TTS (voice Leda, free tier). The five hero lines stay as they were. There is no on-screen intro caption (pictures only; the skip button is menu chrome and stays as it is). Slide voice still plays at 1.0x with the 400 ms gap (AC-12, AC-27, voice table) — minor

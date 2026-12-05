@@ -374,7 +374,7 @@ test.describe('game-shell', () => {
 
     // Slide 1: French hero line, then the Hebrew robot line.
     // (Waits are sized from the real 1.0x clip durations: tests/e2e/helpers/slideTimings.ts.)
-    await expect.poll(() => spoken(page), { timeout: slideWaitMs(INTRO_SLIDES[0].lines) }).toEqual(expect.arrayContaining([['vo-shell-intro-1-hero', 'fr'], ['vo-shell-intro-1-narr', 'he']]));
+    await expect.poll(() => spoken(page), { timeout: slideWaitMs(INTRO_SLIDES[0].lines) }).toEqual(expect.arrayContaining([['vo-shell-intro-1-hero', 'fr'], ['vo-shell-intro-1-narr', 'fr']]));
     const ids = (await spoken(page)).map(([id]) => id);
     expect(ids.indexOf('vo-shell-intro-1-hero')).toBeLessThan(ids.indexOf('vo-shell-intro-1-narr'));
 
@@ -383,7 +383,7 @@ test.describe('game-shell', () => {
     await tap(page, 'slideTap');
     const second = await waitInfo(page, (i) => i.map?.slide?.index === 1, 'the tap did not advance');
     expect(second.phase).toBe('intro');
-    await expect.poll(() => spoken(page, since), { timeout: slideWaitMs(INTRO_SLIDES[1].lines) }).toEqual(expect.arrayContaining([['vo-shell-intro-2-hero', 'fr'], ['vo-shell-intro-2-robot', 'he']]));
+    await expect.poll(() => spoken(page, since), { timeout: slideWaitMs(INTRO_SLIDES[1].lines) }).toEqual(expect.arrayContaining([['vo-shell-intro-2-hero', 'fr'], ['vo-shell-intro-2-robot', 'fr']]));
 
     // Skip: the whole intro is over, the map is up and the intro counts as seen.
     await tap(page, 'skipBtn');
@@ -422,7 +422,7 @@ test.describe('game-shell', () => {
     await waitInfo(page, (i) => i.map?.slide?.index === 3, 'slide 4 never showed');
     const arrived = Date.now();
     // Hero (3.61 s) then the narrator (6.91 s) after the 400 ms gap: both are requested, hero first, at the slide rate.
-    await expect.poll(() => spoken(page, since), { timeout: slideWaitMs(lines) }).toEqual([['vo-shell-intro-4-hero', 'fr'], ['vo-shell-intro-4-narr', 'he']]);
+    await expect.poll(() => spoken(page, since), { timeout: slideWaitMs(lines) }).toEqual([['vo-shell-intro-4-hero', 'fr'], ['vo-shell-intro-4-narr', 'fr']]);
     expect((await getSpokenLines(page, since)).map((l) => l.rate)).toEqual([1, 1]);
     // Let both clips play out (11 s with real files; a chime stands in without them): the slide is still there, nothing advanced.
     await page.waitForTimeout(Math.max(0, slideSeconds(lines) * 1000 + 1500 - (Date.now() - arrived)));
@@ -443,7 +443,7 @@ test.describe('game-shell', () => {
     await tap(page, 'world-workshop');
     const entry = await waitInfo(page, (i) => i.phase === 'entry', 'the entry slides never showed', 20_000);
     expect(entry.map?.slide).toMatchObject({ kind: 'entry', world: 'workshop', index: 0, count: 2 });
-    await expect.poll(() => spoken(page, since), { timeout: slideWaitMs((ENTRY_SLIDES.workshop ?? [])[0].lines) }).toEqual(expect.arrayContaining([['vo-shell-ws-1-hero', 'fr'], ['vo-shell-ws-1-narr', 'he']]));
+    await expect.poll(() => spoken(page, since), { timeout: slideWaitMs((ENTRY_SLIDES.workshop ?? [])[0].lines) }).toEqual(expect.arrayContaining([['vo-shell-ws-1-hero', 'fr'], ['vo-shell-ws-1-narr', 'fr']]));
     expect((entry.rects.skipBtn as Rect).width).toBeGreaterThanOrEqual(MIN_TAP_PX);
     await tap(page, 'skipBtn');
     await waitForScene(page, 'WorkshopL1Scene');
