@@ -249,8 +249,8 @@ export const l20Def: LevelDef = levelDef.parse({
   vo: {
     intro: ['l20-story', 'l20-goal'],
     ear: 'l20-goal',
-    // The chorus, then ONE bravo: the shared Hebrew bravo (docs/specs/workshop-l2-l4.md `win-bravo-he`), as in L2-L4.
-    win: ['l20-bonjour', 'win-bravo-he'],
+    // The chorus, then ONE bravo: the shared French bravo (docs/specs/workshop-l2-l4.md `win-bravo`), as in L2-L4.
+    win: ['l20-bonjour', 'win-bravo'],
     // No per-reason defaults: the `l20-fail-plan` hook decides every failure line (which-string first, one-bell / fail-almost, breathe).
     failByReason: {},
   },

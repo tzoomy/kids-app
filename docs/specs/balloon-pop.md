@@ -7,7 +7,7 @@ Pass in progress: **1**
 
 ## Summary
 
-Balloons rise into the Number Garden sky; a voice names one of them and the child pops it. The age-2 track pops the balloon of the named **colour**; the age-5 track pops the balloon with the spoken **digit**. The request is spoken in English or French (the learning language), so the numbers are practised in the counting language the parent picked.
+Balloons rise into the Number Garden sky; a voice names one of them and the child pops it. The age-2 track pops the balloon of the named **colour**; the age-5 track pops the balloon with the spoken **digit**. The request is spoken in French (French-first, Maor 2026-12-05: English is dropped for now, both age tracks), so the numbers are practised in French.
 
 ## Learning goals
 
@@ -23,8 +23,8 @@ Balloons rise into the Number Garden sky; a voice names one of them and the chil
 ## Mechanic
 
 - A round is `trialsPerRound` (3) trials in one language. Each trial: 2–6 balloons rise from below the screen into a row (or two rows in portrait) and bob gently; the request is spoken ("Pop the red balloon!", "Éclate le chiffre trois !"). There is no DOM request bubble (game-shell AC-34); a balloon-shaped replay button (Gemini WebP `ui-replay-balloon`, plain disc fallback) repeats it (not a hint).
-- **Correct tap:** the balloon pops (pop sound, confetti, star to the HUD counter, star +1), a short "Pop!" line plays, the other balloons float away, and the next trial starts. Every third win plays the existing Hebrew praise clip `he.praise.0`.
-- **Wrong tap:** the balloon wobbles, nothing pops, the existing Hebrew retry clip (`he.retry.0` or `he.retry.1`) plays on the first wrong tap of a trial, then the request again. Age 2 (`demonstrate`): after a wrong tap or 6 s idle, the correct balloon pulses and sparkles and the request repeats. Age 5 (`repeat-then-demonstrate`): the first wrong tap repeats the request, the second shows the pulse. Mistakes never cost leisure.
+- **Correct tap:** the balloon pops (pop sound, confetti, star to the HUD counter, star +1), a short "Pop!" line plays, the other balloons float away, and the next trial starts. Every third win plays the French praise line `balloon.praise.fr`; otherwise the leisure-earned line `balloon.earned.fr` plays once.
+- **Wrong tap:** the balloon wobbles, nothing pops, a French retry line (`balloon.retry.0.fr` or `balloon.retry.1.fr`) plays on the first wrong tap of a trial, then the request again. Age 2 (`demonstrate`): after a wrong tap or 6 s idle, the correct balloon pulses and sparkles and the request repeats. Age 5 (`repeat-then-demonstrate`): the first wrong tap repeats the request, the second shows the pulse. Mistakes never cost leisure.
 - **Leave:** `hud-back` returns to the map at any time; leaving is a round boundary for the engine.
 - **Input mode per age:** tap only on both tracks (the engine's age-5 `drag` policy value does not apply).
 - **Balloon motion (Pass 1):** rise into place, then a small idle bob; targets do not drift off-screen.
@@ -92,7 +92,7 @@ Profile → tap the Number Garden building → tap the `game-picker-balloon-pop`
 | AC-07 | A new age-2 profile starts at L1 (colour); a new age-5 profile at L5 (digit); age 2 never reaches a digit level and age 5 never a colour level | 1 | unit | @single-orientation | |
 | AC-08 | The game earns leisure as an educational activity; wrong taps never reduce the balance | 1 | unit | @single-orientation | |
 | AC-09 | Rounds build from content: the target is among the balloons, balloon count and digit range follow the level, colour rounds use distinct colours, each language has its own skill | 1 | unit | @single-orientation | |
-| AC-10 | The request is spoken with line id `balloon.<itemId>.<lang>`, the round language, and the content text (EN and FR, speech spy) | 1 | e2e | @single-orientation | `seedLanguageSetting`, `getSpokenLines` |
+| AC-10 | The request is spoken with line id `balloon.<itemId>.<lang>`, the round language, and the content text (French for both age tracks, speech spy) | 1 | e2e | @single-orientation | `seedLanguageSetting`, `getSpokenLines` |
 | AC-11 | Smoke: playable at `1280x800` and `800x1280`, every balloon tap target at least 64 CSS px and on screen | 1 | e2e | both | `getBalloonInfo` |
 | AC-12 | The game works offline | 1 | e2e | @single-orientation | `getBalloonInfo` |
 | AC-13 | The parent area stays gated (test runs without `?e2e=1`) | 1 | e2e | @single-orientation | |
@@ -123,12 +123,13 @@ Profile → tap the Number Garden building → tap the `game-picker-balloon-pop`
 | `balloon.color-<id>.<lang>` | en / fr | `Pop the {name} balloon!` / `Éclate le ballon {name} !` | colour request |
 | `balloon.digit-<n>.<lang>` | en / fr | `Pop the number {name}!` / `Éclate le chiffre {name} !` | digit request |
 | `balloon.popped.<lang>.<i>` | en / fr | `content.popped[lang][i]` | correct pop |
-| `he.balloon.intro` | he | `content.introHe` | first trial of a visit |
-| `he.balloon.help` | he | `content.helpTextHe` | help button fallback (hud-help plays `vo-he-game-balloon-hint` when the active profile language has that clip; otherwise this line, including locked en/fr profiles while those clips are absent) |
-| `he.retry.0` / `he.retry.1` | he | existing clips | first wrong tap of a trial |
-| `he.praise.0` | he | existing clip | every 3rd win |
+| `balloon.intro.fr` | fr | Bienvenue dans le jardin des nombres ! Des ballons s'envolent dans le ciel. Écoute bien, puis appuie sur le bon ballon ! | first trial of a visit |
+| `balloon.help.fr` | fr | Écoute quel ballon on te demande, puis appuie dessus pour l'éclater. Tu peux appuyer sur le haut-parleur pour réécouter. | help button (hud-help plays a recorded `vo-fr-game-balloon-hint` clip when one ships; otherwise this line; never the Hebrew Puck hint); also the help-card text |
+| `balloon.retry.0.fr` / `balloon.retry.1.fr` | fr | Presque ! Écoutons encore. / Hmm, ce n'est pas celui-là. On réessaie ? | first wrong tap of a trial |
+| `balloon.praise.fr` | fr | Bravo, bien joué ! | every 3rd win |
+| `balloon.earned.fr` | fr | Tu as gagné encore du temps pour t'amuser ! | leisure earned |
 
-  The Hebrew intro and help texts live in `balloon-pop.json` (not `voice-lines-he.json`), so device TTS speaks them until Pass 2 clips exist.
+  The French guidance lines live in `src/games/balloon/balloonVoice.ts`, so device TTS speaks them until clips exist. The Hebrew `introHe` / `helpTextHe` fields in `balloon-pop.json` and the `he.*` clips stay as legacy content; no code path requests them. Every round is French (`roundLang = 'fr'`, no `nextRoundLanguage` call) and feeds the skill `number-garden.balloon-pop.fr`.
 - **World and PWA wiring:** `number-garden` keeps `entryGameId: "sorting-beds"`; the building opens the Number Garden picker; new `AppScreen` `'balloon'` (unsafe for mid-game PWA updates).
 
 Age-5 stretch voice lines (device TTS until Leda clips exist): `balloon.digit-<10-20>.<lang>` (number frame), `balloon.more-<n>-<k>.<lang>` (n 1–10, k 1–2), `balloon.sum-<a>-<b>.<lang>` (a, b 1–5), en and fr: 112 new lines, one text each.
@@ -146,7 +147,7 @@ Counting balloons (quantities), numbers above 9, Hebrew number names, drag input
 - **Open decision for the owner:** Number Garden picker card vs. the station trail as the entry.
 - **Open decision for the owner:** Global `settings.languages` vs. a separate numbers-language toggle.
 - **Open decision for the owner:** Track bounds: age 2 capped at colour (L1–L4), age 5 floored at digit (L5–L8).
-- **Open decision for the owner:** Colours spoken in EN/FR (not Hebrew) on the age-2 track.
+- **Decided (Maor, 2026-12-05):** colours and numbers are spoken in French (not Hebrew, not English) on both age tracks.
 - **Open decision for the owner:** Digits 0–9 only (no 10+).
 - **Open decision for the owner:** Floating stage cadence (every 3rd trial) and speeds (age 2 40, age 5 60 game px/s, +12% per level).
 - **Open decision for the owner:** This spec itself (code was built before approval under the continuous-development mode).
@@ -158,3 +159,4 @@ Counting balloons (quantities), numbers above 9, Hebrew number names, drag input
 - `2026-11-16` — floating stage (moving balloons, AC-18–AC-22), requested by Maor — substantive
 - `2026-11-23` — age-5 stretch L9–L11 (teens, one / two more, simple sums), age-5 max 11, floating `speedMaxLevel` 8 (AC-23–AC-25), approved by Maor — substantive
 - `2026-11-13` — review fixes (#64): deferred hints during intro/help, repeating idle hint, no next trial behind the help card (AC-17); AC-12 requires an active service worker; no screenshots from specs — minor
+- `2026-12-05` — French-first (Maor): every kid-facing Balloon Pop line is French on both age tracks (request, popped cheers, intro, help, retry, praise, leisure-earned), the round language is always `fr`, English is dropped (legacy EN content and the `he.*` clips stay), hud-help speaks `balloon.help.fr`; layout and tap sizes untouched — substantive

@@ -1,6 +1,6 @@
 // Workshop pack levels (L2-L4, docs/specs/workshop-l2-l4.md): the shared short hint ladder `pack-fail-plan`. Pure TS, no Phaser.
-// 1st failure: the level's Hebrew hint line (rung 1). 2nd and later: the NEXT NEEDED socket glows and a ghost of the part it needs, in
-// its facing, pulses there until it is placed, with « תראי לכאן! » (rung 2); the 3rd failure adds Bip's breathe once. Never a
+// 1st failure: the level's first French help line (rung 1). 2nd and later: the NEXT NEEDED socket glows and a ghost of the part it needs, in
+// its facing, pulses there until it is placed, with « Regarde ici ! » (rung 2); the 3rd failure adds Bip's breathe once. Never a
 // trajectory, never a Bip placement (that is the full ladder, levels/full6.hooks.ts), never a buzzer.
 // "Next needed" is engine/hints.ts `nextNeeded` over every `hints.glowOrder` entry, computed from the parts of THIS failure: on a
 // two-part chain (Band 2) the second socket is hinted once the first part sits right. A one-entry glowOrder (L1-L4) hints that socket.
@@ -11,14 +11,16 @@ import { nextNeeded, type NextNeeded, type PartState } from '../engine/hints';
 import type { LevelDef } from '../engine/levelDef';
 import { VO_REGISTRY } from '../voice/voRegistry';
 
-export const PACK_LOOK_LINE = 'vo-he-hint-look';
-export const PACK_BREATHE_LINE = 'vo-he-robot-breathe';
+export const PACK_LOOK_LINE = 'vo-fr-robot-regarde';
+export const PACK_BREATHE_LINE = 'vo-fr-hint-breathe';
 /** The ladder's last step: glow + ghost. */
 export const PACK_RUNG_GHOST = 2;
 
 export interface PackFailInput extends BaseFailInput {
-  /** Manifest id of the level's hint line (the own-language slot of `def.vo.ear`). */
+  /** Manifest id of the level's first French help line (`def.vo.help[0]`; the own-language slot of `def.vo.ear` when the level has none). */
   hintLine: string;
+  /** Manifest id of the level's second, more explicit help line (`def.vo.help[1]`; the first one when the level has only one). */
+  hintLine2?: string;
   /** The socket that glows from rung 2: the next needed one, or the level's first hinted socket when nothing is wrong or missing. */
   glow: string;
   /** The next needed part in its socket and facing (the ghost); null when every glowOrder entry already sits right. */
@@ -31,6 +33,11 @@ export function ownLineOf(key: string, hook: string): string {
   const own = line?.slots[line.lang];
   if (!own || !('assetId' in own)) throw new Error(`${hook}: vo key "${key}" has no delivered line`);
   return own.assetId;
+}
+
+/** The manifest ids of a level's French help rungs (`def.vo.help`), else its `ear` line alone (a level written before French-first). Never empty. */
+export function helpLinesOf(def: LevelDef, hook: string): string[] {
+  return (def.vo.help.length > 0 ? def.vo.help : [def.vo.ear]).map((key) => ownLineOf(key, hook));
 }
 
 /** The first socket a glowOrder entry (a socket id, or a socket type naming a group) points at that some solution fills. */
@@ -59,7 +66,8 @@ export function ghostOf(next: NextNeeded | null): GhostTarget | null {
 export function packFailInputFor(def: LevelDef, base: BaseFailInput): PackFailInput {
   const anchor = firstHintSocket(def, 'pack-fail-plan');
   const next = ghostOf(nextNeededOf(def, base.parts));
-  return { ...base, hintLine: ownLineOf(def.vo.ear, 'pack-fail-plan'), glow: next?.socketId ?? anchor, next };
+  const help = helpLinesOf(def, 'pack-fail-plan');
+  return { ...base, hintLine: help[0], hintLine2: help[1] ?? help[0], glow: next?.socketId ?? anchor, next };
 }
 
 export function planPackFailure(input: PackFailInput): SceneFailPlan {
