@@ -466,19 +466,25 @@ export interface LineRequest {
   lang: TaskLang;
 }
 
+/** French feedback lines (both age tracks): correct placement, wrong bed (the target bed is marked), full bed. */
+export const CORRECT_LINE: LineRequest = { lineId: 'sorting.correct.fr', lang: 'fr' };
+export const WRONG_HINT_LINE: LineRequest = { lineId: 'sorting.wrong.hint.fr', lang: 'fr' };
+export const BED_FULL_LINE: LineRequest = { lineId: 'sorting.bed-full.fr', lang: 'fr' };
+export const HELP_LINE: LineRequest = { lineId: 'sorting.help.fr', lang: 'fr' };
+
 /**
  * Round-start rule line: `sorting.rule.<attribute>.<lang>`, or `sorting.rule.two-attr.<lang>` for 'size+color'.
  * After the L8 switch ('size+shape') the rule in force is described by the switch line, so a replay repeats that.
- * `lang` defaults to Hebrew (age 2 and legacy callers); age 5 passes the round's learning language.
+ * `lang` defaults to French (French-first, both age tracks).
  */
-export function ruleLine(rule: SortRule, lang: TaskLang = 'he'): LineRequest {
+export function ruleLine(rule: SortRule, lang: TaskLang = 'fr'): LineRequest {
   if (rule === 'size+color') return { lineId: `sorting.rule.two-attr.${lang}`, lang };
   if (rule === 'size+shape') return switchLine(rule, lang);
   return { lineId: `sorting.rule.${rule}.${lang}`, lang };
 }
 
 /** L8 switch line: `sorting.switch.shape.<lang>` when the new rule is 'size+shape'. */
-export function switchLine(newRule: SortRule, lang: TaskLang = 'he'): LineRequest {
+export function switchLine(newRule: SortRule, lang: TaskLang = 'fr'): LineRequest {
   const attr = newRule === 'size+shape' ? 'shape' : newRule === 'size+color' ? 'color' : newRule;
   return { lineId: `sorting.switch.${attr}.${lang}`, lang };
 }

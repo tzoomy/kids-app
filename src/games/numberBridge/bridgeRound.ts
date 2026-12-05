@@ -85,19 +85,41 @@ export function introKey(plan: Pick<NumberBridgePlan, 'mode' | 'op'>): string {
 }
 
 /**
- * Hebrew intro line: the first bridge of a visit (one-more / missing), and the first bridge of each equation level
+ * French-first (Maor, 2026-12-05): every guidance line of Number Bridge is French, for both age tracks. The Hebrew
+ * `linesHe` / `helpTextHe` fields in number-bridge.json stay as legacy content; nothing requests them any more.
+ */
+export const BRIDGE_FR_TEXT = {
+  introOneMore: "Le lapin veut traverser ! Ajoutons une pierre.",
+  introMissing: 'Quel nombre manque sur le pont ?',
+  notThis: 'Hmm, comptons encore une fois.',
+  crossed: 'Le lapin a traversé !',
+  introAdd: 'Additionnons ! Combien ça fait en tout ? Choisis la bonne pierre.',
+  introSub: 'Soustrayons ! Combien en reste-t-il ? Choisis la bonne pierre.',
+  introMix: 'Maintenant, on additionne et on soustrait. Écoute bien et choisis la bonne pierre.',
+  help: "Aide le lapin à traverser le ruisseau ! Appuie sur les pierres pour finir le pont.",
+  praise: 'Bravo, bien joué !',
+} as const;
+
+/**
+ * French intro line: the first bridge of a visit (one-more / missing), and the first bridge of each equation level
  * (`op` = the level's add / sub / mix lever).
  */
-export function introLine(content: NumberBridgeContent, mode: BridgeMode, op: EquationOpLever | null = null): SpeechRequest {
+export function introLine(mode: BridgeMode, op: EquationOpLever | null = null): SpeechRequest {
   if (mode === 'equation') {
     const lever = op ?? 'add';
-    const text = lever === 'sub' ? content.linesHe.introSub : lever === 'mix' ? content.linesHe.introMix : content.linesHe.introAdd;
-    return { lineId: `bridge.intro.${lever}.he`, lang: 'he', text };
+    const text = lever === 'sub' ? BRIDGE_FR_TEXT.introSub : lever === 'mix' ? BRIDGE_FR_TEXT.introMix : BRIDGE_FR_TEXT.introAdd;
+    return { lineId: `bridge.intro.${lever}.fr`, lang: 'fr', text };
   }
   return mode === 'missing'
-    ? { lineId: 'bridge.intro.missing.he', lang: 'he', text: content.linesHe.introMissing }
-    : { lineId: 'bridge.intro.oneMore.he', lang: 'he', text: content.linesHe.introOneMore };
+    ? { lineId: 'bridge.intro.missing.fr', lang: 'fr', text: BRIDGE_FR_TEXT.introMissing }
+    : { lineId: 'bridge.intro.oneMore.fr', lang: 'fr', text: BRIDGE_FR_TEXT.introOneMore };
 }
+
+/** French help line (also the help-card text). */
+export const BRIDGE_HELP_LINE: SpeechRequest = { lineId: 'bridge.help.fr', lang: 'fr', text: BRIDGE_FR_TEXT.help };
+
+/** French praise after the rabbit crosses. */
+export const BRIDGE_PRAISE_LINE: SpeechRequest = { lineId: 'bridge.praise.fr', lang: 'fr', text: BRIDGE_FR_TEXT.praise };
 
 /** Learning-language line spoken on each pile tap in `one-more` mode ("One more!" / "Encore une !"). */
 export function oneMoreLine(content: NumberBridgeContent, lang: Lang): SpeechRequest {
@@ -118,22 +140,14 @@ export function numberLine(content: NumberBridgeContent, n: number, lang: Lang):
   };
 }
 
-/** Gentle Hebrew retry line when a wrong number stone is tapped. */
-export function notThisLine(content: NumberBridgeContent): SpeechRequest {
-  return {
-    lineId: 'bridge.notThis.he',
-    lang: 'he',
-    text: content.linesHe.notThis,
-  };
+/** Gentle French retry line when a wrong number stone is tapped. */
+export function notThisLine(): SpeechRequest {
+  return { lineId: 'bridge.notThis.fr', lang: 'fr', text: BRIDGE_FR_TEXT.notThis };
 }
 
-/** Hebrew celebration line when the rabbit reaches the far bank. */
-export function crossedLine(content: NumberBridgeContent): SpeechRequest {
-  return {
-    lineId: 'bridge.crossed.he',
-    lang: 'he',
-    text: content.linesHe.crossed,
-  };
+/** French celebration line when the rabbit reaches the far bank. */
+export function crossedLine(): SpeechRequest {
+  return { lineId: 'bridge.crossed.fr', lang: 'fr', text: BRIDGE_FR_TEXT.crossed };
 }
 
 export type OperatorWord = 'plus' | 'minus' | 'equals';
@@ -169,14 +183,15 @@ export function equationHopLines(content: NumberBridgeContent, state: Pick<Bridg
  */
 export function allBridgeVoiceLines(content: NumberBridgeContent): SpeechRequest[] {
   const out: SpeechRequest[] = [
-    introLine(content, 'one-more'),
-    introLine(content, 'missing'),
-    introLine(content, 'equation', 'add'),
-    introLine(content, 'equation', 'sub'),
-    introLine(content, 'equation', 'mix'),
-    notThisLine(content),
-    crossedLine(content),
-    { lineId: 'bridge.help.he', lang: 'he', text: content.helpTextHe },
+    introLine('one-more'),
+    introLine('missing'),
+    introLine('equation', 'add'),
+    introLine('equation', 'sub'),
+    introLine('equation', 'mix'),
+    notThisLine(),
+    crossedLine(),
+    BRIDGE_HELP_LINE,
+    BRIDGE_PRAISE_LINE,
   ];
   for (const lang of ['en', 'fr'] as const) {
     out.push(oneMoreLine(content, lang));

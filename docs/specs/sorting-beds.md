@@ -84,7 +84,7 @@ At the start of a round, 2–4 garden beds (`choiceCount` from the current level
 - **`extra.attributes: 2` (L5–L8).** One sorting rule per round, but the rule's attribute changes between rounds, so the child must listen to and check the rule each round ("colour, then size, one rule per round", `docs/adaptive-engine.md` §2.2). Combined rules such as "small red" were meant to start only at L7–L8, if the approved curve allows it. **It does not fully allow it; see the mismatch note.**
 - **Proposed operational rule (the resolution):**
   - **L5** (3 beds): rounds alternate colour → size → colour … A colour round has 3 beds (red, yellow, blue). A size round has only 2 values, so the bed count is clamped: `beds = min(choiceCount, values(attribute))` = 2 (small, large); the third bed is not shown in that round. At L5 the extra demand is the change of rule between rounds, not the bed count.
-  - **L6–L7** (4 beds): every bed is a size × colour conjunction using 2 of the 3 colours, picked per round (for example small red, large red, small yellow, large yellow). The round starts with `sorting.rule.two-attr.he`. At L6 the plaque shows both icons (`rule-icon-size-*` + `rule-icon-color-*`); at L7 the plaques are blank (see the bed-label proposal).
+  - **L6–L7** (4 beds): every bed is a size × colour conjunction using 2 of the 3 colours, picked per round (for example small red, large red, small yellow, large yellow). The round starts with `sorting.rule.two-attr.fr`. At L6 the plaque shows both icons (`rule-icon-size-*` + `rule-icon-color-*`); at L7 the plaques are blank (see the bed-label proposal).
   - **L8** (4 beds, `rule-switch`): the round starts as size × colour; after the round's **first** placement (1 flower before the switch, 2 after, so the flexible demand is sampled twice; "halfway" in the Mechanic section is rounded this way), the colour half of the rule is replaced by shape: the beds now mean size × shape. The switch plays `switchRule` on the plaques and `sorting.switch.shape.he`. Already planted flowers stay where they are. **Team-lead decision (2026-11-13):** after the switch, Pass 1 speaks only the size token (EN/FR) for the remaining flowers; shape is carried visually by the example flower planted in each bed (shape words stay in Pass 2). `extra.vary: 2` still means shape varies among the round's flowers, as at L6–L7.
   - **Items.** An item id is the flower variant `<shape>-<color>-<size>` (18 items). Attributes that are not part of the rule vary per `extra.vary` (bed-label proposal), so the child must ignore them.
 - **Mismatch note (flagged for the owner; accepted with the decision, 2026-11-13).**
@@ -214,13 +214,13 @@ Frozen test handles (shared names from [PR #37](https://github.com/tzoomy/kids-a
       hinted: boolean;                               // an idle hint fired before the trial was recorded
       hit: PageRect;                                 // the flower in the basket
     } | null;                                        // null between flowers, during animations, and after the round
-    lang: 'en' | 'fr';                               // learning-token language of this round (Hebrew guidance is always 'he')
+    lang: 'en' | 'fr';                               // language of this round (always 'fr' since the 2026-12-05 French-first decision)
     ready: boolean;                                  // the current flower is in the basket and bed taps are accepted
   }
   ```
 - **Seed hook `seedLanguageSetting(lang: 'en' | 'fr' | 'both')`** under `?e2e=1`: writes `settings.languages` of the app state and persists. Seed only, used by AC-05 so the language played is known.
 - **Seed hook `seedSortingLevel(level: number)`** under `?e2e=1`. Seeds persisted state only: it writes `level` (with `cleanStreak: 0`, `recent: []`) to the active profile's adaptive skill for `sorting-beds` for every content language, exactly like `seedRestaurantLevel` / `seedOrchestraLevel` on PR #37, and persists. No game action and no navigation; the test then enters through `enterWorldByTap`. `seedBalanceSec` is the shared PR #37 hook.
-- **Language.** The token language is picked per round with the restaurant's `nextRoundLanguage` from the parent's `settings.languages`, fixed for the round's 3 flowers, and each round feeds that language's skill (`number-garden.sorting-beds.<lang>`), as the restaurant and orchestra do. Shape rounds speak no token (Pass 1 has no shape words); conjunction rounds speak the size token, then the colour token, as two separate line requests.
+- **Language.** French-first (Maor, 2026-12-05): every round is French (`roundLang = 'fr'`, no `nextRoundLanguage` call) for both age tracks, fixed for the round's 3 flowers, and each round feeds the skill `number-garden.sorting-beds.fr`. The legacy `.he` / `.en` text entries and clips stay in place, but no code path requests them. Shape rounds speak no token (Pass 1 has no shape words); conjunction rounds speak the size token, then the colour token, as two separate line requests.
 
 **Team-lead decision (2026-11-13):** after the L8 switch to size × shape, Pass 1 speaks **only** the size token (`sorting.word.big.<lang>` / `sorting.word.small.<lang>`) for the remaining flowers. Shape is carried visually by the example flower planted in each bed. Shape words in English and French stay in Pass 2, as already decided. This is a minor clarification of the approved voice rule; status stays **approved** and the owner does not need to re-approve it.
 
@@ -257,10 +257,10 @@ Ids are stable: never renumber or reuse them; strike through a removed one (`~~A
 | AC-25 | 400 ms lock: a second bed tap within 400 ms of a wrong tap is ignored (no placement, `tries` unchanged, no second hint line) | 1 | e2e | @single-orientation | `getBuildingHit`, `getSortingInfo`, `getSpokenLineCount` |
 | AC-26 | Age-2 idle hint: with no tap for `hintDelayMs` (6000 ms) the flower demonstrates its matching bed, `currentItem.hinted` becomes true, and the round's rule line is requested again | 1 | e2e | @single-orientation | `getBuildingHit`, `getSortingInfo`, `getSpokenLines` |
 | AC-27 | An idle hint fired before the trial is recorded makes a correct placement record `assisted`, not `clean`; a hint after a recorded miss changes nothing; tapping the basket flower to replay the rule is not a hint | 1 | unit | @single-orientation | |
-| AC-28 | Age 5 gets a hint only after a mistake: no hint line is requested after 10 s idle; after a wrong tap the wrong bed shakes, the matching bed is highlighted, and `sorting.wrong.hint.he` is requested | 1 | e2e | @single-orientation | `getBuildingHit`, `getSortingInfo`, `getSpokenLines` |
+| AC-28 | Age 5 gets a hint only after a mistake: no hint line is requested after 10 s idle; after a wrong tap the wrong bed shakes, the matching bed is highlighted, and `sorting.wrong.hint.fr` is requested | 1 | e2e | @single-orientation | `getBuildingHit`, `getSortingInfo`, `getSpokenLines` |
 | AC-29 | `'sorting'` is an `AppScreen`, `isSafeToApplyUpdate('sorting')` is `false`, and the app reports `'sorting'` while Sorting Beds is open, so a waiting update defers until the map | 1 | unit | @single-orientation | |
 | AC-30 | Leisure independence: a level rise or drop never changes `balanceSec`, `earnedTodaySec`, or `stars`; seeding a level does not change the balance; `src/core/leisure` and `src/core/adaptive` do not import each other | 1 | unit | @single-orientation | |
-| AC-31 | Game-specific voice lines: round start requests `sorting.rule.<attribute>.he` (or `sorting.rule.two-attr.he` on conjunction rounds), the L8 switch requests `sorting.switch.shape.he`, a correct placement on a colour, size, or (pre-switch) conjunction round requests the matching `sorting.word.<value>.<lang>` line(s) in the round's `lang`, and after the L8 switch a correct placement requests only the size token in the round's `lang` (no shape word) | 1 | e2e+seed | @single-orientation | `getBuildingHit`, `seedSortingLevel`, `getSortingInfo`, `getSpokenLines` |
+| AC-31 | Game-specific voice lines: round start requests `sorting.rule.<attribute>.fr` (or `sorting.rule.two-attr.fr` on conjunction rounds), the L8 switch requests `sorting.switch.shape.fr`, a correct placement on a colour, size, or (pre-switch) conjunction round requests the matching `sorting.word.<value>.<lang>` line(s) in the round's `lang`, and after the L8 switch a correct placement requests only the size token in the round's `lang` (no shape word) | 1 | e2e+seed | @single-orientation | `getBuildingHit`, `seedSortingLevel`, `getSortingInfo`, `getSpokenLines` |
 | AC-32 | Round composition: each round's flowers target at least 2 beds; a bed's capacity equals the round's flowers that belong to it; non-rule attributes vary per `extra.vary` (at L8, `vary: 2` still means shape varies among the round's flowers); example flowers (L7–L8) do not count toward capacity, and the four L8 examples are distinct under both the pre-switch and post-switch rule; the L8 switch happens after the round's first placement | 1 | unit | @single-orientation | |
 
 ## Art, animation, and audio
@@ -316,27 +316,27 @@ Paths, keys, rigs, and line ids below are frozen at approval so Gemini can start
     ```
   - `src/anim/sortPackMotion.ts`: `dropIntoBed` and `switchRule` are scene helpers that import Phaser, so unit tests must not import that file. `settleScale()` is a thin wrapper around `ANIM_PROFILE.sorting.settle.squash`. `packIntoSuitcase` in the same file is for Travel Suitcase, not this game.
   - Unit tests import `ANIM_PROFILE.sorting` from `src/anim/profiles.ts` only (that module does not import Phaser).
-- **Voice table** (Pass 1 uses device TTS through `AudioManager.play({ lineId, lang, text })`; Pass 2 renders Leda clips with `scripts/tts/generate_voice.py` under the repo's existing audio tree and registers them in `voice-lines-he.json` and `audio-manifest.json` with matching text hashes):
+- **Voice table.** French-first (Maor, 2026-12-05): every line below is French and is requested for both age tracks; the old Hebrew and English texts are kept only in the review history below and in `sortingVoice.ts` as legacy entries. (Pass 1 uses device TTS through `AudioManager.play({ lineId, lang, text })`; Pass 2 renders Leda clips with `scripts/tts/generate_voice.py` under the repo's existing audio tree and registers them in `voice-lines-he.json` and `audio-manifest.json` with matching text hashes):
   - English and French colour and size vocabulary lines (`sorting.word.*`) are in Pass 1 (decided 2026-11-12). Voice assertions use `getSpokenLines` `lineId`s (PR #37). **Gap for the team lead:** confirm or replace drafted spoken strings and `lineId` names below before implementation. → resolved 2026-11-13: line ids confirmed unchanged; strings corrected in place (see "Voice-string review (team lead, 2026-11-12)" below the table).
 
-| lineId | lang (`en` / `fr` / `he`) | Text | Trigger |
+| lineId | lang | Text | Trigger |
 |---|---|---|---|
-| `sorting.rule.color.he` | `he` | בואי נמיין את הפרחים לפי צבע! (draft) | Round start when sorting by colour (L1–L4, or first rule at L5/L8) |
-| `sorting.rule.shape.he` | `he` | בואי נמיין את הפרחים לפי צורה! (draft) | Round start when sorting by shape |
-| `sorting.rule.size.he` | `he` | בואי נמיין את הפרחים לפי גודל — גדולים וקטנים! (draft) | Round start when sorting by size |
-| `sorting.rule.two-attr.he` | `he` | שימי לב גם לצבע וגם לגודל! (draft) | Round start at two-attribute levels (L5–L7); under the 2026-11-13 decision: round start on size × colour conjunction rounds (L6–L8), while L5 rounds use `sorting.rule.color.he` / `sorting.rule.size.he` |
-| `sorting.switch.size.he` | `he` | הפתעה! עכשיו שימי לב לגודל! (draft) | Mid-round rule switch to size at L8 (`request: 'rule-switch'`); reserved (not triggered) under the 2026-11-13 decision, where L8 always switches colour → shape |
-| `sorting.switch.color.he` | `he` | הפתעה! עכשיו שימי לב לצבע! (draft) | Mid-round rule switch to colour at L8 (`request: 'rule-switch'`); reserved (not triggered) under the 2026-11-13 decision |
-| `sorting.switch.shape.he` | `he` | הפתעה! עכשיו שימי לב לצורה! (draft) | Mid-round rule switch to shape at L8 (`request: 'rule-switch'`) |
-| `sorting.correct.he` | `he` | יופי! הפרח בערוגה הנכונה! (draft) | Flower placed into the matching garden bed |
-| `sorting.wrong.hint.he` | `he` | כמעט! נסי את הערוגה המסומנת. (draft) | Wrong bed tapped; wrong bed shakes and matching bed is highlighted |
-| `sorting.bed-full.he` | `he` | הערוגה מלאה ופורחת! כל הכבוד! (draft) | A garden bed reaches capacity and blooms |
-| `sorting.help.he` | `he` | שימי כל פרח בערוגה שמתאימה לו. (draft) | Tapping the HUD help button (`[data-testid="hud-help"]`) |
-| `sorting.word.red.en` | `en` | red (draft, Pass 1) | Pass 1 EN colour word on placing a red flower |
-| `sorting.word.yellow.en` | `en` | yellow (draft, Pass 1) | Pass 1 EN colour word on placing a yellow flower |
-| `sorting.word.blue.en` | `en` | blue (draft, Pass 1) | Pass 1 EN colour word on placing a blue flower |
-| `sorting.word.big.en` | `en` | big (draft, Pass 1) | Pass 1 EN size word on placing a large flower |
-| `sorting.word.small.en` | `en` | small (draft, Pass 1) | Pass 1 EN size word on placing a small flower |
+| `sorting.rule.color.fr` | `fr` | Rangeons les fleurs par couleur ! | Round start when sorting by colour (L1–L4, or first rule at L5/L8) |
+| `sorting.rule.shape.fr` | `fr` | Rangeons les fleurs par forme ! | Round start when sorting by shape |
+| `sorting.rule.size.fr` | `fr` | Rangeons les fleurs par taille — les grandes et les petites ! | Round start when sorting by size |
+| `sorting.rule.two-attr.fr` | `fr` | Fais attention à la couleur et à la taille ! | Round start at two-attribute levels (L5–L7); under the 2026-11-13 decision: round start on size × colour conjunction rounds (L6–L8), while L5 rounds use `sorting.rule.color.he` / `sorting.rule.size.he` |
+| `sorting.switch.size.fr` | `fr` | Surprise ! Maintenant, fais attention à la taille ! | Mid-round rule switch to size at L8 (`request: 'rule-switch'`); reserved (not triggered) under the 2026-11-13 decision, where L8 always switches colour → shape |
+| `sorting.switch.color.fr` | `fr` | Surprise ! Maintenant, fais attention à la couleur ! | Mid-round rule switch to colour at L8 (`request: 'rule-switch'`); reserved (not triggered) under the 2026-11-13 decision |
+| `sorting.switch.shape.fr` | `fr` | Surprise ! Maintenant, fais attention à la forme ! | Mid-round rule switch to shape at L8 (`request: 'rule-switch'`) |
+| `sorting.correct.fr` | `fr` | Bravo ! La fleur est dans le bon parterre ! | Flower placed into the matching garden bed |
+| `sorting.wrong.hint.fr` | `fr` | Presque ! Essaie le parterre marqué. | Wrong bed tapped; wrong bed shakes and matching bed is highlighted |
+| `sorting.bed-full.fr` | `fr` | Le parterre est plein de fleurs ! Bravo ! | A garden bed reaches capacity and blooms |
+| `sorting.help.fr` | `fr` | Mets chaque fleur dans le parterre qui lui va. | Tapping the HUD help button (`[data-testid="hud-help"]`) |
+| `sorting.word.red.en` | `en` | red (legacy, no longer requested) | Pass 1 EN colour word on placing a red flower |
+| `sorting.word.yellow.en` | `en` | yellow (legacy, no longer requested) | Pass 1 EN colour word on placing a yellow flower |
+| `sorting.word.blue.en` | `en` | blue (legacy, no longer requested) | Pass 1 EN colour word on placing a blue flower |
+| `sorting.word.big.en` | `en` | big (legacy, no longer requested) | Pass 1 EN size word on placing a large flower |
+| `sorting.word.small.en` | `en` | small (legacy, no longer requested) | Pass 1 EN size word on placing a small flower |
 | `sorting.word.red.fr` | `fr` | rouge (draft, Pass 1) | Pass 1 FR colour word on placing a red flower |
 | `sorting.word.yellow.fr` | `fr` | jaune (draft, Pass 1) | Pass 1 FR colour word on placing a yellow flower |
 | `sorting.word.blue.fr` | `fr` | bleue (draft, Pass 1) | Pass 1 FR colour word on placing a blue flower |
@@ -344,6 +344,8 @@ Paths, keys, rigs, and line ids below are frozen at approval so Gemini can start
 | `sorting.word.small.fr` | `fr` | petite (draft, Pass 1) | Pass 1 FR size word on placing a small flower |
 
 #### Voice-string review (team lead, 2026-11-12)
+
+History: the Hebrew wording reviewed below was replaced by French on 2026-12-05 (French-first); it stays here as the record of that review.
 
 Line ids are unchanged (none is malformed). `(draft)` markers are kept. Changes made in place:
 
@@ -415,3 +417,4 @@ All open decisions were resolved by the owner on 2026-11-13.
 - 2026-11-13 — minor: hook `seedLanguageSetting(lang)` added (seed only, `?e2e=1`) so AC-05 can pin the language of the played round (hook added for test pinning); AC-05 handles list updated — minor
 - 2026-11-13 — Number Garden building opens a picker (Sorting Beds, Balloon Pop) as a reversible default pending the owner; tests enter through the Sorting Beds card — minor
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) rule and switch asks (`sorting.rule.*` / `sorting.switch.*` `.en/.fr`; prompt bubble shows the same text) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; correct, wrong-hint, bed-full and help lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
+- `2026-12-05` — French-first (Maor): rule, switch, correct, wrong-hint, bed-full and help lines are French on both age tracks (`sorting.*.fr`), the round language is always `fr`, English is dropped (legacy entries and clips stay), hud-help speaks `sorting.help.fr`; layout and tap sizes untouched — substantive

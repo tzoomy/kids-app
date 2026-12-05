@@ -13,6 +13,7 @@ import {
   promptFor,
 } from '@/games/balloon/balloonRound';
 import { computeBalloonLayout } from '@/games/balloon/balloonLayout';
+import { allBalloonFrenchLines } from '@/games/balloon/balloonVoice';
 import balloonJson from '@/content/games/balloon-pop.json';
 
 const content = loadBalloonPop();
@@ -155,4 +156,23 @@ describe('balloon-pop: layout (AC-16)', () => {
       });
     }
   }
+});
+
+describe('balloon-pop: French-first guidance (both age tracks)', () => {
+  it('every non-request line is French, with its own id and no Hebrew', () => {
+    const lines = allBalloonFrenchLines();
+    expect(lines.map((l) => l.lineId)).toEqual([
+      'balloon.intro.fr',
+      'balloon.help.fr',
+      'balloon.retry.0.fr',
+      'balloon.retry.1.fr',
+      'balloon.praise.fr',
+      'balloon.earned.fr',
+    ]);
+    for (const l of lines) {
+      expect(l.lang, l.lineId).toBe('fr');
+      expect(l.text, l.lineId).toBeTruthy();
+      expect(l.text, l.lineId).not.toMatch(/[\u0590-\u05FF]/);
+    }
+  });
 });

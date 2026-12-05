@@ -81,14 +81,14 @@ describe('game-shell asset manifest', () => {
     expect([...ONE_X_ART_IDS].sort()).toEqual(['hub-bg', 'map-bg', 'shell-intro-1', 'shell-intro-2', 'shell-intro-3', 'shell-intro-4', 'shell-ws-1', 'shell-ws-2']);
   });
 
-  it('[AC-17] the 11 voice clips have a transcript and the language of their kind; there is no sfx and no locked line', () => {
+  it('[AC-17] the 11 voice clips have a French transcript; there is no sfx and no locked line', () => {
     const vos = SHELL_IDS.filter((id) => assetEntry(id).kind === 'vo');
     expect(vos).toHaveLength(11);
     for (const id of vos) {
       const e = assetEntry(id);
       expect(e.transcript, id).toBeTruthy();
-      expect(e.lang, id).toBe(id.endsWith('-hero') ? 'fr' : 'he');
-      if (e.lang === 'he') expect(e.transcript, id).not.toMatch(/lumi|bip|elli|shai/i);
+      expect(e.lang, id).toBe('fr');
+      expect(e.transcript, id).not.toMatch(/lumi|bip|elli|shai/i);
     }
     expect(SHELL_IDS.filter((id) => assetEntry(id).kind === 'sfx')).toEqual([]);
   });

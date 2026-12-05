@@ -13,6 +13,7 @@ import {
   type BridgeSpec,
 } from '@/games/numberBridge/bridgeMachine';
 import {
+  BRIDGE_FR_TEXT,
   countBridgeLines,
   countUpToGapLines,
   crossedLine,
@@ -82,7 +83,7 @@ function playMissing(
 }
 
 describe('Number Bridge: levels, adaptive trials, voice lines and content', () => {
-  it('[AC-04] one-more mode exposes L1-L2 plans, Hebrew intro/celebration, One more! and 1-10 in en and fr', () => {
+  it('[AC-04] one-more mode exposes L1-L2 plans, French intro/celebration, One more! and 1-10 in en and fr', () => {
     expect(planForLevel(content.adaptive.levels[0])).toEqual({
       mode: 'one-more',
       stones: 3,
@@ -102,15 +103,15 @@ describe('Number Bridge: levels, adaptive trials, voice lines and content', () =
       op: null,
     });
 
-    expect(introLine(content, 'one-more')).toEqual({
-      lineId: 'bridge.intro.oneMore.he',
-      lang: 'he',
-      text: content.linesHe.introOneMore,
+    expect(introLine('one-more')).toEqual({
+      lineId: 'bridge.intro.oneMore.fr',
+      lang: 'fr',
+      text: BRIDGE_FR_TEXT.introOneMore,
     });
-    expect(crossedLine(content)).toEqual({
-      lineId: 'bridge.crossed.he',
-      lang: 'he',
-      text: content.linesHe.crossed,
+    expect(crossedLine()).toEqual({
+      lineId: 'bridge.crossed.fr',
+      lang: 'fr',
+      text: BRIDGE_FR_TEXT.crossed,
     });
 
     for (const lang of ['en', 'fr'] as const) {
@@ -169,15 +170,15 @@ describe('Number Bridge: levels, adaptive trials, voice lines and content', () =
       op: null,
     });
 
-    expect(introLine(content, 'missing')).toEqual({
-      lineId: 'bridge.intro.missing.he',
-      lang: 'he',
-      text: content.linesHe.introMissing,
+    expect(introLine('missing')).toEqual({
+      lineId: 'bridge.intro.missing.fr',
+      lang: 'fr',
+      text: BRIDGE_FR_TEXT.introMissing,
     });
-    expect(notThisLine(content)).toEqual({
-      lineId: 'bridge.notThis.he',
-      lang: 'he',
-      text: content.linesHe.notThis,
+    expect(notThisLine()).toEqual({
+      lineId: 'bridge.notThis.fr',
+      lang: 'fr',
+      text: BRIDGE_FR_TEXT.notThis,
     });
 
     const spec: BridgeSpec = {
