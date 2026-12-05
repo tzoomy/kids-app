@@ -166,14 +166,9 @@ export class MemoryBoard {
 }
 
 /**
- * The names spoken for a found pair: the Hebrew name first, then the French one when the profile's learning language is not
- * English-only (the child understands French). Both are device-TTS fallbacks in Pass 1.
+ * The name spoken for a found pair: French only (French-first; both age tracks).
+ * Device TTS in Pass 1 when no recorded clip exists yet.
  */
-export function nameLines(
-  item: MemoryCardItem,
-  languages: 'both' | 'en' | 'fr',
-): Array<{ lineId: string; lang: 'he' | 'fr'; text: string }> {
-  const lines: Array<{ lineId: string; lang: 'he' | 'fr'; text: string }> = [{ lineId: `memory.${item.id}.he`, lang: 'he', text: item.he }];
-  if (languages !== 'en') lines.push({ lineId: `memory.${item.id}.fr`, lang: 'fr', text: item.fr });
-  return lines;
+export function nameLines(item: MemoryCardItem): Array<{ lineId: string; lang: 'fr'; text: string }> {
+  return [{ lineId: `memory.${item.id}.fr`, lang: 'fr', text: item.fr }];
 }
