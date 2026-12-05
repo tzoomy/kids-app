@@ -139,7 +139,7 @@ function isHelp(line: SpokenLine): boolean {
 }
 
 function isRequest(line: SpokenLine): boolean {
-  return line.lineId.startsWith('hiding.') && !line.lineId.startsWith('hiding.found.');
+  return line.lineId.startsWith('hiding.') && !line.lineId.startsWith('hiding.found.') && !isIntro(line) && !isHelp(line);
 }
 
 async function waitForRequest(page: Page, since?: number): Promise<SpokenLine> {

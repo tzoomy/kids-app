@@ -207,7 +207,7 @@ test.describe('shadow match: trials', () => {
     test.setTimeout(60_000);
     const info = await enter(page, 'profile-b', { lang: 'fr', level: 5 });
     expect(info.speak).toBe('name');
-    expect(info.promptText).toMatch(/^Find .+!$/);
+    expect(info.promptText).toMatch(/^Trouve .+\s!$/);
     const cue = await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.name.fr`, 15_000);
     expect(cue.lang).toBe('fr');
     expect(info.shadows).toHaveLength(4);
