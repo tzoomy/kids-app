@@ -89,7 +89,7 @@ async function speakerPageRect(page: Page): Promise<PageRect> {
   const info = await getRoundInfo(page);
   if (!info?.replayCenter) throw new Error('no replayCentre in getRoundInfo');
   const size = await getGameSize(page);
-  const box = await page.locator('canvas').boundingBox();
+  const box = await page.locator('#game-root canvas').boundingBox();
   if (!box) throw new Error('no canvas');
   const r = SPEAKER_RADIUS_GAME;
   const { x, y } = info.replayCenter;
@@ -458,7 +458,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     await enterWorldByTap(page, 'profile-a', 'nature-lab');
     await waitForRoundReady(page);
     await context.setOffline(true);
-    await expect(page.locator('canvas')).toBeVisible();
+    await expect(page.locator('#game-root canvas')).toBeVisible();
     await expect(page.locator('[data-testid="hud-back"]')).toBeVisible();
     expect(await getRoundInfo(page)).not.toBeNull();
     await context.setOffline(false);

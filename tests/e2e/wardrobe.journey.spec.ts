@@ -198,7 +198,7 @@ test.describe('wardrobe', () => {
       beforeEnter: () => seedWardrobeState(page, { unlocked: ALL_IDS }),
     });
     const vp = page.viewportSize()!;
-    await expect(page.locator('canvas')).toBeVisible();
+    await expect(page.locator('#game-root canvas')).toBeVisible();
     for (const id of ALL_IDS) {
       const box = await getStableBox(page, `wardrobe-item-${id}`);
       expect(box.width, `${id} width`).toBeGreaterThanOrEqual(MIN_HIT_PX);
