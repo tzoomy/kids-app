@@ -125,6 +125,8 @@ test.describe('sink or float', () => {
     const spokenBeforeReentry = firstVisitLines.length;
     await tapTestId(page, 'hud-back');
     await waitForScene(page, 'MapScene');
+    // Back reopened the Science World trail: close it, then tap the building again.
+    await tapTestId(page, 'game-picker-close');
 
     await tapMapBuilding(page, 'science-world');
     await tapTestId(page, 'game-picker-sink-or-float');

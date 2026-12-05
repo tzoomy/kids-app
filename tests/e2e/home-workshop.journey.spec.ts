@@ -85,7 +85,7 @@ for (const vp of [
 }
 
 test.describe('home-workshop', () => {
-  test('[AC-11] [AC-01] [AC-03] [AC-06] [AC-07] full journey: profile -> workshop -> door -> games room -> Shadow Match -> back -> games room -> egg button -> workshop', async ({ page }) => {
+  test('[AC-11] [AC-01] [AC-03] [AC-06] [AC-07] full journey: profile -> workshop -> door -> games room -> Shadow Match -> back -> games room with the Nature Lab trail -> close -> egg button -> workshop', async ({ page }) => {
     test.setTimeout(120_000);
     await enterHomeByTap(page, 'profile-a');
     // Boot path: the profile pick opens the workshop, not the map.
@@ -100,7 +100,7 @@ test.describe('home-workshop', () => {
     expect(await getActiveScenes(page)).not.toContain('MysteryEggScene');
     await expect(page.locator('[data-testid="switch-profile-btn"]')).toHaveCount(0);
 
-    // Shadow Match is reached from the games room (Nature Lab trail), and its back returns to the games room.
+    // Shadow Match is reached from the games room (Nature Lab trail), and its back returns to the games room with that trail reopened.
     await tapBuildingOnMap(page, 'nature-lab');
     await tapTestId(page, 'game-picker-shadow-match');
     await waitForScene(page, 'ShadowScene');
@@ -108,6 +108,11 @@ test.describe('home-workshop', () => {
     await tapRect(page, (await waitForShadowKit(page)).kit.back);
     await waitForScene(page, 'MapScene');
     await expect.poll(async () => (await getBuildingHit(page, 'nature-lab'))?.width ?? 0).toBeGreaterThan(0);
+    await expect(page.locator('[data-testid="station-trail"]')).toBeVisible();
+    await expect(page.locator('[data-testid="game-picker-shadow-match"]')).toBeVisible();
+    // Closing the reopened trail shows the bare games room (the trail would cover the egg button).
+    await tapTestId(page, 'game-picker-close');
+    await expect(page.locator('[data-testid="station-trail"]')).toHaveCount(0);
 
     // The games room's egg button returns to the workshop.
     await tapTestId(page, 'mystery-egg-btn');
