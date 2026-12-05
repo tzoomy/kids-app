@@ -37,7 +37,7 @@ describe('[AC-21] parseWorkshopVoiceManifest', () => {
 });
 
 describe('[AC-21] the real voice file', () => {
-  it('[AC-21] ships exactly the pinned 159 vo ids (he 60, fr 38, en 61), each kind vo with its lang matching the id and its file; all merged, none twice', () => {
+  it('[AC-21] ships exactly the pinned 166 vo ids (he 60, fr 45, en 61), each kind vo with its lang matching the id and its file; all merged, none twice', () => {
     expect(Object.keys(rawVoice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
     const voice = workshopVoiceManifest();
     expect(Object.keys(voice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
@@ -48,14 +48,14 @@ describe('[AC-21] the real voice file', () => {
       expect(existsSync(`public/${entry.path}`), `${id} -> public/${entry.path}`).toBe(true);
       langs[String(entry.lang)] = (langs[String(entry.lang)] ?? 0) + 1;
     }
-    expect(langs).toEqual({ he: 60, fr: 38, en: 61 });
+    expect(langs).toEqual({ he: 60, fr: 45, en: 61 });
     const merged = allAssetsManifest();
     for (const id of WORKSHOP_VOICE_IDS) expect(merged[id], id).toEqual(voice[id]);
     const keys = Object.keys(merged);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys.some((id) => id === 'vo-he-ws-test')).toBe(false);
     // The pack's lines are among them (docs/specs/workshop-l2-l4.md).
-    for (const id of ['vo-he-ws-l02-hint', 'vo-he-ws-l03-hint', 'vo-he-ws-l04-hint', 'vo-fr-ws-l02-farine', 'vo-fr-ws-l03-debout', 'vo-fr-ws-l04-colis', 'vo-he-hint-look', 'vo-he-win-bravo']) expect(WORKSHOP_VOICE_IDS, id).toContain(id);
+    for (const id of ['vo-he-ws-l02-hint', 'vo-he-ws-l03-hint', 'vo-he-ws-l04-hint', 'vo-fr-ws-l02-farine', 'vo-fr-ws-l03-debout', 'vo-fr-ws-l04-colis', 'vo-he-hint-look', 'vo-he-win-bravo', 'vo-fr-win-bravo', 'vo-fr-robot-help-slot', 'vo-fr-robot-help-goal', 'vo-fr-ws-l02-hint', 'vo-fr-ws-l03-hint', 'vo-fr-ws-l03-hint2', 'vo-fr-ws-l04-hint', 'vo-fr-ws-l04-hint2']) expect(WORKSHOP_VOICE_IDS, id).toContain(id);
   });
 });
 

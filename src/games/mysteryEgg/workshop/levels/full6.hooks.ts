@@ -1,11 +1,11 @@
 // Workshop generic full hint ladder `full6-fail-plan` (curve.md "Hint ladder": `full-6`, Bands 3-5). Pure TS, no Phaser.
 // A port of the old L20 `l20-fail-plan` (tests/unit/fixtures/workshop-l20/l20.hooks.ts) driven only by the level config: the rungs
 // follow engine/hints.ts `rungFor` (failed-run count):
-//   1  the reason's lines (`vo.failByReason[reason]`), else the level's hint line (`vo.ear`)
-//   2  the hint line (`vo.ear`, the goal hint)
-//   3  the next needed socket glows, « תראי לכאן! » + Bip's breathe (once)
+//   1  the reason's lines (`vo.failByReason[reason]`), else the level's first French help line (`vo.help[0]`)
+//   2  the second, more explicit French help line (`vo.help[1]`)
+//   3  the next needed socket glows, « Regarde ici ! » + Bip's breathe (once)
 //   4  + the dotted trajectory of the current setup (a beep, no new line)          RUNG_TRAJECTORY
-//   5  + a ghost of the next needed part in its socket and facing, « תראי לכאן! » RUNG_GHOST
+//   5  + a ghost of the next needed part in its socket and facing, « Regarde ici ! » RUNG_GHOST
 //   6  Bip places ONE part, the next needed, with « Je t'aide ! »                   RUNG_BIP
 // Bip places at most one part per visit, and NEVER the last one: when placing it would complete every glowOrder entry (or Bip already
 // placed one), rung 6 stays on the ghost + glow, so the child always finishes the machine. The break-point marker is the scene's own
@@ -15,14 +15,16 @@ import { lookup, register } from '../engine/hooks/registry';
 import type { BaseFailInput, FailPlanHook, GhostTarget, SceneFailPlan } from '../engine/hooks/sceneHooks';
 import { rungFor, RUNG_BIP, RUNG_GHOST, RUNG_TRAJECTORY, type NextNeeded, type PartState } from '../engine/hints';
 import type { LevelDef } from '../engine/levelDef';
-import { firstHintSocket, ghostOf, nextNeededOf, ownLineOf, PACK_BREATHE_LINE, PACK_LOOK_LINE } from './pack.hooks';
+import { firstHintSocket, ghostOf, helpLinesOf, nextNeededOf, ownLineOf, PACK_BREATHE_LINE, PACK_LOOK_LINE } from './pack.hooks';
 
 export const FULL6_BIP_LINE = 'vo-fr-robot-aide';
 export const FULL6_BEEP = 'sfx-robot-beep-1';
 
 export interface Full6FailInput extends BaseFailInput {
-  /** Manifest id of the level's hint line (the own-language slot of `def.vo.ear`). */
+  /** Manifest id of the level's first French help line (`def.vo.help[0]`; the `ear` line when the level has none). */
   hintLine: string;
+  /** Manifest id of the second, more explicit help line (`def.vo.help[1]`); rung 2 falls back to `hintLine`. */
+  hintLine2?: string;
   /** Manifest ids of `def.vo.failByReason[reason]` (rung 1), possibly empty. */
   reasonLines: string[];
   /** The next needed part in its socket and facing (glow, ghost, Bip); null when every glowOrder entry already sits right. */
@@ -45,9 +47,11 @@ function withPlaced(parts: readonly PartState[], next: NextNeeded): PartState[] 
 export function full6FailInputFor(def: LevelDef, base: BaseFailInput, bipUsed = false): Full6FailInput {
   firstHintSocket(def, 'full6-fail-plan'); // a glowOrder that hints nothing is an authoring error
   const next = nextNeededOf(def, base.parts);
+  const help = helpLinesOf(def, 'full6-fail-plan');
   return {
     ...base,
-    hintLine: ownLineOf(def.vo.ear, 'full6-fail-plan'),
+    hintLine: help[0],
+    hintLine2: help[1] ?? help[0],
     reasonLines: (def.vo.failByReason[base.reason] ?? []).map((key) => ownLineOf(key, 'full6-fail-plan')),
     next: ghostOf(next),
     nextIsLast: next !== null && nextNeededOf(def, withPlaced(base.parts, next)) === null,
@@ -66,7 +70,10 @@ export function planFull6Failure(input: Full6FailInput): SceneFailPlan {
     const voices = input.reasonLines.length > 0 ? [...input.reasonLines] : [input.hintLine];
     return { ...base, hint: { lineId: voices[0], glow: null }, voices };
   }
-  if (rung === 2) return { ...base, hint: { lineId: input.hintLine, glow: null }, voices: [input.hintLine] };
+  if (rung === 2) {
+    const line = input.hintLine2 ?? input.hintLine;
+    return { ...base, hint: { lineId: line, glow: null }, voices: [line] };
+  }
   const hint = next ? { lineId: PACK_LOOK_LINE, glow: next.socketId } : { lineId: input.hintLine, glow: null };
   const breathe = input.failedRuns === 3 ? [PACK_BREATHE_LINE] : [];
   // The glow line is spoken on the 3rd failure; the trajectory only beeps; the ghost and Bip speak their own line.
