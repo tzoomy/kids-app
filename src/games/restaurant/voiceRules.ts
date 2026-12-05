@@ -1,6 +1,6 @@
-// Pure rules for when the restaurant speaks Hebrew narrator lines. No Phaser, unit-testable.
+// Pure rules for when the restaurant speaks French narrator lines. No Phaser, unit-testable.
 
-/** A Hebrew praise line follows the thanks line only on every Nth correct answer of a visit. */
+/** A French praise line follows the thanks line only on every Nth correct answer of a visit. */
 export const PRAISE_EVERY = 3;
 
 /** `correctCount` is the number of correct answers so far in this visit, including the current one. */
@@ -8,7 +8,7 @@ export function shouldPraise(correctCount: number): boolean {
   return correctCount > 0 && correctCount % PRAISE_EVERY === 0;
 }
 
-/** The Hebrew "try again" line is spoken only on the first wrong try of a round. */
+/** The French "try again" line is spoken only on the first wrong try of a round. */
 export function shouldSayRetry(wrongTriesInRound: number): boolean {
   return wrongTriesInRound === 1;
 }

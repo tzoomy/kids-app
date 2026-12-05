@@ -21,12 +21,12 @@ import {
 } from '../../src/games/letterMonster/monsterRound';
 
 describe('letter-monster voice catalogue', () => {
-  it('[AC-16] every line Letter Monster can emit is catalogued (all levels, both languages, many seeded rounds)', () => {
+  it('[AC-16] every line Letter Monster can emit is catalogued (all levels, French only, many seeded rounds)', () => {
     const content = loadLetterMonster();
     const emitted = new Set<string>([monsterIntro(content).lineId, notThisLine(content).lineId]);
     for (const level of content.adaptive.levels) {
       const plan = monsterPlan(level);
-      for (const lang of ['en', 'fr'] as const) {
+      for (const lang of ['fr'] as const) {
         const rng = lcg(31 + plan.choices);
         let prev = null as ReturnType<typeof buildRound>['request'] | null;
         for (let i = 0; i < 120; i++) {
@@ -38,7 +38,7 @@ describe('letter-monster voice catalogue', () => {
       }
     }
     for (const id of emitted) expect(byId.has(id), id).toBe(true);
-    for (const id of ['monster.askEnding.he', 'monster.askWord.he', 'monster.ending.E.fr', 'monster.word.egg.fr']) {
+    for (const id of ['monster.askEnding.fr', 'monster.askWord.fr', 'monster.ending.E.fr', 'monster.word.egg.fr']) {
       expect(emitted.has(id) || byId.has(id), id).toBe(true);
     }
   });

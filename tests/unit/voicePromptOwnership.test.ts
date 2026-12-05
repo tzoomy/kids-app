@@ -12,6 +12,7 @@ import manifest from '../../src/content/audio-manifest.json';
 import splits from '../../scripts/tts/verified-splits.json';
 import balloon from '../../src/content/games/balloon-pop.json';
 import gameLines from '../../scripts/tts/game-lines.json';
+import { retiredEnglishGameLines } from '../helpers/gameVoiceLines';
 
 type WorldGameId = (typeof WORLD_GAMES)[number]['gameId'];
 
@@ -147,6 +148,7 @@ describe('verified clip splits', () => {
   const lines: Record<string, string> = Object.fromEntries([
     ...Object.entries(heLines as Record<string, string>).map(([k, v]) => [`he.${k}`, v]),
     ...gameLines.lines.map((l) => [l.id, l.text]),
+    ...retiredEnglishGameLines().map((l) => [l.id, l.text]),
   ]);
   const entries = Object.entries(splits).filter(([k]) => !k.startsWith('_')) as [
     string,

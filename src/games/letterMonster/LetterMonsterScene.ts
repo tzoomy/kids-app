@@ -37,7 +37,8 @@ import {
   type MonsterPlan,
 } from './monsterRound';
 import type { LetterMonsterInfo } from './letterMonsterTypes';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
+import { FRENCH_ONLY, fr } from '../languageHouse/frenchLines';
 
 let cachedContent: LetterMonsterContent | null = null;
 function content(): LetterMonsterContent {
@@ -473,8 +474,8 @@ export class LetterMonsterScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('letter-monster', homeGameHintLang(this.context.languageSetting()), { lineId: 'monster.help.he', lang: 'he', text: content().helpTextHe }));
-    this.context.shell.showHelp(content().helpTextHe, () => {
+    void this.speak(homeGameHintRequest('letter-monster', FRENCH_ONLY, fr('monster.help')));
+    this.context.shell.showHelp(fr('monster.help').text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       this.context.audio.stopAll();
@@ -505,7 +506,7 @@ export class LetterMonsterScene extends Phaser.Scene {
 
   private refreshRoundPlan(): void {
     const c = content();
-    this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), this.context.languageSetting());
+    this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), FRENCH_ONLY);
     this.levelNo = this.skills.level(this.lang);
     this.plan = planForLevel(c.adaptive.levels[this.levelNo - 1]);
   }

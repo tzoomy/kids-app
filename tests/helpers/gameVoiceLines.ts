@@ -5,6 +5,7 @@ import {
   loadAnimalRestaurant,
   loadBalloonPop,
   loadKitchenOrchestra,
+  loadWordTrain,
   loadMagicMagnet,
   loadNumberBridge,
   loadPotionLab,
@@ -18,6 +19,7 @@ import {
 import type { SpeechRequest } from '@/core/audio/types';
 import { buildBalloonRound, balloonLevel, eligibleItemIds } from '@/games/balloon/balloonRound';
 import { restaurantStretchVoiceLines } from '@/games/restaurant/restaurantVoice';
+import { allFrenchNarratorLines } from '@/games/languageHouse/frenchLines';
 import { COLOURING_VOICE } from '@/games/colouring/voice';
 import { HABITAT_HE_TEXT, clueLine, correctLines, helpLine, mysteryLine, nameLine as habitatNameLine } from '@/games/habitat/habitatVoice';
 import { MISSING_INTRO_HE_ID, buildHidingRound, missingLines } from '@/games/hiding/hidingRound';
@@ -45,6 +47,8 @@ export interface GameVoiceLine {
 }
 
 const LANGS = ['en', 'fr'] as const;
+// French-first (2026-12-05): the Language House games (restaurant, orchestra, monster, suitcase, word train) speak French only.
+const FR_ONLY = ['fr'] as const;
 const fixed = () => 0;
 
 export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: Record<string, string[]> } {
@@ -56,7 +60,7 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
 
   // Animal Restaurant: two-step pair requests (food/attr/not/thanks are rendered from the restaurant JSON directly).
   const rest = loadAnimalRestaurant();
-  for (const lang of LANGS)
+  for (const lang of FR_ONLY)
     for (const a of rest.items)
       for (const b of rest.items)
         if (a.id !== b.id)
@@ -66,29 +70,31 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
             text: rest.twoStepFrames[lang].replace('{a}', a.phrase[lang]).replace('{b}', b.phrase[lang]),
           }, true);
   // Animal Restaurant age-5 stretch (L10-L12): ordered pairs (combinatorial) and colour + count requests.
-  for (const r of restaurantStretchVoiceLines(rest)) add('animal-restaurant', r, r.lineId.startsWith('seq.'));
+  // French only: the English stretch lines stay buildable but are no longer requested.
+  for (const r of restaurantStretchVoiceLines(rest)) if (r.lang === 'fr') add('animal-restaurant', r, r.lineId.startsWith('seq.'));
 
   // Kitchen Orchestra.
   const orch = loadKitchenOrchestra();
-  add('kitchen-orchestra', { lineId: 'orchestra.help.he', lang: 'he', text: orch.helpTextHe });
   // Age-5 reverse echo (L10).
   if (orch.reverse) {
-    add('kitchen-orchestra', { lineId: 'orchestra.reverse.he', lang: 'he', text: orch.reverse.introHe });
-    for (const lang of LANGS) {
+    for (const lang of FR_ONLY) {
       add('kitchen-orchestra', { lineId: `orchestra.reverse.listen.${lang}`, lang, text: orch.reverse.listenPrompt[lang] });
       add('kitchen-orchestra', { lineId: `orchestra.reverse.yourturn.${lang}`, lang, text: orch.reverse.yourTurnPrompt[lang] });
     }
   }
-  for (const lang of LANGS) {
+  for (const lang of FR_ONLY) {
     add('kitchen-orchestra', { lineId: `orchestra.listen.${lang}`, lang, text: orch.listenPrompt[lang] });
     add('kitchen-orchestra', { lineId: `orchestra.yourturn.${lang}`, lang, text: orch.yourTurnPrompt[lang] });
     add('kitchen-orchestra', { lineId: `orchestra.retry.${lang}`, lang, text: orch.retryPrompt[lang] });
     orch.thanks[lang].forEach((t, i) => add('kitchen-orchestra', { lineId: `orchestra.thanks.${lang}.${i}`, lang, text: t }));
     for (const inst of orch.instruments) {
       if (inst.id === 'pan' && lang === 'fr') continue; // orchestra.play.pan.fr is rendered by generate_voice.py (POELE_LINE)
-      add('kitchen-orchestra', { lineId: `orchestra.play.${inst.id}.${lang}`, lang, text: inst.prompts[lang] ?? `Play the ${inst.id}!` });
+      add('kitchen-orchestra', { lineId: `orchestra.play.${inst.id}.${lang}`, lang, text: inst.prompts[lang] ?? `Joue sur ${inst.id} !` });
     }
   }
+
+  // French narrator lines of the five Language House games (intros, asks, retry / praise, help).
+  for (const r of allFrenchNarratorLines()) add('language-house', r);
 
   // Who's Hiding?
   const hiding = loadWhosHiding();
@@ -250,3 +256,31 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
 }
 
 export type { SpeechRequest };
+
+/**
+ * English game lines retired by French-first (2026-12-05): the games no longer request them, but their recorded clips
+ * stay in public/audio and in audio-manifest.json, so the clip-coverage tests still need their text.
+ * Only Kitchen Orchestra and Word Train have English clips; they are rebuilt from the content file's English strings.
+ */
+export function retiredEnglishGameLines(): { id: string; lang: 'en'; text: string }[] {
+  const out: { id: string; lang: 'en'; text: string }[] = [];
+  const add = (id: string, text: string) => out.push({ id, lang: 'en', text });
+  const orch = loadKitchenOrchestra();
+  add('orchestra.listen.en', orch.listenPrompt.en);
+  add('orchestra.yourturn.en', orch.yourTurnPrompt.en);
+  add('orchestra.retry.en', orch.retryPrompt.en);
+  orch.thanks.en.forEach((t, i) => add(`orchestra.thanks.en.${i}`, t));
+  for (const inst of orch.instruments) add(`orchestra.play.${inst.id}.en`, inst.prompts.en);
+  const wt = loadWordTrain();
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+  for (const o of wt.objects) {
+    add(`wordtrain.load.${o.id}.en`, wt.linesEn.loadFrame.replace('{word}', o.en));
+    add(`wordtrain.name.${o.id}.en`, wt.linesEn.nameFrame.replace('{Word}', cap(o.en)));
+    add(`wordtrain.other.${o.id}.en`, wt.linesEn.otherFrame.replace('{word}', o.en));
+  }
+  for (const w of wt.words.filter((x) => x.lang === 'en')) {
+    add(`wordtrain.spell.${w.id}.en`, wt.linesEn.spellFrame.replace('{word}', w.word));
+    add(`wordtrain.word.${w.id}.en`, wt.linesEn.wordFrame.replace('{letters}', w.word.split('').join(', ')).replace('{word}', w.word));
+  }
+  return out;
+}

@@ -13,7 +13,6 @@ import { isReducedMotion } from '../../anim/motion';
 import { packAndBounce } from '../../anim/sortPackMotion';
 import { transitionTo } from '../../anim/transitions';
 import { bounce, flyArc, hintPulse, killTweensOfProps, popIn, popOut, squashStretch, tweenAsync, wait, wobble } from '../../anim/tweens';
-import { heLine } from '../../content/voiceLines';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import type { SpeechRequest } from '../../core/audio/types';
@@ -42,7 +41,8 @@ import {
   type SuitcasePlan,
 } from './suitcaseRound';
 import type { SuitcaseInfo } from './suitcaseTypes';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
+import { FRENCH_ONLY, fr } from '../languageHouse/frenchLines';
 
 let cachedContent: TravelSuitcaseContent | null = null;
 function content(): TravelSuitcaseContent {
@@ -513,8 +513,8 @@ export class SuitcaseScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('travel-suitcase', homeGameHintLang(this.context.languageSetting()), { lineId: 'suitcase.help.he', lang: 'he', text: content().helpTextHe }));
-    this.context.shell.showHelp(content().helpTextHe, () => {
+    void this.speak(homeGameHintRequest('travel-suitcase', FRENCH_ONLY, fr('suitcase.help')));
+    this.context.shell.showHelp(fr('suitcase.help').text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       this.context.audio.stopAll();
@@ -571,8 +571,7 @@ export class SuitcaseScene extends Phaser.Scene {
 
   private refreshLanguageAndPlan(atBoundary: boolean): Lang {
     const c = content();
-    const setting = this.context.languageSetting();
-    const lang = nextRoundLanguage(this.roundLang, atBoundary, setting);
+    const lang = nextRoundLanguage(this.roundLang, atBoundary, FRENCH_ONLY);
     this.roundLang = lang;
     if (atBoundary) {
       this.levelNo = this.skills.level(lang);
@@ -695,7 +694,7 @@ export class SuitcaseScene extends Phaser.Scene {
     this.stepHinted = true;
     this.context.sfx.hint();
     const c = content();
-    const lang = this.roundLang ?? 'en';
+    const lang = this.roundLang ?? FRENCH_ONLY;
 
     if (this.plan.hintPulse) {
       const rightId = remainingTargets(this.state)[0];
@@ -710,7 +709,7 @@ export class SuitcaseScene extends Phaser.Scene {
     const token = this.visitToken;
     const alive = () => token === this.visitToken && this.sys.isActive();
     const c = content();
-    const lang = this.roundLang ?? 'en';
+    const lang = this.roundLang ?? FRENCH_ONLY;
 
     const { state, event } = pick(this.state, choiceId);
     this.lastEvent = event.kind;
@@ -819,7 +818,7 @@ export class SuitcaseScene extends Phaser.Scene {
 
     await Promise.all([
       hopPromise,
-      this.speakSequence([nameLine(c, choiceId, lang), closedLine(c), heLine('praise.0')], token),
+      this.speakSequence([nameLine(c, choiceId, lang), closedLine(c), fr('lh.praise.0')], token),
     ]);
     if (!alive()) return;
 

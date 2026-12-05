@@ -22,14 +22,14 @@ import {
 } from '../../src/games/travelSuitcase/suitcaseRound';
 
 describe('travel-suitcase voice catalogue', () => {
-  it('[AC-19] every line Travel Suitcase can emit is catalogued (all levels, both languages, many seeded cases)', () => {
+  it('[AC-19] every line Travel Suitcase can emit is catalogued (all levels, French only, many seeded cases)', () => {
     const content = loadTravelSuitcase();
     const emitted = new Set<string>();
     emitted.add(suitcaseIntro(content).lineId);
     emitted.add(closedLine(content).lineId);
     for (const level of content.adaptive.levels) {
       const plan = suitcasePlan(level);
-      for (const lang of ['en', 'fr'] as const) {
+      for (const lang of ['fr'] as const) {
         for (let seed = 1; seed <= 40; seed++) {
           const built = buildCase(content, plan, null, lcg(seed * 7919), lang);
           for (const req of built.requests) {

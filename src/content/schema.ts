@@ -847,6 +847,8 @@ export const WordTrainObjectSchema = z.object({
   id: nonBlankString,
   art: nonBlankString,
   en: nonBlankString,
+  /** French name with its article ("la pomme", "l'œuf"): the load request, the name and the redirect are French-first. */
+  fr: nonBlankString,
   he: nonBlankString,
 });
 

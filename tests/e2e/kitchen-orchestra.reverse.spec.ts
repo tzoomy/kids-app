@@ -43,7 +43,7 @@ test.describe('kitchen orchestra: age-5 stretch', () => {
   test('[AC-23] L10 reverse: the rule is spoken, the badge dots go out one per correct tap, and only the backwards echo completes', async ({ page }) => {
     test.setTimeout(120_000);
     await enterAt(page, 10);
-    await waitForSpokenLine(page, (l) => l.lineId === 'orchestra.reverse.he', 30_000);
+    await waitForSpokenLine(page, (l) => l.lineId === 'orchestra.reverse.fr', 30_000);
     const info = await waitForOrchestraEcho(page);
     expect(info.level).toBe(10);
     expect(info.reverse).toBe(true);

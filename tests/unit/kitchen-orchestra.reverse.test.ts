@@ -107,19 +107,19 @@ describe('[AC-21] L9 six-note echo and L10 reverse echo', () => {
 });
 
 describe('[AC-22] reverse cue: voice lines and the "backwards" badge', () => {
-  it('[AC-22] EN / FR / HE reverse lines are registered with no conflicts; Hebrew addresses one girl', () => {
+  it('[AC-22] FR reverse lines are registered with no conflicts; French-first (EN dropped, no Hebrew intro)', () => {
     const { lines, conflicts } = enumerateGameVoiceLines();
     expect(conflicts).toEqual({});
     const byId = new Map(lines.map((l) => [l.id, l]));
-    expect(byId.get('orchestra.reverse.listen.en')?.text).toBe('Listen, then play it backwards!');
-    expect(byId.get('orchestra.reverse.yourturn.en')?.text).toBe('Now play it backwards!');
     expect(byId.get('orchestra.reverse.listen.fr')?.text).toBe("Écoute bien, puis joue à l'envers !");
     expect(byId.get('orchestra.reverse.yourturn.fr')?.text).toBe("À toi ! Joue à l'envers !");
-    const he = byId.get('orchestra.reverse.he')!;
-    expect(he.lang).toBe('he');
-    expect(he.text).toContain('הקשיבי');
-    expect(he.text).toContain('נגני');
-    expect(he.text).not.toMatch(/ב\.\.\.$/);
+    expect(byId.has('orchestra.reverse.listen.en')).toBe(false);
+    expect(byId.has('orchestra.reverse.yourturn.en')).toBe(false);
+    expect(byId.has('orchestra.reverse.he')).toBe(false);
+    const intro = byId.get('orchestra.reverse.fr')!;
+    expect(intro.lang).toBe('fr');
+    expect(intro.text).toContain("à l'envers");
+    expect(intro.text).toContain('Écoute');
   });
 
   it('[AC-22] the badge sits on screen under the instruments with one dot per note, in both orientations', () => {

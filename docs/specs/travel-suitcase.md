@@ -5,20 +5,22 @@ Pass in progress: **1**
 
 > Written by the Gemini expert under the team lead's continuous-development mode (2026-11-14): build without stopping, take reversible defaults, and list them as pending owner decisions. The idea is in `docs/WORLDS.md` (Language House, 2. Travel Suitcase, stage P1). This spec and every default below still need Maor's approval; see [Open decisions for the owner](#open-decisions-for-the-owner) and `docs/PENDING-DECISIONS.md`.
 
+> **French-first (2026-12-05, Maor via the team lead; supersedes every English / Hebrew statement below).** All kid-facing speech and on-screen text is French, for both age tracks. English is dropped for now: the round language is always `fr` (the scene passes `FRENCH_ONLY` to `nextRoundLanguage`; the parent language setting is no longer read), the skill key is `language-house.travel-suitcase.fr`, and the English item names and frames stay in `travel-suitcase.json` unused. The Hebrew narrator lines became French lines from `src/games/languageHouse/frenchLines.ts`, with no clip yet (device `fr-FR` TTS): intro `suitcase.intro.fr`, closing `suitcase.closed.fr`, help `suitcase.help.fr` (also the help-card text), praise `lh.praise.0.fr`. The `linesHe` block of the content file is no longer played. The parent area and the menus stay Hebrew and are outside this spec. Read `suitcase.intro.he`, `suitcase.closed.he`, `suitcase.help.he` and `he.praise.0` below as those French ids.
+
 ## Summary
 
-An open suitcase waits in the Language House, with travel items laid out next to it. A voice asks in the learning language, English or French ("Put the hat in the suitcase!" / "Mets le chapeau dans la valise !"). The child taps (or, at age 5, drags) the item, and it flies into the case. When the case is full it hops shut with a celebration, and a new trip starts. There is **no failure state**: another item is named, wiggles, stays out, and the request is repeated.
+An open suitcase waits in the Language House, with travel items laid out next to it. A voice asks in French ("Mets le chapeau dans la valise !"). The child taps (or, at age 5, drags) the item, and it flies into the case. When the case is full it hops shut with a celebration, and a new trip starts. There is **no failure state**: another item is named, wiggles, stays out, and the request is repeated.
 
 ## Learning goals
 
-- **Age 2:** clothes and object words in English or French, and understanding "put the…".
+- **Age 2:** clothes and object words in French, and understanding "put the…".
 - **Age 5:** two items in one request, colour descriptions ("the blue hat") and negation ("a hat, but not the red one"), as `docs/WORLDS.md` suggests for the advanced stage. From 2026-11-23 the ceiling is a kindergarten-plus **packing list**: three items in one spoken request (with colours, then with one negation), on a shelf of 6 and then 8, and finally audio-only (L6–L8). Age 2 is untouched.
 
 ## World and why
 
 - **World:** Language House (`language-house`), the world `docs/WORLDS.md` names. It is reached through the Language House game picker as a third card, after Animal Restaurant and Kitchen Orchestra.
-- **Why:** Language House is for understanding words and requests in English and French (`docs/WORLDS.md`, Language House, 2. Travel Suitcase).
-- **Language:** each round follows the parent's language setting (English, French, or both alternating per round), like Animal Restaurant. Hebrew is used for the navigation shell, the intro and praise.
+- **Why:** Language House is for understanding words and requests in French (English dropped, 2026-12-05) (`docs/WORLDS.md`, Language House, 2. Travel Suitcase).
+- **Language:** French only (French-first, 2026-12-05); the intro, praise and help are French too. Hebrew is used only for the navigation shell and menus.
 
 ## Mechanic
 
@@ -93,13 +95,13 @@ Profile → tap the Language House building → picker (Travel Suitcase card) �
 | AC-04 | Attribute and negation: only the named colour is right for an attribute request; any other colour of the item is right for a negation request | 1 | unit | @single-orientation | |
 | AC-05 | No failure state: only `asking` and `closing`; every pick sequence keeps the case completable and never removes a packed item or a star; a full case gives one star | 1 | unit, e2e+seed | @single-orientation | `getSuitcaseInfo` |
 | AC-06 | Adaptive steps: a request is clean only with no other pick and no hint; age 2 stays within L1–L2, age 5 starts at L3 | 1 | unit | @single-orientation | |
-| AC-07 | Language: requests and names follow the round's learning language (EN or FR); the intro is Hebrew | 1 | unit, e2e+seed | @single-orientation | `seedLanguageSetting`, `getSpokenLines` |
+| AC-07 | Language: requests, names, intro, closing line and help are French (French-first); English is dropped | 1 | unit, e2e+seed | @single-orientation | `seedLanguageSetting`, `getSpokenLines` |
 | AC-08 | Content validates: every item has art, and Hebrew, English and French names; every colour variant has art and EN/FR phrases; every level is satisfiable | 1 | unit | @single-orientation | |
 | AC-09 | Dragging an item onto the case packs it (age 5) | 1 | e2e+seed | @single-orientation | `getSuitcaseInfo` |
 | AC-10 | Item and case targets are at least 64 CSS px and on screen in both orientations | 1 | e2e | both | `getSuitcaseInfo` |
 | AC-11 | Device check: touch, rotation mid-game, audible device-TTS voice, visuals | 1 | device | both | |
 | AC-12 | Ceiling curve: L6–L8 appended (L1–L5 unchanged), `tracks.age2` pinned to `{1,1,2}`, `tracks.age5` start 3 / max 8, set levels may use 6 and 8 choices while single attribute / negation stay at 4 | 1 | unit | @single-orientation | |
-| AC-13 | L6 attribute set: three requested items (at least one with its colour) in any order, near-colour distractor on a 6-item shelf, spoken in EN and FR | 1 | unit | @single-orientation | |
+| AC-13 | L6 attribute set: three requested items (at least one with its colour) in any order, near-colour distractor on a 6-item shelf, spoken in FR | 1 | unit | @single-orientation | |
 | AC-14 | L7/L8 negation set: one negation slot accepts either other colour, the excluded colour is on the shelf and stays out, sibling colour is `busy`, L8 has 8 choices and is audio-only; a 2-request case packs 6 different items | 1 | unit | @single-orientation | |
 | AC-15 | L6 journey with real taps: wrong item stays out, three items in reverse order, second request, one star per case | 1 | e2e+seed | @single-orientation | `seedSuitcaseLevel`, `getSuitcaseInfo`, `getSpokenLines` |
 | AC-16 | L7 journey: the excluded colour does not pack; either other colour does | 1 | e2e+seed | @single-orientation | `seedSuitcaseLevel`, `getSuitcaseInfo` |
@@ -118,15 +120,15 @@ Profile → tap the Language House building → picker (Travel Suitcase card) �
 
 | lineId | lang | Text | Trigger |
 |---|---|---|---|
-| `suitcase.intro.he` | he | בואי נארוז את המזוודה לטיול! | First request of a visit |
-| `suitcase.req.<kind>.<id>.<lang>` | en / fr | Put the hat in the suitcase! / Mets le chapeau dans la valise ! | Each request, hint |
+| `suitcase.intro.fr` | fr | Faisons la valise pour le voyage ! | First request of a visit |
+| `suitcase.req.<kind>.<id>.<lang>` | fr (en no longer requested) | Put the hat in the suitcase! / Mets le chapeau dans la valise ! | Each request, hint |
 | `suitcase.req.set.<setId>-attr.<lang>` | en / fr | Put the red hat, the sunglasses and the bottle in the suitcase! / Mets le chapeau rouge, les lunettes de soleil et la bouteille dans la valise ! | L6 request, hint |
 | `suitcase.req.set.<setId>-not.<lang>` | en / fr | Put the sunglasses, the bottle and a hat in the suitcase, but not the red one! / Mets les lunettes de soleil, la bouteille et un chapeau dans la valise, mais pas le rouge ! | L7–L8 request, hint |
-| `suitcase.help.he` | he | הקשיבי מה צריך לארוז ולחצי על החפץ המתאים כדי להכניס אותו למזוודה. | Help pill |
+| `suitcase.help.fr` | fr | Écoute ce qu'il faut ranger, puis touche le bon objet pour le mettre dans la valise. | Help pill |
 | `suitcase.name.<id>.<lang>` | en / fr | The hat! / Le chapeau ! | `packed` |
 | `suitcase.other.<id>.<lang>` | en / fr | Oh, the ball! / Oh, le ballon ! | `other` (then the request again) |
-| `suitcase.closed.he` | he | המזוודה מוכנה! יוצאים לטיול! | Full case |
-| `he.praise.0` | he | existing clip | Full case (star) |
+| `suitcase.closed.fr` | fr | La valise est prête ! En route pour le voyage ! | Full case |
+| `lh.praise.0.fr` | fr | Bravo ! | Full case (star) |
 
 Every line id above is enumerated by `src/content/voiceCatalog.ts` (also read by `scripts/tts/generate_voice.py` `collect_lines()`); no clip exists for them yet, so device TTS speaks them.
 

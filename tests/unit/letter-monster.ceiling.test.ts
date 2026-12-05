@@ -146,13 +146,15 @@ describe('letter-monster ceilings (L5-L8)', () => {
     }
   });
 
-  it('[AC-12] voice: feminine Hebrew leads, ending and word learning lines, adaptive item ids', () => {
+  it('[AC-12] voice: French leads, ending and word learning lines, adaptive item ids', () => {
     const askEnding = askEndingLine(content);
-    expect(askEnding).toEqual({ lineId: 'monster.askEnding.he', lang: 'he', text: content.linesHe.askEnding });
+    expect(askEnding).toEqual({
+      lineId: 'monster.askEnding.fr',
+      lang: 'fr',
+      text: 'Le monstre veut quelque chose qui finit par cette lettre.',
+    });
     const askWord = askWordLine(content);
-    expect(askWord).toEqual({ lineId: 'monster.askWord.he', lang: 'he', text: content.linesHe.askWord });
-    expect(askEnding.text).toContain('המפלצת רוצה משהו שמסתיים');
-    expect(askWord.text).toContain('המפלצת רוצה את המילה');
+    expect(askWord).toEqual({ lineId: 'monster.askWord.fr', lang: 'fr', text: 'Le monstre veut le mot...' });
 
     expect(endingModelLine(content, 'N', 'fr')).toEqual({
       lineId: 'monster.ending.N.fr',
@@ -162,16 +164,15 @@ describe('letter-monster ceilings (L5-L8)', () => {
     expect(endingModelLine(content, 'F', 'fr').text).toBe("F... à la fin d'œuf !");
     expect(elideFrenchDe('E... à la fin de orange !')).toBe("E... à la fin d'orange !");
     expect(elideFrenchDe('T... à la fin de biscuit !')).toBe('T... à la fin de biscuit !');
-    expect(endingModelLine(content, 'T', 'en').text).toBe(`T... at the end of ${modelWordForEnding(content, 'T', 'en')}!`);
-    expect(wordLine(content, 'apple', 'en')).toEqual({ lineId: 'monster.word.apple.en', lang: 'en', text: 'apple!' });
+    expect(wordLine(content, 'apple', 'fr')).toEqual({ lineId: 'monster.word.apple.fr', lang: 'fr', text: 'pomme !' });
     expect(wordLine(content, 'egg', 'fr')).toEqual({ lineId: 'monster.word.egg.fr', lang: 'fr', text: 'œuf !' });
 
     const endReq: MonsterRequest = { kind: 'ending', letter: 'E' };
-    expect(requestLines(content, endReq, 'en')).toEqual([askEnding, endingModelLine(content, 'E', 'en')]);
+    expect(requestLines(content, endReq, 'fr')).toEqual([askEnding, endingModelLine(content, 'E', 'fr')]);
     const wordReq: MonsterRequest = { kind: 'word', foodId: 'pear', word: 'pear' };
-    expect(requestLines(content, wordReq, 'en')).toEqual([askWord, wordLine(content, 'pear', 'en')]);
+    expect(requestLines(content, wordReq, 'fr')).toEqual([askWord, wordLine(content, 'pear', 'fr')]);
     expect(requestItemId(endReq)).toBe('ending:E');
     expect(requestItemId(wordReq)).toBe('word:pear');
-    expect(foodLine(content, 'pear', 'en').lineId).toBe('monster.food.pear.en');
+    expect(foodLine(content, 'pear', 'fr').lineId).toBe('monster.food.pear.fr');
   });
 });

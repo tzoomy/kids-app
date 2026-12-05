@@ -3,6 +3,8 @@
 Status: **approved**
 Pass in progress: **none**
 
+> **French-first (2026-12-05, Maor via the team lead; supersedes every English / Hebrew statement below).** All kid-facing speech and on-screen text of this game is French, for both age tracks. English is dropped for now: the round language is always `fr` (the scene passes `FRENCH_ONLY` to `nextRoundLanguage`; the parent language setting is no longer read), the skill key is `language-house.kitchen-orchestra.fr`, and the English prompts stay in `kitchen-orchestra.json` unused (voice-table rows with lang `en` are no longer requested). The two Hebrew narrator lines became French lines from `src/games/languageHouse/frenchLines.ts`, with no clip yet (device `fr-FR` TTS): the help line and help-card text `orchestra.help.fr` (the `vo-fr-game-orchestra-hint` clip is preferred when it exists) and the reverse-rule line `orchestra.reverse.fr` (replacing `orchestra.reverse.he` / `introHe`). The parent area and the menus stay Hebrew and are outside this spec. Read `orchestra.help.he` and `orchestra.reverse.he` below as those French ids.
+
 ## Summary
 
 Kitchen Orchestra is a musical listen-and-echo memory and vocabulary game set in a warm kitchen with a friendly chef. The chef plays a short pattern on kitchen utensils (`pot`, `pan`, and up to three pitched water glasses: `glass-low`, `glass-mid`, `glass-high`) while naming or prompting in English or French; the child echoes the pattern by tapping the utensils in the same order. Free play during listening always makes sound and never counts as a mistake, and wrong taps during echo trigger a supportive slower lit replay without reducing leisure balance. The game belongs in Language House (`language-house`) and is reached through a two-game picker (Animal Restaurant or Kitchen Orchestra), as decided on 2026-11-12 and previewed in [PR #36](https://github.com/tzoomy/kids-app/pull/36). The move, picker, Art Studio lock, and skill-key migration have landed on `main` (`3ee504a`).
@@ -33,8 +35,8 @@ Kitchen Orchestra is a musical listen-and-echo memory and vocabulary game set in
    - Each utensil plays a synthesized Web Audio oscillator note (`OrchestraSounds` in `src/games/orchestra/orchestraSounds.ts`): `pot` (160 Hz triangle), `pan` (220 Hz square), `glass-low` (392 Hz sine), `glass-mid` (523 Hz sine), `glass-high` (659 Hz sine).
 
 2. **Language selection and sequence generation:**
-   - Learning languages are `en` and `fr`; UI chrome and the help card are in Hebrew (`he`).
-   - At the start of each trial (`startTrial`), `nextRoundLanguage(this.roundLang, this.skills.atRoundBoundary(this.roundLang ?? 'en'), settings.languages)` selects the round language at a round boundary (`trialsInRound === 0`, or if the parent changed `settings.languages`, which defaults to `'both'`) and keeps that language fixed for all `trialsPerRound = 3` trials of the round.
+   - French only (French-first, 2026-12-05); UI chrome (back, menus) stays Hebrew (`he`), the help card is French.
+   - At the start of each trial (`startTrial`), `nextRoundLanguage(this.roundLang, this.skills.atRoundBoundary(this.roundLang ?? FRENCH_ONLY), FRENCH_ONLY)` always returns `fr` and keeps that language fixed for all `trialsPerRound = 3` trials of the round.
    - `buildSequence(instruments, sequenceLength, random)` picks `sequenceLength` notes from the active instrument list. When `sequenceLength > 1` and `instruments.length > 1`, `buildSequence` prevents an immediate repeat (`pick === sequence[i - 1]`) by advancing to the next instrument in `instruments` (`(instruments.indexOf(pick) + 1) % instruments.length`).
    - `EchoTracker` tracks the trial using `itemId = trial.sequence.join('+')`.
 
@@ -163,7 +165,7 @@ Ids are stable: never renumber or reuse them; strike through a removed one (`~~A
 | AC-07 | A new `age2` profile starts at L1 (`sequenceLength: 1`, `choiceCount: 3`, `speed: 0.8`, `support: 'lit'`); a new `age5` profile starts at L4 (`sequenceLength: 3`, `choiceCount: 4`, `speed: 1`, `support: 'lit'`), with `min: 1` and `max: 8` (no age-2 ceiling; age 5 `max: 10` since 2026-11-24) | 1 | unit | @single-orientation | |
 | AC-08 | Leisure accrues via `LearningSession` during active play, listening, and celebration (10 min learn → 5 min leisure, 30 min daily cap, 20 s idle window, paused when tab-hidden), never drops on mistakes, and never mixes across profiles | 1 | unit | @single-orientation | |
 | AC-09 | Utensil sets (`ORCHESTRA_INSTRUMENT_ORDER` for 3, 4, 5 choices), non-repeating consecutive notes in `buildSequence` when `length > 1`, note timing (`BASE_NOTE_GAP_MS = 700`, `BASE_NOTE_HOLD_MS = 320`, `replaySpeed = speed * 0.75`), and fixed per-round language selection (`en` / `fr`) match this spec | 1 | unit | @single-orientation | |
-| AC-10 | Each voice line requests the right `lineId` (`orchestra.play.<id>.<lang>`, `orchestra.listen.<lang>`, `orchestra.yourturn.<lang>`, `orchestra.retry.<lang>`, `orchestra.thanks.<lang>.<0..2>`, `orchestra.help.he`; `hud-help` plays `vo-he-game-orchestra-hint` when that clip is in the voice manifest, otherwise `orchestra.help.he`) and language, asserted via `getSpokenLines` | 1 | e2e | @single-orientation | `getBuildingHit`, `getOrchestraInfo`, `getSpokenLines` |
+| AC-10 | Each voice line requests the right `lineId` (`orchestra.play.<id>.<lang>`, `orchestra.listen.<lang>`, `orchestra.yourturn.<lang>`, `orchestra.retry.<lang>`, `orchestra.thanks.<lang>.<0..2>`, all with `<lang>` = `fr`; `hud-help` plays `vo-fr-game-orchestra-hint` when that clip is in the voice manifest, otherwise `orchestra.help.fr`) and language, asserted via `getSpokenLines` | 1 | e2e | @single-orientation | `getBuildingHit`, `getOrchestraInfo`, `getSpokenLines` |
 | AC-11 | Smoke: Kitchen Orchestra is playable with non-overlapping chef, utensils, and HUD at both `1280x800` and `800x1280` | 1 | e2e | both | `getBuildingHit`, `getOrchestraInfo` |
 | AC-12 | Kitchen Orchestra works offline (precached SVGs, synthesized Web Audio notes, and device TTS fallback) | 1 | e2e | @single-orientation | `getBuildingHit`, `getOrchestraInfo` |
 | AC-13 | The parent area stays gated by the multiplication challenge (test runs without `?e2e=1`) | 1 | e2e | @single-orientation | |
@@ -175,8 +177,8 @@ Ids are stable: never renumber or reuse them; strike through a removed one (`~~A
 | AC-19 | A real tap on `game-picker-close` returns the child to the map, at both `1280x800` and `800x1280` | 1 | e2e | both | `getBuildingHit` |
 | AC-20 | Age-5 stretch keeps age 2 untouched: L1–L8 unchanged, L9 (6 notes, 5 instruments, speed 1.3, flash) and L10 (4 notes, flash, `extra.order: "reverse"`) appended, `age2` stays `{ 1, 1, 8 }`, `age5` max 10; the schema rejects a reverse level without the reverse lines, an audio-only reverse level and an unknown order | 1 | unit | @single-orientation | |
 | AC-21 | L9 echoes six notes forwards with no immediate repeat; on L10 the answer is the reversed pattern, never equal to it (palindromes repaired), a forwards echo misses and a backwards echo completes | 1 | unit | @single-orientation | |
-| AC-22 | The reverse cue: EN / FR / HE reverse lines are registered with no id conflict (Hebrew in the feminine singular); the badge is on screen under the instruments with one dot per note; with four or five instruments every instrument is on screen and ≥ 64 CSS px on a 360 px phone, and three-instrument rows keep their place | 1 | unit | both | |
-| AC-23 | Real taps at age 5 (profile-b): seeded L9 completes a six-note forwards echo; seeded L10 speaks the Hebrew rule, starts with 4 lit dots, puts one out per right tap and completes only with the backwards echo | 1 | e2e+seed | both | `seedOrchestraLevel`, `getOrchestraInfo`, `getSpokenLines`, `getGameSize` |
+| AC-22 | The reverse cue: the FR reverse lines (listen, your turn, rule intro `orchestra.reverse.fr`) are registered with no id conflict; the badge is on screen under the instruments with one dot per note; with four or five instruments every instrument is on screen and ≥ 64 CSS px on a 360 px phone, and three-instrument rows keep their place | 1 | unit | both | |
+| AC-23 | Real taps at age 5 (profile-b): seeded L9 completes a six-note forwards echo; seeded L10 speaks the French rule, starts with 4 lit dots, puts one out per right tap and completes only with the backwards echo | 1 | e2e+seed | both | `seedOrchestraLevel`, `getOrchestraInfo`, `getSpokenLines`, `getGameSize` |
 
 ## Art, animation, and audio
 
@@ -240,7 +242,8 @@ Paths, keys, rigs, and line ids below reflect Pass 1 as implemented on `main` an
 | `orchestra.thanks.fr.0` | `fr` | `Bravo !` | Celebration praise on completing a sequence (`onSuccess`, random index 0) |
 | `orchestra.thanks.fr.1` | `fr` | `Quelle chanson !` | Celebration praise on completing a sequence (`onSuccess`, random index 1) |
 | `orchestra.thanks.fr.2` | `fr` | `C'est joli !` | Celebration praise on completing a sequence (`onSuccess`, random index 2) |
-| `orchestra.help.he` | `he` | `השף מנגן דוגמה. הקשיבי, ואז הקישי על הכלים באותו הסדר. אפשר לנגן חופשי, וטעות אף פעם לא מורידה זמן כיף.` | Tapping the `❓` HUD help button (`showHelp`) |
+| `orchestra.help.fr` | `fr` | `Le chef joue un exemple. Écoute, puis touche les instruments dans le même ordre. Tu peux aussi jouer librement : une erreur ne fait jamais perdre de temps de jeu.` | Tapping the `❓` HUD help button (`showHelp`); also the help-card text |
+| `orchestra.reverse.fr` | `fr` | `Maintenant, on joue à l'envers ! Écoute le chef, puis joue du dernier son jusqu'au premier.` | Once per visit before the first backwards pattern (L10) |
 
 - **World and PWA wiring:**
   - Decided (2026-11-12) and on `main`: `kitchen-orchestra` has `"world": "language-house"` and `"earnsLeisure": true`; `language-house` stays `"status": "open"` and `"earnsLeisure": true` and no longer uses a single `entryGameId` to jump straight into one game — tapping the building opens the picker. `art-studio` is `"status": "locked"` with `kitchen-orchestra` removed as `entryGameId`. Done on `main` (`3ee504a`): `src/content/games/kitchen-orchestra.json` has `"world": "language-house"` and `src/content/worlds.json` has `art-studio` locked with no `entryGameId`.
@@ -256,7 +259,7 @@ Paths, keys, rigs, and line ids below reflect Pass 1 as implemented on `main` an
 - Pass 2 work (richer art/animation and recorded Leda voice clips for `orchestra.*`) until Maor approves Pass 2.
 - An automatic idle hint on the age-5 track (decided 2026-11-12: age 5 is hinted only after a mistake).
 - Drag interaction, response-time scoring (`useResponseTime`), or parent-facing per-game level overrides (deferred in `docs/adaptive-engine.md` §1).
-- Extra languages beyond English, French, and Hebrew chrome.
+- Extra languages beyond French and the Hebrew chrome; English is dropped for now.
 
 ## Open decisions for the owner
 
@@ -271,4 +274,4 @@ None remaining. Owner decisions of 2026-11-12 are recorded in the sections above
 - 2026-11-13 — approved by the owner; all open decisions and team-lead proposals resolved (none were labelled open in the spec; the 2026-11-12 decisions stand unchanged); 0 ACs added — substantive
 - 2026-11-14 — voice-table intro reworded: strings match the JSON with no exception, as the French pan name `poêle` is already on `main` (`6791ea9`); no behaviour or AC change — minor
 - 2026-11-24 — voice-text hygiene: `orchestra.help.he` spells the feminine imperative `הקישי` (was `הקשי`, misread by TTS); no other change — minor
-- 2026-11-24 — Wave 2 age-5 stretch: L9 six-note echo, L10 reverse echo with a backwards badge and a one-time Hebrew rule line; age-5 `max` 8 → 10, age 2 unchanged; four- and five-instrument rows refitted inside the screen (the fifth instrument was off screen in landscape); `getOrchestraInfo` gains `answer`, `reverse`, `litDots`; 4 ACs added (AC-20 to AC-23) — substantive
+- 2026-11-24 — Wave 2 age-5 stretch: L9 six-note echo, L10 reverse echo with a backwards badge and a one-time French rule line; age-5 `max` 8 → 10, age 2 unchanged; four- and five-instrument rows refitted inside the screen (the fifth instrument was off screen in landscape); `getOrchestraInfo` gains `answer`, `reverse`, `litDots`; 4 ACs added (AC-20 to AC-23) — substantive

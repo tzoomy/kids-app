@@ -26,8 +26,12 @@ describe('per-profile language wiring', () => {
   });
 
   it('the game scenes read the active profile language through the app context', () => {
-    const scenes = walk('src/games').filter((f) => /Scene\.ts$/.test(f) && /nextRoundLanguage|pickLanguage|langSetting/.test(fs.readFileSync(f, 'utf8')));
-    expect(scenes.length).toBeGreaterThanOrEqual(16);
+    // French-first (2026-12-05): the five Language House scenes pass FRENCH_ONLY instead of the profile language.
+    const scenes = walk('src/games').filter((f) => {
+      const text = fs.readFileSync(f, 'utf8');
+      return /Scene\.ts$/.test(f) && /nextRoundLanguage|pickLanguage|langSetting/.test(text) && !/FRENCH_ONLY/.test(text);
+    });
+    expect(scenes.length).toBeGreaterThanOrEqual(11);
     for (const f of scenes) expect(fs.readFileSync(f, 'utf8'), f).toMatch(/languageSetting\(\)/);
   });
 });

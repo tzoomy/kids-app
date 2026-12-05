@@ -3,7 +3,7 @@ import { clickGame, enterWorldByTap, getActiveScenes, waitForRoundReady, waitFor
 
 test.describe('animal restaurant: map journey', () => {
   test('[AC-01] real-tap journey: profile -> Language House building -> picker -> restaurant -> one correct trial -> back to the map', async ({ page }) => {
-    test.setTimeout(60_000); // the Hebrew intro clip plays before the food request
+    test.setTimeout(60_000); // the French intro line plays before the food request
     await enterWorldByTap(page, 'profile-a', 'language-house', 'animal-restaurant'); // building -> picker -> game-picker-animal-restaurant
 
     expect(await getActiveScenes(page)).toContain('RestaurantScene');
@@ -14,7 +14,7 @@ test.describe('animal restaurant: map journey', () => {
     await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
 
     // The food request was spoken (as a clip or as device TTS) in the round's language.
-    expect(['en', 'fr']).toContain(info.language);
+    expect(info.language).toBe('fr'); // French-first: English is dropped
     const spoken = await waitForSpokenLine(page, (l) => l.lineId.startsWith('food.') && l.lang === info.language, 20_000);
     expect(['clip', 'tts']).toContain(spoken.source);
 
