@@ -230,7 +230,7 @@ describe('Letter Monster: levels, adaptive trials, voice lines and content', () 
     expect(content.earnsLeisure).toBe(true);
     expect(content.languages).toEqual(['en', 'fr']);
     expect(loadWorlds().worlds.find((w) => w.id === 'language-house')?.status).toBe('open');
-    expect(content.foods).toHaveLength(12);
+    expect(content.foods).toHaveLength(17);
 
     expect(normalizeInitialLetter('œuf')).toBe('O');
     for (const food of content.foods) {

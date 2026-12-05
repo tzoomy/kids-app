@@ -127,6 +127,51 @@
       "phrase": { "en": "Some fish!", "fr": "Du poisson !" },
       "initial": { "en": "F", "fr": "P" },
       "ending": { "en": "H", "fr": "N" }
+    },
+    {
+      "id": "pizza",
+      "he": "פיצה",
+      "color": "red",
+      "word": { "en": "pizza", "fr": "pizza" },
+      "phrase": { "en": "A pizza!", "fr": "Une pizza !" },
+      "initial": { "en": "P", "fr": "P" },
+      "ending": { "en": "A", "fr": "A" }
+    },
+    {
+      "id": "kiwi",
+      "he": "קיווי",
+      "color": "green",
+      "word": { "en": "kiwi", "fr": "kiwi" },
+      "phrase": { "en": "A kiwi!", "fr": "Un kiwi !" },
+      "initial": { "en": "K", "fr": "K" },
+      "ending": { "en": "I", "fr": "I" }
+    },
+    {
+      "id": "honey",
+      "he": "דבש",
+      "color": "orange",
+      "word": { "en": "honey", "fr": "miel" },
+      "phrase": { "en": "Some honey!", "fr": "Du miel !" },
+      "initial": { "en": "H", "fr": "M" },
+      "ending": { "en": "Y", "fr": "L" }
+    },
+    {
+      "id": "yogurt",
+      "he": "יוגורט",
+      "color": "white",
+      "word": { "en": "yogurt", "fr": "yaourt" },
+      "phrase": { "en": "A yogurt!", "fr": "Un yaourt !" },
+      "initial": { "en": "Y", "fr": "Y" },
+      "ending": { "en": "T", "fr": "T" }
+    },
+    {
+      "id": "corn",
+      "he": "תירס",
+      "color": "yellow",
+      "word": { "en": "corn", "fr": "maïs" },
+      "phrase": { "en": "Some corn!", "fr": "Du maïs !" },
+      "initial": { "en": "C", "fr": "M" },
+      "ending": { "en": "N", "fr": "S" }
     }
   ],
   "linesHe": {

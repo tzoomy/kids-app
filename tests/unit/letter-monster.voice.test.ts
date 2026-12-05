@@ -38,8 +38,11 @@ describe('letter-monster voice catalogue', () => {
       }
     }
     for (const id of emitted) expect(byId.has(id), id).toBe(true);
-    for (const id of ['monster.askEnding.fr', 'monster.askWord.fr', 'monster.ending.E.fr', 'monster.word.egg.fr']) {
+    for (const id of ['monster.askEnding.fr', 'monster.askWord.fr', 'monster.ending.F.fr', 'monster.word.egg.fr']) {
       expect(emitted.has(id) || byId.has(id), id).toBe(true);
     }
+    // Silent-final French endings (pomme E, raisin N) are no longer asked, so their model lines are not catalogued.
+    for (const id of ['monster.ending.E.fr', 'monster.ending.N.fr']) expect(byId.has(id), id).toBe(false);
+    expect(byId.get('monster.ending.T.fr')?.text).toBe('T... à la fin de yaourt !');
   });
 });

@@ -2051,7 +2051,7 @@
     {
       "id": "orchestra.help.fr",
       "lang": "fr",
-      "text": "Le chef joue un exemple. Écoute, puis touche les instruments dans le même ordre. Tu peux aussi jouer librement : une erreur ne fait jamais perdre de temps de jeu.",
+      "text": "Le chef joue une petite musique. Écoute, puis touche les instruments dans le même ordre. Tu peux aussi jouer comme tu veux : ce n'est pas grave si tu te trompes !",
       "game": "language-house"
     },
     {
@@ -2129,7 +2129,7 @@
     {
       "id": "wordtrain.help.fr",
       "lang": "fr",
-      "text": "Écoute le mot, puis charge le bon objet dans le train. Quand tu seras plus grand, tu construiras des mots avec des lettres.",
+      "text": "Écoute le mot, puis mets le bon objet dans le train. Avec les lettres, tu peux aussi construire des mots.",
       "game": "language-house"
     },
     {
@@ -8229,6 +8229,18 @@
       "game": "letter-monster"
     },
     {
+      "id": "monster.letter.K.fr",
+      "lang": "fr",
+      "text": "K... comme kiwi !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.letter.M.fr",
+      "lang": "fr",
+      "text": "M... comme miel !",
+      "game": "letter-monster"
+    },
+    {
       "id": "monster.letter.O.fr",
       "lang": "fr",
       "text": "O... comme orange !",
@@ -8247,9 +8259,15 @@
       "game": "letter-monster"
     },
     {
-      "id": "monster.ending.E.fr",
+      "id": "monster.letter.Y.fr",
       "lang": "fr",
-      "text": "E... à la fin de pomme !",
+      "text": "Y... comme yaourt !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.ending.A.fr",
+      "lang": "fr",
+      "text": "A... à la fin de pizza !",
       "game": "letter-monster"
     },
     {
@@ -8265,15 +8283,21 @@
       "game": "letter-monster"
     },
     {
-      "id": "monster.ending.N.fr",
+      "id": "monster.ending.L.fr",
       "lang": "fr",
-      "text": "N... à la fin de raisin !",
+      "text": "L... à la fin de miel !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.ending.S.fr",
+      "lang": "fr",
+      "text": "S... à la fin de maïs !",
       "game": "letter-monster"
     },
     {
       "id": "monster.ending.T.fr",
       "lang": "fr",
-      "text": "T... à la fin de biscuit !",
+      "text": "T... à la fin de yaourt !",
       "game": "letter-monster"
     },
     {
@@ -8388,6 +8412,66 @@
       "id": "monster.food.fish.fr",
       "lang": "fr",
       "text": "Du poisson !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.food.pizza.fr",
+      "lang": "fr",
+      "text": "Une pizza !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.word.pizza.fr",
+      "lang": "fr",
+      "text": "pizza !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.food.kiwi.fr",
+      "lang": "fr",
+      "text": "Un kiwi !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.word.kiwi.fr",
+      "lang": "fr",
+      "text": "kiwi !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.food.honey.fr",
+      "lang": "fr",
+      "text": "Du miel !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.word.honey.fr",
+      "lang": "fr",
+      "text": "miel !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.food.yogurt.fr",
+      "lang": "fr",
+      "text": "Un yaourt !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.word.yogurt.fr",
+      "lang": "fr",
+      "text": "yaourt !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.food.corn.fr",
+      "lang": "fr",
+      "text": "Du maïs !",
+      "game": "letter-monster"
+    },
+    {
+      "id": "monster.word.corn.fr",
+      "lang": "fr",
+      "text": "maïs !",
       "game": "letter-monster"
     },
     {

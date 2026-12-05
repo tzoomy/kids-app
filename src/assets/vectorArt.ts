@@ -326,6 +326,82 @@ export function drawFoodIcon(scene: Phaser.Scene, shape: string, color: string, 
         g.fillCircle(-r * 0.45, -r * 0.1, r * 0.1);
         break;
       }
+      case 'pizza': {
+        // Slice: crust band on top, cheese triangle, three toppings.
+        g.fillStyle(colorOf('yellow'), 1);
+        g.beginPath();
+        g.moveTo(-r, -r * 0.7);
+        g.lineTo(r, -r * 0.7);
+        g.lineTo(0, r * 1.1);
+        g.closePath();
+        g.fillPath();
+        g.strokePath();
+        g.fillStyle(colorOf('brown'), 1);
+        g.fillRoundedRect(-r * 1.05, -r * 0.95, r * 2.1, r * 0.32, r * 0.16);
+        g.strokeRoundedRect(-r * 1.05, -r * 0.95, r * 2.1, r * 0.32, r * 0.16);
+        g.fillStyle(c, 1);
+        ;[
+          [-r * 0.35, -r * 0.3],
+          [r * 0.3, -r * 0.25],
+          [0, r * 0.35],
+        ].forEach(([dx, dy]) => g.fillCircle(dx, dy, r * 0.16));
+        break;
+      }
+      case 'kiwi': {
+        // Cut kiwi: brown rim, green flesh, pale core, dark seeds.
+        g.fillStyle(colorOf('brown'), 1);
+        g.fillCircle(0, 0, r);
+        g.strokeCircle(0, 0, r);
+        g.fillStyle(c, 1);
+        g.fillCircle(0, 0, r * 0.82);
+        g.fillStyle(0xfff6c2, 1);
+        g.fillCircle(0, 0, r * 0.28);
+        g.fillStyle(PALETTE.outline, 1);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          g.fillCircle(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, r * 0.06);
+        }
+        break;
+      }
+      case 'honey': {
+        // Jar of honey with a brown lid.
+        g.fillStyle(c, 1);
+        g.fillRoundedRect(-r * 0.8, -r * 0.6, r * 1.6, r * 1.6, r * 0.35);
+        g.strokeRoundedRect(-r * 0.8, -r * 0.6, r * 1.6, r * 1.6, r * 0.35);
+        g.fillStyle(colorOf('brown'), 1);
+        g.fillRoundedRect(-r * 0.85, -r * 0.95, r * 1.7, r * 0.4, r * 0.12);
+        g.strokeRoundedRect(-r * 0.85, -r * 0.95, r * 1.7, r * 0.4, r * 0.12);
+        highlight(-r * 0.35, -r * 0.1, r * 0.25, r * 0.6);
+        break;
+      }
+      case 'yogurt': {
+        // Pot: tapered cup with a blue lid band.
+        g.fillStyle(c, 1);
+        g.beginPath();
+        g.moveTo(-r * 0.85, -r * 0.6);
+        g.lineTo(r * 0.85, -r * 0.6);
+        g.lineTo(r * 0.6, r * 1.0);
+        g.lineTo(-r * 0.6, r * 1.0);
+        g.closePath();
+        g.fillPath();
+        g.strokePath();
+        g.fillStyle(colorOf('blue'), 1);
+        g.fillRoundedRect(-r * 0.95, -r * 0.9, r * 1.9, r * 0.35, r * 0.12);
+        g.strokeRoundedRect(-r * 0.95, -r * 0.9, r * 1.9, r * 0.35, r * 0.12);
+        break;
+      }
+      case 'corn': {
+        // Cob between two green husk leaves.
+        g.fillStyle(colorOf('green'), 1);
+        g.fillEllipse(-r * 0.45, r * 0.25, r * 0.6, r * 1.7);
+        g.fillEllipse(r * 0.45, r * 0.25, r * 0.6, r * 1.7);
+        g.fillStyle(c, 1);
+        g.fillEllipse(0, -r * 0.1, r * 0.95, r * 2.0);
+        g.strokeEllipse(0, -r * 0.1, r * 0.95, r * 2.0);
+        g.fillStyle(0xffffff, 0.35);
+        for (let row = -3; row <= 3; row++) g.fillCircle(0, row * r * 0.25 - r * 0.1, r * 0.08);
+        break;
+      }
       case 'apple':
       default: {
         g.fillStyle(c, 1);

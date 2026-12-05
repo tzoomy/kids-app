@@ -10,7 +10,7 @@ import {
   loadTravelSuitcase,
   loadWordTrain,
 } from './loadContent';
-import { LETTER_MONSTER_COLOR_IDS } from './schema';
+import { LETTER_MONSTER_COLOR_IDS, endingEligibleFoods } from './schema';
 import {
   askColorLine,
   askEndingLine,
@@ -125,7 +125,7 @@ function monsterLines(): VoiceCatalogLine[] {
   for (const lang of LANGS) {
     for (const color of LETTER_MONSTER_COLOR_IDS) add(colorWordLine(content, color, lang));
     const initials = new Set(content.foods.map((f) => f.initial[lang]));
-    const endings = new Set(content.foods.map((f) => f.ending[lang]));
+    const endings = new Set(endingEligibleFoods(content.foods, lang).map((f) => f.ending[lang]));
     for (const letter of [...initials].sort()) add(letterModelLine(content, letter, lang));
     for (const letter of [...endings].sort()) add(endingModelLine(content, letter, lang));
     for (const food of content.foods) {

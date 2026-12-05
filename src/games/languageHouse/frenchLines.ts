@@ -30,7 +30,7 @@ export const FR_TEXT = {
   'restaurant.help':
     "L'animal demande à manger. Écoute, puis choisis la bonne assiette. Tu peux toucher l'animal pour réécouter.",
   'orchestra.help':
-    "Le chef joue un exemple. Écoute, puis touche les instruments dans le même ordre. Tu peux aussi jouer librement : une erreur ne fait jamais perdre de temps de jeu.",
+    "Le chef joue une petite musique. Écoute, puis touche les instruments dans le même ordre. Tu peux aussi jouer comme tu veux : ce n'est pas grave si tu te trompes !",
   'orchestra.reverse':
     "Maintenant, on joue à l'envers ! Écoute le chef, puis joue du dernier son jusqu'au premier.",
   'monster.intro': 'Le monstre a faim ! Donnons-lui à manger.',
@@ -47,7 +47,7 @@ export const FR_TEXT = {
   'wordtrain.introLoad': 'Chargeons le train !',
   'wordtrain.introSpell': 'Construisons un mot !',
   'wordtrain.help':
-    "Écoute le mot, puis charge le bon objet dans le train. Quand tu seras plus grand, tu construiras des mots avec des lettres.",
+    'Écoute le mot, puis mets le bon objet dans le train. Avec les lettres, tu peux aussi construire des mots.',
 } as const;
 
 export type FrTextKey = keyof typeof FR_TEXT;

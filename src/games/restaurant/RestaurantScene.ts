@@ -15,7 +15,7 @@ import { flyArc, hintPulse, invitePulse, popIn, popOut, pressSquash, wait, wobbl
 import { computeRestaurantLayout, type RestaurantLayout } from './restaurantLayout';
 import { FRENCH_ONLY, fr, frVariant } from '../languageHouse/frenchLines';
 import type { SpeechRequest } from '../../core/audio/types';
-import { crossedWholeMinute, shouldPraise, shouldSayRetry } from './voiceRules';
+import { crossedWholeMinute, isRestaurantIntroLine, shouldPraise, shouldSayRetry } from './voiceRules';
 import { DEPTH, addCounterFront, buildPlate, detachFood, paintBackground, type PlateView } from './restaurantArt';
 import { setAppScreen } from '../../pwa';
 import { loadOutfitArt } from '../../core/wardrobe/outfitArt';
@@ -400,7 +400,7 @@ export class RestaurantScene extends Phaser.Scene {
     const round = this.round;
     this.session.reportListening(true);
     if (before) {
-      this.introPlaying = before.lineId === 'he.restaurant.intro';
+      this.introPlaying = isRestaurantIntroLine(before.lineId);
       try {
         await this.context.audio.play(before);
       } finally {

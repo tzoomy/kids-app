@@ -1,6 +1,6 @@
 // Pure helpers for Letter Monster (docs/specs/letter-monster.md): level plan, adaptive trials, and voice lines.
 // No Phaser, no DOM, so unit tests import this module directly.
-import type { LetterMonsterColorId, LetterMonsterContent, LevelDescriptor } from '../../content/schema';
+import { endingEligibleFoods, type LetterMonsterColorId, type LetterMonsterContent, type LevelDescriptor } from '../../content/schema';
 import type { TrialResult } from '../../core/adaptive';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
@@ -104,21 +104,27 @@ export function askEndingLine(_content: LetterMonsterContent): SpeechRequest {
   return fr('monster.askEnding');
 }
 
-/** Canonical model word in `lang` for the given ending letter (first matching food in content). */
+/** Canonical model word in `lang` for the given ending letter (first matching ending-eligible food in content). */
 export function modelWordForEnding(content: LetterMonsterContent, letter: string, lang: Lang): string {
   const upper = letter.toUpperCase();
-  const food = content.foods.find((f) => f.ending[lang].toUpperCase() === upper);
+  const food = endingEligibleFoods(content.foods, lang).find((f) => f.ending[lang].toUpperCase() === upper);
   if (!food) throw new Error(`No food in ${lang} ends with "${letter}"`);
   return food.word[lang];
 }
 
 
-/** French "de" + vowel, œ/æ, or mute h becomes "d'". Leaves "de biscuit" / "de pomme" alone. */
+/**
+ * French "de" + vowel, œ/æ, or mute h becomes "d'". Leaves "de biscuit" / "de pomme" alone, and "de yaourt":
+ * a y before a vowel is a consonant sound, so it does not elide.
+ */
 export function elideFrenchDe(text: string): string {
-  return text.replace(/\bde ([aeiouyæœhàâäéèêëïîôùûüAEIOUYÆŒHÀÂÄÉÈÊËÏÎÔÙÛÜ])/gu, "d'$1");
+  return text.replace(
+    /\bde (?=[aeiouæœhàâäéèêëïîôùûüAEIOUÆŒHÀÂÄÉÈÊËÏÎÔÙÛÜ]|[yY](?![aeiouàâäéèêëïîôùûü]))/gu,
+    "d'",
+  );
 }
 
-/** Learning-language letter + model word ("T... at the end of carrot!" / "T... à la fin de biscuit !"). */
+/** Learning-language letter + model word ("T... at the end of carrot!" / "T... à la fin de yaourt !"). */
 export function endingModelLine(content: LetterMonsterContent, letter: string, lang: Lang): SpeechRequest {
   const upper = letter.toUpperCase();
   const word = modelWordForEnding(content, upper, lang);

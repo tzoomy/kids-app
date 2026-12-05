@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadLetterMonster } from '@/content/loadContent';
-import { LetterMonsterContentSchema, normalizeFinalLetter } from '@/content/schema';
+import {
+  LetterMonsterContentSchema,
+  endingEligibleFoods,
+  frenchFinalLetterIsPronounced,
+  normalizeFinalLetter,
+} from '@/content/schema';
 import {
   MAX_READ_WORD_LENGTH,
   buildRound,
@@ -101,12 +106,21 @@ describe('letter-monster ceilings (L5-L8)', () => {
           expect(req.kind).toBe(kind);
           const letterOf = (id: string) => (kind === 'letter' ? byId.get(id)!.initial[lang] : byId.get(id)!.ending[lang]);
           expect(round.offeredIds.filter((id) => letterOf(id) === req.letter)).toEqual([round.matchId]);
+          if (kind === 'ending' && lang === 'fr') {
+            // French ending rounds offer only foods whose final written letter is pronounced.
+            for (const id of round.offeredIds) expect(frenchFinalLetterIsPronounced(byId.get(id)!.word.fr), id).toBe(true);
+          }
           if (prev) expect(sameRequest(round.request, prev)).toBe(false);
           letters.add(req.letter);
           prev = round.request;
         }
         expect(letters.size).toBeGreaterThan(3);
-        if (kind === 'ending' && lang === 'fr') expect(letters.has('E')).toBe(true); // E-heavy endings still build 6-choice rounds
+        if (kind === 'ending' && lang === 'fr') {
+          // Silent-final letters (E of pomme, N of raisin, T of biscuit) are never asked; pronounced ones are.
+          expect(letters.has('E')).toBe(false);
+          expect(letters.has('N')).toBe(false);
+          expect([...letters].every((l) => ['A', 'F', 'I', 'L', 'S', 'T'].includes(l))).toBe(true);
+        }
       }
     }
   });
@@ -156,23 +170,53 @@ describe('letter-monster ceilings (L5-L8)', () => {
     const askWord = askWordLine(content);
     expect(askWord).toEqual({ lineId: 'monster.askWord.fr', lang: 'fr', text: 'Le monstre veut le mot...' });
 
-    expect(endingModelLine(content, 'N', 'fr')).toEqual({
-      lineId: 'monster.ending.N.fr',
+    expect(endingModelLine(content, 'L', 'fr')).toEqual({
+      lineId: 'monster.ending.L.fr',
       lang: 'fr',
-      text: `N... à la fin de ${modelWordForEnding(content, 'N', 'fr')} !`,
+      text: `L... à la fin de ${modelWordForEnding(content, 'L', 'fr')} !`,
     });
+    expect(endingModelLine(content, 'L', 'fr').text).toBe('L... à la fin de miel !');
     expect(endingModelLine(content, 'F', 'fr').text).toBe("F... à la fin d'œuf !");
+    // T's French model is yaourt (pronounced t), not biscuit (silent t); a y before a vowel does not elide.
+    expect(modelWordForEnding(content, 'T', 'fr')).toBe('yaourt');
+    expect(endingModelLine(content, 'T', 'fr').text).toBe('T... à la fin de yaourt !');
+    expect(() => modelWordForEnding(content, 'E', 'fr')).toThrow();
+    expect(() => modelWordForEnding(content, 'N', 'fr')).toThrow();
+    expect(modelWordForEnding(content, 'T', 'en')).toBe('carrot');
     expect(elideFrenchDe('E... à la fin de orange !')).toBe("E... à la fin d'orange !");
     expect(elideFrenchDe('T... à la fin de biscuit !')).toBe('T... à la fin de biscuit !');
+    expect(elideFrenchDe('T... à la fin de yaourt !')).toBe('T... à la fin de yaourt !');
     expect(wordLine(content, 'apple', 'fr')).toEqual({ lineId: 'monster.word.apple.fr', lang: 'fr', text: 'pomme !' });
     expect(wordLine(content, 'egg', 'fr')).toEqual({ lineId: 'monster.word.egg.fr', lang: 'fr', text: 'œuf !' });
 
-    const endReq: MonsterRequest = { kind: 'ending', letter: 'E' };
-    expect(requestLines(content, endReq, 'fr')).toEqual([askEnding, endingModelLine(content, 'E', 'fr')]);
+    const endReq: MonsterRequest = { kind: 'ending', letter: 'F' };
+    expect(requestLines(content, endReq, 'fr')).toEqual([askEnding, endingModelLine(content, 'F', 'fr')]);
     const wordReq: MonsterRequest = { kind: 'word', foodId: 'pear', word: 'pear' };
     expect(requestLines(content, wordReq, 'fr')).toEqual([askWord, wordLine(content, 'pear', 'fr')]);
-    expect(requestItemId(endReq)).toBe('ending:E');
+    expect(requestItemId(endReq)).toBe('ending:F');
     expect(requestItemId(wordReq)).toBe('word:pear');
     expect(foodLine(content, 'pear', 'fr').lineId).toBe('monster.food.pear.fr');
+  });
+
+  it('[AC-11] French ending pool: only words whose final written letter is pronounced (lead default 2026-12-05)', () => {
+    const keep = ['brocoli', 'œuf', 'pizza', 'kiwi', 'miel', 'yaourt', 'maïs', 'sac', 'lac', 'bus', 'ours', 'café', 'mer'];
+    const drop = ['pomme', 'banane', 'carotte', 'raisin', 'fraise', 'poire', 'orange', 'fromage', 'biscuit', 'poisson', 'riz', 'jus', 'noix', 'chou', 'gâteau', 'boulanger', 'persil'];
+    for (const w of keep) expect(frenchFinalLetterIsPronounced(w), w).toBe(true);
+    for (const w of drop) expect(frenchFinalLetterIsPronounced(w), w).toBe(false);
+
+    const frPool = endingEligibleFoods(content.foods, 'fr').map((f) => f.id);
+    expect(frPool).toEqual(['broccoli', 'egg', 'pizza', 'kiwi', 'honey', 'yogurt', 'corn']);
+    // English keeps the whole catalog; the silent-final foods stay for color, initial and word rounds.
+    expect(endingEligibleFoods(content.foods, 'en')).toHaveLength(content.foods.length);
+    for (const id of ['apple', 'carrot', 'grapes', 'cookie', 'fish']) expect(byId.has(id)).toBe(true);
+  });
+
+  it('[AC-11] the schema checks French ending levels against the pronounced-final pool only', () => {
+    const json = structuredClone(content) as unknown as { foods: Array<{ word: { fr: string } }> };
+    const pronounced = new Set(['yogurt', 'corn', 'honey', 'pizza', 'kiwi']);
+    // Without the new pronounced-final foods, only brocoli and œuf remain: 4- and 6-choice French ending levels cannot be built.
+    (json as { foods: unknown[] }).foods = (json.foods as Array<{ id: string; word: { fr: string } }>).filter((f) => !pronounced.has(f.id));
+    expect(() => LetterMonsterContentSchema.parse(json)).toThrow(/ending level with \d choices cannot be built in fr/);
+    expect(() => LetterMonsterContentSchema.parse(content)).not.toThrow();
   });
 });
