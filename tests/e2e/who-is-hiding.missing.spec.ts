@@ -43,7 +43,7 @@ test.describe("who's hiding: age-5 who is missing", () => {
     await waitForSpokenLine(page, (l) => l.lineId === `hiding.missing.look.${info!.language}`, 5000);
     await waitForSpokenLine(page, (l) => l.lineId === `hiding.missing.gone.${info!.language}`, 5000);
     await waitForSpokenLine(page, (l) => l.lineId === `hiding.missing.ask.${info!.language}`, 15_000);
-    await waitForSpokenLine(page, (l) => l.lineId === 'hiding.missing.intro.he', 5000);
+    await waitForSpokenLine(page, (l) => l.lineId === 'hiding.missing.intro.fr', 5000);
 
     await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
     const c = info.choiceCenters[info.correctIndex];

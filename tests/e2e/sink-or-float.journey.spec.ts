@@ -109,7 +109,7 @@ test.describe('sink or float', () => {
     expect(await getActiveScenes(page)).not.toContain('SinkFloatScene');
   });
 
-  test('[AC-04] @single-orientation free mode (age 2): speaks the free-mode intro line on entry and once more after re-entry from the map', async ({
+  test('[AC-04] @single-orientation free mode (age 2): speaks the French free-mode intro line on entry and once more after re-entry from the map', async ({
     page,
   }, testInfo) => {
     skipIfNotLandscape(testInfo);
@@ -158,10 +158,11 @@ test.describe('sink or float', () => {
     const lines = await getSpokenLines(page);
     expect(lines.filter((l) => l.lineId === `sinkFloat.intro.predict.${lang}`)).toHaveLength(1);
     expect(lines.some((l) => l.lineId.startsWith('sinkFloat.') && l.lineId.endsWith('.he'))).toBe(false);
+    expect(lang).toBe('fr');
     expect(lines.some((l) => l.lineId.startsWith('sinkFloat.ask.'))).toBe(false);
   });
 
-  test('[AC-04] @single-orientation free mode (age 2): each drop names the outcome in Hebrew and in the learning language', async ({
+  test('[AC-04] @single-orientation free mode (age 2): each drop names the outcome in French', async ({
     page,
   }, testInfo) => {
     skipIfNotLandscape(testInfo);
@@ -179,11 +180,7 @@ test.describe('sink or float', () => {
       .poll(
         async () => {
           const lines = await getSpokenLines(page, spokenBefore);
-          const hasHe = lines.some((l) => l.lineId === `sinkFloat.result.${id}.he` && l.lang === 'he');
-          const hasLearn = lines.some(
-            (l) => l.lineId === `sinkFloat.result.${expectedOutcome}.${info.language}` && l.lang === info.language,
-          );
-          return hasHe && hasLearn;
+          return lines.some((l) => l.lineId === `sinkFloat.result.${expectedOutcome}.fr` && l.lang === 'fr');
         },
         { timeout: 12_000 },
       )
@@ -221,7 +218,7 @@ test.describe('sink or float', () => {
       (i) => i.ready && i.phase === 'predicting' && i.selected === id1,
       'object tap did not enter predicting phase',
     );
-    // Age 5: choosing an object asks the question in the round's learning language, not Hebrew.
+    // Choosing an object asks the question in French, not Hebrew.
     await waitForSpokenLine(page, (l) => l.lineId === `sinkFloat.ask.${info.language}` && l.lang === info.language);
     expect((await getSpokenLines(page)).some((l) => l.lineId === 'sinkFloat.ask.he')).toBe(false);
     await tapRect(page, predicting1.buttons[wrongGuess]);
@@ -240,8 +237,7 @@ test.describe('sink or float', () => {
         async () => {
           const lines = await getSpokenLines(page, spoken1);
           return (
-            lines.some((l) => l.lineId === 'sinkFloat.letsSee.he' && l.lang === 'he') &&
-            lines.some((l) => l.lineId === `sinkFloat.result.${id1}.he` && l.lang === 'he') &&
+            lines.some((l) => l.lineId === 'sinkFloat.letsSee.fr' && l.lang === 'fr') &&
             lines.some(
               (l) => l.lineId === `sinkFloat.result.${real1}.${predicting1.language}` && l.lang === predicting1.language,
             )
@@ -276,7 +272,6 @@ test.describe('sink or float', () => {
         async () => {
           const lines = await getSpokenLines(page, spoken2);
           return (
-            lines.some((l) => l.lineId === `sinkFloat.result.${id2}.he` && l.lang === 'he') &&
             lines.some(
               (l) => l.lineId === `sinkFloat.result.${real2}.${predicting2.language}` && l.lang === predicting2.language,
             )
