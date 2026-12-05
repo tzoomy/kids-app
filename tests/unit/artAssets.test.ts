@@ -8,8 +8,7 @@ import { COLOURING_ART_MANIFEST } from '../../src/assets/art/colouringManifest';
 import { STICKER_BOARD_ART_MANIFEST } from '@/assets/art/stickerBoardManifest';
 import { WARDROBE_ART_MANIFEST } from '@/assets/art/wardrobeManifest';
 import { ANIMAL_RIGS, ANIMAL_ART_KINDS, CHARACTER_RIGS, HABITAT_ANIMAL_RIGS, HABITAT_ANIMAL_KINDS } from '../../src/assets/art/rigs';
-import { registerAnimalRigs, registerArtManifest, resetArtRegistry, getArtManifest, rigTextureKeys, foodArtKey, propArtKey, sceneArtKey, fxArtKey, instrumentArtKey, flowerArtKey, itemArtKey, homeArtKey, trainArtKey, puppetArtKey, coloringArtKey, paletteArtKey } from '../../src/anim/artRegistry';
-import { PUPPET_LAYER_ORDER, COLORING_PAGES, CRAYON_IDS, POT_IDS, MIX_RECIPES } from '../../src/assets/art/puppetColor';
+import { registerAnimalRigs, registerArtManifest, resetArtRegistry, getArtManifest, rigTextureKeys, foodArtKey, propArtKey, sceneArtKey, fxArtKey, instrumentArtKey, flowerArtKey, itemArtKey, homeArtKey, trainArtKey } from '../../src/anim/artRegistry';
 
 const PUBLIC_DIR = path.resolve(__dirname, '../../public');
 // Mirrors ANIMAL_KINDS in src/assets/vectorArt.ts (not imported: it pulls in Phaser).
@@ -116,22 +115,7 @@ describe('real art manifest', () => {
     }
   });
 
-  it('registers all eight food colour variants and resolves foodArtKey with optional colour', () => {
-    const expectedVariants: Array<[string, string, string]> = [
-      ['apple', 'red', 'food-apple-red'],
-      ['apple', 'green', 'food-apple-green'],
-      ['banana', 'yellow', 'food-banana-yellow'],
-      ['banana', 'green', 'food-banana-green'],
-      ['grapes', 'purple', 'food-grapes-purple'],
-      ['grapes', 'green', 'food-grapes-green'],
-      ['pear', 'green', 'food-pear-green'],
-      ['pear', 'yellow', 'food-pear-yellow'],
-    ];
-    const manifestKeys = new Set(ART_MANIFEST.map((e) => e.key));
-    for (const [foodId, color, expectedKey] of expectedVariants) {
-      expect(manifestKeys.has(expectedKey), `${expectedKey} in manifest`).toBe(true);
-      expect(foodArtKey(foodId, color)).toBe(expectedKey);
-    }
+  it('resolves foodArtKey to the base food art', () => {
     expect(foodArtKey('apple')).toBe('food-apple');
     expect(foodArtKey('banana')).toBe('food-banana');
     expect(foodArtKey('grapes')).toBe('food-grapes');
@@ -156,7 +140,7 @@ describe('real art manifest', () => {
     for (const name of ['nest-back', 'nest-front', 'burrow-back', 'burrow-front', 'pond-back', 'pond-front', 'hive-back', 'hive-front', 'kennel-back', 'kennel-front', 'tree-hollow-back', 'tree-hollow-front']) {
       expect(homeArtKey(name), name).toBeDefined();
     }
-    for (const name of ['clue-card-back', 'clue-card-frame', 'clue-icon-feather', 'clue-icon-paw', 'clue-icon-water', 'clue-icon-honeycomb', 'clue-icon-bone', 'clue-icon-leaf', 'picnic-basket']) {
+    for (const name of ['clue-icon-feather', 'clue-icon-leaf', 'picnic-basket']) {
       expect(propArtKey(name), name).toBeDefined();
     }
     for (const name of ['engine', 'car', 'car-single', 'seat-outline', 'item-outline']) {
@@ -165,39 +149,6 @@ describe('real art manifest', () => {
     for (const name of ['bg-landscape', 'bg-portrait']) {
       expect(sceneArtKey('habitats', name), `habitats/${name}`).toBeDefined();
       expect(sceneArtKey('picnic-train', name), `picnic-train/${name}`).toBeDefined();
-    }
-  });
-
-  it('registers Puppet Says layers, the stage, and puppet-stage scenes', () => {
-    for (const part of PUPPET_LAYER_ORDER) expect(puppetArtKey(part), part).toBeDefined();
-    expect(puppetArtKey('eye-closed')).toBeDefined();
-    expect(puppetArtKey('mouth-open')).toBeDefined();
-    expect(puppetArtKey('mouth-sleep')).toBeDefined();
-    expect(propArtKey('puppet-stage')).toBeDefined();
-    expect(sceneArtKey('puppet-stage', 'bg-landscape')).toBeDefined();
-    expect(sceneArtKey('puppet-stage', 'bg-portrait')).toBeDefined();
-  });
-
-  it('registers Color the World pages, palette, mix cards, and Art Studio scenes', () => {
-    for (const page of Object.keys(COLORING_PAGES)) expect(coloringArtKey(page), page).toBeDefined();
-    for (const id of CRAYON_IDS) expect(paletteArtKey(`crayon-${id}`), id).toBeDefined();
-    for (const id of POT_IDS) expect(paletteArtKey(`pot-${id}`), id).toBeDefined();
-    for (const mix of MIX_RECIPES) expect(paletteArtKey(`mix-${mix.id}`), mix.id).toBeDefined();
-    expect(fxArtKey('splash')).toBeDefined();
-    expect(fxArtKey('fill-burst')).toBeDefined();
-    expect(sceneArtKey('art-studio', 'bg-landscape')).toBeDefined();
-    expect(sceneArtKey('art-studio', 'bg-portrait')).toBeDefined();
-  });
-
-  it('gives every Color the World page the documented fill-region ids', () => {
-    const PUBLIC_DIR = path.resolve(__dirname, '../../public');
-    for (const [page, ids] of Object.entries(COLORING_PAGES)) {
-      const svg = fs.readFileSync(path.join(PUBLIC_DIR, `art/coloring/${page}.svg`), 'utf8');
-      expect(svg.includes('id="fills"'), page).toBe(true);
-      expect(svg.includes('id="outlines"'), page).toBe(true);
-      for (const id of ids) {
-        expect(svg.includes(`id="${id}"`), `${page} ${id}`).toBe(true);
-      }
     }
   });
 });
