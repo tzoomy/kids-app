@@ -250,7 +250,7 @@ describe('affected e2e selection', () => {
       'src/ui/stickerBoardChrome.ts',
       'src/assets/art/stickerBoardManifest.ts',
       'public/art/stickers/rocket.svg',
-      'public/art/scenes/sticker-board/space-landscape.svg',
+      'public/art/scenes/sticker-board/space-landscape.webp',
       'tests/unit/sticker-board.content.test.ts',
     ]) {
       expect(selectAffectedE2e([f]), f).toEqual(expected);

@@ -18,12 +18,12 @@ export const STICKER_BOARD_ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'sticker-ball', url: 'art/items/ball.svg', width: 256, height: 256 },
 
   // Backgrounds (1280x800 landscape, 800x1280 portrait)
-  { key: 'sticker-board-bg-space-landscape', url: 'art/scenes/sticker-board/space-landscape.svg', width: 1280, height: 800 },
-  { key: 'sticker-board-bg-space-portrait', url: 'art/scenes/sticker-board/space-portrait.svg', width: 800, height: 1280 },
-  { key: 'sticker-board-bg-jungle-landscape', url: 'art/scenes/sticker-board/jungle-landscape.svg', width: 1280, height: 800 },
-  { key: 'sticker-board-bg-jungle-portrait', url: 'art/scenes/sticker-board/jungle-portrait.svg', width: 800, height: 1280 },
-  { key: 'sticker-board-bg-beach-landscape', url: 'art/scenes/sticker-board/beach-landscape.svg', width: 1280, height: 800 },
-  { key: 'sticker-board-bg-beach-portrait', url: 'art/scenes/sticker-board/beach-portrait.svg', width: 800, height: 1280 },
+  { key: 'sticker-board-bg-space-landscape', url: 'art/scenes/sticker-board/space-landscape.webp', width: 1600, height: 1000 },
+  { key: 'sticker-board-bg-space-portrait', url: 'art/scenes/sticker-board/space-portrait.webp', width: 1000, height: 1600 },
+  { key: 'sticker-board-bg-jungle-landscape', url: 'art/scenes/sticker-board/jungle-landscape.webp', width: 1600, height: 1000 },
+  { key: 'sticker-board-bg-jungle-portrait', url: 'art/scenes/sticker-board/jungle-portrait.webp', width: 1000, height: 1600 },
+  { key: 'sticker-board-bg-beach-landscape', url: 'art/scenes/sticker-board/beach-landscape.webp', width: 1600, height: 1000 },
+  { key: 'sticker-board-bg-beach-portrait', url: 'art/scenes/sticker-board/beach-portrait.webp', width: 1000, height: 1600 },
 ];
 
 export const STICKER_BOARD_ART_KEYS = STICKER_BOARD_ART_MANIFEST.map((e) => e.key);
