@@ -54,7 +54,7 @@ async function reachBuild(page: Page): Promise<void> {
 }
 
 test.describe('game-shell speaker animation', () => {
-  test('[AC-31] @single-orientation Bip is the speaker while his Hebrew hint plays (his tap rectangle keeps its size and place), and nothing speaks when the line is over', async ({ page }, testInfo) => {
+  test('[AC-31] @single-orientation Bip is the speaker while his first (French) help line plays (his tap rectangle keeps its size and place), and nothing speaks when the line is over', async ({ page }, testInfo) => {
     if (testInfo.project.name !== LANDSCAPE) test.skip();
     test.setTimeout(90_000);
     await reachBuild(page);
@@ -65,7 +65,7 @@ test.describe('game-shell speaker animation', () => {
 
     await tap(page, 'robot');
     const speaking = await waitInfo(page, (i) => i.speaking?.character === 'bip', "Bip never became the speaker after a tap on him", 8000);
-    expect(speaking.speaking?.lineId).toBe('vo-he-ws-l02-hint'); // L1 (placeholder config) reuses L2's hint line
+    expect(speaking.speaking?.lineId).toBe('vo-fr-robot-help-goal'); // L1: help rung 1 (French, Bip's voice)
     // The motion is on his art only: the tap rectangle the hook reports (the container's hit area) stays put while he speaks.
     for (let n = 0; n < 8; n++) {
       const now = (await info(page))?.rects.robot as Rect | undefined;

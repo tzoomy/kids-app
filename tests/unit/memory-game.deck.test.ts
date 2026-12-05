@@ -174,11 +174,11 @@ describe('memory-game board', () => {
 
 describe('memory-game voice names', () => {
   const item = related[0].faces[0];
-  it('[AC-14] Hebrew first, then French, unless the learning language is English only', () => {
-    expect(nameLines(item, 'both').map((l) => l.lang)).toEqual(['he', 'fr']);
-    expect(nameLines(item, 'fr').map((l) => l.lang)).toEqual(['he', 'fr']);
-    expect(nameLines(item, 'en').map((l) => l.lang)).toEqual(['he']);
-    expect(nameLines(item, 'both')[0].text).toBe(item.he);
-    expect(nameLines(item, 'both')[1].text).toBe(item.fr);
+  it('[AC-14] a found pair names the French word only', () => {
+    const lines = nameLines(item);
+    expect(lines.map((l) => l.lang)).toEqual(['fr']);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].text).toBe(item.fr);
+    expect(lines[0].lineId).toBe(`memory.${item.id}.fr`);
   });
 });

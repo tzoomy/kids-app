@@ -51,15 +51,15 @@ describe('sorting-beds: content and language selection (AC-09)', () => {
     expect(nextRoundLanguage('en', false, 'fr')).toBe('fr');
   });
 
-  it('[AC-09] the rule line is Hebrew: one attribute rounds name it, conjunction rounds use the two-attribute line', () => {
-    expect(ruleLine('color')).toEqual({ lineId: 'sorting.rule.color.he', lang: 'he' });
-    expect(ruleLine('shape')).toEqual({ lineId: 'sorting.rule.shape.he', lang: 'he' });
-    expect(ruleLine('size')).toEqual({ lineId: 'sorting.rule.size.he', lang: 'he' });
-    expect(ruleLine('size+color')).toEqual({ lineId: 'sorting.rule.two-attr.he', lang: 'he' });
+  it('[AC-09] the rule line is French: one attribute rounds name it, conjunction rounds use the two-attribute line', () => {
+    expect(ruleLine('color')).toEqual({ lineId: 'sorting.rule.color.fr', lang: 'fr' });
+    expect(ruleLine('shape')).toEqual({ lineId: 'sorting.rule.shape.fr', lang: 'fr' });
+    expect(ruleLine('size')).toEqual({ lineId: 'sorting.rule.size.fr', lang: 'fr' });
+    expect(ruleLine('size+color')).toEqual({ lineId: 'sorting.rule.two-attr.fr', lang: 'fr' });
   });
 
   it('[AC-09] the L8 switch is announced with the shape switch line', () => {
-    expect(switchLine('size+shape')).toEqual({ lineId: 'sorting.switch.shape.he', lang: 'he' });
+    expect(switchLine('size+shape')).toEqual({ lineId: 'sorting.switch.shape.fr', lang: 'fr' });
   });
 
   it('[AC-09] a colour round speaks the colour token in the round language, for every flower of the round', () => {

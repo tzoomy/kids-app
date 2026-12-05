@@ -19,7 +19,7 @@ import { VO_REGISTRY } from './voice/voRegistry';
 
 export const FINISHED_SCENE_KEY = 'WorkshopFinishedScene';
 const ART = ['bg-moustache-sky', 'bg-moustache-back', 'bg-moustache-mid', 'bg-moustache-fg', 'char-moustache-awake', 'char-bruno-awake', 'robot', 'robot-blink'];
-const BRAVO = 'win-bravo-he';
+const BRAVO = 'win-bravo';
 
 export class WorkshopFinishedScene extends Phaser.Scene {
   private context!: AppContext;

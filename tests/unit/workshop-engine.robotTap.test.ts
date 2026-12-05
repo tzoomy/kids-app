@@ -5,7 +5,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hitSide, minHitWorld, robotHitSize } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 import { padsFor, pickPart, robotPressAction, robotTapYieldsToPart } from '../../src/games/mysteryEgg/workshop/freePlacement/grabPad';
-import { ROBOT_TAP_LINE_ID } from '../../src/games/mysteryEgg/run';
+import { ROBOT_TAP_LINE_IDS } from '../../src/games/mysteryEgg/run';
+import { helpKeyFor } from '../../src/games/mysteryEgg/workshop/voice/voiceChain';
+import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
 import { l20Def } from './fixtures/workshop-l20/l20';
 import { VO_LINES } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
 
@@ -59,7 +61,7 @@ describe('[AC-22] tapping Bip gives the goal hint', () => {
     expect(methodBody(SCENES.workshop, 'onRobotPress')).toContain('this.onRobotTap()');
     const body = methodBody(SCENES.workshop, 'onRobotTap');
     expect(body).toContain('this.voiceEpoch.bump()');
-    expect(body).toContain('this.voice.onEar(this.def.vo.ear)');
+    expect(body).toContain('this.voice.onEar(helpKeyFor(this.def.vo, this.robotTaps++))');
     expect(body).toContain('this.cutIntro()');
     expect(body).toContain('this.wiggleRobot()');
     // Not a ladder step: the failed-run counter, the ladder pointer and the run token are untouched.
@@ -82,11 +84,32 @@ describe('[AC-22] tapping Bip gives the goal hint', () => {
     expect(methodBody(SCENES.workshop, 'bipPlace')).not.toMatch(/targets:\s*this\.robotView/);
   });
 
-  it('[AC-22] the line each level plays: L20 goal hint through def.vo.ear, L1 vo-he-robot-help-1; the hub scene is untouched', () => {
+  it('[AC-22] the line each level plays: L20 goal hint through def.vo.ear, L1 French help then vo-he-robot-help-1; the hub scene is untouched', () => {
     expect(l20Def.vo.ear).toBe('l20-goal');
     expect(VO_LINES.find((e) => e.key === l20Def.vo.ear)).toMatchObject({ role: 'ear', lang: 'he', slots: { he: { assetId: 'vo-he-ws-l20-goal' } } });
-    expect(ROBOT_TAP_LINE_ID).toBe('vo-he-robot-help-1');
+    expect(ROBOT_TAP_LINE_IDS[2]).toBe('vo-he-robot-help-1');
     expect(read('MysteryEggScene.ts')).not.toMatch(/onRobotTap|ROBOT_TAP_LINE_ID/);
+  });
+});
+
+describe('[AC-22] the help ladder of a tap on Bip is French, French, then Hebrew', () => {
+  it('[AC-22] helpKeyFor: taps 1 and 2 play def.vo.help, the 3rd and every later tap play def.vo.ear; no help plays ear at once', () => {
+    const vo = { help: ['a-fr', 'b-fr'], ear: 'c-he' };
+    expect([0, 1, 2, 3, 9].map((n) => helpKeyFor(vo, n))).toEqual(['a-fr', 'b-fr', 'c-he', 'c-he', 'c-he']);
+    expect(helpKeyFor({ help: [], ear: 'c-he' }, 0)).toBe('c-he');
+  });
+
+  it('[AC-22] L1-L4 each name two French help lines, and the Hebrew ear line is the only Hebrew one', () => {
+    for (const n of [1, 2, 3, 4]) {
+      const { help, ear } = LEVELS[n].vo;
+      expect(help, `L${String(n)}`).toHaveLength(2);
+      for (const key of help) expect(VO_LINES.find((l) => l.key === key)?.lang, key).toBe('fr');
+      expect(VO_LINES.find((l) => l.key === ear)?.lang, ear).toBe('he');
+    }
+  });
+
+  it('[AC-22] the scene resets its tap count when a level starts', () => {
+    expect(methodBody(SCENES.workshop, 'create')).toContain('this.robotTaps = 0');
   });
 });
 

@@ -254,17 +254,23 @@ test.describe('workshop L2-L4 pack', () => {
     expect(first.events?.some((e) => e.id.startsWith('basket:pot:'))).toBe(true);
     expect(first.hintRung).toBe(1);
     expect(first.hintGlow).toBeNull();
-    await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-he-ws-l02-hint');
+    await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-fr-ws-l02-hint');
 
     const second = await playAndFail(page, 2);
     expect(second.hintRung).toBe(2);
     expect(second.hintGlow).toBe('S1');
     expect(second.ghost).toEqual({ part: 'ramp1', socketId: 'S1', orientation: 'down-right' });
-    await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-he-hint-look');
+    await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-fr-robot-regarde');
 
     const before = (await getSpokenLines(page)).length;
     await tap(page, 'robot');
-    await expect.poll(async () => (await getSpokenLines(page, before)).map((l) => l.lineId), { timeout: 10_000 }).toContain('vo-he-ws-l02-hint');
+    await expect.poll(async () => (await getSpokenLines(page, before)).map((l) => l.lineId), { timeout: 10_000 }).toContain('vo-fr-ws-l02-hint');
+    // The help ladder: French, French, then Hebrew from the 3rd tap on.
+    for (const id of ['vo-fr-robot-help-slot', 'vo-he-ws-l02-hint']) {
+      const mark = (await getSpokenLines(page)).length;
+      await tap(page, 'robot');
+      await expect.poll(async () => (await getSpokenLines(page, mark)).map((l) => l.lineId), { timeout: 10_000 }).toContain(id);
+    }
   });
 
   test('[AC-11] @single-orientation L4 the plank on P2 fails; the ramp is refused on P3', async ({ page }, testInfo) => {
@@ -277,7 +283,7 @@ test.describe('workshop L2-L4 pack', () => {
     await dragPartToSocket(page, 'plank', 'P2');
     const failed = await playAndFail(page, 1);
     expect(failed.run?.result).toBe('fail');
-    await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-he-ws-l04-hint');
+    await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-fr-ws-l04-hint');
   });
 
   test('[AC-12] @single-orientation L2 free drop by taps: away from every slot the ramp stays where it was dropped; near S1 it snaps to S1', async ({ page }, testInfo) => {

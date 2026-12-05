@@ -70,7 +70,9 @@ describe('[AC-07] VO registry', () => {
         'l1-story', 'l1-request', 'l1-cat', 'l1-success',
         'l20-story', 'l20-goal', 'l20-one-bell', 'l20-bonjour', 'l20-success', 'egg-piece', 'dominoes-gap', 'scissors-which',
         // Pack L2-L4 (docs/specs/workshop-l2-l4.md)
-        'l2-hint', 'l3-hint', 'l4-hint', 'l2-farine', 'l3-debout', 'l4-colis', 'hint-look-he', 'win-bravo-he',
+        'l2-hint', 'l3-hint', 'l4-hint', 'l2-farine', 'l3-debout', 'l4-colis', 'win-bravo',
+        // French-first help rungs (a tap on Bip: help[0], help[1], then the Hebrew ear line)
+        'help-slot', 'l1-help', 'l2-help', 'l3-help', 'l3-help-2', 'l4-help', 'l4-help-2',
       ].sort(),
     );
     expect(keys.some((k) => k.startsWith('part-'))).toBe(false);
@@ -103,8 +105,14 @@ describe('[AC-07] VO registry', () => {
       'l2-farine': { fr: 'vo-fr-ws-l02-farine' },
       'l3-debout': { fr: 'vo-fr-ws-l03-debout' },
       'l4-colis': { fr: 'vo-fr-ws-l04-colis' },
-      'hint-look-he': { he: 'vo-he-hint-look' },
-      'win-bravo-he': { he: 'vo-he-win-bravo' },
+      'win-bravo': { fr: 'vo-fr-win-bravo' },
+      'help-slot': { fr: 'vo-fr-robot-help-slot' },
+      'l1-help': { fr: 'vo-fr-robot-help-goal' },
+      'l2-help': { fr: 'vo-fr-ws-l02-hint' },
+      'l3-help': { fr: 'vo-fr-ws-l03-hint' },
+      'l3-help-2': { fr: 'vo-fr-ws-l03-hint2' },
+      'l4-help': { fr: 'vo-fr-ws-l04-hint' },
+      'l4-help-2': { fr: 'vo-fr-ws-l04-hint2' },
     };
     expect(VO_LINES.map((l) => l.key).sort()).toEqual(Object.keys(table).sort());
     for (const l of VO_LINES) {

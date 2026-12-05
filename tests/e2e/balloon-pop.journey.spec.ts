@@ -89,7 +89,7 @@ test.describe('balloon pop: map journey', () => {
   test('[AC-11] smoke: playable at the current viewport, with balloon tap targets of at least 64 CSS px inside the screen', async ({ page }) => {
     test.setTimeout(90_000);
     for (const profile of ['profile-a', 'profile-b'] as const) {
-      await enter(page, profile, { lang: 'en' });
+      await enter(page, profile, { lang: 'fr' });
       const info = await waitForBalloonReady(page);
       expect(info.mode).toBe(profile === 'profile-a' ? 'color' : 'digit');
       const viewport = page.viewportSize();
@@ -118,12 +118,12 @@ test.describe('balloon pop: popping', () => {
   test('[AC-02] @single-orientation a correct tap pops the balloon, adds a star, says "pop", and starts the next trial', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
-    await enter(page, 'profile-b', { lang: 'en' });
+    await enter(page, 'profile-b', { lang: 'fr' });
     const before = await waitForBalloonReady(page);
     const stars0 = await readStarCount(page);
     const lines0 = await getSpokenLineCount(page);
     await tapBalloon(page, before.targetItemId);
-    await waitForSpokenLine(page, (l) => /^balloon\.popped\.en\.\d$/.test(l.lineId) && l.lang === 'en', 8_000, lines0);
+    await waitForSpokenLine(page, (l) => /^balloon\.popped\.fr\.\d$/.test(l.lineId) && l.lang === 'fr', 8_000, lines0);
     await expect.poll(() => readStarCount(page), { timeout: 8_000 }).toBe(stars0 + 1);
     const next = await waitForBalloonReady(page);
     expect(next.correctCount).toBe(1);
@@ -134,7 +134,7 @@ test.describe('balloon pop: popping', () => {
   test('[AC-03] @single-orientation a wrong tap pops nothing, counts one try, repeats the request, and never reduces the balance', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
-    await enter(page, 'profile-b', { lang: 'en', balanceSec: 300 });
+    await enter(page, 'profile-b', { lang: 'fr', balanceSec: 300 });
     const before = await waitForBalloonReady(page);
     const balance0 = await readBalanceSec(page);
     expect(balance0).toBeGreaterThanOrEqual(300);
@@ -142,8 +142,8 @@ test.describe('balloon pop: popping', () => {
     const lines0 = await getSpokenLineCount(page);
 
     await tapBalloon(page, wrongItemId(before));
-    await waitForSpokenLine(page, (l) => l.lineId === 'he.retry.0' || l.lineId === 'he.retry.1', 8_000, lines0);
-    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${before.targetItemId}.en`, 10_000, lines0);
+    await waitForSpokenLine(page, (l) => /^balloon\.retry\.[01]\.fr$/.test(l.lineId), 8_000, lines0);
+    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${before.targetItemId}.fr`, 10_000, lines0);
 
     const after = await getBalloonInfo(page);
     expect(after?.targetItemId).toBe(before.targetItemId);
@@ -151,14 +151,14 @@ test.describe('balloon pop: popping', () => {
     expect(after?.balloons).toHaveLength(before.balloons.length);
     expect(await readStarCount(page)).toBe(stars0);
     expect(await readBalanceSec(page)).toBeGreaterThanOrEqual(balance0);
-    const skill = await readBalloonSkill(page, 'profile-b', 'en');
+    const skill = await readBalloonSkill(page, 'profile-b', 'fr');
     expect(skill?.recent).toEqual(['miss']);
   });
 
   test('[AC-05] @single-orientation age 2: a clean round of three real pops at L1 raises the level to L2', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
-    await enter(page, 'profile-a', { lang: 'en', level: 1 });
+    await enter(page, 'profile-a', { lang: 'fr', level: 1 });
     const first = await waitForBalloonReady(page);
     expect(first.level).toBe(1);
     expect(first.balloons).toHaveLength(2);
@@ -167,7 +167,7 @@ test.describe('balloon pop: popping', () => {
     expect(next.level).toBe(2);
     expect(next.balloons).toHaveLength(3);
     expect(next.mode).toBe('color');
-    expect((await readBalloonSkill(page, 'profile-a', 'en'))?.level).toBe(2);
+    expect((await readBalloonSkill(page, 'profile-a', 'fr'))?.level).toBe(2);
   });
 
   test('[AC-06] @single-orientation L8: six digit balloons with near distractors play correctly', async ({ page }, testInfo) => {
@@ -187,11 +187,11 @@ test.describe('balloon pop: popping', () => {
     expect(next.level).toBe(8);
   });
 
-  test('[AC-10] @single-orientation the request uses balloon.<itemId>.<lang>, the round language and the content text (EN and FR)', async ({ page }, testInfo) => {
+  test('[AC-10] @single-orientation the request uses balloon.<itemId>.<lang>, the round language and the content text (French for both age tracks)', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     const cases = [
-      { profile: 'profile-a' as const, lang: 'en' as const, text: /^Pop the (red|blue|yellow|green|orange|purple) balloon!$/ },
+      { profile: 'profile-a' as const, lang: 'fr' as const, text: /^Éclate le ballon (rouge|bleu|jaune|vert|orange|violet) !$/ },
       { profile: 'profile-b' as const, lang: 'fr' as const, text: /^Éclate le chiffre (un|deux|trois|quatre|cinq) !$/ },
     ];
     for (const c of cases) {
@@ -303,16 +303,19 @@ async function closeHelpCard(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="help-card"]')).toHaveCount(0);
 }
 
-const isRetry = (l: SpokenLine): boolean => /^he\.retry\.[01]$/.test(l.lineId);
+/** The French help line (or its recorded hint clip, once one ships). */
+// First hud-help tap of the French-first ladder speaks vo-fr-game-balloon-hint (tap 2: -hint-2, tap 3+: Hebrew).
+const isHelpLine = (l: SpokenLine): boolean => l.lineId === 'vo-fr-game-balloon-hint';
+const isRetry = (l: SpokenLine): boolean => /^balloon\.retry\.[01]\.fr$/.test(l.lineId);
 
 test.describe('balloon pop: hints and help (review fixes)', () => {
   test('[AC-17] @single-orientation age 2: a wrong tap during the intro still gets its retry line and hint once the intro ends', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await installE2eTts(page, 2500);
-    await enter(page, 'profile-a', { lang: 'en' });
+    await enter(page, 'profile-a', { lang: 'fr' });
     const info = await waitForBalloonReady(page);
-    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.intro', 8_000);
+    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'balloon.intro.fr', 8_000);
     await tapBalloon(page, wrongItemId(info));
     await expect.poll(async () => (await getBalloonInfo(page))?.tries, { timeout: 5_000 }).toBe(1);
     const retry = await waitForSpokenLine(page, isRetry, 15_000, intro.index);
@@ -325,15 +328,15 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await installE2eTts(page, 600);
-    await enter(page, 'profile-a', { lang: 'en' });
+    await enter(page, 'profile-a', { lang: 'fr' });
     const info = await waitForBalloonReady(page);
-    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.en`, 10_000);
+    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.fr`, 10_000);
     // The hint after a wrong tap waits for the wobble; open help inside that window.
     await tapBalloon(page, wrongItemId(info));
     await page.locator('[data-testid="hud-help"]').click();
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     expect((await getBalloonInfo(page))?.tries).toBe(1);
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-balloon-hint', 8_000);
+    const help = await waitForSpokenLine(page, isHelpLine, 8_000);
     expect((await getSpokenLines(page, help.index)).some(isRetry)).toBe(false);
     await closeHelpCard(page);
     await waitForSpokenLine(page, isRetry, 10_000, help.index);
@@ -343,11 +346,11 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await installE2eTts(page, 2500); // a long intro, so the replay tap lands inside it
-    await enter(page, 'profile-a', { lang: 'en' });
+    await enter(page, 'profile-a', { lang: 'fr' });
     const info = await waitForBalloonReady(page);
-    await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.intro', 8_000);
+    await waitForSpokenLine(page, (l) => l.lineId === 'balloon.intro.fr', 8_000);
     await tapRect(page, info.replay);
-    const lineId = `balloon.${info.targetItemId}.en`;
+    const lineId = `balloon.${info.targetItemId}.fr`;
     const replayed = await waitForSpokenLine(page, (l) => l.lineId === lineId, 8_000);
     // Then, idle: the age-2 idle hint (the request again) still comes.
     await waitForSpokenLine(page, (l) => l.lineId === lineId, 15_000, replayed.index + 1);
@@ -361,22 +364,22 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await installE2eTts(page, 2500);
-    await enter(page, 'profile-a', { lang: 'en' });
+    await enter(page, 'profile-a', { lang: 'fr' });
     const info = await waitForBalloonReady(page);
-    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.intro', 8_000);
+    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'balloon.intro.fr', 8_000);
     await page.locator('[data-testid="hud-help"]').click();
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
-    await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-balloon-hint', 8_000, intro.index + 1);
+    await waitForSpokenLine(page, isHelpLine, 8_000, intro.index + 1);
     await closeHelpCard(page);
-    const again = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.intro', 10_000, intro.index + 1);
-    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.en`, 10_000, again.index + 1);
+    const again = await waitForSpokenLine(page, (l) => l.lineId === 'balloon.intro.fr', 10_000, intro.index + 1);
+    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.fr`, 10_000, again.index + 1);
   });
 
   test('[AC-17] @single-orientation help opened during the pop-in keeps the intro for when the card closes', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await installE2eTts(page, 600);
-    await enter(page, 'profile-a', { lang: 'en' });
+    await enter(page, 'profile-a', { lang: 'fr' });
     // Hit the short pop-in window (RISE_MS = 700 + stagger) before ready becomes true.
     await page.waitForFunction(
       () => {
@@ -392,13 +395,13 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     // Wait for the pop-in to finish while help is open so rises.then runs under helpOpen.
     const info = await waitForBalloonReady(page);
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-balloon-hint', 8_000);
+    const help = await waitForSpokenLine(page, isHelpLine, 8_000);
     const spokenWhileOpen = await getSpokenLines(page);
-    expect(spokenWhileOpen.some((l) => l.lineId === 'he.balloon.intro')).toBe(false);
-    expect(spokenWhileOpen.some((l) => l.lineId === `balloon.${info.targetItemId}.en`)).toBe(false);
+    expect(spokenWhileOpen.some((l) => l.lineId === 'balloon.intro.fr')).toBe(false);
+    expect(spokenWhileOpen.some((l) => l.lineId === `balloon.${info.targetItemId}.fr`)).toBe(false);
     await closeHelpCard(page);
-    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'he.balloon.intro', 10_000, help.index + 1);
-    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.en`, 10_000, intro.index + 1);
+    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'balloon.intro.fr', 10_000, help.index + 1);
+    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.fr`, 10_000, intro.index + 1);
     await waitForBalloonReady(page);
     await popCorrectBalloon(page);
     await expect.poll(() => readStarCount(page), { timeout: 8_000 }).toBe(1);
@@ -408,9 +411,9 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await installE2eTts(page, 600);
-    await enter(page, 'profile-b', { lang: 'en' });
+    await enter(page, 'profile-b', { lang: 'fr' });
     const info = await waitForBalloonReady(page);
-    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.en`, 10_000);
+    await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.fr`, 10_000);
     // The age-5 retry line waits for the wobble; open help inside that window (pre-measured, raw clicks for speed).
     const helpBox = await page.locator('[data-testid="hud-help"]').boundingBox();
     if (!helpBox) throw new Error('no help button');
@@ -419,7 +422,7 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     await page.mouse.click(helpBox.x + helpBox.width / 2, helpBox.y + helpBox.height / 2);
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     expect((await getBalloonInfo(page))?.tries).toBe(1);
-    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-balloon-hint', 8_000);
+    const help = await waitForSpokenLine(page, isHelpLine, 8_000);
     // Keep the card open past the wobble delay, so the retry falls due while help is up.
     await page.waitForTimeout(1_000);
     expect((await getSpokenLines(page, help.index)).some(isRetry)).toBe(false);
@@ -431,9 +434,9 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await installE2eTts(page, 500);
-    await enter(page, 'profile-a', { lang: 'en' });
+    await enter(page, 'profile-a', { lang: 'fr' });
     const info = await waitForBalloonReady(page);
-    const lineId = `balloon.${info.targetItemId}.en`;
+    const lineId = `balloon.${info.targetItemId}.fr`;
     const first = await waitForSpokenLine(page, (l) => l.lineId === lineId, 10_000);
     // Idle hint after 6 s: the request again; then the idle clock restarts and a second hint follows.
     const hint1 = await waitForSpokenLine(page, (l) => l.lineId === lineId && l.index > first.index, 12_000, first.index + 1);
@@ -446,7 +449,7 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await installE2eTts(page, 600);
-    await enter(page, 'profile-b', { lang: 'en' });
+    await enter(page, 'profile-b', { lang: 'fr' });
     const info = await waitForBalloonReady(page);
     await tapBalloon(page, info.targetItemId);
     await page.locator('[data-testid="hud-help"]').click();
@@ -467,7 +470,7 @@ test.describe('balloon pop: age-5 stretch (L9-L11)', () => {
     test.setTimeout(120_000);
     const cases = [
       { level: 9, lang: 'fr' as const, mode: 'digit', count: 5, text: /^Éclate le nombre (dix|onze|douze|treize|quatorze|quinze|seize|dix-sept|dix-huit|dix-neuf|vingt) !$/ },
-      { level: 10, lang: 'en' as const, mode: 'more', count: 4, text: /^Pop the number that is (one|two) more than [a-z]+!$/ },
+      { level: 10, lang: 'fr' as const, mode: 'more', count: 4, text: /^Éclate le nombre qui fait (un|deux) de plus que [a-zé-]+ !$/ },
       { level: 11, lang: 'fr' as const, mode: 'sum', count: 4, text: /^Combien font [a-z]+ plus [a-z]+ \? Éclate-le !$/ },
     ];
     for (const c of cases) {

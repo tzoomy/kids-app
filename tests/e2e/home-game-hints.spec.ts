@@ -44,4 +44,19 @@ test.describe('home game help ladder (French first)', () => {
       await expect(page.locator('[data-testid="help-card"]')).toHaveCount(0);
     }
   });
+
+  test('@single-orientation Picnic Train FR profile hud-help tap 1 never requests the Hebrew vo-he-game-picnic-hint', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(90_000);
+    await enterPicnic(page, 'profile-a', { lang: 'fr' });
+    await waitForPicnicReady(page);
+    const before = await getSpokenLines(page);
+    const since = before.length ? before[before.length - 1].index + 1 : 0;
+    await page.locator('[data-testid="hud-help"]').click();
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-picnic-hint', 8_000, since);
+    expect(help.lang).toBe('fr');
+    const after = await getSpokenLines(page, since);
+    expect(after.map((l) => l.lineId)).not.toContain('vo-he-game-picnic-hint');
+    await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
+  });
 });
