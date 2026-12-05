@@ -2,12 +2,13 @@
   "_comment": "Prioritized French TTS queue for the French-first work. Lists FR lines whose text is already on main but have no current clip. Resume with: python scripts/tts/generate_voice.py --lang fr --max-requests 8 (requires GEMINI_API_KEY; stops on 429; never use a paid key). Rebuild with --refresh-queue after new texts land on main. See scripts/tts/README.md.",
   "updated": "2026-12-05T16:46:48+0200",
   "totals": {
-    "pending": 615,
-    "done": 432,
+    "pending": 622,
+    "done": 425,
     "byGroup": {
+      "memory-names": 4,
       "restaurant-pairs": 2,
       "picnic-add-sub": 2,
-      "other": 347,
+      "other": 350,
       "combo-rest": 264
     }
   },
@@ -318,7 +319,7 @@
       "priority": 30,
       "group": "memory-names",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "memory.ballerina.fr",
@@ -340,7 +341,7 @@
       "priority": 30,
       "group": "memory-names",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "memory.bed.fr",
@@ -899,7 +900,7 @@
       "priority": 30,
       "group": "memory-names",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "memory.sharpener.fr",
@@ -954,7 +955,7 @@
       "priority": 30,
       "group": "memory-names",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "memory.teddy-bear.fr",
@@ -5029,7 +5030,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.lion.hint.name-sound.fr",
@@ -5040,7 +5041,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done",
+      "status": "pending",
       "sharedIds": [
         "hiding.lion.hint.name-sound.fr",
         "hiding.lion.name-sound.fr"
@@ -5081,7 +5082,7 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "done"
+      "status": "pending"
     },
     {
       "id": "hiding.missing.ask.fr",
