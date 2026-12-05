@@ -9,7 +9,6 @@ import { createHintFloor, kitHudOptions } from '../../ui/chromeKit';
 import { mountChromeKit, sceneKitPlacement, type ChromeKitHandle } from '../../ui/chromeKitOverlay';
 import { makeButton, type EggButton } from '../mysteryEgg/ui';
 import { gameRectToPageRect } from '../../testing/pageRect';
-import { heLine } from '../../content/voiceLines';
 import {
   MemoryBoard,
   adjustSelection,
@@ -641,7 +640,7 @@ export class MemoryScene extends Phaser.Scene {
     return g;
   }
 
-  /** A face (or picker thumbnail): cream frame, then the subject WebP or the Hebrew name. */
+  /** A face (or picker thumbnail): cream frame, then the subject WebP or the French name. */
   private drawFace(x: number, y: number, size: number, item: MemoryCardItem): Phaser.GameObjects.Container {
     const wrap = this.add.container(x, y, [this.plainCard(size, CREAM)]);
     if (this.textures.exists(item.art)) {
@@ -649,13 +648,12 @@ export class MemoryScene extends Phaser.Scene {
     } else {
       wrap.add(
         this.add
-          .text(0, 0, item.he, {
-            fontFamily: 'Noto Sans Hebrew, Noto Sans, sans-serif',
+          .text(0, 0, item.fr, {
+            fontFamily: 'Noto Sans, sans-serif',
             fontStyle: 'bold',
             fontSize: `${Math.max(12, Math.round(size * 0.2))}px`,
             color: '#3b2a22',
             align: 'center',
-            rtl: true,
             wordWrap: { width: size * 0.86 },
           })
           .setOrigin(0.5),
@@ -740,12 +738,11 @@ export class MemoryScene extends Phaser.Scene {
     const items = [this.views[a].card.item];
     const other = this.views[b].card.item;
     if (other.id !== items[0].id) items.push(other);
-    const lang = this.context.languageSetting();
     const token = this.generation;
     this.context.audio.stopAll();
     this.nameChain = Promise.resolve();
     for (const item of items) {
-      for (const line of nameLines(item, lang)) {
+      for (const line of nameLines(item)) {
         this.nameChain = this.nameChain.then(() => (token === this.generation ? this.context.audio.play(line).then(() => undefined) : undefined));
       }
     }
@@ -764,7 +761,7 @@ export class MemoryScene extends Phaser.Scene {
     const juice = Juice.for(this);
     juice.burst('confetti', this.scale.width / 2, this.scale.height * 0.4);
     juice.burst('star', this.scale.width / 2, this.scale.height * 0.4);
-    void this.context.audio.play(heLine('praise.0'));
+    void this.context.audio.play({ lineId: 'memory.praise.fr', lang: 'fr', text: 'Bravo !' });
     for (const v of this.views) v.container.setAlpha(0.35);
     this.showEndButtons();
   }
