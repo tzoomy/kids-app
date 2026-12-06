@@ -5,6 +5,16 @@ Pass in progress: **1**
 
 > Written by the Gemini expert under the team lead's continuous-development mode (2026-11-13): build without stopping, take reversible defaults, and list them as pending owner decisions. The idea itself is owner-approved (`docs/WORLDS.md`, Nature Lab §6, 2026-11-13). This spec and every default below still need Maor's approval; see [Open decisions for the owner](#open-decisions-for-the-owner) and `docs/PENDING-DECISIONS.md`.
 
+## French-first (2026-12-05)
+
+**This section overrides any older text below that says a kid-facing line is Hebrew or English, or that it follows the English/French/both language setting.** Decided by Maor on 2026-12-05 (lane H of the French-first rollout):
+
+- Every kid-facing spoken or displayed line of this game is **French only**, on both age tracks (age 2 and age 5): intro, ask, hint, help, wrong, success, praise, retry and leisure-earned. English is dropped from play (the EN assets stay in place, unused). The round language is forced to `fr` (`frenchOnly(languageSetting())` in `src/games/natureScience/frLines.ts`).
+- Specific to this game: the miss nudges are French too (`content.linesFr`: `seed.needWater.fr`, `seed.needSun.fr`; `linesHe` is gone) and the task intro and stage names use French only.
+- Hebrew stays only in the shell: the parent area, picker and menu labels, and robot Bip's help on the 3rd help (ladder FR, FR, Hebrew).
+- French lines have new ids with a `.fr` suffix where the text is new, so no recorded clip hash is invalidated. Until clips are recorded (lane J), they play on the device `fr-FR` voice.
+- Shared French praise, retry and leisure-earned lines live in `src/games/natureScience/frLines.ts` (`nature.praise.<i>.fr`, `nature.retry.<i>.fr`, `nature.leisureEarned.fr`).
+
 ## Summary
 
 A seed sits in a soil mound in the Nature Lab meadow. The child taps the watering can and the sun, and the plant grows stage by stage (seed → sprout → bud → flower). When it blooms, a star flies to the counter and a new seed appears. There is **no failure state**: no tap is ever wrong in a way that costs anything, and every plant always reaches the flower. Age 2 plays free cause and effect; age 5 learns a simple order (water, then sun) and hears the stage names in the learning language (English or French).
@@ -137,4 +147,5 @@ Only after Maor approves the finished Pass 1: polished plant-stage art and growt
 - `2026-11-13` — created (draft, Pass 1 built under continuous-development mode) — substantive
 - `2026-11-13` — review fixes (#65): the seed is named at plant start on naming levels; L1 trial count documented; bloom reports celebrating — minor
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) intro lines (`seed.intro.free.*` / `seed.intro.ordered.*` `.en/.fr`) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; needWater, needSun and help lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
+- 2026-12-05 — French-first (lane H): all lines French only; the Hebrew miss nudges (`linesHe`) are replaced by `linesFr` — substantive
 - `2026-12-05` — Objects phase 1 (batch b): plant stages, tools, garden beds, stems and blooms are image-model WebPs (same keys, same aspect and anchors); the old SVGs are deleted — minor

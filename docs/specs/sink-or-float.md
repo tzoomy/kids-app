@@ -5,6 +5,16 @@ Pass in progress: **1**
 
 > Written by the Gemini expert under the team lead's continuous-development mode (2026-11-14): build without stopping, take reversible defaults, and list them as pending owner decisions. The idea itself is owner-approved (`docs/WORLDS.md`, Science World, Sink or Float, 2026-11-13). This spec and every default below still need Maor's approval; see [Open decisions for the owner](#open-decisions-for-the-owner) and `docs/PENDING-DECISIONS.md`.
 
+## French-first (2026-12-05)
+
+**This section overrides any older text below that says a kid-facing line is Hebrew or English, or that it follows the English/French/both language setting.** Decided by Maor on 2026-12-05 (lane H of the French-first rollout):
+
+- Every kid-facing spoken or displayed line of this game is **French only**, on both age tracks (age 2 and age 5): intro, ask, hint, help, wrong, success, praise, retry and leisure-earned. English is dropped from play (the EN assets stay in place, unused). The round language is forced to `fr` (`frenchOnly(languageSetting())` in `src/games/natureScience/frLines.ts`).
+- Specific to this game: `extra.naming` is now `"learning"` (the result is named by its French phrase only; `"he+learning"` is gone), `resultHe` is removed and `linesHe` becomes `linesFr` (`letsSee`).
+- Hebrew stays only in the shell: the parent area, picker and menu labels, and robot Bip's help on the 3rd help (ladder FR, FR, Hebrew).
+- French lines have new ids with a `.fr` suffix where the text is new, so no recorded clip hash is invalidated. Until clips are recorded (lane J), they play on the device `fr-FR` voice.
+- Shared French praise, retry and leisure-earned lines live in `src/games/natureScience/frLines.ts` (`nature.praise.<i>.fr`, `nature.retry.<i>.fr`, `nature.leisureEarned.fr`).
+
 ## Summary
 
 A water tank stands on the lab table with a shelf of everyday objects next to it. The child taps an object, it drops into the water, and it either floats on top or sinks to the bottom, and the result is named. There is **no failure state**: every drop is watched and celebrated. Age 2 drops freely. Age 5 first predicts ("will it float or sink?") with two big buttons, then watches; a wrong guess is never punished: the scene says "let's see" and names what really happened.
@@ -47,7 +57,7 @@ Each round offers three objects with at least one floater and one sinker, never 
 
 **Idle hint.** After the track's `hintDelayMs` without a tap: free mode pulses one object; predict mode on `picture-audio` repeats the question and pulses both buttons; on `audio-only` only the question is repeated.
 
-**Naming** (`extra.naming: "he+learning"`): the object name and the result in Hebrew ("התפוח צף!"), then the result word in the round's learning language ("It floats!" / "Ça flotte !"). Pending decision: Hebrew plus the active learning language, not all three.
+**Naming** (`extra.naming: "learning"`, French only since 2026-12-05; the older Hebrew-plus-learning-language description that follows is superseded by the French-first section above): (superseded text:) the object name and the result in Hebrew ("התפוח צף!"), then the result word in the round's learning language ("It floats!" / "Ça flotte !"). Pending decision: Hebrew plus the active learning language, not all three.
 
 **Stars.** Free mode: a star every `extra.dropsPerStar` drops (default 3). Predict mode: a star every 3 predictions, right or wrong (no-fail rule).
 
@@ -134,3 +144,4 @@ Only after Maor approves Pass 1: polished art, water ripples, picker card art an
 - `2026-11-14` — sync Pass 1 spec notes (`sinkFloat.help.he`, `hinted`/`audioOnly`, `goToScreen('sink-or-float')`, tank as layout area) and add tap-race regression tests
 - `2026-11-14` — defer visit-start intro speech to `Phaser.Scenes.Events.CREATE` so first-entry intro plays, with e2e intro tests
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) intro and predict question (`sinkFloat.intro.*`, `sinkFloat.ask.*` `.en/.fr`) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; letsSee, result naming and help lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
+- 2026-12-05 — French-first (lane H): all lines French only; `extra.naming` is `learning`, `resultHe` removed, `linesHe` becomes `linesFr` — substantive

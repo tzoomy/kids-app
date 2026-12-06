@@ -472,14 +472,14 @@ export const WhosHidingContentSchema = z
     found: z.object({ en: z.array(z.string().min(1)).min(1), fr: z.array(z.string().min(1)).min(1) }),
     /**
      * Age-5 "Who is missing?" levels (request "missing"): the line-up line, the "someone left" line, the question
-     * (the hint adds the missing animal's sound to it) and a Hebrew line explaining the rule once per visit.
+     * (the hint adds the missing animal's sound to it) and a French line explaining the rule once per visit.
      */
     missing: z
       .object({
         look: LangPairSchema,
         gone: LangPairSchema,
         ask: LangPairSchema,
-        introHe: z.string().min(1),
+        introFr: z.string().min(1),
       })
       .optional(),
     helpTextHe: z.string().min(1),
@@ -658,15 +658,8 @@ export const ShadowMatchContentSchema = z
     promptFrames: z.object({ sound: LangPairSchema, name: LangPairSchema }),
     /** Spoken after the silhouette is revealed, in the round's learning language (`{name}`). */
     revealFrame: LangPairSchema,
-    /** Then in Hebrew (`{nameHe}`), spoken by device TTS in Pass 1. */
-    revealFrameHe: z.string().min(1),
-    /** Hebrew frame for animals whose Hebrew name is grammatically feminine (`זו פנדה!`); `{nameHe}` as above. */
-    revealFrameFeminineHe: z.string().min(1).optional(),
-    /** Ids of the animals that use `revealFrameFeminineHe` instead of `revealFrameHe`. */
-    feminineHeIds: z.array(z.string().min(1)).optional(),
-    /** Hebrew animal names by animal id. */
-    namesHe: z.record(z.string().min(1)),
-    introHe: z.string().min(1),
+    /** French intro, spoken once per visit (device fr-FR TTS until a clip is recorded). */
+    introFr: z.string().min(1),
     helpTextHe: z.string().min(1),
     adaptive: GameAdaptiveSchema,
   })
@@ -682,16 +675,6 @@ export const ShadowMatchContentSchema = z
     for (const lang of ['en', 'fr'] as const) {
       if (!value.revealFrame[lang].includes('{name}')) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['revealFrame', lang], message: 'frame needs {name}' });
     }
-    if (!value.revealFrameHe.includes('{nameHe}')) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['revealFrameHe'], message: 'frame needs {nameHe}' });
-    if (value.revealFrameFeminineHe !== undefined && !value.revealFrameFeminineHe.includes('{nameHe}')) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['revealFrameFeminineHe'], message: 'frame needs {nameHe}' });
-    }
-    if ((value.feminineHeIds?.length ?? 0) > 0 && value.revealFrameFeminineHe === undefined) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['revealFrameFeminineHe'], message: 'feminineHeIds needs revealFrameFeminineHe' });
-    }
-    value.feminineHeIds?.forEach((id, i) => {
-      if (!value.namesHe[id]) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['feminineHeIds', i], message: `no Hebrew name for "${id}"` });
-    });
     value.adaptive.levels.forEach((level, i) => {
       const path = ['adaptive', 'levels', i];
       const issue = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
@@ -1516,10 +1499,8 @@ export const SeedToFlowerContentSchema = z
     ageTracks: z.object({ age2: AgeTrackConfigSchema, age5: AgeTrackConfigSchema }),
     /** Spoken when a stage appears, in the round's learning language. */
     stageNames: z.object({ seed: LangPairSchema, sprout: LangPairSchema, bud: LangPairSchema, flower: LangPairSchema }),
-    /** Hebrew guidance spoken with device TTS in Pass 1 (no recorded clips). */
-    linesHe: z.object({
-      introFree: z.string().min(1),
-      introOrdered: z.string().min(1),
+    /** French miss nudges (the intros are in seedFlowerRound.ts); device fr-FR TTS until clips are recorded. */
+    linesFr: z.object({
       needWater: z.string().min(1),
       needSun: z.string().min(1),
     }),
@@ -1573,31 +1554,10 @@ export const PotionLabContentSchema = z
       green: PotionColorEntrySchema,
       purple: PotionColorEntrySchema,
     }),
-    /** Hebrew guidance spoken with device TTS in Pass 1 (no new recordings). */
-    linesHe: z.object({
-      introFree: nonBlankString,
-      introRequest: nonBlankString,
-      requestFrame: nonBlankString,
-      tryAgainFrame: nonBlankString,
-    }),
     helpTextHe: nonBlankString,
     adaptive: GameAdaptiveSchema,
   })
   .superRefine((value, ctx) => {
-    if (!value.linesHe.requestFrame.includes('{color}')) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['linesHe', 'requestFrame'],
-        message: 'requestFrame must include {color}',
-      });
-    }
-    if (!value.linesHe.tryAgainFrame.includes('{color}')) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['linesHe', 'tryAgainFrame'],
-        message: 'tryAgainFrame must include {color}',
-      });
-    }
     value.adaptive.levels.forEach((level, i) => {
       const issue = (message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['adaptive', 'levels', i], message });
@@ -1613,8 +1573,8 @@ export const PotionLabContentSchema = z
         issue('extra.mixesPerStar must be a positive integer');
       }
       const naming = level.extra?.naming;
-      if (naming !== undefined && naming !== 'he+learning') {
-        issue('extra.naming must be "he+learning"');
+      if (naming !== undefined && naming !== 'learning') {
+        issue('extra.naming must be "learning"');
       }
       const hintPulse = level.extra?.hintPulse;
       if (hintPulse !== undefined && typeof hintPulse !== 'boolean') {
@@ -1641,7 +1601,6 @@ export const SinkFloatObjectSchema = z.object({
   he: nonBlankString,
   en: nonBlankString,
   fr: nonBlankString,
-  resultHe: nonBlankString,
 });
 
 export const SinkOrFloatContentSchema = z
@@ -1658,11 +1617,8 @@ export const SinkOrFloatContentSchema = z
       floats: z.object({ en: nonBlankString, fr: nonBlankString }),
       sinks: z.object({ en: nonBlankString, fr: nonBlankString }),
     }),
-    /** Hebrew guidance spoken with device TTS in Pass 1 (no new recordings). */
-    linesHe: z.object({
-      introFree: nonBlankString,
-      introPredict: nonBlankString,
-      ask: nonBlankString,
+    /** French guidance not covered by the task lines in sinkFloatRound.ts; device fr-FR TTS until a clip is recorded. */
+    linesFr: z.object({
       letsSee: nonBlankString,
     }),
     helpTextHe: nonBlankString,
@@ -1711,8 +1667,8 @@ export const SinkOrFloatContentSchema = z
         issue('extra.dropsPerStar must be a positive integer');
       }
       const naming = level.extra?.naming;
-      if (naming !== undefined && naming !== 'he+learning') {
-        issue('extra.naming must be "he+learning"');
+      if (naming !== undefined && naming !== 'learning') {
+        issue('extra.naming must be "learning"');
       }
       const hintPulse = level.extra?.hintPulse;
       if (hintPulse !== undefined && typeof hintPulse !== 'boolean') {
@@ -1738,8 +1694,6 @@ export const MagnetObjectSchema = z.object({
   he: nonBlankString,
   en: nonBlankString,
   fr: nonBlankString,
-  reactHe: nonBlankString,
-  askHe: nonBlankString,
 });
 
 export const MagicMagnetContentSchema = z
@@ -1756,11 +1710,8 @@ export const MagicMagnetContentSchema = z
       sticks: z.object({ en: nonBlankString, fr: nonBlankString }),
       notSticks: z.object({ en: nonBlankString, fr: nonBlankString }),
     }),
-    /** Hebrew guidance spoken with device TTS in Pass 1 (no new recordings). */
-    linesHe: z.object({
-      introFree: nonBlankString,
-      introPredict: nonBlankString,
-      test: nonBlankString,
+    /** French feedback lines and the prediction button labels (intros are in magnetRound.ts); device fr-FR TTS. */
+    linesFr: z.object({
       right: nonBlankString,
       surprise: nonBlankString,
       buttonSticks: nonBlankString,
@@ -1817,8 +1768,8 @@ export const MagicMagnetContentSchema = z
         issue(`extra.objectCount must be an integer between 2 and ${value.objects.length}`);
       }
       const naming = level.extra?.naming;
-      if (naming !== undefined && naming !== 'he+learning') {
-        issue('extra.naming must be "he+learning"');
+      if (naming !== undefined && naming !== 'learning') {
+        issue('extra.naming must be "learning"');
       }
       const hintPulse = level.extra?.hintPulse;
       if (hintPulse !== undefined && typeof hintPulse !== 'boolean') {

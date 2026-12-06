@@ -2,7 +2,6 @@
 // No Phaser, no DOM, so unit tests import this module directly.
 import type { LevelDescriptor, SinkOrFloatContent } from '../../content/schema';
 import type { TrialResult } from '../../core/adaptive';
-import { taskInstructionLang, type TaskLang, type TaskTrack } from '../../core/audio/taskInstruction';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
 import type { FloatObjectId, FloatOutcome, SinkFloatEvent, SinkFloatMode } from './sinkFloatMachine';
@@ -67,59 +66,44 @@ const ASK_TEXT: Record<Lang, string> = {
   fr: 'À ton avis, ça va flotter ou couler ?',
 };
 
-/** Intro line for the start of a visit in free or predict mode (Hebrew by default, learning language for age 5). */
-export function introLine(content: SinkOrFloatContent, mode: SinkFloatMode, taskLang: TaskLang = 'he'): SpeechRequest {
-  if (taskLang !== 'he') {
-    return { lineId: `sinkFloat.intro.${mode}.${taskLang}`, lang: taskLang, text: INTRO_TEXT[taskLang][mode] };
-  }
-  return mode === 'predict'
-    ? { lineId: 'sinkFloat.intro.predict.he', lang: 'he', text: content.linesHe.introPredict }
-    : { lineId: 'sinkFloat.intro.free.he', lang: 'he', text: content.linesHe.introFree };
+/** Intro line for the start of a visit in free or predict mode (French on both age tracks). */
+export function introLine(_content: SinkOrFloatContent, mode: SinkFloatMode, lang: Lang = 'fr'): SpeechRequest {
+  return { lineId: `sinkFloat.intro.${mode}.${lang}`, lang, text: INTRO_TEXT[lang][mode] };
 }
 
-/** Lines spoken when starting a visit: the mode-specific intro when pending (Hebrew unless age 5), empty otherwise. */
+/** Lines spoken when starting a visit: the mode-specific intro when pending, empty otherwise. */
 export function visitStartLines(
   content: SinkOrFloatContent,
-  opts: { includeIntro: boolean; mode: SinkFloatMode; track?: TaskTrack; learningLang?: Lang | null },
+  opts: { includeIntro: boolean; mode: SinkFloatMode; learningLang?: Lang | null },
 ): SpeechRequest[] {
-  const taskLang = opts.learningLang ? taskInstructionLang(opts.track ?? 'age2', opts.learningLang) : 'he';
-  return opts.includeIntro ? [introLine(content, opts.mode, taskLang)] : [];
+  return opts.includeIntro ? [introLine(content, opts.mode, opts.learningLang ?? 'fr')] : [];
 }
 
-/** Question spoken after selecting an object in predict mode (Hebrew by default, learning language for age 5). */
-export function askLine(content: SinkOrFloatContent, taskLang: TaskLang = 'he'): SpeechRequest {
-  if (taskLang !== 'he') return { lineId: `sinkFloat.ask.${taskLang}`, lang: taskLang, text: ASK_TEXT[taskLang] };
-  return {
-    lineId: 'sinkFloat.ask.he',
-    lang: 'he',
-    text: content.linesHe.ask,
-  };
+/** Question spoken after selecting an object in predict mode. */
+export function askLine(_content: SinkOrFloatContent, lang: Lang = 'fr'): SpeechRequest {
+  return { lineId: `sinkFloat.ask.${lang}`, lang, text: ASK_TEXT[lang] };
 }
 
-/** Gentle Hebrew line spoken before revealing the outcome after a wrong prediction. */
+/** Gentle French line spoken before revealing the outcome after a wrong prediction. */
 export function letsSeeLine(content: SinkOrFloatContent): SpeechRequest {
   return {
-    lineId: 'sinkFloat.letsSee.he',
-    lang: 'he',
-    text: content.linesHe.letsSee,
+    lineId: 'sinkFloat.letsSee.fr',
+    lang: 'fr',
+    text: content.linesFr.letsSee,
   };
 }
 
-/** Hebrew result sentence for one object ("התפוח צף!" / "האבן שוקעת!"). */
-export function resultHeLine(content: SinkOrFloatContent, objectId: FloatObjectId): SpeechRequest {
-  const entry = findObject(content, objectId);
-  return {
-    lineId: `sinkFloat.result.${objectId}.he`,
-    lang: 'he',
-    text: entry.resultHe,
-  };
-}
+/** French hud-help text, spoken and shown on the help card (device fr-FR TTS until a clip is recorded). */
+export const SINK_FLOAT_HELP_FR = {
+  lineId: 'sinkFloat.help.fr',
+  text: "Choisis un objet et lâche-le dans l'eau pour découvrir s'il flotte ou s'il coule. Dans le jardin des grands, on devine d'abord s'il va flotter ou couler.",
+} as const;
 
-/** Result phrase in the active learning language (`en` or `fr`). */
+/** Result phrase in French ("Ça flotte !" / "Ça coule !"). */
 export function resultLearningLine(
   content: SinkOrFloatContent,
   outcome: FloatOutcome,
-  lang: Lang,
+  lang: Lang = 'fr',
 ): SpeechRequest {
   return {
     lineId: `sinkFloat.result.${outcome}.${lang}`,
@@ -128,13 +112,9 @@ export function resultLearningLine(
   };
 }
 
-/** Naming sequence for an outcome: Hebrew first, then the round's active learning language. */
-export function namingLines(
-  content: SinkOrFloatContent,
-  objectId: FloatObjectId,
-  learningLang: Lang,
-): [SpeechRequest, SpeechRequest] {
+/** Naming line for an object's outcome: the French result phrase. */
+export function namingLine(content: SinkOrFloatContent, objectId: FloatObjectId, lang: Lang = 'fr'): SpeechRequest {
   const entry = findObject(content, objectId);
   const outcome: FloatOutcome = entry.floats ? 'floats' : 'sinks';
-  return [resultHeLine(content, objectId), resultLearningLine(content, outcome, learningLang)];
+  return resultLearningLine(content, outcome, lang);
 }

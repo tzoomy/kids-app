@@ -19,7 +19,7 @@ import {
   sceneArtKey,
 } from '../../src/anim/artRegistry';
 import { fallbackAnchors, fallbackRigFor, planCharacterArt, FALLBACK_SIZE } from '../../src/anim/fallbackRig';
-import { assetUrl, queueArtManifest } from '../../src/anim/assetLoader';
+import { assetUrl, isRasterArtUrl, queueArtManifest } from '../../src/anim/assetLoader';
 import type { AnimalRig } from '../../src/anim/rigTypes';
 
 function part(key: string, extra: Partial<AnimalRig['parts'][string]> = {}) {
@@ -147,6 +147,13 @@ describe('assetUrl', () => {
     expect(assetUrl('/', 'art/x.svg')).toBe('/art/x.svg');
   });
 
+  it('loads WebP/PNG/JPEG art as images and SVG art as SVG', () => {
+    expect(isRasterArtUrl('art/items/hat.webp')).toBe(true);
+    expect(isRasterArtUrl('art/x.PNG')).toBe(true);
+    expect(isRasterArtUrl('art/x.jpg')).toBe(true);
+    expect(isRasterArtUrl('art/items/hat.svg')).toBe(false);
+  });
+
   it('queues SVGs at the manifest size and WebPs as plain images', () => {
     const calls: string[] = [];
     const scene = {
@@ -187,12 +194,17 @@ describe('flower and item lookups', () => {
   it('resolves flowers and travel items by path', () => {
     registerArtManifest([
       { key: 'flower-bloom-tulip-red', url: 'art/flowers/bloom-tulip-red.svg', width: 256, height: 256 },
-      { key: 'item-hat', url: 'art/items/hat.svg', width: 256, height: 256 },
+      { key: 'item-hat', url: 'art/items/hat.webp', width: 320, height: 320 },
+      { key: 'item-sock', url: 'art/items/sock.svg', width: 256, height: 256 },
       { key: 'prop-bed', url: 'art/props/garden-bed-back.svg', width: 520, height: 260 },
+      { key: 'prop-case', url: 'art/props/suitcase-back.webp', width: 1280, height: 880 },
     ]);
     expect(flowerArtKey('bloom-tulip-red')).toBe('flower-bloom-tulip-red');
+    // WebP first, SVG still resolves for art that has not migrated.
     expect(itemArtKey('hat')).toBe('item-hat');
+    expect(itemArtKey('sock')).toBe('item-sock');
     expect(propArtKey('garden-bed-back')).toBe('prop-bed');
+    expect(propArtKey('suitcase-back')).toBe('prop-case');
   });
 
   it('resolves WebP flowers and props by path, preferring the WebP over an SVG', () => {

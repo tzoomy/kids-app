@@ -83,31 +83,19 @@ function playPredictTrial(
 }
 
 describe('Magic Magnet: levels, adaptive trials, voice lines and content', () => {
-  it('[AC-04] every object produces Hebrew reaction, learning-language word and sticks/notSticks lines', () => {
-    expect(introLine(content, 'free')).toEqual({
-      lineId: 'magnet.intro.free.he',
-      lang: 'he',
-      text: content.linesHe.introFree,
-    });
-    expect(introLine(content, 'predict')).toEqual({
-      lineId: 'magnet.intro.predict.he',
-      lang: 'he',
-      text: content.linesHe.introPredict,
-    });
-    expect(testLine(content)).toEqual({
-      lineId: 'magnet.test.he',
-      lang: 'he',
-      text: content.linesHe.test,
-    });
+  it('[AC-04] every object produces a learning-language word and sticks/notSticks lines; guidance is French', () => {
+    expect(introLine(content, 'free')).toMatchObject({ lineId: 'magnet.intro.free.fr', lang: 'fr' });
+    expect(introLine(content, 'predict')).toMatchObject({ lineId: 'magnet.intro.predict.fr', lang: 'fr' });
+    expect(testLine(content)).toMatchObject({ lineId: 'magnet.test.fr', lang: 'fr' });
     expect(rightLine(content)).toEqual({
-      lineId: 'magnet.right.he',
-      lang: 'he',
-      text: content.linesHe.right,
+      lineId: 'magnet.right.fr',
+      lang: 'fr',
+      text: content.linesFr.right,
     });
     expect(surpriseLine(content)).toEqual({
-      lineId: 'magnet.surprise.he',
-      lang: 'he',
-      text: content.linesHe.surprise,
+      lineId: 'magnet.surprise.fr',
+      lang: 'fr',
+      text: content.linesFr.surprise,
     });
 
     for (const obj of content.objects) {
@@ -117,14 +105,11 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
           : { lineId: `magnet.notSticks.${lang}`, lang, text: content.resultWords.notSticks[lang] };
 
         expect(reactionLines(content, obj.id, lang)).toEqual([
-          { lineId: `magnet.react.${obj.id}.he`, lang: 'he', text: obj.reactHe },
           { lineId: `magnet.word.${obj.id}.${lang}`, lang, text: obj[lang] },
           expectedResult,
         ]);
-        expect(askLines(content, obj.id, lang)).toEqual([
-          { lineId: `magnet.ask.${obj.id}.he`, lang: 'he', text: obj.askHe },
-          { lineId: `magnet.word.${obj.id}.${lang}`, lang, text: obj[lang] },
-        ]);
+        expect(askLines(content, obj.id, lang)).toHaveLength(1);
+        expect(askLines(content, obj.id, lang)[0].lineId).toBe(`magnet.ask.${obj.id}.${lang}`);
         expect(wordLine(content, obj.id, lang)).toEqual({
           lineId: `magnet.word.${obj.id}.${lang}`,
           lang,
@@ -145,17 +130,17 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
         includeIntro: true,
         mode: 'free',
         targetId: null,
-        lang: 'en',
+        lang: 'fr',
         audioOnly: false,
       }),
-    ).toEqual([introLine(content, 'free', 'en')]);
+    ).toEqual([introLine(content, 'free')]);
 
     expect(
       roundStartLines(content, {
         includeIntro: false,
         mode: 'free',
         targetId: null,
-        lang: 'en',
+        lang: 'fr',
         audioOnly: false,
       }),
     ).toEqual([]);
@@ -165,20 +150,20 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
         includeIntro: true,
         mode: 'predict',
         targetId: 'nail',
-        lang: 'en',
+        lang: 'fr',
         audioOnly: false,
       }),
-    ).toEqual([introLine(content, 'predict', 'en'), ...askLines(content, 'nail', 'en')]);
+    ).toEqual([introLine(content, 'predict'), ...askLines(content, 'nail', 'fr')]);
 
     expect(
       roundStartLines(content, {
         includeIntro: false,
         mode: 'predict',
         targetId: 'nail',
-        lang: 'en',
+        lang: 'fr',
         audioOnly: false,
       }),
-    ).toEqual(askLines(content, 'nail', 'en'));
+    ).toEqual(askLines(content, 'nail', 'fr'));
 
     expect(
       roundStartLines(content, {
@@ -188,7 +173,7 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
         lang: 'fr',
         audioOnly: true,
       }),
-    ).toEqual([introLine(content, 'predict', 'fr'), wordLine(content, 'nail', 'fr')]);
+    ).toEqual([introLine(content, 'predict'), wordLine(content, 'nail', 'fr')]);
 
     expect(questionLines(content, 'ball', 'en', false)).toEqual(askLines(content, 'ball', 'en'));
     expect(questionLines(content, 'ball', 'fr', true)).toEqual([wordLine(content, 'ball', 'fr')]);
@@ -312,8 +297,6 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
       expect(obj.he.trim().length).toBeGreaterThan(0);
       expect(obj.en.trim().length).toBeGreaterThan(0);
       expect(obj.fr.trim().length).toBeGreaterThan(0);
-      expect(obj.reactHe.trim().length).toBeGreaterThan(0);
-      expect(obj.askHe.trim().length).toBeGreaterThan(0);
       const entry = manifestByKey.get(obj.art);
       expect(entry, `art manifest entry for ${obj.art}`).toBeDefined();
       expect(fs.existsSync(path.join('public', entry!.url)), `SVG file for ${obj.art}`).toBe(true);
@@ -345,9 +328,9 @@ describe('Magic Magnet: levels, adaptive trials, voice lines and content', () =>
     withBlankName.objects[0].fr = '   ';
     expect(() => MagicMagnetContentSchema.parse(withBlankName)).toThrow();
 
-    const withBlankReact = structuredClone(magnetJson);
-    withBlankReact.objects[1].reactHe = '';
-    expect(() => MagicMagnetContentSchema.parse(withBlankReact)).toThrow();
+    const withBlankButton = structuredClone(magnetJson);
+    withBlankButton.linesFr.buttonSticks = '';
+    expect(() => MagicMagnetContentSchema.parse(withBlankButton)).toThrow();
 
     const withDupId = structuredClone(magnetJson);
     withDupId.objects[1].id = withDupId.objects[0].id;

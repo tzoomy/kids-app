@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadWhosHiding } from '@/content/loadContent';
 import { WhosHidingContentSchema } from '@/content/schema';
-import { buildHidingRound, hidingLevel, missingLines, MISSING_INTRO_HE_ID } from '@/games/hiding/hidingRound';
+import { buildHidingRound, hidingLevel, missingLines, MISSING_INTRO_FR_ID } from '@/games/hiding/hidingRound';
 import { computeShadowLayout } from '@/games/hiding/shadowLayout';
 import { enumerateGameVoiceLines } from '../helpers/gameVoiceLines';
 
@@ -126,9 +126,10 @@ describe('[AC-43] "Who is missing?" voice', () => {
     }
     expect(missingLines(content, 'en')!.ask.text).toBe('Who is missing?');
     expect(missingLines(content, 'fr')!.ask.text).toBe('Qui a disparu ?');
-    const he = byId.get(MISSING_INTRO_HE_ID)!;
-    expect(he.text).toBe(content.missing!.introHe);
-    expect(he.text).toContain('הסתכלי');
-    expect(he.text).toContain('תגלי');
+    const intro = byId.get(MISSING_INTRO_FR_ID)!;
+    expect(intro.lang).toBe('fr');
+    expect(intro.text).toBe(content.missing!.introFr);
+    expect(intro.text).toContain('Regarde bien');
+    expect(intro.text).toContain('qui a disparu');
   });
 });

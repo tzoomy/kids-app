@@ -85,8 +85,18 @@ export interface SpeechText {
   text: string;
 }
 
-/** The Hebrew line that explains the "Who is missing?" rule (once per visit, before the first missing round). */
-export const MISSING_INTRO_HE_ID = 'hiding.missing.intro.he';
+/** The French line that explains the "Who is missing?" rule (once per visit, before the first missing round). */
+export const MISSING_INTRO_FR_ID = 'hiding.missing.intro.fr';
+
+/** Who's Hiding? French guidance lines: the visit intro and the hud-help text (the help card shows the same text). */
+export const HIDING_INTRO_FR = {
+  lineId: 'hiding.intro.fr',
+  text: "Bienvenue au labo de la nature ! Quelqu'un se cache dans les buissons. Écoute qui on cherche, et touche le buisson où l'animal se cache.",
+} as const;
+export const HIDING_HELP_FR = {
+  lineId: 'hiding.help.fr',
+  text: "Quelqu'un se cache dans les buissons ! Écoute qui on cherche et touche le buisson où l'animal se cache. Tu peux toucher le haut-parleur pour réécouter.",
+} as const;
 
 function fill(frame: string, animal: HidingAnimal, lang: Lang, shortSound: boolean): string {
   const sound = shortSound ? animal.soundShort[lang] : animal.sound[lang];

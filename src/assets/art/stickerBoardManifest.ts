@@ -14,8 +14,8 @@ export const STICKER_BOARD_ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'sticker-flower', url: 'art/flowers/bloom-tulip-red.webp', width: 256, height: 256 },
   { key: 'sticker-shell', url: 'art/stickers/shell.svg', width: 256, height: 256 },
   { key: 'sticker-starfish', url: 'art/stickers/starfish.svg', width: 256, height: 256 },
-  { key: 'sticker-umbrella', url: 'art/items/umbrella.svg', width: 256, height: 256 },
-  { key: 'sticker-ball', url: 'art/items/ball.svg', width: 256, height: 256 },
+  { key: 'sticker-umbrella', url: 'art/items/umbrella.webp', width: 320, height: 320 },
+  { key: 'sticker-ball', url: 'art/items/ball.webp', width: 320, height: 320 },
 
   // Backgrounds (1280x800 landscape, 800x1280 portrait)
   { key: 'sticker-board-bg-space-landscape', url: 'art/scenes/sticker-board/space-landscape.svg', width: 1280, height: 800 },

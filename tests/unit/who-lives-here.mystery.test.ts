@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadWhoLivesHere } from '@/content/loadContent';
 import { WhoLivesHereContentSchema } from '@/content/schema';
-import { askHeLineId, askLines, buildHabitatRound, levelLevers, mysteryLine, wrongLines, HABITAT_HE_TEXT } from '@/games/habitat';
+import { askFrLineId, askLines, buildHabitatRound, levelLevers, mysteryLine, wrongLines, HABITAT_FR_TEXT } from '@/games/habitat';
 import { enumerateGameVoiceLines } from '../helpers/gameVoiceLines';
 
 const content = loadWhoLivesHere();
@@ -73,24 +73,24 @@ describe('who-lives-here: mystery voice (AC-22)', () => {
     }
   });
 
-  it('[AC-22] the ask speaks the Hebrew mystery line then the riddle; a miss replays the old descriptive clue', () => {
+  it('[AC-22] the ask speaks the French mystery line then the riddle; a miss replays the old descriptive clue', () => {
     const levers = levelLevers(levels[8]);
     const owl = content.animals.find((a) => a.id === 'owl')!;
-    expect(askHeLineId(levers)).toBe('habitat.mystery.ask.he');
-    expect(askHeLineId(levelLevers(levels[7]))).toBe('habitat.ask.he');
-    expect(askLines(content, owl, levers, 'fr').map((l) => l.lineId)).toEqual(['habitat.mystery.ask.he', 'habitat.mystery.owl.fr']);
-    expect(wrongLines(content, owl, levers, 'en').map((l) => l.lineId)).toEqual(['habitat.wrong.he', 'habitat.clue.owl.en']);
+    expect(askFrLineId(levers)).toBe('habitat.mystery.ask.fr');
+    expect(askFrLineId(levelLevers(levels[7]))).toBe('habitat.ask.fr');
+    expect(askLines(content, owl, levers, 'fr').map((l) => l.lineId)).toEqual(['habitat.mystery.ask.fr', 'habitat.mystery.owl.fr']);
+    expect(wrongLines(content, owl, levers, 'fr').map((l) => l.lineId)).toEqual(['habitat.wrong.fr', 'habitat.clue.owl.fr']);
   });
 
-  it('[AC-22] the riddle and the Hebrew ask are registered with no conflicts; the Hebrew addresses one girl', () => {
+  it('[AC-22] the riddle and the French ask are registered with no conflicts', () => {
     const { lines, conflicts } = enumerateGameVoiceLines();
     expect(conflicts).toEqual({});
     const byId = new Map(lines.map((l) => [l.id, l]));
     for (const animal of content.animals)
       for (const lang of ['en', 'fr'] as const) expect(byId.get(`habitat.mystery.${animal.id}.${lang}`)?.text).toBe(mysteryLine(animal, lang).text);
-    const he = HABITAT_HE_TEXT['habitat.mystery.ask.he'];
-    expect(byId.get('habitat.mystery.ask.he')?.text).toBe(he);
-    expect(he).toContain('הקשיבי');
-    expect(he).toContain('הקישי');
+    const fr = HABITAT_FR_TEXT['habitat.mystery.ask.fr'];
+    expect(byId.get('habitat.mystery.ask.fr')?.text).toBe(fr);
+    expect(fr).toContain('Écoute');
+    expect(fr).toContain('touche');
   });
 });

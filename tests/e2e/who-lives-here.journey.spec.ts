@@ -9,6 +9,7 @@ import {
   getBuildingHit,
   getHabitatInfo,
   getSpokenLineCount,
+  getSpokenLines,
   getStableBox,
   placeCurrentAnimalCorrectly,
   readBalanceSec,
@@ -165,7 +166,7 @@ test.describe('who lives here: placing animals', () => {
     await expect
       .poll(async () => (await getHabitatInfo(page))?.homes.find((h) => h.id === before.currentAnimal.homeId)?.count ?? -1, { timeout: 8_000 })
       .toBe(1);
-    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.correct.he' && l.lang === 'he', 8_000, lines0);
+    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.correct.fr' && l.lang === 'fr', 8_000, lines0);
 
     const next = await waitForHabitatReady(page);
     expect(next.round.placed).toBe(1);
@@ -189,7 +190,7 @@ test.describe('who lives here: placing animals', () => {
     const lines0 = await getSpokenLineCount(page);
 
     await tapHome(page, wrongHomeId(before));
-    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.wrong.he' && l.lang === 'he', 8_000, lines0);
+    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.wrong.fr' && l.lang === 'fr', 8_000, lines0);
     const after = await getHabitatInfo(page);
     expect(after?.currentAnimal?.id).toBe(before.currentAnimal.id);
     expect(after?.currentAnimal?.tries).toBe(1);
@@ -205,7 +206,7 @@ test.describe('who lives here: placing animals', () => {
     expect(await readBalanceSec(page)).toBeGreaterThanOrEqual(balance0);
   });
 
-  test('[AC-10] @single-orientation voice: Hebrew ask line then the animal name in the round language; praise and home word; Hebrew retry line', async ({ page }, testInfo) => {
+  test('[AC-10] @single-orientation voice: French ask line then the animal name; praise and home word; French retry line', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(90_000);
     await enter(page, 'profile-a', { lang: 'fr' });
@@ -213,28 +214,29 @@ test.describe('who lives here: placing animals', () => {
     expect(info.lang).toBe('fr');
     const id = info.currentAnimal.id;
 
-    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.ask.he' && l.lang === 'he', 10_000);
+    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.ask.fr' && l.lang === 'fr', 10_000);
     const name = await waitForSpokenLine(page, (l) => l.lineId === `habitat.name.${id}.fr` && l.lang === 'fr', 10_000);
     expect(name.text?.length ?? 0).toBeGreaterThan(0);
 
     const lines0 = await getSpokenLineCount(page);
     await tapHome(page, wrongHomeId(info));
-    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.wrong.he' && l.lang === 'he', 8_000, lines0);
+    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.wrong.fr' && l.lang === 'fr', 8_000, lines0);
 
     const retry = await waitForHabitatReady(page);
     const lines1 = await getSpokenLineCount(page);
     await tapHome(page, retry.currentAnimal.homeId);
-    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.correct.he' && l.lang === 'he', 8_000, lines1);
+    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.correct.fr' && l.lang === 'fr', 8_000, lines1);
     await waitForSpokenLine(page, (l) => l.lineId === `habitat.home.${retry.currentAnimal.homeId}.fr` && l.lang === 'fr', 8_000, lines1);
   });
 
-  test('[AC-10] @single-orientation the English setting speaks English tokens only', async ({ page }, testInfo) => {
+  test('[AC-10] @single-orientation French-first: an English-setting profile still hears French tokens only (English is dropped)', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     await enter(page, 'profile-a', { lang: 'en' });
     const info = await waitForHabitatReady(page);
-    expect(info.lang).toBe('en');
-    await waitForSpokenLine(page, (l) => l.lineId === `habitat.name.${info.currentAnimal.id}.en` && l.lang === 'en', 10_000);
+    expect(info.lang).toBe('fr');
+    await waitForSpokenLine(page, (l) => l.lineId === `habitat.name.${info.currentAnimal.id}.fr` && l.lang === 'fr', 10_000);
+    expect((await getSpokenLines(page)).some((l) => l.lang === 'he' || l.lineId.endsWith('.en'))).toBe(false);
   });
 });
 
@@ -242,11 +244,11 @@ test.describe('who lives here: levels', () => {
   test('[AC-05] @single-orientation age 2 seeded at level 3 plays one clean round and the next round is level 4', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
-    // Pin the language: the level is per language, and 'both' picks the next round's language at random.
-    await enter(page, 'profile-a', { level: 3, lang: 'en' });
+    // The game is French-only: the level is seeded for every content language and read for French.
+    await enter(page, 'profile-a', { level: 3, lang: 'fr' });
     const first = await waitForHabitatReady(page);
     expect(first.level).toBe(3);
-    expect(first.lang).toBe('en');
+    expect(first.lang).toBe('fr');
     expect(first.homes).toHaveLength(3);
     expect(first.round.total).toBe(3);
 
@@ -255,7 +257,7 @@ test.describe('who lives here: levels', () => {
       .poll(async () => (await getHabitatInfo(page))?.round.index ?? -1, { timeout: 20_000 })
       .toBeGreaterThan(first.round.index);
     const next = await waitForHabitatReady(page, 20_000);
-    expect(next.lang).toBe('en');
+    expect(next.lang).toBe('fr');
     expect(next.level).toBe(4);
     expect(next.homes).toHaveLength(3);
   });
@@ -263,14 +265,14 @@ test.describe('who lives here: levels', () => {
   test('[AC-06] @single-orientation age 5 seeded at level 8 shows 4 homes, no text bubble, speaks the clue, and completes a round', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
-    await enter(page, 'profile-b', { level: 8, lang: 'en' });
+    await enter(page, 'profile-b', { level: 8, lang: 'fr' });
     const info = await waitForHabitatReady(page);
     expect(info.level).toBe(8);
     expect(info.homes).toHaveLength(4);
     expect(info.request).toBe('riddle');
     expect(info.textBubble).toBe(false);
     await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
-    await waitForSpokenLine(page, (l) => l.lineId === `habitat.clue.${info.currentAnimal.id}.en` && l.lang === 'en', 12_000);
+    await waitForSpokenLine(page, (l) => l.lineId === `habitat.clue.${info.currentAnimal.id}.fr` && l.lang === 'fr', 12_000);
 
     for (let i = 0; i < info.round.total; i++) await placeCurrentAnimalCorrectly(page, 15_000);
     await expect(page.locator('[data-testid="star-count"]')).toHaveText(/1$/, { timeout: 15_000 });
@@ -285,7 +287,7 @@ test.describe('who lives here: levels', () => {
     expect(info.homes).toHaveLength(3);
     const lines0 = await getSpokenLineCount(page);
     await tapHome(page, wrongHomeId(info));
-    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.wrong.he' && l.lang === 'he', 8_000, lines0);
+    await waitForSpokenLine(page, (l) => l.lineId === 'habitat.wrong.fr' && l.lang === 'fr', 8_000, lines0);
     await waitForSpokenLine(page, (l) => l.lineId === `habitat.clue.${info.currentAnimal.id}.fr` && l.lang === 'fr', 8_000, lines0);
 
     // No idle hint at age 5, even well past the age-2 delay of 6 s.

@@ -34,10 +34,9 @@ export interface HabitatCurrentAnimal {
 export interface HabitatInfo {
   /** 1..10, the level of the active round. */
   level: number;
-  /** Learning-token language of this round (Hebrew guidance is always 'he'). */
+  /** Language of this round's name/clue tokens (the guidance sentences are always French). */
   lang: 'en' | 'fr';
   request: HabitatRequest;
-  /** The Hebrew prompt bubble is shown (false on the audio-only levels). */
   /** Always false: the games-room request bubble is gone (game-shell AC-34); the replay button repeats the request. */
   textBubble: boolean;
   /**

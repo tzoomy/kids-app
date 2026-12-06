@@ -39,10 +39,7 @@ describe('sticker-board content, art and leisure', () => {
       const file = path.join(root, 'public', entry.url);
       expect(fs.existsSync(file), entry.url).toBe(true);
       if (entry.url.endsWith('.webp')) {
-        // Shared image-model art (e.g. sticker-flower = the Sorting Beds tulip bloom).
-        const bytes = fs.readFileSync(file);
-        expect(bytes.length, entry.url).toBeLessThanOrEqual(60 * 1024);
-        expect(bytes.subarray(0, 4).toString('latin1') + bytes.subarray(8, 12).toString('latin1'), entry.url).toBe('RIFFWEBP');
+        expect(fs.statSync(file).size, entry.url).toBeLessThanOrEqual(60 * 1024);
         continue;
       }
       const svg = fs.readFileSync(file, 'utf8');

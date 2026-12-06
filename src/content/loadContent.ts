@@ -112,13 +112,10 @@ export function loadStickerBoard(): StickerBoardContent {
   return StickerBoardContentSchema.parse(stickerBoardJson);
 }
 
-/** Shadow Match content. Its animals come from Who's Hiding? (`animalsFrom`); every animal needs a Hebrew name. */
+/** Shadow Match content. Its animals come from Who's Hiding? (`animalsFrom`); the reveal is spoken in French only. */
 export function loadShadowMatch(): ShadowMatchContent {
   const content = ShadowMatchContentSchema.parse(shadowMatchJson);
   const animals = loadWhosHiding().animals;
-  for (const a of animals) {
-    if (!content.namesHe[a.id]) throw new Error(`shadow-match: missing Hebrew name for "${a.id}"`);
-  }
   for (const level of content.adaptive.levels) {
     if ((level.choiceCount ?? 0) > animals.length) throw new Error('shadow-match: choiceCount exceeds the number of animals');
   }
