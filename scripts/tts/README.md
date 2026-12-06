@@ -31,6 +31,14 @@ Rebuild the queue after new texts land on main:
 python scripts/tts/generate_voice.py --refresh-queue
 ```
 
+## Batch 2 (2026-12-06)
+
+89 free-tier requests, then **HTTP 429 at about 11:06 Asia/Jerusalem on 2026-12-06** ("100 requests per day on Tier 1", retry in ~22h53m, so after about 10:00 on 2026-12-07). Rendered 119 ids (118 clip files): the 37 ids #189 dropped, the 4 `hiding.lion` roar ids, the #191 Memory lines, and 54 of the rest. 576 clips remain pending on main text (`fr-queue.json`). Resume: `python scripts/tts/generate_voice.py --lang fr --max-requests 90` with a fresh `VOICE_RAW_DIR`.
+
+- `RENDER_TEXT` in `generate_voice.py` overrides the text sent to the TTS for four lion ids ("Grrr" instead of "Rrrah"); the app text and its hash are unchanged.
+- `memory_lines` also reads `relationFr` (ids `memory.{pairId}.relation.fr`, the names #191 uses).
+- #191 interplay: clips for #191-only text (4 renamed Memory names, 20 relation sentences, `memory.praise.fr`) are on disk but not in the manifest or hashes, because the hash test pins main's text. After #191 merges, run `python scripts/tts/generate_voice.py --bootstrap-hashes` (no API calls), then `--refresh-queue`, and check `memory.{rocket,superhero,ball,balloon}.fr` and the relation ids appear in the manifest.
+
 ## Resume a quota-limited run
 
 Request batching (since 2026-12-05, after Who's Hiding and Balloon takes drifted by one line and ad-libbed "Wouf ! Wouf !"):

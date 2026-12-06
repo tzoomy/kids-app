@@ -117,6 +117,20 @@ MIN_RMS = 200.0
 MIN_PEAK = 1000
 
 
+# Per-id render-text overrides: the TTS request says this instead of the app text.
+# The app text (and its recorded hash) is unchanged. Maor wants the lion roar as "Grrr", not "Rrrah".
+RENDER_TEXT = {
+    "hiding.lion.sound.fr": "Grrr, grrr !",
+    "hiding.lion.hint.name-sound.fr": "Où est le lion ? Grrr, grrr !",
+    "hiding.lion.name-sound.fr": "Où est le lion ? Grrr, grrr !",
+    "hiding.lion.hint.clue.fr": "Grrr, grrr ! Il est grand et il a une crinière.",
+}
+
+
+def render_text(line: dict) -> str:
+    return RENDER_TEXT.get(line["id"], line["text"])
+
+
 def log(msg: str) -> None:
     print(msg, flush=True)
 
@@ -243,6 +257,18 @@ def memory_lines(existing: list[dict]) -> list[dict]:
                 "path": path,
                 "game": "memory-game",
             })
+        # Related-pair sentence (relationFr), spoken when the pair is found: memory.{pairId}.relation.fr
+        rel = (pair.get("relationFr") or "").strip()
+        if pair.get("id") and rel:
+            line_id = f"memory.{pair['id']}.relation.fr"
+            path = by_text.get(("fr", rel))
+            if path is None:
+                path = f"audio/fr/{game_slug(line_id, 'fr')}.mp3"
+                if path in used_paths:
+                    raise RuntimeError(f"clip path collision for {line_id}: {path}")
+                by_text[("fr", rel)] = path
+                used_paths.add(path)
+            out.append({"id": line_id, "lang": "fr", "text": rel, "path": path, "game": "memory-game"})
     return out
 
 
@@ -518,7 +544,7 @@ def make_stale_batches(stale: list[dict], size: int = REQUEST_BATCH_MAX) -> list
 
 
 def batch_key(batch: list[dict]) -> str:
-    h = hashlib.sha1(json.dumps([MODEL_ID, VOICE, STYLE, [l["text"] for l in batch]], ensure_ascii=False).encode()).hexdigest()[:10]
+    h = hashlib.sha1(json.dumps([MODEL_ID, VOICE, STYLE, [render_text(l) for l in batch]], ensure_ascii=False).encode()).hexdigest()[:10]
     return f"{batch[0]['lang']}-{h}"
 
 
@@ -530,7 +556,8 @@ def request_audio(batch: list[dict]) -> bytes:
         raise RuntimeError("GEMINI_API_KEY is not set")
     content = []
     for i, line in enumerate(batch):
-        text = line["text"] if i == len(batch) - 1 else f"{line['text']} {PAUSE_TAG}"
+        base = render_text(line)
+        text = base if i == len(batch) - 1 else f"{base} {PAUSE_TAG}"
         content.append({
             "type": "text",
             "text": text,
@@ -992,7 +1019,7 @@ def publish_batch(raw: Path, batch: list[dict], hashes: dict, min_conf: float = 
     import shutil
     import tempfile
 
-    intervals, conf, unsure = split_points(raw, [l["text"] for l in batch])
+    intervals, conf, unsure = split_points(raw, [render_text(l) for l in batch])
     if not intervals or conf < min_conf:
         return unsure or f"margin {conf:.2f} < --min-conf"
     if len(intervals) != len(batch):
