@@ -138,7 +138,7 @@ export class WardrobeScene extends Phaser.Scene {
       const img = this.makeImage(p);
       if (!img) continue;
       layers[p.band].push(img);
-      if (animate && !this.drawn.has(p.itemId)) fresh.push({ img, scale: p.scale });
+      if (animate && !this.drawn.has(p.itemId)) fresh.push({ img, scale: img.scaleX });
     }
     this.character.setAccessories(layers);
     this.drawn = new Set(placed.map((p) => p.itemId));
@@ -152,7 +152,8 @@ export class WardrobeScene extends Phaser.Scene {
     if (!item || !this.textures.exists(key)) return null;
     const img = this.make.image({ key, x: p.left + p.originX, y: p.top + p.originY, add: false });
     img.setOrigin(item.pivot.x, item.pivot.y);
-    img.setScale(p.scale);
+    // The WebPs are 2x: size from the manifest box, not the texture's natural pixels.
+    img.setDisplaySize(item.width * p.scale, item.height * p.scale);
     img.setAngle(p.rotate);
     img.setFlipX(p.flipX);
     return img;

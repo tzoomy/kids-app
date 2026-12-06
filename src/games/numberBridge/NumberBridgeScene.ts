@@ -8,7 +8,7 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, NumberBridgeContent } from '../../content/schema';
 import { loadNumberBridge } from '../../content/loadContent';
-import { Juice, fxTextureKey } from '../../anim/juice';
+import { Juice, addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, squashStretch, wait, wobble } from '../../anim/tweens';
@@ -836,7 +836,7 @@ export class NumberBridgeScene extends Phaser.Scene {
       finish();
       return;
     }
-    const star = this.trackTransient(this.add.image(fromX, fromY, fxTextureKey(this, 'star')).setDepth(DEPTH.flying).setScale(0.9));
+    const star = this.trackTransient(addFxImage(this, fromX, fromY, 'star', 0.9).setDepth(DEPTH.flying));
     void flyArc(this, star, target.x, target.y, { duration: 650, height: 120, endScale: 0.55, spin: 180 }).then(() => {
       this.destroyObject(star);
       finish();
