@@ -34,13 +34,15 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // art/ui/*.webp: parent icons, games-room replay faces (AC-34), and in-game ui-* button faces.
         // art/memory/*.webp: Memory Match cards. art/items + art/props *.webp: object art that replaced
-        // precached SVGs (Travel Suitcase and others). Other world webp stay on the runtime cache.
+        // precached SVGs (Travel Suitcase and others); art/language-house/items: the 12 newer Travel
+        // Suitcase items. Other world webp stay on the runtime cache.
         globPatterns: [
           '**/*.{js,css,html,woff,woff2,json,svg,png,webmanifest,ico,mp3}',
           'art/ui/*.webp',
           'art/memory/*.webp',
           'art/items/*.webp',
           'art/props/*.webp',
+          'art/language-house/items/*.webp',
         ],
         runtimeCaching: [
           {
