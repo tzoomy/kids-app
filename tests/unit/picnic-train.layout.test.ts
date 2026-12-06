@@ -2,7 +2,8 @@
 // Spec: docs/specs/picnic-train.md. Pure module: no Phaser.
 import { describe, expect, it } from 'vitest';
 import { TRAIN_LAYOUT } from '@/anim/trainLayout';
-import { MIN_TAP, cardRects, computePicnicLayout, type LayoutRect } from '@/games/picnic/picnicLayout';
+import { MIN_TAP, cardRects, computePicnicLayout, shelfSlotRects, type LayoutRect } from '@/games/picnic/picnicLayout';
+import { replaySpot } from '@/ui/gameReplayStyle';
 
 const SIZES: Array<[number, number]> = [
   [1280, 800],
@@ -92,6 +93,13 @@ describe('picnic-train: train layout (AC-21)', () => {
         expect(overlaps(cards[i], layout.basket.hit)).toBe(false);
         expect(overlaps(cards[i], layout.go.hit)).toBe(false);
       }
+      // Slots and cards sit above the passengers and clear of the replay button (the wheels run on the track below).
+      const spot = replaySpot(w, h);
+      const replay: LayoutRect = { x: spot.x - spot.radius, y: spot.y - spot.radius, width: spot.radius * 2, height: spot.radius * 2 };
+      for (const r of [...layout.shelf.slots, ...cards, ...shelfSlotRects(w, h, 20)]) {
+        for (const seat of layout.seats) expect(overlaps(r, seat.hit), `${w}x${h} ${JSON.stringify(r)} vs seat ${seat.index}`).toBe(false);
+        expect(overlaps(r, replay), `${w}x${h} ${JSON.stringify(r)} vs replay`).toBe(false);
+      }
     }
   });
 
@@ -101,5 +109,15 @@ describe('picnic-train: train layout (AC-21)', () => {
       expect(layout.trainTop).toBeGreaterThanOrEqual(128);
       expect(layout.basket.hit.y).toBeGreaterThan(layout.trainTop + layout.trainHeight);
     }
+  });
+
+  it('[AC-21] the wheels (bottom of the train pieces) run on the rails of the picnic background, not on the fence', () => {
+    // Rails of art/scenes/picnic-train: landscape y 570-624, portrait y 834-890 (the WebP redo: 860-925).
+    const land = computePicnicLayout(1280, 800, { seatCount: 4, focusSeat: 0 });
+    expect(land.trainTop + land.trainHeight).toBeGreaterThanOrEqual(600);
+    expect(land.trainTop + land.trainHeight).toBeLessThanOrEqual(628);
+    const port = computePicnicLayout(800, 1280, { seatCount: 4, focusSeat: 0 });
+    expect(port.trainTop + port.trainHeight).toBeGreaterThanOrEqual(862);
+    expect(port.trainTop + port.trainHeight).toBeLessThanOrEqual(900);
   });
 });

@@ -146,7 +146,7 @@ describe('picnic-train age-5 stretch: trains', () => {
 describe('picnic-train age-5 stretch: 20-slot shelf layout', () => {
   const PHONES = [{ width: 360, height: 800 }, { width: 412, height: 915 }];
 
-  it('[AC-30] 20 slots fit between the train and the basket in both orientations, never overlap, and stay >= 64 game px', () => {
+  it('[AC-30] 20 slots fit above the passengers in both orientations, never overlap, and stay >= 64 game px', () => {
     for (const [w, h] of [[1280, 800], [800, 1280]]) {
       const layout = computePicnicLayout(w, h, { seatCount: 10, focusSeat: 0, shelfCapacity: STRETCH_LOAD });
       const slots = layout.shelf.slots;
@@ -155,7 +155,9 @@ describe('picnic-train age-5 stretch: 20-slot shelf layout', () => {
         expect(s.width).toBeGreaterThanOrEqual(64);
         expect(s.x).toBeGreaterThanOrEqual(0);
         expect(s.x + s.width).toBeLessThanOrEqual(w);
-        expect(s.y).toBeGreaterThanOrEqual(layout.trainTop + layout.trainHeight);
+        expect(s.y).toBeGreaterThanOrEqual(128);
+        expect(s.y + s.height).toBeLessThanOrEqual(layout.trainTop);
+        for (const seat of layout.seats) expect(overlaps(s, seat.hit)).toBe(false);
         expect(overlaps(s, layout.basket.hit)).toBe(false);
         expect(overlaps(s, layout.go.hit)).toBe(false);
         for (const t of slots.slice(i + 1)) expect(overlaps(s, t)).toBe(false);

@@ -338,7 +338,8 @@ export class WordTrainScene extends Phaser.Scene {
 
   private createEngineView(x: number, y: number): Phaser.GameObjects.GameObject {
     if (this.textures.exists('train-engine')) {
-      return this.add.image(x, y, 'train-engine');
+      // The engine is a WebP (image-model art, 630x455): show it at the 360x260 box the layout was built for.
+      return this.add.image(x, y, 'train-engine').setDisplaySize(360, 260);
     }
     const g = this.add.graphics({ x, y });
     g.fillStyle(0xee6c62, 1);
