@@ -25,8 +25,8 @@
     "letsSee": "Voyons..."
   },
   "helpTextHe": "בחרי חפץ והפילי אותו למים כדי לגלות אם הוא צף או שוקע. בגן של הגדולות מנחשים קודם אם החפץ יצוף או ישקע.",
-  "helpTextFr": "Devine si l'objet va flotter ou couler, puis lâche-le dans l'eau pour vérifier !",
-  "helpTextFr2": "Prends un objet avec ton doigt et lâche-le dans l'eau. Il flotte ou il coule ?",
+  "helpTextFr": "Choisis un objet et touche-le pour voir s'il flotte ou s'il coule !",
+  "helpTextFr2": "Touche un objet. Devine s'il flotte ou s'il coule, puis regarde-le tomber dans l'eau.",
   "adaptive": {
     "tracks": {
       "age2": { "start": 1, "min": 1, "max": 1 },
