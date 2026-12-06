@@ -4725,21 +4725,81 @@
       "game": "who-is-hiding"
     },
     {
-      "id": "hiding.missing.intro.he",
-      "lang": "he",
-      "text": "הסתכלי טוב על כל החיות! אחת מהן תברח, ואת תגלי מי חסרה.",
+      "id": "hiding.missing.intro.fr",
+      "lang": "fr",
+      "text": "Regarde bien tous les animaux ! L'un d'eux va s'enfuir, et tu vas deviner qui a disparu.",
       "game": "who-is-hiding"
     },
     {
-      "id": "he.shadow.intro",
-      "lang": "he",
-      "text": "ברוכה הבאה למשחק הצלליות! החיות מסתתרות בצל. הקשיבי ולחצי על הצל של החיה הנכונה.",
+      "id": "hiding.intro.fr",
+      "lang": "fr",
+      "text": "Bienvenue au labo de la nature ! Quelqu'un se cache dans les buissons. Écoute qui on cherche, et touche le buisson où l'animal se cache.",
+      "game": "who-is-hiding"
+    },
+    {
+      "id": "hiding.help.fr",
+      "lang": "fr",
+      "text": "Quelqu'un se cache dans les buissons ! Écoute qui on cherche et touche le buisson où l'animal se cache. Tu peux toucher le haut-parleur pour réécouter.",
+      "game": "who-is-hiding"
+    },
+    {
+      "id": "nature.praise.0.fr",
+      "lang": "fr",
+      "text": "Bravo !",
+      "game": "who-is-hiding"
+    },
+    {
+      "id": "nature.praise.1.fr",
+      "lang": "fr",
+      "text": "Super, bien joué !",
+      "game": "who-is-hiding"
+    },
+    {
+      "id": "nature.praise.2.fr",
+      "lang": "fr",
+      "text": "Youpi, c'est réussi !",
+      "game": "who-is-hiding"
+    },
+    {
+      "id": "nature.retry.0.fr",
+      "lang": "fr",
+      "text": "Presque ! Écoutons encore.",
+      "game": "who-is-hiding"
+    },
+    {
+      "id": "nature.retry.1.fr",
+      "lang": "fr",
+      "text": "Hum, ce n'est pas ça. On réessaie ?",
+      "game": "who-is-hiding"
+    },
+    {
+      "id": "nature.retry.2.fr",
+      "lang": "fr",
+      "text": "Ce n'est pas grave ! Écoute bien et essaie encore.",
+      "game": "who-is-hiding"
+    },
+    {
+      "id": "nature.leisureEarned.fr",
+      "lang": "fr",
+      "text": "Tu as gagné encore du temps pour t'amuser !",
+      "game": "who-is-hiding"
+    },
+    {
+      "id": "shadow.intro.fr",
+      "lang": "fr",
+      "text": "Bienvenue au jeu des ombres ! Les animaux se cachent dans l'ombre. Écoute et touche l'ombre du bon animal.",
       "game": "shadow-match"
     },
     {
       "id": "he.shadow.help",
       "lang": "he",
       "text": "הקשיבי לקול או לשם של החיה, ולחצי על הצל שלה כדי לגלות אותה. אפשר ללחוץ על הרמקול כדי לשמוע שוב.",
+      "game": "shadow-match"
+    },
+    {
+      "id": "shadow.help.fr",
+      "lang": "fr",
+      "text": "Regarde l'ombre et trouve l'animal qui lui ressemble.",
       "game": "shadow-match"
     },
     {
@@ -4755,12 +4815,6 @@
       "game": "shadow-match"
     },
     {
-      "id": "he.shadow.cat",
-      "lang": "he",
-      "text": "זה חתול!",
-      "game": "shadow-match"
-    },
-    {
       "id": "shadow.lion.sound.en",
       "lang": "en",
       "text": "Roar, roar! Who is it?",
@@ -4770,12 +4824,6 @@
       "id": "shadow.lion.reveal.en",
       "lang": "en",
       "text": "It's the lion!",
-      "game": "shadow-match"
-    },
-    {
-      "id": "he.shadow.lion",
-      "lang": "he",
-      "text": "זה אריה!",
       "game": "shadow-match"
     },
     {
@@ -4791,12 +4839,6 @@
       "game": "shadow-match"
     },
     {
-      "id": "he.shadow.bear",
-      "lang": "he",
-      "text": "זה דוב!",
-      "game": "shadow-match"
-    },
-    {
       "id": "shadow.panda.sound.en",
       "lang": "en",
       "text": "Munch, munch! Who is it?",
@@ -4806,12 +4848,6 @@
       "id": "shadow.panda.reveal.en",
       "lang": "en",
       "text": "It's the panda!",
-      "game": "shadow-match"
-    },
-    {
-      "id": "he.shadow.panda",
-      "lang": "he",
-      "text": "זו פנדה!",
       "game": "shadow-match"
     },
     {
@@ -4827,12 +4863,6 @@
       "game": "shadow-match"
     },
     {
-      "id": "he.shadow.dog",
-      "lang": "he",
-      "text": "זה כלב!",
-      "game": "shadow-match"
-    },
-    {
       "id": "shadow.rabbit.sound.en",
       "lang": "en",
       "text": "Thump, thump! Who is it?",
@@ -4842,12 +4872,6 @@
       "id": "shadow.rabbit.reveal.en",
       "lang": "en",
       "text": "It's the rabbit!",
-      "game": "shadow-match"
-    },
-    {
-      "id": "he.shadow.rabbit",
-      "lang": "he",
-      "text": "זה ארנב!",
       "game": "shadow-match"
     },
     {
@@ -6003,33 +6027,33 @@
       "game": "balloon-pop"
     },
     {
-      "id": "habitat.ask.he",
-      "lang": "he",
-      "text": "לאן החיה הזאת הולכת הביתה?",
+      "id": "habitat.ask.fr",
+      "lang": "fr",
+      "text": "Où habite cet animal ?",
       "game": "who-lives-here"
     },
     {
-      "id": "habitat.correct.he",
-      "lang": "he",
-      "text": "יופי! החיה הגיעה הביתה!",
+      "id": "habitat.correct.fr",
+      "lang": "fr",
+      "text": "Bravo ! L'animal est rentré chez lui !",
       "game": "who-lives-here"
     },
     {
-      "id": "habitat.wrong.he",
-      "lang": "he",
-      "text": "כמעט! נסי בית אחר.",
+      "id": "habitat.wrong.fr",
+      "lang": "fr",
+      "text": "Presque ! Essaie une autre maison.",
       "game": "who-lives-here"
     },
     {
-      "id": "habitat.mystery.ask.he",
-      "lang": "he",
-      "text": "מי מתחבאת כאן? הקשיבי לחידה, ואז הקישי על הבית שלה.",
+      "id": "habitat.mystery.ask.fr",
+      "lang": "fr",
+      "text": "Qui se cache ici ? Écoute la devinette, puis touche sa maison.",
       "game": "who-lives-here"
     },
     {
-      "id": "habitat.help.he",
-      "lang": "he",
-      "text": "עזרי לכל חיה למצוא את הבית שלה. הקישי על הבית שבו היא גרה. אפשר ללחוץ על החיה כדי לשמוע שוב.",
+      "id": "habitat.help.fr",
+      "lang": "fr",
+      "text": "Aide chaque animal à trouver sa maison. Touche la maison où il habite. Tu peux toucher l'animal pour l'écouter encore.",
       "game": "who-lives-here"
     },
     {
@@ -13773,63 +13797,57 @@
       "game": "number-bridge"
     },
     {
-      "id": "potion.intro.free.he",
-      "lang": "he",
-      "text": "בואי נערבב צבעים! לחצי על שני סירים.",
+      "id": "potion.intro.free.fr",
+      "lang": "fr",
+      "text": "Mélangeons des couleurs ! Appuie sur deux pots.",
       "game": "potion-lab"
     },
     {
-      "id": "potion.intro.request.he",
-      "lang": "he",
-      "text": "בואי נכין צבע חדש!",
+      "id": "potion.intro.request.fr",
+      "lang": "fr",
+      "text": "Faisons une nouvelle couleur !",
       "game": "potion-lab"
     },
     {
-      "id": "potion.help.he",
-      "lang": "he",
-      "text": "בחרי שני צבעים כדי לערבב אותם בקערה ולגלות צבע חדש. בגן של הגדולות מכינים את הצבע שמבקשים.",
+      "id": "potion.help.fr",
+      "lang": "fr",
+      "text": "Choisis deux couleurs pour les mélanger dans le bol et découvrir une nouvelle couleur. Dans le jardin des grands, on fabrique la couleur demandée.",
       "game": "potion-lab"
     },
     {
-      "id": "potion.request.orange.he",
-      "lang": "he",
-      "text": "אפשר להכין כתום?",
+      "id": "potion.request.orange.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire de l'orange ?",
       "game": "potion-lab"
     },
     {
-      "id": "potion.tryAgain.orange.he",
-      "lang": "he",
-      "text": "איזה יופי! ועכשיו ננסה להכין כתום.",
+      "id": "potion.tryAgain.orange.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire de l'orange.",
       "game": "potion-lab"
     },
     {
-      "id": "potion.request.green.he",
-      "lang": "he",
-      "text": "אפשר להכין ירוק?",
+      "id": "potion.request.green.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du vert ?",
       "game": "potion-lab"
     },
     {
-      "id": "potion.tryAgain.green.he",
-      "lang": "he",
-      "text": "איזה יופי! ועכשיו ננסה להכין ירוק.",
+      "id": "potion.tryAgain.green.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du vert.",
       "game": "potion-lab"
     },
     {
-      "id": "potion.request.purple.he",
-      "lang": "he",
-      "text": "אפשר להכין סגול?",
+      "id": "potion.request.purple.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du violet ?",
       "game": "potion-lab"
     },
     {
-      "id": "potion.tryAgain.purple.he",
-      "lang": "he",
-      "text": "איזה יופי! ועכשיו ננסה להכין סגול.",
-      "game": "potion-lab"
-    },
-    {
-      "id": "potion.color.red.he",
-      "lang": "he",
-      "text": "אדום",
+      "id": "potion.tryAgain.purple.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du violet.",
       "game": "potion-lab"
     },
     {
@@ -13845,12 +13863,6 @@
       "game": "potion-lab"
     },
     {
-      "id": "potion.color.yellow.he",
-      "lang": "he",
-      "text": "צהוב",
-      "game": "potion-lab"
-    },
-    {
       "id": "potion.color.yellow.en",
       "lang": "en",
       "text": "Yellow",
@@ -13860,12 +13872,6 @@
       "id": "potion.color.yellow.fr",
       "lang": "fr",
       "text": "Jaune",
-      "game": "potion-lab"
-    },
-    {
-      "id": "potion.color.blue.he",
-      "lang": "he",
-      "text": "כחול",
       "game": "potion-lab"
     },
     {
@@ -13881,12 +13887,6 @@
       "game": "potion-lab"
     },
     {
-      "id": "potion.color.orange.he",
-      "lang": "he",
-      "text": "כתום",
-      "game": "potion-lab"
-    },
-    {
       "id": "potion.color.orange.en",
       "lang": "en",
       "text": "Orange",
@@ -13899,12 +13899,6 @@
       "game": "potion-lab"
     },
     {
-      "id": "potion.color.green.he",
-      "lang": "he",
-      "text": "ירוק",
-      "game": "potion-lab"
-    },
-    {
       "id": "potion.color.green.en",
       "lang": "en",
       "text": "Green",
@@ -13914,12 +13908,6 @@
       "id": "potion.color.green.fr",
       "lang": "fr",
       "text": "Vert",
-      "game": "potion-lab"
-    },
-    {
-      "id": "potion.color.purple.he",
-      "lang": "he",
-      "text": "סגול",
       "game": "potion-lab"
     },
     {
@@ -13983,117 +13971,33 @@
       "game": "potion-lab"
     },
     {
-      "id": "potion.intro.free.fr",
+      "id": "sinkFloat.intro.free.fr",
       "lang": "fr",
-      "text": "Mélangeons des couleurs ! Appuie sur deux pots.",
-      "game": "potion-lab"
+      "text": "Voyons ce qui flotte et ce qui coule ! Appuie sur un objet.",
+      "game": "sink-or-float"
     },
     {
-      "id": "potion.intro.request.fr",
+      "id": "sinkFloat.intro.predict.fr",
       "lang": "fr",
-      "text": "Faisons une nouvelle couleur !",
-      "game": "potion-lab"
+      "text": "Devinons : est-ce que ça va flotter ou couler ?",
+      "game": "sink-or-float"
     },
     {
-      "id": "potion.request.orange.fr",
+      "id": "sinkFloat.ask.fr",
       "lang": "fr",
-      "text": "Peux-tu faire de l'orange ?",
-      "game": "potion-lab"
+      "text": "À ton avis, ça va flotter ou couler ?",
+      "game": "sink-or-float"
     },
     {
-      "id": "potion.tryAgain.orange.fr",
+      "id": "sinkFloat.letsSee.fr",
       "lang": "fr",
-      "text": "Bravo ! Maintenant, essayons de faire de l'orange.",
-      "game": "potion-lab"
+      "text": "Voyons...",
+      "game": "sink-or-float"
     },
     {
-      "id": "potion.request.green.fr",
+      "id": "sinkFloat.help.fr",
       "lang": "fr",
-      "text": "Peux-tu faire du vert ?",
-      "game": "potion-lab"
-    },
-    {
-      "id": "potion.tryAgain.green.fr",
-      "lang": "fr",
-      "text": "Bravo ! Maintenant, essayons de faire du vert.",
-      "game": "potion-lab"
-    },
-    {
-      "id": "potion.request.purple.fr",
-      "lang": "fr",
-      "text": "Peux-tu faire du violet ?",
-      "game": "potion-lab"
-    },
-    {
-      "id": "potion.tryAgain.purple.fr",
-      "lang": "fr",
-      "text": "Bravo ! Maintenant, essayons de faire du violet.",
-      "game": "potion-lab"
-    },
-    {
-      "id": "sinkFloat.intro.free.he",
-      "lang": "he",
-      "text": "בואי נבדוק מה צף ומה שוקע! לחצי על חפץ.",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.intro.predict.he",
-      "lang": "he",
-      "text": "בואי ננחש: זה יצוף או ישקע?",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.ask.he",
-      "lang": "he",
-      "text": "מה את חושבת? יצוף או ישקע?",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.letsSee.he",
-      "lang": "he",
-      "text": "בואי נראה...",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.help.he",
-      "lang": "he",
-      "text": "בחרי חפץ והפילי אותו למים כדי לגלות אם הוא צף או שוקע. בגן של הגדולות מנחשים קודם אם החפץ יצוף או ישקע.",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.result.ball.he",
-      "lang": "he",
-      "text": "הכדור צף!",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.result.leaf.he",
-      "lang": "he",
-      "text": "העלה צף!",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.result.apple.he",
-      "lang": "he",
-      "text": "התפוח צף!",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.result.stone.he",
-      "lang": "he",
-      "text": "האבן שוקעת!",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.result.key.he",
-      "lang": "he",
-      "text": "המפתח שוקע!",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "sinkFloat.result.spoon.he",
-      "lang": "he",
-      "text": "הכפית שוקעת!",
+      "text": "Choisis un objet et lâche-le dans l'eau pour découvrir s'il flotte ou s'il coule. Dans le jardin des grands, on devine d'abord s'il va flotter ou couler.",
       "game": "sink-or-float"
     },
     {
@@ -14139,63 +14043,39 @@
       "game": "sink-or-float"
     },
     {
-      "id": "sinkFloat.intro.free.fr",
+      "id": "magnet.intro.free.fr",
       "lang": "fr",
-      "text": "Voyons ce qui flotte et ce qui coule ! Appuie sur un objet.",
-      "game": "sink-or-float"
+      "text": "Découvrons ce qui colle à l'aimant ! Fais glisser l'aimant.",
+      "game": "magic-magnet"
     },
     {
-      "id": "sinkFloat.intro.predict.fr",
+      "id": "magnet.intro.predict.fr",
       "lang": "fr",
-      "text": "Devinons : est-ce que ça va flotter ou couler ?",
-      "game": "sink-or-float"
+      "text": "Devinons ce qui va coller à l'aimant, puis nous vérifierons !",
+      "game": "magic-magnet"
     },
     {
-      "id": "sinkFloat.ask.fr",
+      "id": "magnet.test.fr",
       "lang": "fr",
-      "text": "À ton avis, ça va flotter ou couler ?",
-      "game": "sink-or-float"
-    },
-    {
-      "id": "magnet.intro.free.he",
-      "lang": "he",
-      "text": "בואי נגלה מה נדבק למגנט! גררי את המגנט.",
+      "text": "Vérifions ! Approche l'aimant.",
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.intro.predict.he",
-      "lang": "he",
-      "text": "בואי ננחש מה יידבק למגנט, ואז נבדוק!",
+      "id": "magnet.right.fr",
+      "lang": "fr",
+      "text": "Bien deviné !",
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.test.he",
-      "lang": "he",
-      "text": "בואי נבדוק! קרבי את המגנט.",
+      "id": "magnet.surprise.fr",
+      "lang": "fr",
+      "text": "Oh, quelle surprise !",
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.right.he",
-      "lang": "he",
-      "text": "ניחשת נכון!",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.surprise.he",
-      "lang": "he",
-      "text": "וואו, הפתעה!",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.help.he",
-      "lang": "he",
-      "text": "גררי את המגנט אל החפצים שעל השולחן כדי לגלות מה נדבק, ובגן של הגדולות ננחש קודם ואז נבדוק.",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.react.paperclip.he",
-      "lang": "he",
-      "text": "המהדק נדבק!",
+      "id": "magnet.help.fr",
+      "lang": "fr",
+      "text": "Fais glisser l'aimant vers les objets sur la table pour découvrir ce qui colle. Dans le jardin des grands, on devine d'abord, puis on vérifie.",
       "game": "magic-magnet"
     },
     {
@@ -14211,9 +14091,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.ask.paperclip.he",
-      "lang": "he",
-      "text": "האם המהדק יידבק למגנט?",
+      "id": "magnet.ask.paperclip.en",
+      "lang": "en",
+      "text": "Will the paperclip stick to the magnet?",
       "game": "magic-magnet"
     },
     {
@@ -14229,9 +14109,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.react.nail.he",
-      "lang": "he",
-      "text": "המסמר נדבק!",
+      "id": "magnet.ask.paperclip.fr",
+      "lang": "fr",
+      "text": "Est-ce que le trombone va coller à l'aimant ?",
       "game": "magic-magnet"
     },
     {
@@ -14241,9 +14121,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.ask.nail.he",
-      "lang": "he",
-      "text": "האם המסמר יידבק למגנט?",
+      "id": "magnet.ask.nail.en",
+      "lang": "en",
+      "text": "Will the nail stick to the magnet?",
       "game": "magic-magnet"
     },
     {
@@ -14253,9 +14133,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.react.screw.he",
-      "lang": "he",
-      "text": "הבורג נדבק!",
+      "id": "magnet.ask.nail.fr",
+      "lang": "fr",
+      "text": "Est-ce que le clou va coller à l'aimant ?",
       "game": "magic-magnet"
     },
     {
@@ -14265,9 +14145,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.ask.screw.he",
-      "lang": "he",
-      "text": "האם הבורג יידבק למגנט?",
+      "id": "magnet.ask.screw.en",
+      "lang": "en",
+      "text": "Will the screw stick to the magnet?",
       "game": "magic-magnet"
     },
     {
@@ -14277,9 +14157,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.react.bottle-cap.he",
-      "lang": "he",
-      "text": "הפקק נדבק!",
+      "id": "magnet.ask.screw.fr",
+      "lang": "fr",
+      "text": "Est-ce que la vis va coller à l'aimant ?",
       "game": "magic-magnet"
     },
     {
@@ -14289,9 +14169,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.ask.bottle-cap.he",
-      "lang": "he",
-      "text": "האם הפקק יידבק למגנט?",
+      "id": "magnet.ask.bottle-cap.en",
+      "lang": "en",
+      "text": "Will the bottle cap stick to the magnet?",
       "game": "magic-magnet"
     },
     {
@@ -14301,9 +14181,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.react.ball.he",
-      "lang": "he",
-      "text": "הכדור לא נדבק.",
+      "id": "magnet.ask.bottle-cap.fr",
+      "lang": "fr",
+      "text": "Est-ce que la capsule va coller à l'aimant ?",
       "game": "magic-magnet"
     },
     {
@@ -14319,9 +14199,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.ask.ball.he",
-      "lang": "he",
-      "text": "האם הכדור יידבק למגנט?",
+      "id": "magnet.ask.ball.en",
+      "lang": "en",
+      "text": "Will the ball stick to the magnet?",
       "game": "magic-magnet"
     },
     {
@@ -14337,9 +14217,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.react.leaf.he",
-      "lang": "he",
-      "text": "העלה לא נדבק.",
+      "id": "magnet.ask.ball.fr",
+      "lang": "fr",
+      "text": "Est-ce que la balle va coller à l'aimant ?",
       "game": "magic-magnet"
     },
     {
@@ -14349,9 +14229,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.ask.leaf.he",
-      "lang": "he",
-      "text": "האם העלה יידבק למגנט?",
+      "id": "magnet.ask.leaf.en",
+      "lang": "en",
+      "text": "Will the leaf stick to the magnet?",
       "game": "magic-magnet"
     },
     {
@@ -14361,9 +14241,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.react.feather.he",
-      "lang": "he",
-      "text": "הנוצה לא נדבקת.",
+      "id": "magnet.ask.leaf.fr",
+      "lang": "fr",
+      "text": "Est-ce que la feuille va coller à l'aimant ?",
       "game": "magic-magnet"
     },
     {
@@ -14373,9 +14253,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.ask.feather.he",
-      "lang": "he",
-      "text": "האם הנוצה תידבק למגנט?",
+      "id": "magnet.ask.feather.en",
+      "lang": "en",
+      "text": "Will the feather stick to the magnet?",
       "game": "magic-magnet"
     },
     {
@@ -14385,9 +14265,9 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.react.apple.he",
-      "lang": "he",
-      "text": "התפוח לא נדבק.",
+      "id": "magnet.ask.feather.fr",
+      "lang": "fr",
+      "text": "Est-ce que la plume va coller à l'aimant ?",
       "game": "magic-magnet"
     },
     {
@@ -14397,15 +14277,21 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.ask.apple.he",
-      "lang": "he",
-      "text": "האם התפוח יידבק למגנט?",
+      "id": "magnet.ask.apple.en",
+      "lang": "en",
+      "text": "Will the apple stick to the magnet?",
       "game": "magic-magnet"
     },
     {
       "id": "magnet.word.apple.fr",
       "lang": "fr",
       "text": "pomme",
+      "game": "magic-magnet"
+    },
+    {
+      "id": "magnet.ask.apple.fr",
+      "lang": "fr",
+      "text": "Est-ce que la pomme va coller à l'aimant ?",
       "game": "magic-magnet"
     },
     {
@@ -14427,147 +14313,21 @@
       "game": "magic-magnet"
     },
     {
-      "id": "magnet.ask.paperclip.en",
-      "lang": "en",
-      "text": "Will the paperclip stick to the magnet?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.nail.en",
-      "lang": "en",
-      "text": "Will the nail stick to the magnet?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.screw.en",
-      "lang": "en",
-      "text": "Will the screw stick to the magnet?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.bottle-cap.en",
-      "lang": "en",
-      "text": "Will the bottle cap stick to the magnet?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.ball.en",
-      "lang": "en",
-      "text": "Will the ball stick to the magnet?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.leaf.en",
-      "lang": "en",
-      "text": "Will the leaf stick to the magnet?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.feather.en",
-      "lang": "en",
-      "text": "Will the feather stick to the magnet?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.apple.en",
-      "lang": "en",
-      "text": "Will the apple stick to the magnet?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.intro.free.fr",
+      "id": "seed.help.fr",
       "lang": "fr",
-      "text": "Découvrons ce qui colle à l'aimant ! Fais glisser l'aimant.",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.intro.predict.fr",
-      "lang": "fr",
-      "text": "Devinons ce qui va coller à l'aimant, puis nous vérifierons !",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.test.fr",
-      "lang": "fr",
-      "text": "Vérifions ! Approche l'aimant.",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.paperclip.fr",
-      "lang": "fr",
-      "text": "Est-ce que le trombone va coller à l'aimant ?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.nail.fr",
-      "lang": "fr",
-      "text": "Est-ce que le clou va coller à l'aimant ?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.screw.fr",
-      "lang": "fr",
-      "text": "Est-ce que la vis va coller à l'aimant ?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.bottle-cap.fr",
-      "lang": "fr",
-      "text": "Est-ce que la capsule va coller à l'aimant ?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.ball.fr",
-      "lang": "fr",
-      "text": "Est-ce que la balle va coller à l'aimant ?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.leaf.fr",
-      "lang": "fr",
-      "text": "Est-ce que la feuille va coller à l'aimant ?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.feather.fr",
-      "lang": "fr",
-      "text": "Est-ce que la plume va coller à l'aimant ?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "magnet.ask.apple.fr",
-      "lang": "fr",
-      "text": "Est-ce que la pomme va coller à l'aimant ?",
-      "game": "magic-magnet"
-    },
-    {
-      "id": "seed.intro.free.he",
-      "lang": "he",
-      "text": "בואי נגדל פרח! לחצי על המים או על השמש, וראי איך הוא גדל.",
+      "text": "Touche l'eau et le soleil, et la fleur va grandir. Dans le jardin des grands : d'abord l'eau, puis le soleil.",
       "game": "seed-to-flower"
     },
     {
-      "id": "seed.intro.ordered.he",
-      "lang": "he",
-      "text": "בואי נגדל פרח! קודם משקים במים, ואחר כך השמש מחממת.",
+      "id": "seed.needWater.fr",
+      "lang": "fr",
+      "text": "D'abord l'eau !",
       "game": "seed-to-flower"
     },
     {
-      "id": "seed.help.he",
-      "lang": "he",
-      "text": "לחצי על המים ועל השמש, והפרח יגדל. בגן של הגדולות: קודם מים, ואחר כך שמש.",
-      "game": "seed-to-flower"
-    },
-    {
-      "id": "seed.needWater.he",
-      "lang": "he",
-      "text": "קודם מים!",
-      "game": "seed-to-flower"
-    },
-    {
-      "id": "seed.needSun.he",
-      "lang": "he",
-      "text": "עכשיו השמש!",
+      "id": "seed.needSun.fr",
+      "lang": "fr",
+      "text": "Maintenant, le soleil !",
       "game": "seed-to-flower"
     },
     {

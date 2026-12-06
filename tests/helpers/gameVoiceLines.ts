@@ -20,9 +20,10 @@ import { buildBalloonRound, balloonLevel, eligibleItemIds } from '@/games/balloo
 import { allBalloonFrenchLines } from '@/games/balloon/balloonVoice';
 import { restaurantStretchVoiceLines } from '@/games/restaurant/restaurantVoice';
 import { COLOURING_VOICE } from '@/games/colouring/voice';
-import { HABITAT_HE_TEXT, clueLine, correctLines, helpLine, mysteryLine, nameLine as habitatNameLine } from '@/games/habitat/habitatVoice';
-import { MISSING_INTRO_HE_ID, buildHidingRound, missingLines } from '@/games/hiding/hidingRound';
-import { buildShadowRound } from '@/games/hiding/shadowRound';
+import { HABITAT_FR_TEXT, clueLine, correctLines, helpLine, mysteryLine, nameLine as habitatNameLine } from '@/games/habitat/habitatVoice';
+import { HIDING_HELP_FR, HIDING_INTRO_FR, MISSING_INTRO_FR_ID, buildHidingRound, missingLines } from '@/games/hiding/hidingRound';
+import { leisureEarnedFr, praiseFr, retryFr } from '@/games/natureScience/frLines';
+import { SHADOW_HELP_FR, buildShadowRound } from '@/games/hiding/shadowRound';
 import * as magnet from '@/games/magicMagnet/magnetRound';
 import * as bridge from '@/games/numberBridge/bridgeRound';
 import { PICNIC_LINE_TEXT } from '@/games/picnic/picnicVoice';
@@ -106,19 +107,25 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
       }
   }
 
-  if (hiding.missing) add('who-is-hiding', { lineId: MISSING_INTRO_HE_ID, lang: 'he', text: hiding.missing.introHe });
+  if (hiding.missing) add('who-is-hiding', { lineId: MISSING_INTRO_FR_ID, lang: 'fr', text: hiding.missing.introFr });
+  add('who-is-hiding', { lineId: HIDING_INTRO_FR.lineId, lang: 'fr', text: HIDING_INTRO_FR.text });
+  add('who-is-hiding', { lineId: HIDING_HELP_FR.lineId, lang: 'fr', text: HIDING_HELP_FR.text });
+  // French praise / retry / leisure-earned lines shared by the Nature Lab and Science World games.
+  for (const i of [0, 1, 2]) add('who-is-hiding', praiseFr(i));
+  for (const i of [0, 1, 2]) add('who-is-hiding', retryFr(i));
+  add('who-is-hiding', leisureEarnedFr());
 
   // Shadow Match.
   const shadow = loadShadowMatch();
-  add('shadow-match', { lineId: 'he.shadow.intro', lang: 'he', text: shadow.introHe });
+  add('shadow-match', { lineId: 'shadow.intro.fr', lang: 'fr', text: shadow.introFr });
   add('shadow-match', { lineId: 'he.shadow.help', lang: 'he', text: shadow.helpTextHe });
+  add('shadow-match', { lineId: SHADOW_HELP_FR.lineId, lang: 'fr', text: SHADOW_HELP_FR.text });
   for (const lang of LANGS)
     for (const level of shadow.adaptive.levels)
       for (const a of hiding.animals) {
         const r = buildShadowRound(shadow, hiding.animals, level, lang, a.id, fixed);
         add('shadow-match', { lineId: r.lineId, lang, text: r.promptText });
         add('shadow-match', { lineId: r.revealLineId, lang, text: r.revealText });
-        add('shadow-match', { lineId: r.revealLineIdHe, lang: 'he', text: r.revealTextHe });
       }
 
   // Balloon Pop (static and floating stage share the same lines).
@@ -135,15 +142,15 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
 
   // Who Lives Here?
   const habitat = loadWhoLivesHere();
-  for (const id of Object.keys(HABITAT_HE_TEXT) as (keyof typeof HABITAT_HE_TEXT)[])
-    if (id !== 'habitat.help.he') add('who-lives-here', { lineId: id, lang: 'he', text: HABITAT_HE_TEXT[id] });
-  add('who-lives-here', helpLine(habitat.helpTextHe));
+  for (const id of Object.keys(HABITAT_FR_TEXT) as (keyof typeof HABITAT_FR_TEXT)[])
+    if (id !== 'habitat.help.fr') add('who-lives-here', { lineId: id, lang: 'fr', text: HABITAT_FR_TEXT[id] });
+  add('who-lives-here', helpLine());
   for (const lang of LANGS)
     for (const a of habitat.animals) {
       add('who-lives-here', habitatNameLine(a, lang));
       add('who-lives-here', clueLine(a, lang));
       if (a.mystery) add('who-lives-here', mysteryLine(a, lang));
-      for (const l of correctLines(habitat, a, lang)) if (l.lang !== 'he') add('who-lives-here', l);
+      for (const l of correctLines(habitat, a, lang)) if (l.lineId.startsWith('habitat.home.')) add('who-lives-here', l);
     }
 
   // Sorting Beds and Picnic Train (text tables, including Wave 2 EN/FR task asks).
@@ -174,12 +181,12 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
   const pl = loadPotionLab();
   add('potion-lab', potion.introLine(pl, 'free'));
   add('potion-lab', potion.introLine(pl, 'request'));
-  add('potion-lab', { lineId: 'potion.help.he', lang: 'he', text: pl.helpTextHe });
+  add('potion-lab', { lineId: potion.POTION_HELP_FR.lineId, lang: 'fr', text: potion.POTION_HELP_FR.text });
   for (const c of SECONDARY_COLORS) {
     add('potion-lab', potion.requestLine(pl, c));
     add('potion-lab', potion.tryAgainLine(pl, c));
   }
-  for (const c of POTION_COLORS) for (const lang of ['he', 'en', 'fr'] as const) add('potion-lab', potion.colorLine(pl, c, lang));
+  for (const c of POTION_COLORS) for (const lang of ['en', 'fr'] as const) add('potion-lab', potion.colorLine(pl, c, lang));
   // Wave 2 age-5 French-first / English-first task instructions (unique EN/FR ids).
   for (const lang of LANGS) {
     add('potion-lab', potion.introLine(pl, 'free', lang));
@@ -196,8 +203,7 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
   add('sink-or-float', sink.introLine(sf, 'predict'));
   add('sink-or-float', sink.askLine(sf));
   add('sink-or-float', sink.letsSeeLine(sf));
-  add('sink-or-float', { lineId: 'sinkFloat.help.he', lang: 'he', text: sf.helpTextHe });
-  for (const o of sf.objects) add('sink-or-float', sink.resultHeLine(sf, o.id));
+  add('sink-or-float', { lineId: sink.SINK_FLOAT_HELP_FR.lineId, lang: 'fr', text: sink.SINK_FLOAT_HELP_FR.text });
   for (const lang of LANGS) for (const outcome of ['floats', 'sinks'] as const) add('sink-or-float', sink.resultLearningLine(sf, outcome, lang));
   for (const lang of LANGS) {
     add('sink-or-float', sink.introLine(sf, 'free', lang));
@@ -212,7 +218,7 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
   add('magic-magnet', magnet.testLine(mm));
   add('magic-magnet', magnet.rightLine(mm));
   add('magic-magnet', magnet.surpriseLine(mm));
-  add('magic-magnet', { lineId: 'magnet.help.he', lang: 'he', text: mm.helpTextHe });
+  add('magic-magnet', { lineId: magnet.MAGNET_HELP_FR.lineId, lang: 'fr', text: magnet.MAGNET_HELP_FR.text });
   for (const o of mm.objects)
     for (const lang of LANGS) {
       for (const l of magnet.reactionLines(mm, o.id, lang)) add('magic-magnet', l);
@@ -228,7 +234,7 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
 
   // Seed to Flower.
   const sd = loadSeedToFlower();
-  for (const key of ['intro.free', 'intro.ordered', 'help', 'needWater', 'needSun'] as const) add('seed-to-flower', seed.seedHeLine(sd, key));
+  for (const key of ['help', 'needWater', 'needSun'] as const) add('seed-to-flower', seed.seedFrLine(sd, key));
   for (const lang of LANGS) for (const st of SEED_STAGES) add('seed-to-flower', seed.stageLine(sd, st, lang));
   for (const lang of LANGS) {
     add('seed-to-flower', seed.seedTaskLine(sd, 'intro.free', lang));

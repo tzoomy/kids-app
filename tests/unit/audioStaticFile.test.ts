@@ -8,6 +8,20 @@ import { loadAudioManifest, loadAnimalRestaurant } from '@/content/loadContent';
 import { heLine, heVariant } from '@/content/voiceLines';
 import heLines from '@/content/voice-lines-he.json';
 import gameLines from '../../scripts/tts/game-lines.json';
+import memoryPairsJson from '@/content/memory-pairs.json';
+
+type MemoryPairsFile = { pairs: Array<{ faces: Array<{ id: string; fr: string }> }> };
+
+/** French Memory card names the game already asks for (memory.{item}.fr). */
+function memoryFrTexts(): Record<string, string> {
+  const texts: Record<string, string> = {};
+  for (const pair of (memoryPairsJson as MemoryPairsFile).pairs) {
+    for (const face of pair.faces) {
+      texts[`memory.${face.id}.fr`] = face.fr;
+    }
+  }
+  return texts;
+}
 
 class FakeAudio {
   static instances: FakeAudio[] = [];
@@ -154,6 +168,7 @@ describe('voice clip coverage', () => {
     for (const key of Object.keys(heLines)) if (!key.startsWith('_')) valid.add(`he.${key}`);
     // Game lines (scripts/tts/game-lines.json, kept in sync with the games by gameVoiceLines.test.ts).
     for (const l of gameLines.lines) valid.add(l.id);
+    for (const id of Object.keys(memoryFrTexts())) valid.add(id);
     for (const id of Object.keys(manifest)) expect(valid.has(id), id).toBe(true);
   });
 
@@ -206,6 +221,7 @@ describe('voice clip coverage', () => {
     texts['orchestra.play.pan.fr'] = 'Joue sur la poêle !';
     for (const [key, text] of Object.entries(heLines)) if (!key.startsWith('_')) texts[`he.${key}`] = text;
     for (const l of gameLines.lines) texts[l.id] = l.text;
+    Object.assign(texts, memoryFrTexts());
     // Ids sharing a clip file must share its text.
     const textByPath = new Map<string, string>();
     for (const [id, rel] of Object.entries(manifest)) {

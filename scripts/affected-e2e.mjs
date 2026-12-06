@@ -148,7 +148,7 @@ export const WORLD_PATHS = [
     specPrefix: 'travel-suitcase',
     extraMatch: [
       /^src\/anim\/sortPackMotion\.ts$/,
-      /^public\/art\/props\/suitcase-(back|front)\.svg$/,
+      /^public\/art\/props\/suitcase-(back|front)\.(svg|webp)$/,
       /^tests\/unit\/travel-suitcase[^/]*$/,
     ],
   },
