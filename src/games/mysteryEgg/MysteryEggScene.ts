@@ -41,6 +41,7 @@ import { ENTRY_SLIDES, INTRO_SLIDES, entrySlides } from './slides';
 import { drawPieceShape } from './shellArt';
 import type { EggPageRect, EggPhase, EggTarget, MysteryEggInfo, WorldInfo } from './types';
 import { BUTTON, MIN_TAP, makeButton, type EggButton } from './ui';
+import { bindSceneBack } from '../../game/backNav';
 import { WALK_OPTIONS, facingFor, planWalk, walkDurationMs, walkFrame } from './walk';
 import {
   FRIEND_HOMES,
@@ -143,6 +144,12 @@ export class MysteryEggScene extends Phaser.Scene {
     // The previous scene's DOM chrome must not stay on top while the art loads; the home chrome (parent button, balance chip)
     // mounts only once the art is decoded and the map is built (`mountHomeChrome`), so a decode stall cannot swallow a press.
     this.context.shell.clearChrome();
+    // System Back (docs/specs/home-workshop.md AC-21): during the intro / entry slides it is the skip button; otherwise the home
+    // button's `goBack` (profile select in phase `map`, nothing during the walk or a piece flight).
+    bindSceneBack(this, this.context.shell.back, 'workshop-home', () => {
+      if (this.overlay) this.overlay.skip();
+      else this.goBack();
+    });
     followOrientation(this);
     fitBoard(this, '#fdeee0');
     this.scale.on('resize', this.onResize, this);

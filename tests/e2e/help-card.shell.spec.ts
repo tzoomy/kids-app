@@ -36,6 +36,18 @@ test.describe('help card: tapping the card does not close it; the dimmer does', 
     await assertCardStaysOpenOnCardTapAndClosesOnDimmer(page);
   });
 
+  test('system Back closes the help card and stays in the game (docs/specs/home-workshop.md AC-21)', async ({ page }) => {
+    await enterWorldByTap(page, 'profile-a', 'language-house');
+    await waitForRoundReady(page);
+    const card = page.locator('[data-testid="help-card"]');
+    await page.locator('[data-testid="hud-help"]').click();
+    await expect(card).toBeVisible();
+    await page.goBack();
+    await expect(card).toHaveCount(0);
+    await expect(page.locator('[data-testid="hud-back"]')).toBeVisible();
+    await waitForScene(page, 'RestaurantScene');
+  });
+
   test('[AC-39] orchestra help card itself does not close; the dimmer does', async ({ page }) => {
     await enterWorldByTap(page, 'profile-a', 'language-house', 'kitchen-orchestra'); // Kitchen Orchestra is in Language House (picker) on main
     await waitForScene(page, 'OrchestraScene');
