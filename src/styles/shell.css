@@ -17,7 +17,8 @@ body {
 }
 
 /* Shared scene backdrop (docs/specs/game-shell.md AC-35): the current scene's art, blurred, fills the letterbox around the canvas.
-   The body gradient above is only the fallback (default art still loading, no 2D context). */
+   The body gradient above is only the fallback (default art still loading, no 2D context).
+   The blur is baked into the canvas pixels (src/ui/sceneBackdrop.ts): a CSS filter here would be recomputed on every game frame. */
 #scene-backdrop {
   position: fixed;
   inset: 0;
@@ -25,6 +26,10 @@ body {
   height: 100%;
   z-index: 0;
   pointer-events: none;
+}
+
+/* Only where the 2D context has no `filter` (set by sceneBackdrop.ts). */
+#scene-backdrop.css-blur {
   filter: blur(14px) saturate(1.05);
   transform: scale(1.06);
 }

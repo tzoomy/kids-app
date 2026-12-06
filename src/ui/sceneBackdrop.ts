@@ -87,12 +87,20 @@ export type BackdropSource = { kind: 'layers'; layers: BackdropLayer[] } | { kin
 /** Backing-store scale of the backdrop canvas (it is blurred anyway). */
 const BACKING_SCALE = 0.5;
 const REDRAW_SOON_MS = 300;
+/** Blur radius in CSS px. Baked into the pixels on each redraw: a CSS `filter` on this full-viewport layer is recomputed by the
+ * compositor on every frame the game canvas repaints, which is costly without a GPU. */
+const BLUR_CSS_PX = 14;
+/** Over-scan around the viewport centre so the blur's transparent edge falls outside the viewport. */
+const OVERSCAN = 1.06;
+/** Set on the canvas when `ctx.filter` is unsupported: the stylesheet then blurs it with a CSS filter instead. */
+const CSS_BLUR_CLASS = 'css-blur';
 
 export class SceneBackdrop {
   private owner: unknown = null;
   private source: BackdropSource | null = null;
   private defaultArt: HTMLImageElement | null = null;
   private soonTimer: ReturnType<typeof setTimeout> | null = null;
+  private scratch: HTMLCanvasElement | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -141,18 +149,37 @@ export class SceneBackdrop {
       ctx = null;
     }
     if (!ctx) return;
+    const canvasBlur = typeof ctx.filter === 'string';
+    this.canvas.classList.toggle(CSS_BLUR_CLASS, !canvasBlur);
+    if (canvasBlur) ctx.filter = 'none';
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, backingW, backingH);
-    ctx.setTransform(backingW / viewport.width, 0, 0, backingH / viewport.height, 0, 0);
+    const sharp = canvasBlur ? this.scratchContext(backingW, backingH) : null;
+    if (!sharp) {
+      this.paint(ctx, viewport, backingW, backingH);
+      return;
+    }
+    // Paint sharp into the scratch canvas, then blur the whole picture in one pass (blurring each drawImage on its own would leave
+    // seams between the mirrored tiles), over-scanned around the centre so the blur's transparent edge falls outside the viewport.
+    if (!this.paint(sharp, viewport, backingW, backingH)) return;
+    ctx.filter = `blur(${BLUR_CSS_PX * BACKING_SCALE}px) saturate(1.05)`; // backing px
+    const w = backingW * OVERSCAN;
+    const h = backingH * OVERSCAN;
+    ctx.drawImage(sharp.canvas, (backingW - w) / 2, (backingH - h) / 2, w, h);
+    ctx.filter = 'none';
+  }
 
+  /** Draws the current art, unblurred, over the whole backing store of `ctx`. False when there is nothing to draw yet. */
+  private paint(ctx: CanvasRenderingContext2D, viewport: Size, backingW: number, backingH: number): boolean {
+    ctx.setTransform(backingW / viewport.width, 0, 0, backingH / viewport.height, 0, 0);
     const source = this.source;
     if (source?.kind === 'solid') {
       ctx.fillStyle = source.css;
       ctx.fillRect(0, 0, viewport.width, viewport.height);
-      return;
+      return true;
     }
     const layers = source?.kind === 'layers' && source.layers.length > 0 ? source.layers : this.defaultLayers();
-    if (!layers) return; // default art still loading: the body gradient shows
+    if (!layers) return false; // default art still loading: the body gradient shows
     const gameRect = source ? this.anchorRect() : null;
     if (gameRect) {
       for (const tile of mirrorTiles(viewport, gameRect)) {
@@ -162,9 +189,27 @@ export class SceneBackdrop {
         drawLayers(ctx, layers, { x: 0, y: 0, width: gameRect.width, height: gameRect.height });
         ctx.restore();
       }
-      return;
+      return true;
     }
     drawLayers(ctx, layers, coverRect(viewport, layers[0].sw, layers[0].sh));
+    return true;
+  }
+
+  /** A cleared off-screen 2D context of the backing size (reused), or null without one. */
+  private scratchContext(width: number, height: number): CanvasRenderingContext2D | null {
+    if (!this.scratch) this.scratch = this.doc.createElement('canvas');
+    if (this.scratch.width !== width) this.scratch.width = width;
+    if (this.scratch.height !== height) this.scratch.height = height;
+    let ctx: CanvasRenderingContext2D | null = null;
+    try {
+      ctx = this.scratch.getContext('2d');
+    } catch {
+      ctx = null;
+    }
+    if (!ctx) return null;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    return ctx;
   }
 
   /** The game canvas rect when a game scene is on screen and no `.shell-fullscreen` screen covers it; else null (COVER mode). */
