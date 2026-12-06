@@ -50,6 +50,7 @@ import { SpeakerAnimator, type SpeakerResolution, type SpeakerSnapshot, type Spe
 import type { SpeechRequest } from '../../../core/audio/types';
 import { frameAccumulate, maxStepsPerFrame, speedInfo, type SpeedInfo } from '../gameSpeed';
 import { isAlwaysShowMarkers, isSnapMagnet } from '../../../core/storage/schema';
+import { bindSceneBack } from '../../../game/backNav';
 
 /** One tray part as the level draws it (the def's `tray` says how many of each kind; the subclass gives each one its art and home). */
 export interface TrayPartDef {
@@ -408,6 +409,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.speakers?.destroy();
     this.speakers = new SpeakerAnimator(this, this.context.audio, (request) => this.resolveSpeaker(request));
     this.context.shell.clearChrome();
+    // System Back = the in-level home button (back to the hub; docs/specs/home-workshop.md AC-21).
+    bindSceneBack(this, this.context.shell.back, 'level-home', () => this.goBack());
     followOrientation(this);
     fitBoard(this, this.boardColor());
     const refit = (): void => {
