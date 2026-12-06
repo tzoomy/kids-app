@@ -70,7 +70,7 @@ export function sceneArtKey(scene: string, name: string): string | undefined {
 }
 
 export function fxArtKey(name: string): string | undefined {
-  return keyForUrl(`art/fx/${name}.svg`);
+  return keyForUrl(`art/fx/${name}.webp`) ?? keyForUrl(`art/fx/${name}.svg`);
 }
 
 export function instrumentArtKey(name: string): string | undefined {

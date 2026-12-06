@@ -76,7 +76,8 @@ describe('real art manifest', () => {
     for (const name of ['pot', 'pan', 'glass-low', 'glass-mid', 'glass-high']) {
       expect(instrumentArtKey(name), name).toBeDefined();
     }
-    expect(fxArtKey('instrument-glow')).toBeDefined();
+    expect(fxArtKey('instrument-glow')).toBe('fx-instrument-glow');
+    expect(getArtManifest().find((e) => e.key === 'fx-instrument-glow')?.url).toBe('art/fx/instrument-glow.webp');
   });
 
   it('registers Language House game-picker assets and ensures picker-close is at least 64x64', () => {

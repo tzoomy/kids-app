@@ -130,7 +130,7 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'instrument-glass-low', url: 'art/instruments/glass-low.svg', width: 256, height: 256 },
   { key: 'instrument-glass-mid', url: 'art/instruments/glass-mid.svg', width: 256, height: 256 },
   { key: 'instrument-glass-high', url: 'art/instruments/glass-high.svg', width: 256, height: 256 },
-  { key: 'fx-instrument-glow', url: 'art/fx/instrument-glow.svg', width: 256, height: 256 },
+  { key: 'fx-instrument-glow', url: 'art/fx/instrument-glow.webp', width: 256, height: 256 },
   { key: 'kitchen-bg-landscape', url: 'art/scenes/kitchen/bg-landscape.svg', width: 1280, height: 800 },
   { key: 'kitchen-bg-portrait', url: 'art/scenes/kitchen/bg-portrait.svg', width: 800, height: 1280 },
 
