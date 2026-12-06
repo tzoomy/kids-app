@@ -6,6 +6,7 @@ import {
   loadBalloonPop,
   loadKitchenOrchestra,
   loadMagicMagnet,
+  loadMemoryGame,
   loadNumberBridge,
   loadPotionLab,
   loadSeedToFlower,
@@ -25,6 +26,7 @@ import { HIDING_HELP_FR, HIDING_INTRO_FR, MISSING_INTRO_FR_ID, buildHidingRound,
 import { leisureEarnedFr, praiseFr, retryFr } from '@/games/natureScience/frLines';
 import { SHADOW_HELP_FR, buildShadowRound } from '@/games/hiding/shadowRound';
 import * as magnet from '@/games/magicMagnet/magnetRound';
+import { nameLines as memoryNameLines, relationLine as memoryRelationLine } from '@/games/memory/deck';
 import * as bridge from '@/games/numberBridge/bridgeRound';
 import { PICNIC_LINE_TEXT } from '@/games/picnic/picnicVoice';
 import * as potion from '@/games/potionLab/potionRound';
@@ -240,6 +242,15 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
     add('seed-to-flower', seed.seedTaskLine(sd, 'intro.free', lang));
     add('seed-to-flower', seed.seedTaskLine(sd, 'intro.ordered', lang));
   }
+
+  // Memory Game: every card's name in French then Hebrew, the related-pair sentences and the end praise.
+  const memory = loadMemoryGame();
+  for (const pair of memory.pairs) {
+    for (const item of pair.faces) for (const l of memoryNameLines(item)) add('memory-game', l);
+    const relation = memoryRelationLine(pair);
+    if (relation) add('memory-game', relation);
+  }
+  add('memory-game', { lineId: 'memory.praise.fr', lang: 'fr', text: 'Bravo !' });
 
   // De-duplicate ids; an id that maps to more than one text cannot have a single clip.
   const byId = new Map<string, GameVoiceLine>();
