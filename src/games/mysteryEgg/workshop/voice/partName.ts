@@ -1,6 +1,7 @@
-// Workshop part names on pickup (docs/specs/workshop-features.md AC-21). Pure TS, no Phaser. When the child picks a part up, its name
-// plays from the manifest's existing `vo-<lang>-part-<kind>` clips (no new lines): in the profile's language setting, through the
-// scene's queued speaker (the single AudioManager queue: it never cuts or overlaps a line), with a debounce on repeated pickups.
+// Workshop part names on pickup (docs/specs/workshop-features.md AC-21; French-first, Maor 2026-12-05). Pure TS, no Phaser.
+// When the child picks a part up, its name plays from the manifest's existing `vo-<lang>-part-<kind>` clips (no new lines):
+// French first, Hebrew last only if the French clip is missing. English and the old `both` alternation are dropped.
+// Playback goes through the scene's queued speaker (the single AudioManager queue: it never cuts or overlaps a line), with a debounce on repeated pickups.
 import type { LanguageSetting } from '../../../../core/storage/schema';
 import { allAssetsManifest, type AssetManifest } from '../../assets';
 
@@ -10,12 +11,11 @@ export type PartNameLang = 'he' | 'fr' | 'en';
 export const PART_NAME_DEBOUNCE_MS = 2500;
 
 /**
- * The languages to try, in order, for the `nth` spoken name (0-based): the setting's language first (`both` alternates en / fr), the
- * other learning language next, Hebrew (the app's home language) last. The setting has no Hebrew value, so Hebrew is only a fallback.
+ * The languages to try, in order, for a spoken name: French first, Hebrew last if the French clip is missing.
+ * `setting` and `nth` are kept so callers still compile; they no longer change the order (English is dropped).
  */
-export function partNameLangs(setting: LanguageSetting, nth: number): PartNameLang[] {
-  const first: PartNameLang = setting === 'en' ? 'en' : setting === 'fr' ? 'fr' : nth % 2 === 0 ? 'en' : 'fr';
-  return [first, first === 'en' ? 'fr' : 'en', 'he'];
+export function partNameLangs(_setting: LanguageSetting, _nth: number): PartNameLang[] {
+  return ['fr', 'he'];
 }
 
 /** The first `vo-<lang>-part-<kind>` voice clip the manifest has, in `langs` order; null when the part has no recorded name. */

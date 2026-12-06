@@ -60,7 +60,7 @@ const stars = (page: Page) => page.locator('[data-testid^="station-star-"]');
 const pulses = (page: Page) => page.locator('[data-testid^="station-pulse-"]');
 
 test.describe('station trail inside a world', () => {
-  test('[AC-01] journey: profile → Language House → trail → a NON-suggested station → its game → exit to the map', async ({ page }) => {
+  test('[AC-01] journey: profile → Language House → trail → a NON-suggested station → its game → back to the map with the trail open', async ({ page }) => {
     await openLanguageHouse(page, 'profile-b');
     await expect(page.locator('[data-testid="station-trail"]')).toBeVisible();
     // Fresh profile: the first station (restaurant) is suggested, so the orchestra is the non-suggested one.
@@ -73,6 +73,9 @@ test.describe('station trail inside a world', () => {
 
     await page.locator('[data-testid="hud-back"]').click();
     await waitForScene(page, 'MapScene');
+    // Back from a game opened from a house trail reopens that trail on the map (rebuilt from the current state).
+    await expect(page.locator('[data-testid="station-trail"]')).toBeVisible();
+    await expect(page.locator(`[data-testid="${ORCHESTRA}"]`)).toBeVisible();
   });
 
   test('[AC-03] a completed game shows its star, other stations and a fresh profile show none @single-orientation', async ({ page }, testInfo) => {

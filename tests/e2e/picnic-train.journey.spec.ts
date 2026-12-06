@@ -278,7 +278,7 @@ test.describe('picnic train: load and missing tasks (age 5)', () => {
     const info = await waitForPicnicReady(page);
     expect(info.task).toBe('load');
     const n = info.target;
-    // Age 5 (Elli) hears the task ask in French (the only round language), never a Hebrew or English one.
+    // Age 5 hears the task ask in French (the only round language), never a Hebrew or English one.
     await waitForSpokenLine(page, (l) => l.lineId === `picnic.ask.load.${n}.fr` && l.lang === 'fr');
     expect((await getSpokenLines(page)).filter((l) => l.lineId.startsWith('picnic.ask.') && !l.lineId.endsWith('.fr'))).toEqual([]);
 
@@ -374,7 +374,7 @@ test.describe('picnic train: voice lines', () => {
     await enterPicnic(page, 'profile-a', { level: 2 });
     await waitForPicnicReady(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => /^(picnic\.help\.fr|vo-fr-game-picnic-hint)$/.test(l.lineId));
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-picnic-hint');
     expect(help.lang).toBe('fr');
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
   });
@@ -386,7 +386,7 @@ test.describe('picnic train: voice lines', () => {
     await waitForPicnicReady(page);
     await waitForSpokenLine(page, (l) => l.lineId.startsWith('picnic.ask.load.') && l.lang === 'fr');
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => /^(picnic\.help\.fr|vo-fr-game-picnic-hint)$/.test(l.lineId));
+    const help = await waitForSpokenLine(page, (l) => l.lineId === 'vo-fr-game-picnic-hint');
     expect(help.lang).toBe('fr');
   });
 });

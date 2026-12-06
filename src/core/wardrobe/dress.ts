@@ -32,7 +32,7 @@ export function currentOutfitItems(storage: Pick<StorageDriver, 'getItem'>, prof
 type Layer = Phaser.GameObjects.GameObject[];
 interface DressImage {
   setOrigin(x: number, y?: number): unknown;
-  setScale(s: number): unknown;
+  setDisplaySize(w: number, h: number): unknown;
   setAngle(a: number): unknown;
   setFlipX(f: boolean): unknown;
 }
@@ -85,7 +85,8 @@ export function dressCharacter(scene: Phaser.Scene, character: unknown, kind: st
     if (!item || !s.textures.exists(key)) continue;
     const img = s.make.image({ key, x: p.left + p.originX, y: p.top + p.originY, add: false });
     img.setOrigin(item.pivot.x, item.pivot.y);
-    img.setScale(p.scale);
+    // The WebPs are 2x: size from the manifest box, not the texture's natural pixels.
+    img.setDisplaySize(item.width * p.scale, item.height * p.scale);
     img.setAngle(p.rotate);
     img.setFlipX(p.flipX);
     layers[p.band].push(img as unknown as Phaser.GameObjects.GameObject);

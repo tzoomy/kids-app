@@ -40,7 +40,7 @@ src/                    TypeScript application
   core/storage/         schema v2 + one-way migration from the prototype's ar_state
   core/audio/           pluggable audio: device TTS now, static files later
   content/              content as data (JSON) + Zod schema validation
-  game/, worlds/, games/, ui/   Phaser scenes + the Hebrew RTL DOM shell
+  game/, worlds/, games/, ui/   Phaser scenes + the Hebrew RTL DOM shell (menus/parent); game content is French
 public/                PWA manifest, icons, .nojekyll
 tests/unit             Vitest
 tests/e2e              Playwright (tablet-size journey)
@@ -63,6 +63,11 @@ decision, adjustable from the parent area:
 
 Mistakes never reduce the leisure balance, and balances never transfer
 between profiles.
+
+## Language
+
+Kid-facing game content is French (both age tracks). The parent area and menus stay Hebrew.
+English is dropped for now. Robot Bip's in-game help is French, French, then Hebrew on the third tap.
 
 ## Audio
 

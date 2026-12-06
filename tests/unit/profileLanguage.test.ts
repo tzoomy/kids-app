@@ -33,9 +33,9 @@ function v2Blob(overrides: { languages?: unknown; profiles?: unknown[] } = {}): 
 }
 
 describe('per-profile language defaults', () => {
-  it('DEFAULT_PROFILES and a fresh state give every profile languages both, startFrenchHigher off, regular difficulty', () => {
+  it('DEFAULT_PROFILES and a fresh state give every profile languages fr, startFrenchHigher off, regular difficulty', () => {
     for (const p of [...DEFAULT_PROFILES, ...defaultAppState().profiles]) {
-      expect(p.languages).toBe('both');
+      expect(p.languages).toBe('fr');
       expect(p.startFrenchHigher).toBe(false);
       expect(p.difficulty).toBe('regular');
     }
@@ -43,35 +43,36 @@ describe('per-profile language defaults', () => {
 });
 
 describe('normalizeAppState', () => {
-  it('copies a valid legacy global settings.languages onto profiles that lack a language', () => {
+  it('migrates a stored global settings.languages of fr onto profiles that lack a language, as fr', () => {
     const state = JSON.parse(v2Blob({ languages: 'fr' })) as AppState;
     normalizeAppState(state);
     expect(state.profiles.map((p) => p.languages)).toEqual(['fr', 'fr']);
   });
 
-  it('falls back to both when the profile and the global language are both absent or invalid', () => {
+  it('migrates absent or invalid profile and global language values to fr', () => {
     const state = JSON.parse(v2Blob({ languages: 'klingon' })) as AppState;
     normalizeAppState(state);
-    expect(state.profiles.map((p) => p.languages)).toEqual(['both', 'both']);
+    expect(state.profiles.map((p) => p.languages)).toEqual(['fr', 'fr']);
     const noGlobal = JSON.parse(v2Blob()) as AppState;
     delete (noGlobal.settings as { languages?: unknown }).languages;
     normalizeAppState(noGlobal);
-    expect(noGlobal.profiles.map((p) => p.languages)).toEqual(['both', 'both']);
+    expect(noGlobal.profiles.map((p) => p.languages)).toEqual(['fr', 'fr']);
   });
 
-  it('never overwrites a profile that already has a valid language, and replaces an invalid one', () => {
+  it('migrates stored both and en profile values to fr, and replaces an invalid one', () => {
     const state = JSON.parse(
       v2Blob({
-        languages: 'fr',
+        languages: 'en',
         profiles: [
           { id: 'a', name: 'x', avatar: 'bunny', ageTrack: 'age2', languages: 'en' },
-          { id: 'b', name: 'y', avatar: 'butterfly', ageTrack: 'age5', languages: 'nope' },
+          { id: 'b', name: 'y', avatar: 'butterfly', ageTrack: 'age5', languages: 'both' },
+          { id: 'c', name: 'z', avatar: 'butterfly', ageTrack: 'age5', languages: 'nope' },
         ],
       }),
     ) as AppState;
     normalizeAppState(state);
-    expect(state.profiles[0].languages).toBe('en');
-    expect(state.profiles[1].languages).toBe('fr');
+    expect(state.profiles.map((p) => p.languages)).toEqual(['fr', 'fr', 'fr']);
+    expect(state.settings.languages).toBe('fr');
   });
 
   it('defaults startFrenchHigher and difficulty, keeps valid values, and repairs invalid ones', () => {
@@ -92,24 +93,24 @@ describe('normalizeAppState', () => {
     ]);
   });
 
-  it('keeps the deprecated global settings.languages as is', () => {
+  it('migrates the deprecated global settings.languages to fr', () => {
     const state = JSON.parse(v2Blob({ languages: 'en' })) as AppState;
     normalizeAppState(state);
-    expect(state.settings.languages).toBe('en');
-    expect(normalizeSettings(state.settings).languages).toBe('en');
+    expect(state.settings.languages).toBe('fr');
+    expect(normalizeSettings({ ...state.settings, languages: 'both' }).languages).toBe('fr');
   });
 });
 
 describe('loadAppState', () => {
-  it('an old v2 blob without per-profile fields loads and gains the defaults, copying the global language', () => {
+  it('an old v2 blob without per-profile fields loads and migrates every language to fr', () => {
     const state = loadAppState(NOW, memoryDriver({ [STORAGE_KEY]: v2Blob({ languages: 'en' }) }));
     expect(state.profiles.map((p) => [p.languages, p.startFrenchHigher, p.difficulty])).toEqual([
-      ['en', false, 'regular'],
-      ['en', false, 'regular'],
+      ['fr', false, 'regular'],
+      ['fr', false, 'regular'],
     ]);
   });
 
-  it('a saved per-profile language survives a reload (profile a en, profile b fr)', () => {
+  it('a saved per-profile both/en language migrates to fr on reload', () => {
     const blob = v2Blob({
       languages: 'both',
       profiles: [
@@ -118,7 +119,7 @@ describe('loadAppState', () => {
       ],
     });
     const state = loadAppState(NOW, memoryDriver({ [STORAGE_KEY]: blob }));
-    expect(profileLanguageSetting(state, 'a')).toBe('en');
+    expect(profileLanguageSetting(state, 'a')).toBe('fr');
     expect(profileLanguageSetting(state, 'b')).toBe('fr');
   });
 
@@ -135,19 +136,21 @@ describe('loadAppState', () => {
     expect(state.profiles.map((p) => p.difficulty)).toEqual(['regular', 'regular']);
   });
 
-  it('legacy ar_state without langs defaults both', () => {
+  it('legacy ar_state without langs defaults to fr', () => {
     const legacy = { profiles: [{ id: 'a', name: 'x', avatar: 'y', mode: 'little' }] };
     const state = loadAppState(NOW, memoryDriver({ [LEGACY_STORAGE_KEY]: JSON.stringify(legacy) }));
-    expect(state.profiles[0].languages).toBe('both');
+    expect(state.profiles[0].languages).toBe('fr');
   });
 });
 
 describe('profileLanguageSetting', () => {
   const base = (): AppState => defaultAppState();
 
-  it('reads the profile value first', () => {
+  it('reads the profile value first, including an in-memory test seed of en', () => {
     const s = base();
     s.settings.languages = 'en';
+    s.profiles[1].languages = 'en';
+    expect(profileLanguageSetting(s, 'b')).toBe('en');
     s.profiles[1].languages = 'fr';
     expect(profileLanguageSetting(s, 'b')).toBe('fr');
   });
@@ -159,12 +162,12 @@ describe('profileLanguageSetting', () => {
     expect(profileLanguageSetting(s, 'a')).toBe('en');
   });
 
-  it('falls back to both for an unknown profile or no usable value', () => {
+  it('falls back to fr for an unknown profile or no usable value', () => {
     const s = base();
     delete s.profiles[0].languages;
     (s.settings as { languages?: unknown }).languages = undefined;
-    expect(profileLanguageSetting(s, 'a')).toBe('both');
-    expect(profileLanguageSetting(s, 'zzz')).toBe('both');
+    expect(profileLanguageSetting(s, 'a')).toBe('fr');
+    expect(profileLanguageSetting(s, 'zzz')).toBe('fr');
   });
 });
 
@@ -182,16 +185,16 @@ describe('profileStartPrefs', () => {
 describe('seedProfileLanguage', () => {
   it('sets the active profile language and the deprecated global value, leaving the other profile alone', () => {
     const s = defaultAppState();
-    seedProfileLanguage(s, 'b', 'fr');
-    expect(profileLanguageSetting(s, 'b')).toBe('fr');
-    expect(profileLanguageSetting(s, 'a')).toBe('both');
-    expect(s.settings.languages).toBe('fr');
+    seedProfileLanguage(s, 'b', 'en');
+    expect(profileLanguageSetting(s, 'b')).toBe('en');
+    expect(profileLanguageSetting(s, 'a')).toBe('fr');
+    expect(s.settings.languages).toBe('en');
   });
 
-  it('with no profile selected, sets only the global fallback', () => {
+  it('with no profile selected, sets only the global fallback and does not coerce', () => {
     const s = defaultAppState();
     seedProfileLanguage(s, null, 'en');
     expect(s.settings.languages).toBe('en');
-    expect(s.profiles.map((p) => p.languages)).toEqual(['both', 'both']);
+    expect(s.profiles.map((p) => p.languages)).toEqual(['fr', 'fr']);
   });
 });

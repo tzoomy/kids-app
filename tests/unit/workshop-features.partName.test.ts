@@ -1,6 +1,6 @@
-// Workshop part names on pickup (docs/specs/workshop-features.md AC-21; lead scope add 2026-12-02 after #141): picking a part up says its
-// name in the profile's language setting (en / fr; 'both' alternates en and fr; a missing clip falls back to the other learning language,
-// then Hebrew), through the single AudioManager queue (it never cuts or overlaps a line), with a debounce on repeated pickups.
+// Workshop part names on pickup (docs/specs/workshop-features.md AC-21; French-first, Maor 2026-12-05): picking a part up says its
+// name in French (Hebrew last only if the French clip is missing; English and the old `both` path are dropped), through the single
+// AudioManager queue (it never cuts or overlaps a line), with a debounce on repeated pickups.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -65,12 +65,12 @@ describe('workshop-features part names on pickup', () => {
     vi.useRealTimers();
   });
 
-  it('[AC-21] the language order follows the profile setting: en, fr, and both alternating en / fr per spoken pickup; Hebrew is the last fallback', () => {
-    expect(partNameLangs('en', 0)).toEqual(['en', 'fr', 'he']);
-    expect(partNameLangs('fr', 0)).toEqual(['fr', 'en', 'he']);
-    expect(partNameLangs('both', 0)).toEqual(['en', 'fr', 'he']);
-    expect(partNameLangs('both', 1)).toEqual(['fr', 'en', 'he']);
-    expect(partNameLangs('both', 2)).toEqual(['en', 'fr', 'he']);
+  it('[AC-21] names are French first, Hebrew last; the setting and pickup count no longer change the order', () => {
+    expect(partNameLangs('en', 0)).toEqual(['fr', 'he']);
+    expect(partNameLangs('fr', 0)).toEqual(['fr', 'he']);
+    expect(partNameLangs('both', 0)).toEqual(['fr', 'he']);
+    expect(partNameLangs('both', 1)).toEqual(['fr', 'he']);
+    expect(partNameLangs('both', 2)).toEqual(['fr', 'he']);
   });
 
   it('[AC-21] the clip is the manifest\'s vo-<lang>-part-<kind> (#141 ids, no new lines); a missing language falls back; no clip at all = silence', () => {
@@ -88,14 +88,14 @@ describe('workshop-features part names on pickup', () => {
     expect(partNameClip('bell', ['fr', 'en', 'he'], real)).toBeNull();
   });
 
-  it('[AC-21] a pickup requests the right id per language setting', async () => {
+  it('[AC-21] a pickup requests the French name regardless of the profile setting', async () => {
     vi.useFakeTimers();
     const en = setup('en');
-    expect(en.voice.onPickup('ramp', 'ramp')).toBe('vo-en-part-ramp');
+    expect(en.voice.onPickup('ramp', 'ramp')).toBe('vo-fr-part-ramp');
     const fr = setup('fr');
     expect(fr.voice.onPickup('domino1', 'domino')).toBe('vo-fr-part-domino');
     const both = setup('both');
-    expect(both.voice.onPickup('ramp', 'ramp')).toBe('vo-en-part-ramp');
+    expect(both.voice.onPickup('ramp', 'ramp')).toBe('vo-fr-part-ramp');
     await vi.advanceTimersByTimeAsync(PART_NAME_DEBOUNCE_MS + 1000);
     expect(both.voice.onPickup('scissors', 'scissors')).toBe('vo-fr-part-scissors');
     // A part with no recorded name says nothing.
@@ -107,9 +107,9 @@ describe('workshop-features part names on pickup', () => {
     const s = setup('en');
     void s.audio.play(req('vo-he-hint-look-long'));
     await vi.advanceTimersByTimeAsync(1000);
-    expect(s.voice.onPickup('ramp', 'ramp')).toBe('vo-en-part-ramp');
+    expect(s.voice.onPickup('ramp', 'ramp')).toBe('vo-fr-part-ramp');
     await vi.runAllTimersAsync();
-    expect(s.log.map((l) => l.id)).toEqual(['vo-he-hint-look-long', 'vo-en-part-ramp']);
+    expect(s.log.map((l) => l.id)).toEqual(['vo-he-hint-look-long', 'vo-fr-part-ramp']);
     expect(s.log[0].end).toBe(3000 + s.log[0].start);
     expect(s.log[1].start).toBeGreaterThanOrEqual(s.log[0].end!);
     expect(s.maxActive()).toBe(1);
@@ -139,7 +139,7 @@ describe('workshop-features part names on pickup', () => {
   it('[AC-21] the setting is read at each pickup (a parent change applies at the next pickup)', async () => {
     vi.useFakeTimers();
     const s = setup('en');
-    expect(s.voice.onPickup('ramp', 'ramp')).toBe('vo-en-part-ramp');
+    expect(s.voice.onPickup('ramp', 'ramp')).toBe('vo-fr-part-ramp');
     await vi.advanceTimersByTimeAsync(PART_NAME_DEBOUNCE_MS + 1000);
     s.setLang('fr');
     expect(s.voice.onPickup('ramp', 'ramp')).toBe('vo-fr-part-ramp');

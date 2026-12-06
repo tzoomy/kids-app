@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { baseSizeFor } from '../../src/game/baseSize';
 import { gameHintLineId, isGameHintDelivered } from '../../src/content/gameHints';
-import { KIT_BUTTON_CSS_PX, KIT_MARGIN_CSS_PX, Wiggler, bipHelp, createHintFloor, kitPlacement } from '../../src/ui/chromeKit';
+import type { SpeechRequest } from '../../src/core/audio/types';
+import { KIT_BUTTON_CSS_PX, KIT_MARGIN_CSS_PX, Wiggler, bipHelp, createHelpLadder, createHintFloor, kitPlacement, type BipHelpDeps } from '../../src/ui/chromeKit';
 
 const VIEWPORTS: ReadonlyArray<[number, number]> = [
   [1280, 800],
@@ -108,31 +109,67 @@ describe('[AC-05] Wiggler', () => {
   });
 });
 
-describe('[AC-03] bipHelp, delivered clip', () => {
-  test('[AC-03] wiggles and plays the game hint in Hebrew; the same request for age 2 and age 5', async () => {
+/** Deps for a Bip with the French-first ladder; `third` advances the ladder to step 3 (Hebrew) first. */
+function ladderDeps(over: Partial<BipHelpDeps> & Pick<BipHelpDeps, 'audio' | 'wiggle'>, third = false): BipHelpDeps {
+  const ladder = createHelpLadder();
+  if (third) {
+    ladder.next('g');
+    ladder.next('g');
+  }
+  return {
+    lineId: 'vo-he-game-shadow-match-hint',
+    text: 'he text',
+    fr: [
+      { lineId: 'vo-fr-game-shadow-match-hint', text: 'fr 1' },
+      { lineId: 'vo-fr-game-shadow-match-hint-2', text: 'fr 2' },
+    ],
+    ladder,
+    ladderKey: 'g',
+    isDelivered: () => true,
+    ...over,
+  };
+}
+
+describe('[AC-16] help ladder', () => {
+  test('[AC-16] createHelpLadder: steps 1, 2, 3, 3; another key or a pause of idleMs starts over; reset starts over', () => {
+    let t = 0;
+    const l = createHelpLadder({ idleMs: 1000, now: () => t });
+    expect([l.next('a'), l.next('a'), l.next('a'), l.next('a')]).toEqual([1, 2, 3, 3]);
+    expect(l.next('b')).toBe(1);
+    expect(l.next('b')).toBe(2);
+    t += 1500;
+    expect(l.next('b')).toBe(1);
+    l.next('b');
+    l.reset();
+    expect(l.next('b')).toBe(1);
+  });
+});
+
+describe('[AC-03] bipHelp, the French-first ladder', () => {
+  test('[AC-03] wiggles each tap; tap 1 and 2 play French help (fr-FR), tap 3 and later the Hebrew clip; the same for age 2 and age 5', async () => {
     const play = vi.fn().mockResolvedValue(true);
     const wiggle = vi.fn();
-    const lineId = 'vo-he-game-shadow-match-hint';
-    await bipHelp({ lineId, text: 'x', isDelivered: () => true, audio: { play }, wiggle });
-    await bipHelp({ lineId, text: 'x', isDelivered: () => true, audio: { play }, wiggle });
-    expect(wiggle).toHaveBeenCalledTimes(2);
-    expect(play).toHaveBeenNthCalledWith(1, { lineId, lang: 'he', text: 'x' });
-    expect(play.mock.calls[0]).toEqual(play.mock.calls[1]);
+    const d = ladderDeps({ audio: { play }, wiggle });
+    for (let i = 0; i < 4; i++) await bipHelp(d);
+    expect(wiggle).toHaveBeenCalledTimes(4);
+    expect(play).toHaveBeenNthCalledWith(1, { lineId: 'vo-fr-game-shadow-match-hint', lang: 'fr', text: 'fr 1' });
+    expect(play).toHaveBeenNthCalledWith(2, { lineId: 'vo-fr-game-shadow-match-hint-2', lang: 'fr', text: 'fr 2' });
+    expect(play).toHaveBeenNthCalledWith(3, { lineId: 'vo-he-game-shadow-match-hint', lang: 'he', text: 'he text' });
+    expect(play.mock.calls[2]).toEqual(play.mock.calls[3]);
   });
 });
 
 describe('[AC-03] bipHelp, the game is told when the hint takes the floor', () => {
-  test('[AC-03] onStart runs before the request and onEnd after it, also when playback rejects; neither runs for a missing clip', async () => {
+  test('[AC-03] onStart runs before the request and onEnd after it, also when playback rejects; neither runs while the game does not allow help', async () => {
     const order: string[] = [];
-    const mk = (delivered: boolean, reject: boolean) => ({
-      lineId: 'vo-he-game-shadow-match-hint',
-      text: '',
-      isDelivered: () => delivered,
-      audio: { play: async () => { order.push('play'); if (reject) throw new Error('x'); } },
-      wiggle: () => order.push('wiggle'),
-      onStart: () => order.push('start'),
-      onEnd: () => order.push('end'),
-    });
+    const mk = (allowed: boolean, reject: boolean) =>
+      ladderDeps({
+        allowed: () => allowed,
+        audio: { play: async () => { order.push('play'); if (reject) throw new Error('x'); } },
+        wiggle: () => order.push('wiggle'),
+        onStart: () => order.push('start'),
+        onEnd: () => order.push('end'),
+      });
     await bipHelp(mk(true, false));
     expect(order).toEqual(['wiggle', 'start', 'play', 'end']);
     order.length = 0;
@@ -142,40 +179,66 @@ describe('[AC-03] bipHelp, the game is told when the hint takes the floor', () =
     await bipHelp(mk(false, false));
     expect(order).toEqual(['wiggle']);
   });
+
+  test('[AC-03] a tap the game does not allow does not advance the ladder', async () => {
+    const play = vi.fn().mockResolvedValue(true);
+    let allowed = false;
+    const d = ladderDeps({ allowed: () => allowed, audio: { play }, wiggle: () => {} });
+    await bipHelp(d);
+    await bipHelp(d);
+    expect(play).not.toHaveBeenCalled();
+    allowed = true;
+    await bipHelp(d);
+    expect(play.mock.calls[0]![0]).toMatchObject({ lineId: 'vo-fr-game-shadow-match-hint', lang: 'fr' });
+  });
 });
 
-describe('[AC-04] bipHelp, missing clip', () => {
+describe('[AC-04] bipHelp, missing Hebrew clip', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  test('[AC-04] not delivered: wiggle only, no audio request at all, nothing thrown or logged', async () => {
+  test('[AC-04] French help needs no clip: tap 1 and 2 always request French (device fr-FR TTS plays it)', async () => {
+    const play = vi.fn().mockResolvedValue(true);
+    const d = ladderDeps({ isDelivered: () => false, audio: { play }, wiggle: () => {} });
+    await bipHelp(d);
+    await bipHelp(d);
+    expect(play.mock.calls.map((c) => (c[0] as SpeechRequest).lang)).toEqual(['fr', 'fr']);
+  });
+
+  test('[AC-04] tap 3, Hebrew clip not delivered: the Hebrew text plays as device TTS', async () => {
+    const play = vi.fn().mockResolvedValue(true);
+    await bipHelp(ladderDeps({ isDelivered: () => false, audio: { play }, wiggle: () => {} }, true));
+    expect(play).toHaveBeenCalledWith({ lineId: 'vo-he-game-shadow-match-hint', lang: 'he', text: 'he text' });
+  });
+
+  test('[AC-04] tap 3, no Hebrew clip and no Hebrew text: wiggle only, no audio request, nothing thrown or logged', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const play = vi.fn();
     const wiggle = vi.fn();
-    await expect(bipHelp({ lineId: 'vo-he-game-shadow-match-hint', text: '', isDelivered: () => false, audio: { play }, wiggle })).resolves.toBeUndefined();
+    await expect(bipHelp(ladderDeps({ text: '', isDelivered: () => false, audio: { play }, wiggle }, true))).resolves.toBeUndefined();
     expect(wiggle).toHaveBeenCalledTimes(1);
     expect(play).not.toHaveBeenCalled();
     expect(err).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
   });
 
-  test('[AC-04] a real catalog key the manifest does not deliver (animal-restaurant) takes the missing-clip path: wiggle only, no request', async () => {
+  test('[AC-04] a real catalog key the manifest does not deliver (animal-restaurant) takes the same path on tap 3: wiggle only without Hebrew text', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const play = vi.fn();
     const wiggle = vi.fn();
     const lineId = gameHintLineId('animal-restaurant');
-    await bipHelp({ lineId, text: '', isDelivered: isGameHintDelivered, audio: { play }, wiggle });
+    await bipHelp(ladderDeps({ lineId, text: '', isDelivered: isGameHintDelivered, audio: { play }, wiggle }, true));
     expect(wiggle).toHaveBeenCalledTimes(1);
     expect(play).not.toHaveBeenCalled();
     expect(err).not.toHaveBeenCalled();
   });
 
-  test('[AC-04] delivered but playback rejects or throws: swallowed, still only the wiggle, no console output', async () => {
+  test('[AC-04] playback rejects or throws: swallowed, no console output', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const wiggle = vi.fn();
     for (const play of [vi.fn().mockRejectedValue(new Error('404')), vi.fn(() => { throw new Error('sync'); })]) {
-      await expect(bipHelp({ lineId: 'vo-he-game-shadow-match-hint', text: '', isDelivered: () => true, audio: { play }, wiggle })).resolves.toBeUndefined();
+      await expect(bipHelp(ladderDeps({ audio: { play }, wiggle }))).resolves.toBeUndefined();
     }
     expect(wiggle).toHaveBeenCalledTimes(2);
     expect(err).not.toHaveBeenCalled();

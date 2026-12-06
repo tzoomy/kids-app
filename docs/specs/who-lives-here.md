@@ -3,6 +3,16 @@
 Status: **approved** — approved for build by Maor (continuous mode, 2026-11-13).
 Pass in progress: **1**
 
+## French-first (2026-12-05)
+
+**This section overrides any older text below that says a kid-facing line is Hebrew or English, or that it follows the English/French/both language setting.** Decided by Maor on 2026-12-05 (lane H of the French-first rollout):
+
+- Every kid-facing spoken or displayed line of this game is **French only**, on both age tracks (age 2 and age 5): intro, ask, hint, help, wrong, success, praise, retry and leisure-earned. English is dropped from play (the EN assets stay in place, unused). The round language is forced to `fr` (`frenchOnly(languageSetting())` in `src/games/natureScience/frLines.ts`).
+- Specific to this game: the ask, correct, wrong, help and mystery lines are French (`habitat.ask.fr`, `habitat.correct.fr`, `habitat.wrong.fr`, `habitat.help.fr`, `habitat.mystery.ask.fr`) and replace the Hebrew `habitat.*.he` lines.
+- Hebrew stays only in the shell: the parent area, picker and menu labels, and robot Bip's help on the 3rd help (ladder FR, FR, Hebrew).
+- French lines have new ids with a `.fr` suffix where the text is new, so no recorded clip hash is invalidated. Until clips are recorded (lane J), they play on the device `fr-FR` voice.
+- Shared French praise, retry and leisure-earned lines live in `src/games/natureScience/frLines.ts` (`nature.praise.<i>.fr`, `nature.retry.<i>.fr`, `nature.leisureEarned.fr`).
+
 ## Summary
 
 In Who Lives Here? (`מי גר כאן?`), a friendly animal stands on the path and the child taps the home where it lives (pond, nest, tree hollow, burrow, doghouse, or beehive). Each correct tap walks the animal home with a warm reaction, a round is 3 animals, and a finished round earns a star. The child learns to match a creature to its habitat and picks up English and French animal and home words. The game sits in Nature Lab next to Who's Hiding?, and Nature Lab's building opens the three-station trail picker (Who's Hiding?, Seed to Flower, Who Lives Here?).
@@ -110,7 +120,7 @@ By default, Pass-1 criteria do not require polished animation or new recorded cl
 
 Basic animation and device TTS only. All art already exists on `main`; nothing new is requested from Gemini.
 
-- **Asset paths and manifest keys (existing):** `public/art/homes/<home>-back.svg` and `-front.svg` (keys `home-<home>-back|front`, homes `pond`, `nest`, `tree-hollow`, `burrow`, `kennel`, `hive`); `public/art/scenes/habitats/bg-landscape.svg` and `bg-portrait.svg` (keys `habitats-bg-landscape|portrait`); animal rigs `frog`, `bird`, `owl`, `bee` (`HABITAT_ANIMAL_RIGS`) and `rabbit`, `dog` (`ANIMAL_RIGS`), drawn by `Character`.
+- **Asset paths and manifest keys (existing):** `public/art/homes/<home>-back.webp` and `-front.webp` (image-model WebP since T-77, loaded with `load.image` and sized with `setDisplaySize`; keys `home-<home>-back|front`, homes `pond`, `nest`, `tree-hollow`, `burrow`, `kennel`, `hive`); `public/art/scenes/habitats/bg-landscape.svg` and `bg-portrait.svg` (keys `habitats-bg-landscape|portrait`); animal rigs `frog`, `bird`, `owl`, `bee` (`HABITAT_ANIMAL_RIGS`) and `rabbit`, `dog` (`ANIMAL_RIGS`), drawn by `Character`.
 - **Placeholders used (procedural, no new files):** the grassy "path" patch under the current animal; the glow and pulse highlight behind a home; the Nature Lab picker cards reuse `art/scenes/hiding/bg-landscape.svg` (Who's Hiding?) and `art/scenes/habitats/bg-landscape.svg` (Who Lives Here?) through the picker placeholder mechanism; home art is also drawn with the procedural fallback shape when a texture is missing.
 - **SVG contract:** unchanged (no new SVG).
 - **Layout:** landscape and portrait via `computeHabitatLayout` (reuses `computeSortingLayout` for the slots and the animal stage). Tap targets: **Decided by the owner (2026-11-13):** minimum 64 CSS px; never shrink them.
@@ -156,3 +166,5 @@ Only after Maor approves the finished Pass 1.
 - `2026-11-14` — after the station trail (#69) landed on main: the Nature Lab picker is the 3-station trail built from `WORLD_GAMES` (Who's Hiding?, Seed to Flower, Who Lives Here?); AC-16 and AC-20 reworded to match; no new hook — minor
 - `2026-11-24` — voice-text hygiene: `habitat.help.he` spells the feminine imperative `הקישי` (was `הקשי`, misread by TTS); no other change — minor
 - `2026-11-24` — Wave 2 age-5 stretch: L9–L10 "mystery animal" (hidden animal, two-clue riddle, clue after a miss; L10 voice only); age-5 `max` 8 → 10, age 2 unchanged (ceiling 4); `getHabitatInfo` gains `animalHidden` and `request: 'mystery'`; 3 ACs added (AC-21 to AC-23) — substantive
+- 2026-12-05 — French-first (lane H): ask, correct, wrong, help and mystery lines are French only; the Hebrew habitat lines are no longer played — substantive
+- `2026-12-05` — home art (T-77 batch A): the 12 home layers are image-model WebP (same keys, same manifest sizes, same 84% feet line); no AC change — minor

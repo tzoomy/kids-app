@@ -15,7 +15,7 @@ ported L2-L4, new L5-L6). The older "L5-L34" wording meant "30 more on top of L1
 ## Who plays it
 
 Two girls, about 2.5 and 5 years old, on a family tablet (landscape first). Neither reads: no on-screen text. Help is by voice
-(Bip, Hebrew), glow, ghost parts and markers. One machine per level, one sleeper to wake, one Play button. A level should be
+(Bip, French-first: `vo.help` twice, then the Hebrew `ear` line on the 3rd tap; the look line is `vo-fr-robot-regarde`; the bravo is French), glow, ghost parts and markers. One machine per level, one sleeper to wake, one Play button. A level should be
 winnable by the 5-year-old alone in about 1-3 minutes. **Band 1 must be playable by the 2.5-year-old** (a parent may sit next to
 her, but the level itself must not need reading, discovering a hidden gesture or choosing between look-alike parts at first).
 
@@ -101,13 +101,15 @@ the basket as the goal, the standing plank, three tight sockets, a decoy). Band 
 
 | What | Clips | Rule |
 |---|---|---|
-| Hebrew `ear` hint per level (Bip) | 27 | one per new level: L1 and L5-L30; L2-L4 keep their recorded lines |
+| French `vo.help` (2 lines per level, Bip) | ~54 | first two help taps; L2-L4 included; Gemini records within the free quota |
+| Hebrew `ear` hint per level (Bip), 3rd help tap | 27 | one per new level: L1 and L5-L30; L2-L4 keep their recorded Hebrew lines |
 | French sleeper win lines | ~15 | shared inside a band (a sleeper reuses its line across a band; new lines for new sleepers and band ends) |
-| Shared Hebrew mechanic hints (Bip) | ~6 | flip, decoy ("not this one"), two parts, free placement, rotation, hidden markers |
-| **Total** | **~48** | |
+| Shared mechanic hints (Bip) | ~6 | flip, decoy, two parts, free placement, rotation, hidden markers (French-first; Hebrew only if a 3rd-tap `ear` is used) |
+| Shared look / bravo | 2 | look: `vo-fr-robot-regarde`; bravo: French |
+| **Total** | **recount in the voice lane** | the old ~48 cap was Hebrew-first; French `vo.help` is additional |
 
-Not recorded: per-level intros, fail lines, part names, English. Reused as is: `vo-he-hint-look`, `vo-he-win-bravo`,
-`vo-he-robot-breathe`, the existing part names and the L2-L4 lines. Audio is Gemini's lane; any paid TTS needs Maor's approval
+Not recorded: per-level intros, fail lines, part names, English. Reused as is: `vo-fr-robot-regarde`, the French bravo,
+`vo-he-robot-breathe`, the existing part names and the L2-L4 Hebrew `ear` lines. Audio is Gemini's lane; any paid TTS needs Maor's approval
 first (nothing is spent by this plan).
 
 ## Engine gaps (what Bands 2-5 need before they can be built)

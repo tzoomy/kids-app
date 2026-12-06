@@ -212,6 +212,8 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['src/content/games/travel-suitcase.json'])).toEqual(expected);
     expect(selectAffectedE2e(['public/art/props/suitcase-back.svg'])).toEqual(expected);
     expect(selectAffectedE2e(['public/art/props/suitcase-front.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/suitcase-back.webp'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/suitcase-front.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/travel-suitcase.round.test.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/anim/sortPackMotion.ts'])).toEqual([
       'tests/e2e/sorting-beds.journey.spec.ts',
@@ -326,8 +328,8 @@ describe('affected e2e selection', () => {
     const expected = ['tests/e2e/magic-magnet.journey.spec.ts', 'tests/e2e/science-world.map.spec.ts'];
     expect(selectAffectedE2e(['src/games/magicMagnet/MagnetScene.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/content/games/magic-magnet.json'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/magnet/magnet.svg'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/magnet/nail.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/magnet/magnet.webp'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/magnet/nail.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/magic-magnet.machine.test.ts'])).toEqual(expected);
   });
 
@@ -370,7 +372,8 @@ describe('affected e2e selection', () => {
   it('credits content and UI select the credits spec', () => {
     expect(selectAffectedE2e(['src/content/credits.json'])).toEqual(['tests/e2e/credits.spec.ts']);
     expect(selectAffectedE2e(['src/content/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts']);
-    expect(selectAffectedE2e(['src/ui/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts']);
+    // home-workshop.parent.spec taps `credits-back` (system Back on credits, home-workshop AC-20), so it reaches credits.ts too.
+    expect(selectAffectedE2e(['src/ui/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts']);
   });
 
   it('a core/engine change selects the full e2e suite', () => {
@@ -491,7 +494,7 @@ describe('affected e2e selection', () => {
   });
 
   it('only keeps selected specs that exist when an existing list is supplied (deleted specs)', () => {
-    expect(selectAffectedE2e(['tests/e2e/gone.spec.ts', 'src/ui/credits.ts'], specsOnDisk)).toEqual(['tests/e2e/credits.spec.ts']);
+    expect(selectAffectedE2e(['tests/e2e/gone.spec.ts', 'src/ui/credits.ts'], specsOnDisk)).toEqual(['tests/e2e/credits.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts']);
   });
 
   it('normalises Windows-style separators and blank lines in parsed input', () => {

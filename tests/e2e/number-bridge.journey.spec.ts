@@ -103,6 +103,8 @@ test.describe('number bridge', () => {
     expect(await getActiveScenes(page)).not.toContain('NumberBridgeScene');
 
     // Return to Number Garden picker and verify Sorting Beds still opens.
+    // Back reopened the Number Garden trail: close it first, then tap the building on the same map session.
+    await tapTestId(page, 'game-picker-close');
     await waitForBuildingStable(page, 'number-garden');
     const gardenHit = await getBuildingHit(page, 'number-garden');
     expect(gardenHit).not.toBeNull();

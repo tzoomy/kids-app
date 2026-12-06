@@ -68,8 +68,17 @@ export function computeMemoryGrid(count: number, width: number, height: number, 
   return { landscape, cols, rows, card, gap, slots, area };
 }
 
+export interface PickerModeSlot {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface PickerChrome {
   landscape: boolean;
+  /** Two Hebrew mode cards at the top of the picker: identical (right in RTL) and related (left). */
+  modes: { identical: PickerModeSlot; related: PickerModeSlot };
   prompt: { x: number; y: number; font: number };
   counts: Array<{ count: MemoryPairCount; x: number; y: number; size: number }>;
   scroll: GridRect;
@@ -83,7 +92,17 @@ export function computePickerChrome(width: number, height: number, kit: KitPlace
   const right = landscape ? Math.min(width - SIDE, kit.bip.x - kit.bip.size / 2 - KIT_GAP) : width - SIDE;
   const backBottom = kit.back.y + kit.back.size / 2;
   const promptFont = 28;
-  const promptY = backBottom + 8 + promptFont / 2;
+  // Compact mode row under the back button; count-chip and action-button sizes stay as they were.
+  const modeGap = 16;
+  const modeH = Math.min(56, Math.max(40, Math.round(Math.min(width, height) * 0.055)));
+  const modeW = Math.min(300, (right - SIDE - modeGap) / 2);
+  const modeY = backBottom + 8 + modeH / 2;
+  const modeMid = (SIDE + right) / 2;
+  const modes = {
+    identical: { x: modeMid + modeGap / 2 + modeW / 2, y: modeY, w: modeW, h: modeH },
+    related: { x: modeMid - modeGap / 2 - modeW / 2, y: modeY, w: modeW, h: modeH },
+  };
+  const promptY = modeY + modeH / 2 + 8 + promptFont / 2;
   const countSize = Math.min(64, Math.max(44, Math.floor((right - SIDE) / (MEMORY_PAIR_COUNTS.length * 1.2))));
   const countY = promptY + promptFont / 2 + 8 + countSize / 2;
   const gap = countSize * 0.18;
@@ -113,6 +132,7 @@ export function computePickerChrome(width: number, height: number, kit: KitPlace
   const scrollTop = countY + countSize / 2 + 12;
   return {
     landscape,
+    modes,
     prompt: { x: (SIDE + right) / 2, y: promptY, font: promptFont },
     counts,
     scroll: { x: SIDE, y: scrollTop, width: right - SIDE, height: Math.max(80, scrollBottom - scrollTop) },

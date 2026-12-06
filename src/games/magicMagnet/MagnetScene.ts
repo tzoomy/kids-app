@@ -8,12 +8,12 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, MagicMagnetContent, MagnetObject } from '../../content/schema';
 import { loadMagicMagnet } from '../../content/loadContent';
-import { Juice, fxTextureKey } from '../../anim/juice';
+import { Juice, addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, tweenAsync, wait, wobble } from '../../anim/tweens';
-import { heLine } from '../../content/voiceLines';
-import { taskInstructionLang, type TaskTrack } from '../../core/audio/taskInstruction';
+import type { TaskTrack } from '../../core/audio/taskInstruction';
+import { FR_ONLY, frenchOnly, frGuidance, praiseFr } from '../natureScience/frLines';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
@@ -29,6 +29,7 @@ import {
 import {
   pickRoundObjects,
   planForLevel,
+  MAGNET_HELP_FR,
   questionLines,
   reactionLines,
   rightLine,
@@ -41,7 +42,7 @@ import {
   type MagnetPlan,
 } from './magnetRound';
 import type { MagnetInfo } from './magnetTypes';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: MagicMagnetContent | null = null;
 function content(): MagicMagnetContent {
@@ -142,7 +143,7 @@ export class MagnetScene extends Phaser.Scene {
   private ageConfig!: AgeTrackConfig;
   private layout!: Layout;
   private lang: Lang | null = null;
-  /** Age track: age 5 hears task asks in the round's learning language, age 2 stays Hebrew. */
+  /** Age track: picks the hint timing; both tracks hear French. */
   private track: TaskTrack = 'age5';
   private plan!: MagnetPlan;
   private magnet!: MagnetState;
@@ -328,13 +329,13 @@ export class MagnetScene extends Phaser.Scene {
     const c = content();
     this.sticksBtn = this.createPredictionButton(
       this.layout.buttonSticks,
-      c.linesHe.buttonSticks,
+      c.linesFr.buttonSticks,
       true,
       () => void this.onPredict(true),
     );
     this.notSticksBtn = this.createPredictionButton(
       this.layout.buttonNotSticks,
-      c.linesHe.buttonNotSticks,
+      c.linesFr.buttonNotSticks,
       false,
       () => void this.onPredict(false),
     );
@@ -498,8 +499,8 @@ export class MagnetScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('magic-magnet', homeGameHintLang(this.context.languageSetting()), { lineId: 'magnet.help.he', lang: 'he', text: content().helpTextHe }));
-    this.context.shell.showHelp(content().helpTextHe, () => {
+    void this.speak(homeGameHintRequest('magic-magnet', FR_ONLY, frGuidance(MAGNET_HELP_FR.lineId, MAGNET_HELP_FR.text)));
+    this.context.shell.showHelp(MAGNET_HELP_FR.text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       this.context.audio.stopAll();
@@ -561,7 +562,7 @@ export class MagnetScene extends Phaser.Scene {
     this.lang = nextRoundLanguage(
       this.lang,
       this.lang === null || this.skills.atRoundBoundary(this.lang),
-      this.context.languageSetting(),
+      frenchOnly(this.context.languageSetting()),
     );
     this.levelNo = this.skills.level(this.lang);
     this.plan = planForLevel(c.adaptive.levels[this.levelNo - 1]);
@@ -613,7 +614,6 @@ export class MagnetScene extends Phaser.Scene {
         targetId: this.currentTarget()?.id,
         lang: this.lang,
         audioOnly: this.plan.audioOnly,
-        track: this.track,
       });
       if (lines.length > 0) void this.speakSequence(lines, token);
     };
@@ -637,7 +637,7 @@ export class MagnetScene extends Phaser.Scene {
   }
 
   private questionLinesFor(id: string): SpeechRequest[] {
-    return questionLines(content(), id, this.lang!, this.plan.audioOnly, this.track);
+    return questionLines(content(), id, this.lang!, this.plan.audioOnly);
   }
 
   /** Resolves when the prediction buttons have finished popping in, so taps are not lost mid-tween. */
@@ -741,7 +741,7 @@ export class MagnetScene extends Phaser.Scene {
     if (event.kind !== 'predicted') return;
 
     void this.updatePredictionUi(false);
-    void this.speakSequence([testLine(content(), taskInstructionLang(this.track, this.lang ?? 'en'))], this.visitToken);
+    void this.speakSequence([testLine(content(), this.lang ?? 'fr')], this.visitToken);
     this.scheduleHint();
   }
 
@@ -909,7 +909,7 @@ export class MagnetScene extends Phaser.Scene {
       // Free round complete: award one star, celebrate, drop stuck objects, start next round.
       this.ready = false;
       this.awardStar(tips.x, tips.y);
-      await this.speakSequence([...reactionLines(c, id, lang), heLine('praise.0')], token);
+      await this.speakSequence([...reactionLines(c, id, lang), praiseFr()], token);
       if (!alive()) return;
       await wait(this, ROUND_HOLD_MS);
       if (!alive()) return;
@@ -939,7 +939,7 @@ export class MagnetScene extends Phaser.Scene {
 
     if (event.roundComplete) {
       this.awardStar(fxPoint.x, fxPoint.y);
-      await this.speakSequence([...reactionLines(c, id, lang), feedback, heLine('praise.0')], token);
+      await this.speakSequence([...reactionLines(c, id, lang), feedback, praiseFr()], token);
       if (!alive()) return;
       await wait(this, ROUND_HOLD_MS);
       if (!alive()) return;
@@ -999,7 +999,7 @@ export class MagnetScene extends Phaser.Scene {
       finish();
       return;
     }
-    const star = this.trackTransient(this.add.image(fromX, fromY, fxTextureKey(this, 'star')).setDepth(DEPTH.flying).setScale(0.9));
+    const star = this.trackTransient(addFxImage(this, fromX, fromY, 'star', 0.9).setDepth(DEPTH.flying));
     void flyArc(this, star, target.x, target.y, { duration: 650, height: 120, endScale: 0.55, spin: 180 }).then(() => {
       this.destroyObject(star);
       finish();

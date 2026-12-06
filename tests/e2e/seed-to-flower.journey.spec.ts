@@ -7,6 +7,7 @@ import {
   readBalanceSec,
   readStarCount,
   seedSeedFlowerLevel,
+  tapBuildingOnMap,
   tapRect,
   tapTestId,
   tapWorldBuilding,
@@ -78,8 +79,12 @@ test.describe('seed to flower', () => {
 
     await tapTestId(page, 'hud-back');
     await waitForScene(page, 'MapScene');
+    // Back reopens the Nature Lab trail; close it, then tap the building again on the same map session (no reload).
+    await expect(page.locator('[data-testid="station-trail"]')).toBeVisible();
+    await tapTestId(page, 'game-picker-close');
+    await expect(page.locator('[data-testid="station-trail"]')).toHaveCount(0);
 
-    await tapWorldBuilding(page, 'profile-b', 'nature-lab');
+    await tapBuildingOnMap(page, 'nature-lab');
     await tapTestId(page, 'game-picker-who-is-hiding');
     await waitForScene(page, 'HidingScene');
   });
@@ -103,7 +108,7 @@ test.describe('seed to flower', () => {
     expect(info.mode).toBe('water-then-sun');
     const stars = await readStarCount(page);
     const balance = await readBalanceSec(page);
-    // [AC-fr-first] Age 5 hears the task intro in the round's learning language, never in Hebrew.
+    // [AC-fr-first] The task intro is French, never Hebrew.
     await expect
       .poll(async () => (await getSpokenLines(page)).some((l) => l.lineId === `seed.intro.ordered.${info.language}` && l.lang === info.language))
       .toBe(true);
@@ -113,9 +118,9 @@ test.describe('seed to flower', () => {
     await tapRect(page, info.sun);
     const nudged = await waitForPlant(page, (i) => i.lastEvent === 'needs-water', 'no needs-water nudge');
     expect(nudged.stageIndex).toBe(0);
-    // The miss nudge stays Hebrew (pending Maor decision: Hebrew help/replay on a miss for French-first age 5).
+    // The miss nudge is French too (Maor 2026-12-05: Hebrew is only Bip's third help).
     await expect
-      .poll(async () => (await getSpokenLines(page, spokenBefore)).some((l) => l.lineId === 'seed.needWater.he' && l.lang === 'he'))
+      .poll(async () => (await getSpokenLines(page, spokenBefore)).some((l) => l.lineId === 'seed.needWater.fr' && l.lang === 'fr'))
       .toBe(true);
     expect(await readStarCount(page)).toBe(stars);
     expect(await readBalanceSec(page)).toBeGreaterThanOrEqual(balance);

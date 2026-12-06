@@ -15,8 +15,12 @@ import {
   buildDeck,
   isPairCount,
   nameLines,
+  pairById,
+  pairsOfKind,
   randomPairIds,
+  relationLine,
   type MemoryCard,
+  type MemoryMode,
   type MemoryPairCount,
 } from './deck';
 import { computeMemoryGrid, computePickerChrome, computePickerSlots, type MemoryGridLayout, type PickerChrome } from './layout';
@@ -72,6 +76,8 @@ function drawReplayIcon(g: Phaser.GameObjects.Graphics, w: number, h: number): v
 }
 
 const HE = {
+  identical: 'זוגות זהים',
+  related: 'זוגות ששייכים',
   prompt: 'כמה זוגות?',
   start: 'התחלה',
   surprise: 'הפתעה',
@@ -85,6 +91,7 @@ export class MemoryScene extends Phaser.Scene {
   private kit?: ChromeKitHandle;
   private hintFloor = createHintFloor({ onDuck: () => this.context.audio.stopAll(), onResume: () => {} });
   private phase: 'picker' | 'play' = 'picker';
+  private mode: MemoryMode = 'identical';
   private pairCount: MemoryPairCount = 4;
   private selected: string[] = [];
   private board: MemoryBoard | null = null;
@@ -107,7 +114,6 @@ export class MemoryScene extends Phaser.Scene {
   private ready = false;
   private ended = false;
   private celebrating = false;
-  private nameChain: Promise<void> = Promise.resolve();
   private onPointerDown = (p: Phaser.Input.Pointer) => this.handlePointerDown(p);
   private onPointerMove = (p: Phaser.Input.Pointer) => this.handlePointerMove(p);
   private onPointerUp = (p: Phaser.Input.Pointer) => this.handlePointerUp(p);
@@ -136,7 +142,6 @@ export class MemoryScene extends Phaser.Scene {
     this.views = [];
     this.overlay = [];
     this.buttons = { next: null, again: null };
-    this.nameChain = Promise.resolve();
 
     this.session = this.context.createLearningSession();
     this.session.start();
@@ -207,21 +212,26 @@ export class MemoryScene extends Phaser.Scene {
     return this.context.content.memory.pairs;
   }
 
+  private modePairs(): MemoryPair[] {
+    return pairsOfKind(this.pairs(), this.mode);
+  }
+
   private progress() {
     return loadMemoryProgress(window.localStorage, this.context.requireProfileId());
   }
 
   private persist(): void {
-    saveMemoryProgress(window.localStorage, this.context.requireProfileId(), this.pairCount, this.selected);
+    saveMemoryProgress(window.localStorage, this.context.requireProfileId(), this.pairCount, this.selected, this.mode);
   }
 
   private restoreOrRandomize(): void {
     const saved = this.progress();
-    const ids = new Set(this.pairs().map((p) => p.id));
+    this.mode = saved.mode;
+    const ids = new Set(this.modePairs().map((p) => p.id));
     const count = isPairCount(saved.pairCount) ? saved.pairCount : 4;
     const selected = saved.selected.filter((id) => ids.has(id));
     this.pairCount = count;
-    this.selected = selected.length === count ? selected : randomPairIds(this.pairs(), count, Math.floor(Math.random() * 2 ** 31));
+    this.selected = selected.length === count ? selected : randomPairIds(this.modePairs(), count, Math.floor(Math.random() * 2 ** 31));
     this.persist();
   }
 
@@ -275,7 +285,6 @@ export class MemoryScene extends Phaser.Scene {
     this.phase = 'picker';
     this.clearPlay();
     this.context.audio.stopAll();
-    this.nameChain = Promise.resolve();
     this.layoutPicker();
     this.events.once(Phaser.Scenes.Events.UPDATE, () => {
       this.ready = true;
@@ -302,6 +311,10 @@ export class MemoryScene extends Phaser.Scene {
     const layer = this.add.container(0, 0).setDepth(DEPTH.ui);
     this.pickerLayer = layer;
 
+    for (const kind of ['identical', 'related'] as const) {
+      layer.add(this.makeModeCard(kind, chrome.modes[kind]));
+    }
+
     const prompt = this.add
       .text(chrome.prompt.x, chrome.prompt.y, HE.prompt, {
         fontFamily: 'Noto Sans Hebrew, Noto Sans, sans-serif',
@@ -315,7 +328,7 @@ export class MemoryScene extends Phaser.Scene {
 
     const grid = this.add.container(chrome.scroll.x, chrome.scroll.y).setDepth(0);
     this.scrollGrid = grid;
-    const pairs = this.pairs();
+    const pairs = this.modePairs();
     const packed = computePickerSlots(pairs.length, chrome.scroll, chrome.landscape);
     const contentH = packed.rows > 0 ? packed.slot[packed.slot.length - 1].y + packed.slot[packed.slot.length - 1].h / 2 : 0;
     this.scrollMin = Math.min(0, chrome.scroll.height - contentH);
@@ -416,6 +429,38 @@ export class MemoryScene extends Phaser.Scene {
     g.strokeRoundedRect(-r, -r, size, size, size * 0.24);
   }
 
+  private makeModeCard(kind: MemoryMode, slot: { x: number; y: number; w: number; h: number }): Phaser.GameObjects.Container {
+    const { x, y, w, h } = slot;
+    const on = this.mode === kind;
+    const gfx = this.add.graphics();
+    const r = Math.min(w, h);
+    if (on) {
+      gfx.fillStyle(0xffe066, 1);
+      gfx.fillRoundedRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, r * 0.22);
+    }
+    gfx.fillStyle(0xb87d56, 1);
+    gfx.fillRoundedRect(-w / 2, -h / 2 + 3, w, h, r * 0.2);
+    gfx.fillStyle(on ? 0xfff1c2 : CREAM, 1);
+    gfx.fillRoundedRect(-w / 2, -h / 2, w, h, r * 0.2);
+    gfx.lineStyle(on ? 5 : 3, on ? 0xe6a817 : OUTLINE, 1);
+    gfx.strokeRoundedRect(-w / 2, -h / 2, w, h, r * 0.2);
+    const label = this.add
+      .text(0, 0, HE[kind], {
+        fontFamily: 'Noto Sans Hebrew, Noto Sans, sans-serif',
+        fontStyle: 'bold',
+        fontSize: `${Math.round(Math.min(h * 0.42, w * 0.14, 26))}px`,
+        color: '#3b2a22',
+        rtl: true,
+      })
+      .setOrigin(0.5);
+    const cell = this.add.container(x, y, [gfx, label]).setSize(w, h).setDepth(2).setInteractive({ useHandCursor: true });
+    cell.on('pointerup', () => {
+      if (this.drag?.moved) return;
+      this.setMode(kind);
+    });
+    return cell;
+  }
+
   private makePairCell(pair: MemoryPair, x: number, y: number, w: number, h: number): Phaser.GameObjects.Container {
     const selected = this.selected.includes(pair.id);
     const gfx = this.add.graphics();
@@ -468,12 +513,23 @@ export class MemoryScene extends Phaser.Scene {
     return cell;
   }
 
+  private setMode(mode: MemoryMode): void {
+    if (mode === this.mode) return;
+    this.context.sfx.tap();
+    this.session.reportInteraction();
+    this.mode = mode;
+    this.scrollY = 0;
+    this.selected = adjustSelection(this.modePairs(), this.selected, this.pairCount, Math.floor(Math.random() * 2 ** 31));
+    this.persist();
+    this.layoutPicker();
+  }
+
   private setPairCount(count: MemoryPairCount): void {
     if (count === this.pairCount) return;
     this.context.sfx.tap();
     this.session.reportInteraction();
     this.pairCount = count;
-    this.selected = adjustSelection(this.pairs(), this.selected, count, Math.floor(Math.random() * 2 ** 31));
+    this.selected = adjustSelection(this.modePairs(), this.selected, count, Math.floor(Math.random() * 2 ** 31));
     this.persist();
     this.layoutPicker();
   }
@@ -481,7 +537,7 @@ export class MemoryScene extends Phaser.Scene {
   private surprise(): void {
     this.context.sfx.tap();
     this.session.reportInteraction();
-    this.selected = randomPairIds(this.pairs(), this.pairCount, Math.floor(Math.random() * 2 ** 31));
+    this.selected = randomPairIds(this.modePairs(), this.pairCount, Math.floor(Math.random() * 2 ** 31));
     this.persist();
     this.layoutPicker();
   }
@@ -575,7 +631,6 @@ export class MemoryScene extends Phaser.Scene {
     this.clearOverlay();
     this.clearPicker();
     this.context.audio.stopAll();
-    this.nameChain = Promise.resolve();
     const seed = Math.floor(Math.random() * 2 ** 31);
     this.board = new MemoryBoard(buildDeck(this.pairs(), this.selected, seed));
     this.layoutCards(false);
@@ -683,6 +738,7 @@ export class MemoryScene extends Phaser.Scene {
     this.session.reportInteraction();
     this.context.sfx.tap();
     this.flip(index, true);
+    this.speakCard(index);
     if (result.kind === 'miss') {
       const token = this.generation;
       this.time.delayedCall(MISS_MS, () => {
@@ -691,6 +747,10 @@ export class MemoryScene extends Phaser.Scene {
         if (pair) pair.forEach((i) => this.flip(i, false));
       });
     } else if (result.kind === 'match') {
+      const pair = pairById(this.pairs(), this.board.cards[index].pairId);
+      const relation = pair && relationLine(pair);
+      // Queued after this card's FR + HE names (AC-18); the next flip's play() drops it if the child is already on.
+      if (relation) void this.context.audio.play({ ...relation, afterCurrent: true });
       this.onMatch(result.a, result.b, result.complete);
     }
   }
@@ -729,23 +789,18 @@ export class MemoryScene extends Phaser.Scene {
         juice.burst('sparkle', v.x, v.y);
         this.tweens.add({ targets: v.container, scaleX: 1.12, scaleY: 1.12, duration: 160, yoyo: true });
       }
-      this.speakNames(a, b);
       if (complete) this.time.delayedCall(900, () => token === this.generation && this.onRoundComplete());
     });
   }
 
-  private speakNames(a: number, b: number): void {
-    const items = [this.views[a].card.item];
-    const other = this.views[b].card.item;
-    if (other.id !== items[0].id) items.push(other);
-    const token = this.generation;
-    this.context.audio.stopAll();
-    this.nameChain = Promise.resolve();
-    for (const item of items) {
-      for (const line of nameLines(item)) {
-        this.nameChain = this.nameChain.then(() => (token === this.generation ? this.context.audio.play(line).then(() => undefined) : undefined));
-      }
-    }
+  /**
+   * Says the face-up card's name, French then Hebrew (AC-14). The French play() interrupts the previous card and drops
+   * its queued Hebrew name or relation sentence, so a fast second flip never stacks stale audio; the Hebrew waits its turn.
+   */
+  private speakCard(index: number): void {
+    const card = this.board?.cards[index];
+    if (!card) return;
+    nameLines(card.item).forEach((line, i) => void this.context.audio.play(i === 0 ? line : { ...line, afterCurrent: true }));
   }
 
   private onRoundComplete(): void {
@@ -761,7 +816,8 @@ export class MemoryScene extends Phaser.Scene {
     const juice = Juice.for(this);
     juice.burst('confetti', this.scale.width / 2, this.scale.height * 0.4);
     juice.burst('star', this.scale.width / 2, this.scale.height * 0.4);
-    void this.context.audio.play({ lineId: 'memory.praise.fr', lang: 'fr', text: 'Bravo !' });
+    // Queued so the last names and relation sentence are not clipped.
+    void this.context.audio.play({ lineId: 'memory.praise.fr', lang: 'fr', text: 'Bravo !', afterCurrent: true });
     for (const v of this.views) v.container.setAlpha(0.35);
     this.showEndButtons();
   }
@@ -850,6 +906,7 @@ export class MemoryScene extends Phaser.Scene {
     return {
       ready: this.ready && (this.phase === 'picker' || (!!this.board && this.views.length === this.board.cards.length)),
       phase: this.phase,
+      mode: this.mode,
       pairCount: this.pairCount,
       selected: [...this.selected],
       cards: this.views.map((v) => ({
@@ -868,6 +925,10 @@ export class MemoryScene extends Phaser.Scene {
       stars: state.stars,
       balanceSec: state.balanceSec,
       buttons: { start: textBtn(this.startBtn), surprise: textBtn(this.surpriseBtn), next: textBtn(this.chooseBtn), again: btn(this.buttons.again) },
+      modeCards: {
+        identical: this.phase === 'picker' && this.pickerChrome ? this.page(this.pickerChrome.modes.identical.x - this.pickerChrome.modes.identical.w / 2, this.pickerChrome.modes.identical.y - this.pickerChrome.modes.identical.h / 2, this.pickerChrome.modes.identical.w, this.pickerChrome.modes.identical.h) : null,
+        related: this.phase === 'picker' && this.pickerChrome ? this.page(this.pickerChrome.modes.related.x - this.pickerChrome.modes.related.w / 2, this.pickerChrome.modes.related.y - this.pickerChrome.modes.related.h / 2, this.pickerChrome.modes.related.w, this.pickerChrome.modes.related.h) : null,
+      },
       kit: this.kit?.info() ?? null,
     };
   }
