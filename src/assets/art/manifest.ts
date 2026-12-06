@@ -98,10 +98,10 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'prop-plate-shadow', url: 'art/props/plate-shadow.svg', width: 320, height: 60 },
 
   // FX (64x64)
-  { key: 'fx-star', url: 'art/fx/star.svg', width: 64, height: 64 },
-  { key: 'fx-sparkle', url: 'art/fx/sparkle.svg', width: 64, height: 64 },
-  { key: 'fx-heart', url: 'art/fx/heart.svg', width: 64, height: 64 },
-  { key: 'fx-crumb', url: 'art/fx/crumb.svg', width: 64, height: 64 },
+  { key: 'fx-star', url: 'art/fx/star.webp', width: 64, height: 64 },
+  { key: 'fx-sparkle', url: 'art/fx/sparkle.webp', width: 64, height: 64 },
+  { key: 'fx-heart', url: 'art/fx/heart.webp', width: 64, height: 64 },
+  { key: 'fx-crumb', url: 'art/fx/crumb.webp', width: 64, height: 64 },
 
   // Restaurant Scene
   { key: 'restaurant-bg-landscape', url: 'art/scenes/restaurant/bg-landscape.webp', width: 1600, height: 1000 },
@@ -279,14 +279,14 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'prop-monster-closed', url: 'art/props/monster-closed.svg', width: 300, height: 300 },
   { key: 'prop-monster-open', url: 'art/props/monster-open.svg', width: 300, height: 300 },
   // Language House Game Picker
-  { key: 'picker-card-animal-restaurant', url: 'art/ui/picker/card-animal-restaurant.svg', width: 640, height: 800 },
-  { key: 'picker-card-kitchen-orchestra', url: 'art/ui/picker/card-kitchen-orchestra.svg', width: 640, height: 800 },
-  { key: 'picker-close', url: 'art/ui/picker/close.svg', width: 128, height: 128 },
+  { key: 'picker-card-animal-restaurant', url: 'art/ui/picker/card-animal-restaurant.webp', width: 640, height: 800 },
+  { key: 'picker-card-kitchen-orchestra', url: 'art/ui/picker/card-kitchen-orchestra.webp', width: 640, height: 800 },
+  { key: 'picker-close', url: 'art/ui/picker/close.webp', width: 128, height: 128 },
   { key: 'picker-bg', url: 'art/ui/picker/bg.webp', width: 1600, height: 1000 },
   // Language House — Word Train (docs/specs/word-train.md)
-  { key: 'word-train-wagon', url: 'art/word-train/wagon.svg', width: 200, height: 260 },
-  { key: 'word-train-sun', url: 'art/word-train/sun.svg', width: 256, height: 256 },
-  { key: 'word-train-cup', url: 'art/word-train/cup.svg', width: 256, height: 256 },
+  { key: 'word-train-wagon', url: 'art/word-train/wagon.webp', width: 200, height: 260 },
+  { key: 'word-train-sun', url: 'art/word-train/sun.webp', width: 256, height: 256 },
+  { key: 'word-train-cup', url: 'art/word-train/cup.webp', width: 256, height: 256 },
   // Number Garden — Number Bridge (docs/specs/number-bridge.md)
   { key: 'prop-bridge-stone', url: 'art/props/bridge-stone.svg', width: 200, height: 140 },
   { key: 'prop-stone-pile', url: 'art/props/stone-pile.svg', width: 220, height: 160 },

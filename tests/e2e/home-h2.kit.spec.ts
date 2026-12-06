@@ -88,7 +88,7 @@ for (const vp of VIEWPORTS) {
 }
 
 test.describe('home-h2 kit: Bip and back', () => {
-  test('[AC-09] @single-orientation tap Bip three times (French-first ladder): he wiggles, shadow.help.fr (French), shadow.help.fr again, then the Hebrew Shadow Match clip (#142) is requested and spoken, the trial is untouched, no console or page error', async ({ page }, testInfo) => {
+  test('[AC-09] @single-orientation tap Bip three times (French-first ladder): he wiggles, French help 1, French help 2, then the Hebrew Shadow Match clip (#142) is requested and spoken, the trial is untouched, no console or page error', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(60_000);
     const errors = watchErrors(page);
@@ -96,19 +96,17 @@ test.describe('home-h2 kit: Bip and back', () => {
     const spoken = await getSpokenLineCount(page);
     // Bip only wiggles while a trial is revealed or popping in; wait until the board takes taps, then tap.
     await expect.poll(async () => (await getShadowInfo(page))?.ready, { timeout: 10_000 }).toBe(true);
-    const wiggles = async () => ((await getShadowInfo(page)) as { kit?: { bipWiggles: number } } | null)?.kit?.bipWiggles ?? 0;
     const requested = async () => ((await getShadowInfo(page)) as Awaited<ReturnType<typeof waitForShadowKit>> | null)?.kit.hintRequested;
-    const HELP = ['shadow.help.fr', 'vo-he-game-shadow-match-hint'];
-    const helpSpoken = async () => (await getSpokenLines(page, spoken)).filter((l) => HELP.includes(l.lineId)).map((l) => `${l.lineId}:${l.lang}`);
     await tapRect(page, info.kit.bip);
-    await expect.poll(wiggles, { timeout: 3_000 }).toBe(1);
-    await expect.poll(requested, { timeout: 5_000 }).toBe('shadow.help.fr');
-    await expect.poll(helpSpoken, { timeout: 5_000 }).toEqual(['shadow.help.fr:fr']);
+    await expect.poll(async () => (await getShadowInfo(page) as { kit?: { bipWiggles: number } } | null)?.kit?.bipWiggles, { timeout: 3_000 }).toBe(1);
+    await expect.poll(requested, { timeout: 5_000 }).toBe('vo-fr-game-shadow-match-hint');
     await tapRect(page, info.kit.bip);
-    await expect.poll(helpSpoken, { timeout: 5_000 }).toEqual(['shadow.help.fr:fr', 'shadow.help.fr:fr']);
+    await expect.poll(requested, { timeout: 5_000 }).toBe('vo-fr-game-shadow-match-hint-2');
     await tapRect(page, info.kit.bip);
     await expect.poll(requested, { timeout: 5_000 }).toBe('vo-he-game-shadow-match-hint');
-    await expect.poll(helpSpoken, { timeout: 5_000 }).toEqual(['shadow.help.fr:fr', 'shadow.help.fr:fr', 'vo-he-game-shadow-match-hint:he']);
+    await expect
+      .poll(async () => (await getSpokenLines(page, spoken)).map((l) => `${l.lineId}:${l.lang}`), { timeout: 5_000 })
+      .toEqual(expect.arrayContaining(['vo-fr-game-shadow-match-hint:fr', 'vo-fr-game-shadow-match-hint-2:fr', 'vo-he-game-shadow-match-hint:he']));
     const after = (await getShadowInfo(page)) as (Awaited<ReturnType<typeof waitForShadowKit>>) | null;
     expect(after?.tries).toBe(0);
     expect(errors).toEqual([]);

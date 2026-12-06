@@ -1,4 +1,7 @@
 {
   "id": "memory-game",
-  "world": "memory-world"
+  "world": "memory-world",
+  "helpTextHe": "לחצי על קלף, ואז על עוד קלף. מצאי שתי תמונות זהות!",
+  "helpTextFr": "Touche une carte, puis une autre. Trouve deux images pareilles !",
+  "helpTextFr2": "Retourne deux cartes. Si ce sont les mêmes, elles restent. Sinon, essaie encore !"
 }

@@ -4,7 +4,7 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, HidingAnimal } from '../../content/schema';
 import { Character } from '../../anim/Character';
-import { Juice, fxTextureKey } from '../../anim/juice';
+import { Juice, addFxImage } from '../../anim/juice';
 import { ANIM_PROFILE } from '../../anim/profiles';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
@@ -20,7 +20,7 @@ import { crossedWholeMinute, shouldPraise, shouldSayRetry } from '../restaurant/
 import type { Lang } from '../templates/choiceServe';
 import type { SpeechRequest } from '../../core/audio/types';
 import { gameRectToPageRect, type Rect as PageRect } from '../../testing/pageRect';
-import { SHADOW_HELP_FR, buildShadowRound, isCorrectShadow, type ShadowRoundSpec } from './shadowRound';
+import { buildShadowRound, isCorrectShadow, type ShadowRoundSpec } from './shadowRound';
 import { computeShadowLayout, type ShadowLayout, type ShadowSlot } from './shadowLayout';
 import type { ShadowInfo } from './shadowTypes';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
@@ -150,8 +150,6 @@ export class ShadowScene extends Phaser.Scene {
       onHintEnd: () => this.hintFloor.end(),
       // Only between pop-in and the answer: never over the reveal or the pop-in intro.
       hintAllowed: () => !!this.round && !this.round.done && this.ready,
-      // French-first help: French, French, then the Hebrew hint clip (3rd tap and later).
-      fr: [SHADOW_HELP_FR, SHADOW_HELP_FR],
     });
     this.lastBalanceSec = this.profileState().balanceSec;
     this.startRound();
@@ -566,7 +564,7 @@ export class ShadowScene extends Phaser.Scene {
       finish();
       return;
     }
-    const star = this.add.image(fromX, fromY, fxTextureKey(this, 'star')).setDepth(DEPTH.flying).setScale(0.9);
+    const star = addFxImage(this, fromX, fromY, 'star', 0.9).setDepth(DEPTH.flying);
     void flyArc(this, star, target.x, target.y, { duration: 650, height: 120, endScale: 0.55, spin: 180 }).then(() => {
       if (star.scene) star.destroy();
       finish();

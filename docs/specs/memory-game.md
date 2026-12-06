@@ -14,13 +14,14 @@ A simple pairs game. The visit starts on a **pair picker**: the child chooses ho
 - **Decided by the owner (2026-12-04):** the fixed 8 levels are replaced by a pair picker. Pair-count choices stay 4, 6, 8, 10, 12, 14 and 16 (Maor's range). The picker offers every pair in the catalog; **התחלה** is enabled only at exactly N selected; **הפתעה** re-randomizes. An identical pair shows one image; a related pair shows both, side by side. A selected pair has a clear glow and a check mark. The last count and selection are remembered per child.
 - **Decided by the owner (2026-12-04):** every related image has exactly one obvious partner, and no item is repeated in any other pair. The catalog (v6) has 30 identical + 20 related pairs; ids live only in the data file and may still change.
 - **Decided by the owner (2026-12-05):** French-first. Kid-facing game content is French for both age tracks (names on the cards, spoken names, end praise). The picker buttons (כמה זוגות?, התחלה, הפתעה, בחירה) stay Hebrew as menu chrome. English is dropped for now.
+- **Decided by the owner (2026-12-05):** Memory-only exception to French-first: every card that turns face up says its name in French, then in Hebrew. A found related pair adds one short French sentence about the two pictures (`relationFr`); an identical pair adds nothing. The end praise stays French.
 - **Decided by the owner (2026-12-05):** two modes on the existing picker, «זוגות זהים» (identical pairs) and «זוגות ששייכים» (related pairs), as two Hebrew mode cards at the top of the pair picker (no new screen, no extra back level). The mode filters the picker grid, the count pool, **התחלה** and **הפתעה**; the last mode is remembered per child, and the first visit is identical.
 - **Hard rule (owner, 2026-12-03, confirmed 2026-12-04):** all art is image-model generated, never hand-coded SVG/vector. Face WebPs are the subject only, on a transparent background; the cream rounded frame and dark outline are drawn in code.
 
 ## Learning goals
 
-- **Age 2:** matching two identical pictures and hearing the French names of the pictures; a short count (4 or 6 pairs) is a gentle start. Age 2 follows the same language rules as age 5 (French-first).
-- **Age 5:** memory span (up to 16 pairs), and "things that go together"; the French names (she understands spoken French).
+- **Age 2:** matching two identical pictures and hearing the names of the pictures in French, then in Hebrew; a short count (4 or 6 pairs) is a gentle start. Age 2 follows the same language rules as age 5 (French-first).
+- **Age 5:** memory span (up to 16 pairs), and "things that go together" (a found related pair says why in a short French sentence); the names in French, then in Hebrew (she understands spoken French).
 
 ## World and why
 
@@ -34,7 +35,7 @@ A simple pairs game. The visit starts on a **pair picker**: the child chooses ho
 - **Round:** `buildDeck(pairs, selectedIds, seed)` deals the chosen 2N cards face-down and shuffled. The child taps a face-down card (it flips) and then a second one. If the two cards are partners they stay face up with a sparkle and the pair is "kept"; if not they stay visible for about a second and turn face down again. Taps on a card that is already face up, on a kept card, or while a miss is turning back are ignored. When every pair is found: a short celebration, one star, and two big buttons: **play again** (same pairs, a new shuffle) and **בחירה** (back to the picker).
 - **Catalog:** pair ids and Hebrew (and French) names live only in `src/content/memory-pairs.json`. Identical pairs use the same face twice; related pairs use two different faces. An item belongs to exactly one pair, so a card has exactly one partner.
 - **Progress:** per child profile, on its own storage key `kids-app-memory:<profileId>` = `{ "v": 3, "mode": "identical"|"related", "pairCount": <4|6|8|10|12|14|16>, "selected": [<pair ids>] }` (device only). A valid v2 save (no mode) migrates as mode `identical`. A v1 `{ "cleared" }` save, or garbage, reads as an empty selection in the identical mode (the picker randomizes). Saved ids outside the active mode are dropped on load. The parent "איפוס התקדמות" clears this key too.
-- **Voice (Pass 1, no new recordings):** when a pair is found the French name of the picture is spoken with device TTS (the line id is `memory.<item>.fr`). A related pair names both pictures. End-of-round praise is French (`memory.praise.fr`). Voice never blocks play: a new tap interrupts the line.
+- **Voice:** every card that turns face up says its name in French, then in Hebrew (`memory.<item>.fr`, then `memory.<item>.he`, one after the other). When a related pair is found its French sentence (`relationFr` in the pairs file, line `memory.<pairId>.relation.fr`) is queued after the second card's names; the names are not repeated on a match, and an identical match adds nothing. End-of-round praise is French (`memory.praise.fr`), queued after the last line. Source chain: a recorded clip (`audio-manifest.json`), else device `fr-FR` / `he-IL` speech; the lines are listed in `scripts/tts/game-lines.json` for a later recording batch. Voice never blocks play: a new flip interrupts the line and drops any queued Hebrew name or relation sentence.
 - **Input mode:** tap only, both ages.
 - **Chrome:** the shared chrome kit (back in the top-left, Bip in the bottom-right; `docs/specs/home-h2.md`) and the kit HUD (star pill). No speech bubble. Completing a round adds one star.
 
@@ -82,10 +83,11 @@ Profile → workshop → door → games room → tap the Memory World building �
 | AC-11 | A miss by real taps: two non-matching cards turn face down again, no star or balance is lost and play continues | 2 | e2e | @single-orientation | `getMemoryInfo` |
 | AC-12 | A 16-pair round (seeded): all 32 cards are on screen, inside the viewport, non-overlapping and clear of the kit buttons, in both orientations and at 768x1024 | 2 | e2e+seed | both | `getMemoryInfo`, `seedMemoryProgress` |
 | AC-13 | World wiring: `memory-world` is an open world with the one game `memory-game` (a direct entry), the game is in the picker registry, and every card art key of the content is a `memory-*` art slot that appears in the pairs file | 1 | unit | @single-orientation | |
-| AC-14 | Voice names: a found pair names the French word only (both age tracks; English is dropped) | 1 | unit | @single-orientation | |
+| AC-14 | Voice names: every card that turns face up names its item in French, then in Hebrew (`memory.<item>.fr`, then `memory.<item>.he`; both age tracks; English is dropped) | 1 | unit | @single-orientation | |
 | AC-15 | The parent "איפוס התקדמות" also clears the Memory Game progress of that child | 1 | unit | @single-orientation | |
-| AC-16 | Device check on the tablet: the picker and the cards read clearly in both orientations, flipping and the pair reward feel gentle, the French names are audible, the 32-card round is still easy to tap | 1 | device | both | |
+| AC-16 | Device check on the tablet: the picker and the cards read clearly in both orientations, flipping and the pair reward feel gentle, the French then Hebrew names and the relation sentences are audible and never overlap, the 32-card round is still easy to tap | 1 | device | both | |
 | AC-17 | Two modes: the pool of each mode holds only its kind (identical or related) and Start/Surprise/count changes never pull the other kind; progress v3 saves and loads the mode, a v2 save migrates as identical, a first visit or reset is identical; the two mode cards lie under the kit back and clear of the count chips and Start/Surprise | 1 | unit | @single-orientation | |
+| AC-18 | Relation sentence: every related pair has a non-blank French `relationFr`, no identical pair has one (the schema rejects it), and a found related pair speaks only `memory.<pairId>.relation.fr` after the names | 1 | unit | @single-orientation | |
 
 ## Out of scope (Pass 2)
 
@@ -94,6 +96,7 @@ Polished card art and the building art from Gemini (and wiring the building slot
 ## Changelog
 
 - 2026-12-05: two modes (identical / related) as Hebrew mode cards on the existing picker; the mode filters the grid, counts, Start and Surprise; progress v3 stores the mode (v2 migrates as identical); `seedMemoryProgress` takes an optional mode; `getMemoryInfo` reports `mode` and `modeCards`; AC-17.
+- 2026-12-05: Memory-only exception to French-first: names in French, then in Hebrew, on every flip (AC-14); French relation sentences for related pairs (`relationFr`, AC-18); praise queued after the last line.
 - 2026-12-05: French-first: spoken names, on-card labels and end praise are French only; picker buttons stay Hebrew; age 2 follows the same language rules as age 5.
 - 2026-12-04: pair picker replaces the 8 levels; 50-pair catalog (ids only in `memory-pairs.json`); face WebPs are the subject only; progress v2 stores the last count and selection.
 - 2026-12-03: first version (Maor's levels and related pairs; Pass 1 with placeholder art).
