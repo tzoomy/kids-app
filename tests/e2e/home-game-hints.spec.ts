@@ -29,7 +29,8 @@ test.describe('home game Puck hints', () => {
     await enterWorldByTap(page, 'profile-a', 'number-garden', 'balloon-pop');
     await waitForBalloonReady(page);
     await page.locator('[data-testid="hud-help"]').click();
-    const help = await waitForSpokenLine(page, (l) => /^(balloon\.help\.fr|vo-fr-game-balloon-hint)$/.test(l.lineId), 8_000);
+    // hud-help is queued behind the recorded balloon intro clip (about 9.5 s), so the window covers it.
+    const help = await waitForSpokenLine(page, (l) => /^(balloon\.help\.fr|vo-fr-game-balloon-hint)$/.test(l.lineId), 16_000);
     expect(help.lang).toBe('fr');
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
   });

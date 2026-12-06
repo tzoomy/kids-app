@@ -348,7 +348,8 @@ test.describe('sorting beds: levels', () => {
     }
     expect(info.beds.reduce((sum, bed) => sum + bed.capacity, 0)).toBe(3);
     await placeRound(page);
-    await expect.poll(() => readStarCount(page), { timeout: 10_000 }).toBe(1);
+    // The star lands after the last placement's recorded lines (praise, words, bed-full: about 3.6 s each at most).
+    await expect.poll(() => readStarCount(page), { timeout: 25_000 }).toBe(1);
   });
 
   test('[AC-06] @single-orientation e2e+seed L7 plays with blank plaques and an example flower in every bed', async ({ page }, testInfo) => {
@@ -365,7 +366,8 @@ test.describe('sorting beds: levels', () => {
       expect(bed.count).toBe(0); // the example does not count
     }
     await placeRound(page);
-    await expect.poll(() => readStarCount(page), { timeout: 10_000 }).toBe(1);
+    // The star lands after the last placement's recorded lines (praise, words, bed-full: about 3.6 s each at most).
+    await expect.poll(() => readStarCount(page), { timeout: 25_000 }).toBe(1);
   });
 
   test('[AC-18] @single-orientation e2e+seed L8 switches the rule to size x shape after the first placement', async ({ page }, testInfo) => {
@@ -380,7 +382,8 @@ test.describe('sorting beds: levels', () => {
 
     await placeCurrentCorrectly(page); // the first placement
 
-    await expect.poll(async () => (await getSortingInfo(page))?.ruleSwitched, { timeout: 10_000 }).toBe(true);
+    // The switch comes after the placement's recorded lines (praise and words, about 3.6 s each at most).
+    await expect.poll(async () => (await getSortingInfo(page))?.ruleSwitched, { timeout: 25_000 }).toBe(true);
     const after = await waitForSortingReady(page);
     expect(after.rule).toBe('size+shape');
     expect(after.beds).toHaveLength(4);
