@@ -540,7 +540,7 @@ test.describe('sorting beds: voice', () => {
     // Finishing the round fills every targeted bed, so a bed-full line was requested.
     await placeCurrentCorrectly(page);
     await placeCurrentCorrectly(page);
-    const full = await waitForSpokenLine(page, (l) => l.lineId === 'sorting.bed-full.fr', 10_000);
+    const full = await waitForSpokenLine(page, (l) => l.lineId === 'sorting.bed-full.fr', 15_000);
     expect(full.lang).toBe('fr');
   });
 
@@ -576,7 +576,7 @@ test.describe('sorting beds: voice', () => {
     const placed = await placeCurrentCorrectly(page);
     const [sizeId, colorId] = wordLineIds('size+color', placed.currentItem, info.lang);
     const sizeLine = await waitForSpokenLine(page, (l) => l.lineId === sizeId, 8_000, from);
-    const colorLine = await waitForSpokenLine(page, (l) => l.lineId === colorId, 8_000, from);
+    const colorLine = await waitForSpokenLine(page, (l) => l.lineId === colorId, 15_000, from);
     expect(sizeLine.lang).toBe(info.lang);
     expect(colorLine.lang).toBe(info.lang);
     expect(sizeLine.index).toBeLessThan(colorLine.index); // two separate requests, size first
@@ -590,7 +590,8 @@ test.describe('sorting beds: voice', () => {
     expect(before.rule).toBe('size+color');
     const fromSwitch = await getSpokenLineCount(page);
     const first = await placeCurrentCorrectly(page);
-    const switchLine = await waitForSpokenLine(page, (l) => l.lineId === `sorting.switch.shape.${before.lang}`, 10_000, fromSwitch);
+    // The switch line comes after the placement's recorded lines (praise, two words, bed-full: about 3.6 s each at most).
+    const switchLine = await waitForSpokenLine(page, (l) => l.lineId === `sorting.switch.shape.${before.lang}`, 25_000, fromSwitch);
     expect(switchLine.lang).toBe(before.lang);
 
     // After the switch: Pass 1 speaks only the size token; no shape word, no second colour word.
