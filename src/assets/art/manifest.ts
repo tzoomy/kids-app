@@ -216,14 +216,14 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'garden-bed-front', url: 'art/props/garden-bed-front.svg', width: 520, height: 260 },
   { key: 'rule-sign-post', url: 'art/props/rule-sign-post.svg', width: 280, height: 360 },
   { key: 'rule-sign-plaque', url: 'art/props/rule-sign-plaque.svg', width: 280, height: 360 },
-  { key: 'rule-icon-color-red', url: 'art/props/rule-icon-color-red.svg', width: 160, height: 160 },
-  { key: 'rule-icon-color-yellow', url: 'art/props/rule-icon-color-yellow.svg', width: 160, height: 160 },
-  { key: 'rule-icon-color-blue', url: 'art/props/rule-icon-color-blue.svg', width: 160, height: 160 },
-  { key: 'rule-icon-shape-tulip', url: 'art/props/rule-icon-shape-tulip.svg', width: 160, height: 160 },
-  { key: 'rule-icon-shape-daisy', url: 'art/props/rule-icon-shape-daisy.svg', width: 160, height: 160 },
-  { key: 'rule-icon-shape-round', url: 'art/props/rule-icon-shape-round.svg', width: 160, height: 160 },
-  { key: 'rule-icon-size-small', url: 'art/props/rule-icon-size-small.svg', width: 160, height: 160 },
-  { key: 'rule-icon-size-large', url: 'art/props/rule-icon-size-large.svg', width: 160, height: 160 },
+  { key: 'rule-icon-color-red', url: 'art/props/rule-icon-color-red.webp', width: 264, height: 264 },
+  { key: 'rule-icon-color-yellow', url: 'art/props/rule-icon-color-yellow.webp', width: 264, height: 264 },
+  { key: 'rule-icon-color-blue', url: 'art/props/rule-icon-color-blue.webp', width: 264, height: 264 },
+  { key: 'rule-icon-shape-tulip', url: 'art/props/rule-icon-shape-tulip.webp', width: 264, height: 264 },
+  { key: 'rule-icon-shape-daisy', url: 'art/props/rule-icon-shape-daisy.webp', width: 264, height: 264 },
+  { key: 'rule-icon-shape-round', url: 'art/props/rule-icon-shape-round.webp', width: 264, height: 264 },
+  { key: 'rule-icon-size-small', url: 'art/props/rule-icon-size-small.webp', width: 264, height: 264 },
+  { key: 'rule-icon-size-large', url: 'art/props/rule-icon-size-large.webp', width: 264, height: 264 },
 
   { key: 'flower-stem-small', url: 'art/flowers/stem-small.svg', width: 160, height: 200 },
   { key: 'flower-stem-large', url: 'art/flowers/stem-large.svg', width: 160, height: 280 },
@@ -273,8 +273,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   // Food colour variants (256x256)
   // Sorting Beds — flower basket prop (single-sprite fallback + layered back/front for sitting flowers)
   { key: 'flower-basket', url: 'art/props/flower-basket.svg', width: 520, height: 400 },
-  { key: 'flower-basket-back', url: 'art/props/flower-basket-back.svg', width: 520, height: 400 },
-  { key: 'flower-basket-front', url: 'art/props/flower-basket-front.svg', width: 520, height: 400 },
+  { key: 'flower-basket-back', url: 'art/props/flower-basket-back.webp', width: 500, height: 384 },
+  { key: 'flower-basket-front', url: 'art/props/flower-basket-front.webp', width: 500, height: 384 },
   // Letter Monster (Language House)
   { key: 'prop-monster-closed', url: 'art/props/monster-closed.svg', width: 300, height: 300 },
   { key: 'prop-monster-open', url: 'art/props/monster-open.svg', width: 300, height: 300 },
