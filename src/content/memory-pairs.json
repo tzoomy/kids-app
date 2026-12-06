@@ -294,14 +294,14 @@
         {
           "id": "superhero",
           "art": "memory-superhero",
-          "he": "גיבור-על",
-          "fr": "le super-héros"
+          "he": "גיבורת-על",
+          "fr": "la super-héroïne"
         },
         {
           "id": "superhero",
           "art": "memory-superhero",
-          "he": "גיבור-על",
-          "fr": "le super-héros"
+          "he": "גיבורת-על",
+          "fr": "la super-héroïne"
         }
       ]
     },
@@ -523,13 +523,13 @@
           "id": "ball",
           "art": "memory-ball",
           "he": "כדור",
-          "fr": "le ballon"
+          "fr": "la balle"
         },
         {
           "id": "ball",
           "art": "memory-ball",
           "he": "כדור",
-          "fr": "le ballon"
+          "fr": "la balle"
         }
       ]
     },
@@ -542,13 +542,13 @@
           "id": "balloon",
           "art": "memory-balloon",
           "he": "בלון",
-          "fr": "le ballon gonflable"
+          "fr": "le ballon"
         },
         {
           "id": "balloon",
           "art": "memory-balloon",
           "he": "בלון",
-          "fr": "le ballon gonflable"
+          "fr": "le ballon"
         }
       ]
     },
@@ -575,6 +575,7 @@
       "id": "car-wheel",
       "kind": "related",
       "topic": "vehicles",
+      "relationFr": "La roue fait rouler la voiture.",
       "faces": [
         {
           "id": "car",
@@ -594,6 +595,7 @@
       "id": "fish-fishbowl",
       "kind": "related",
       "topic": "animals",
+      "relationFr": "Le poisson nage dans l'aquarium.",
       "faces": [
         {
           "id": "fish",
@@ -613,6 +615,7 @@
       "id": "rain-umbrella",
       "kind": "related",
       "topic": "nature",
+      "relationFr": "Le parapluie protège de la pluie.",
       "faces": [
         {
           "id": "rain",
@@ -632,6 +635,7 @@
       "id": "cow-milk",
       "kind": "related",
       "topic": "animals",
+      "relationFr": "La vache donne du lait.",
       "faces": [
         {
           "id": "cow",
@@ -651,6 +655,7 @@
       "id": "bee-honey",
       "kind": "related",
       "topic": "animals",
+      "relationFr": "L'abeille fait du miel.",
       "faces": [
         {
           "id": "bee",
@@ -670,6 +675,7 @@
       "id": "key-lock",
       "kind": "related",
       "topic": "home",
+      "relationFr": "La clé ouvre le cadenas.",
       "faces": [
         {
           "id": "key",
@@ -689,6 +695,7 @@
       "id": "bird-cage",
       "kind": "related",
       "topic": "animals",
+      "relationFr": "L'oiseau habite dans la cage.",
       "faces": [
         {
           "id": "bird",
@@ -708,6 +715,7 @@
       "id": "dog-bone",
       "kind": "related",
       "topic": "animals",
+      "relationFr": "Le chien mange l'os.",
       "faces": [
         {
           "id": "dog",
@@ -727,6 +735,7 @@
       "id": "toothbrush-toothpaste",
       "kind": "related",
       "topic": "home",
+      "relationFr": "On met du dentifrice sur la brosse à dents.",
       "faces": [
         {
           "id": "toothbrush",
@@ -746,6 +755,7 @@
       "id": "ship-anchor",
       "kind": "related",
       "topic": "vehicles",
+      "relationFr": "L'ancre arrête le bateau.",
       "faces": [
         {
           "id": "ship",
@@ -765,6 +775,7 @@
       "id": "foot-shoe",
       "kind": "related",
       "topic": "clothes",
+      "relationFr": "Le pied entre dans la chaussure.",
       "faces": [
         {
           "id": "foot",
@@ -784,6 +795,7 @@
       "id": "baby-pacifier",
       "kind": "related",
       "topic": "home",
+      "relationFr": "Le bébé aime la tétine.",
       "faces": [
         {
           "id": "baby",
@@ -803,6 +815,7 @@
       "id": "chicken-egg",
       "kind": "related",
       "topic": "animals",
+      "relationFr": "La poule pond l'œuf.",
       "faces": [
         {
           "id": "chicken",
@@ -822,6 +835,7 @@
       "id": "rabbit-carrot",
       "kind": "related",
       "topic": "animals",
+      "relationFr": "Le lapin mange la carotte.",
       "faces": [
         {
           "id": "rabbit",
@@ -841,6 +855,7 @@
       "id": "princess-crown",
       "kind": "related",
       "topic": "fantasy",
+      "relationFr": "La princesse porte la couronne.",
       "faces": [
         {
           "id": "princess",
@@ -860,6 +875,7 @@
       "id": "fairy-wand",
       "kind": "related",
       "topic": "fantasy",
+      "relationFr": "La fée tient la baguette magique.",
       "faces": [
         {
           "id": "fairy",
@@ -879,12 +895,13 @@
       "id": "rocket-moon",
       "kind": "related",
       "topic": "vehicles",
+      "relationFr": "La fusée va sur la lune.",
       "faces": [
         {
           "id": "rocket",
           "art": "memory-rocket",
-          "he": "חללית",
-          "fr": "le vaisseau spatial"
+          "he": "רקטה",
+          "fr": "la fusée"
         },
         {
           "id": "moon",
@@ -898,6 +915,7 @@
       "id": "hammer-nail",
       "kind": "related",
       "topic": "home",
+      "relationFr": "Le marteau tape sur le clou.",
       "faces": [
         {
           "id": "hammer",
@@ -917,6 +935,7 @@
       "id": "pencil-sharpener",
       "kind": "related",
       "topic": "home",
+      "relationFr": "Le taille-crayon taille le crayon.",
       "faces": [
         {
           "id": "pencil",
@@ -936,6 +955,7 @@
       "id": "bed-pillow",
       "kind": "related",
       "topic": "home",
+      "relationFr": "L'oreiller est sur le lit.",
       "faces": [
         {
           "id": "bed",

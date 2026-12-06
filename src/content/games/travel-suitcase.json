@@ -187,6 +187,8 @@
     "closed": "המזוודה מוכנה! יוצאים לטיול!"
   },
   "helpTextHe": "הקשיבי מה צריך לארוז ולחצי על החפץ המתאים כדי להכניס אותו למזוודה.",
+  "helpTextFr": "Écoute ce qu'il faut ranger, et mets cet objet dans la valise.",
+  "helpTextFr2": "Écoute encore, puis touche le bon objet pour le mettre dans la valise.",
   "adaptive": {
     "tracks": {
       "age2": { "start": 1, "min": 1, "max": 2 },

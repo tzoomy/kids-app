@@ -60,6 +60,21 @@ function generateFallback(scene: Phaser.Scene, kind: ParticleKind, key: string):
   g.destroy();
 }
 
+/**
+ * Scale that draws an fx texture at the 64px FX box, whatever its natural size: the image-model WebPs are
+ * 2x-4x, the generated fallbacks are 1x. Size by display, never by the texture's natural pixels.
+ */
+export function fxScale(scene: Phaser.Scene, key: string): number {
+  const w = scene.textures.getFrame(key)?.realWidth ?? 0;
+  return w > 0 ? FX_SIZE / w : 1;
+}
+
+/** An fx image (e.g. the flying reward star) at `scale` of the 64px FX box. */
+export function addFxImage(scene: Phaser.Scene, x: number, y: number, kind: ParticleKind, scale = 1): Phaser.GameObjects.Image {
+  const key = fxTextureKey(scene, kind);
+  return scene.add.image(x, y, key).setScale(scale * fxScale(scene, key));
+}
+
 /** Resolves (and if needed generates) the texture key for a particle kind. */
 export function fxTextureKey(scene: Phaser.Scene, kind: ParticleKind): string {
   if (kind !== 'confetti') {
@@ -96,13 +111,15 @@ export class Juice {
     if (e) return e;
     const cfg = P.particles[kind];
     const upward = kind === 'heart';
-    e = this.scene.add.particles(0, 0, fxTextureKey(this.scene, kind), {
+    const key = fxTextureKey(this.scene, kind);
+    const k = fxScale(this.scene, key);
+    e = this.scene.add.particles(0, 0, key, {
       emitting: false,
       maxAliveParticles: P.particles.maxPerEmitter,
       lifespan: cfg.lifespan,
       speed: { min: cfg.speedMin, max: cfg.speedMax },
       angle: upward ? { min: 235, max: 305 } : { min: 0, max: 360 },
-      scale: { start: cfg.scaleStart, end: kind === 'heart' ? cfg.scaleStart * 0.8 : 0 },
+      scale: { start: cfg.scaleStart * k, end: kind === 'heart' ? cfg.scaleStart * 0.8 * k : 0 },
       alpha: { start: 1, end: 0, ease: 'Quad.easeIn' },
       rotate: kind === 'heart' ? { min: -15, max: 15 } : { min: -180, max: 180 },
       gravityY: cfg.gravityY,

@@ -69,8 +69,9 @@ export function sceneArtKey(scene: string, name: string): string | undefined {
   return keyForUrl(`art/scenes/${scene}/${name}.svg`);
 }
 
+/** FX particles are image-model WebPs (2x-4x the 64px FX box); the SVG lookup stays for fx that still ship vector art. */
 export function fxArtKey(name: string): string | undefined {
-  return keyForUrl(`art/fx/${name}.svg`);
+  return keyForUrl(`art/fx/${name}.webp`) ?? keyForUrl(`art/fx/${name}.svg`);
 }
 
 export function instrumentArtKey(name: string): string | undefined {
