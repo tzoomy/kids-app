@@ -17,9 +17,8 @@ import {
   askLine,
   introLine,
   letsSeeLine,
-  namingLines,
+  namingLine,
   planForLevel,
-  resultHeLine,
   resultLearningLine,
   trialForDrop,
   trialForPrediction,
@@ -76,22 +75,13 @@ function playPrediction(
 }
 
 describe('Sink or Float: levels, adaptive trials, voice lines and content', () => {
-  it('[AC-04] free mode naming produces Hebrew then the active learning language (en or fr) for every object', () => {
-    expect(introLine(content, 'free')).toEqual({
-      lineId: 'sinkFloat.intro.free.he',
-      lang: 'he',
-      text: content.linesHe.introFree,
-    });
+  it('[AC-04] free mode naming produces the French result phrase for every object; guidance is French', () => {
+    expect(introLine(content, 'free')).toMatchObject({ lineId: 'sinkFloat.intro.free.fr', lang: 'fr' });
     expect(visitStartLines(content, { includeIntro: true, mode: 'free' })).toEqual([introLine(content, 'free')]);
     expect(visitStartLines(content, { includeIntro: false, mode: 'free' })).toEqual([]);
 
     for (const id of FLOAT_OBJECT_IDS) {
       const outcome = OBJECT_FLOATS[id] ? 'floats' : 'sinks';
-      const heReq = resultHeLine(content, id);
-      expect(heReq.lineId).toBe(`sinkFloat.result.${id}.he`);
-      expect(heReq.lang).toBe('he');
-      expect(heReq.text.trim().length).toBeGreaterThan(0);
-
       for (const lang of ['en', 'fr'] as const) {
         const learnReq = resultLearningLine(content, outcome, lang);
         expect(learnReq).toEqual({
@@ -99,8 +89,8 @@ describe('Sink or Float: levels, adaptive trials, voice lines and content', () =
           lang,
           text: content.outcomes[outcome][lang],
         });
-        expect(namingLines(content, id, lang)).toEqual([heReq, learnReq]);
       }
+      expect(namingLine(content, id)).toEqual(resultLearningLine(content, outcome, 'fr'));
     }
 
     expect(nextRoundLanguage(null, true, 'fr')).toBe('fr');
@@ -109,22 +99,14 @@ describe('Sink or Float: levels, adaptive trials, voice lines and content', () =
   });
 
   it('[AC-05] predict mode helpers: intro, ask, letsSee lines and L1..L3 level plans match the spec', () => {
-    expect(introLine(content, 'predict')).toEqual({
-      lineId: 'sinkFloat.intro.predict.he',
-      lang: 'he',
-      text: content.linesHe.introPredict,
-    });
+    expect(introLine(content, 'predict')).toMatchObject({ lineId: 'sinkFloat.intro.predict.fr', lang: 'fr' });
     expect(visitStartLines(content, { includeIntro: true, mode: 'predict' })).toEqual([introLine(content, 'predict')]);
     expect(visitStartLines(content, { includeIntro: false, mode: 'predict' })).toEqual([]);
-    expect(askLine(content)).toEqual({
-      lineId: 'sinkFloat.ask.he',
-      lang: 'he',
-      text: content.linesHe.ask,
-    });
+    expect(askLine(content)).toMatchObject({ lineId: 'sinkFloat.ask.fr', lang: 'fr' });
     expect(letsSeeLine(content)).toEqual({
-      lineId: 'sinkFloat.letsSee.he',
-      lang: 'he',
-      text: content.linesHe.letsSee,
+      lineId: 'sinkFloat.letsSee.fr',
+      lang: 'fr',
+      text: content.linesFr.letsSee,
     });
 
     expect(planForLevel(content.adaptive.levels[0])).toEqual({
@@ -232,7 +214,6 @@ describe('Sink or Float: levels, adaptive trials, voice lines and content', () =
       expect(obj!.he.trim().length).toBeGreaterThan(0);
       expect(obj!.en.trim().length).toBeGreaterThan(0);
       expect(obj!.fr.trim().length).toBeGreaterThan(0);
-      expect(obj!.resultHe.trim().length).toBeGreaterThan(0);
     }
 
     const withEmptyFr = structuredClone(sinkFloatJson);

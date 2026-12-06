@@ -5,6 +5,16 @@ Pass in progress: **1**
 
 > Built under the team lead's continuous-development mode (2026-11-13). Maor approved the idea (`docs/WORLDS.md`, Nature Lab §5) but not this spec. Every choice he has not made is marked **Open decision for the owner:** and listed in `docs/PENDING-DECISIONS.md`; all are reversible.
 
+## French-first (2026-12-05)
+
+**This section overrides any older text below that says a kid-facing line is Hebrew or English, or that it follows the English/French/both language setting.** Decided by Maor on 2026-12-05 (lane H of the French-first rollout):
+
+- Every kid-facing spoken or displayed line of this game is **French only**, on both age tracks (age 2 and age 5): intro, ask, hint, help, wrong, success, praise, retry and leisure-earned. English is dropped from play (the EN assets stay in place, unused). The round language is forced to `fr` (`frenchOnly(languageSetting())` in `src/games/natureScience/frLines.ts`).
+- Specific to this game: the reveal names the animal in French only (`shadow.<animal>.reveal.fr`); the Hebrew reveal step (`he.shadow.<animal>`, `namesHe`, `revealFrameHe`, `revealFrameFeminineHe`, `feminineHeIds`) is removed. The intro is `shadow.intro.fr` (content `introFr`). Help is still tap-Bip, on the French-first ladder: the 1st and 2nd tap speak `shadow.help.fr` ("Regarde l'ombre et trouve l'animal qui lui ressemble.", device fr-FR TTS), the 3rd tap and later play the Hebrew clip `vo-he-game-shadow-match-hint`.
+- Hebrew stays only in the shell: the parent area, picker and menu labels, and robot Bip's help on the 3rd help (ladder FR, FR, Hebrew).
+- French lines have new ids with a `.fr` suffix where the text is new, so no recorded clip hash is invalidated. Until clips are recorded (lane J), they play on the device `fr-FR` voice.
+- Shared French praise, retry and leisure-earned lines live in `src/games/natureScience/frLines.ts` (`nature.praise.<i>.fr`, `nature.retry.<i>.fr`, `nature.leisureEarned.fr`).
+
 ## Summary
 
 Dark silhouettes of the Nature Lab animals stand in the Who's Hiding? meadow. A voice gives a cue (the animal's sound, or its name, in English or French) and the child taps the matching silhouette; it turns back into the coloured animal, which says its name in the learning language and then in Hebrew.
@@ -27,10 +37,10 @@ Dark silhouettes of the Nature Lab animals stand in the Who's Hiding? meadow. A 
 ## Mechanic
 
 - A trial: 2–6 silhouettes pop in; the cue is spoken: sound levels say "Meow, meow! Who is it?" / "Miaou, miaou ! Qui est-ce ?", name levels say "Find the cat!" / "Trouve le chat !". There is no DOM request bubble (game-shell AC-34); a silhouette-disc replay button (Gemini WebP `ui-replay-shadow`, plain disc fallback) repeats it (not a hint).
-- **Correct tap:** the silhouette regains its colours (reveal), sparkles, a star flies to the HUD (star +1), the animal is happy and says "It's the cat!" / "C'est le chat !" (learning language), then "זה חתול!" (Hebrew). The other silhouettes fade. Every third win plays `he.praise.0`.
+- **Correct tap:** the silhouette regains its colours (reveal), sparkles, a star flies to the HUD (star +1), the animal is happy and says "C'est le chat !" (French only; no Hebrew name step). The other silhouettes fade. Every third win plays `nature.praise.0.fr` (French).
 - **Wrong tap:** the silhouette wobbles and stays dark; nothing is revealed. Age 2: retry clip (first wrong tap) and a hint (the right silhouette pulses and sparkles, the cue repeats). Age 5: the first wrong tap repeats the cue after the retry clip; later ones show the hint. Age 2 also gets the idle hint after 6 s. A wrong tap cancels a pending idle hint (no double hint). Mistakes never cost leisure.
-- **Names:** **Open decision for the owner:** on reveal, the name is spoken in the round's learning language and then in Hebrew (not EN + FR + HE in a row), on both tracks.
-- Tap only on both tracks. **Help is tap-Bip** (PR-H2, `docs/specs/home-h2.md`): there is no `hud-help` button, help card or ear button; the chrome kit's Bip (bottom-right) wiggles and plays `vo-he-game-shadow-match-hint` in Hebrew once that clip is delivered (a missing clip: wiggle only). The kit's back button (top-left) returns to the games room (`MapScene`); `hud-back` is gone.
+- **Names:** on reveal, the name is spoken in French only, on both tracks (decided 2026-12-05; the Hebrew reveal step was removed).
+- Tap only on both tracks. **Help is tap-Bip** (PR-H2, `docs/specs/home-h2.md`): there is no `hud-help` button, help card or ear button; the chrome kit's Bip (bottom-right) wiggles on every tap and helps on the French-first ladder (`createHelpLadder`, chrome kit option `fr`): taps 1 and 2 speak `shadow.help.fr` in French, tap 3 and later play `vo-he-game-shadow-match-hint` in Hebrew (not delivered: wiggle only). The ladder starts over after 2 minutes without a help tap; a tap while a trial is revealed or popping in only wiggles and does not advance it. The kit's back button (top-left) returns to the games room (`MapScene`); `hud-back` is gone.
 
 ## Difficulty curve
 
@@ -54,7 +64,7 @@ Educational: earns through the shared `LearningSession`; wrong taps never reduce
 
 ## Language
 
-Cue and reveal name follow the parent setting `settings.languages` (one language per round when `both`). The Hebrew name is spoken by device TTS from `namesHe` in the content.
+Cue, intro and reveal name are French only (the round language is forced to `fr`). The Hebrew name (`namesHe`) and the Hebrew reveal frames were removed from the content and the schema.
 
 ## Player journey from the map
 
@@ -75,7 +85,7 @@ Profile → Nature Lab building → picker card `game-picker-shadow-match` → p
 | AC-07 | A new age-2 profile starts at L1 and a new age-5 profile at L5; age 2 never gets a name-only cue | 1 | unit | @single-orientation | |
 | AC-08 | The game earns leisure; wrong taps never reduce the balance; its screen is unsafe for a mid-game PWA update | 1 | unit | @single-orientation | |
 | AC-09 | Rounds build from content: the target is among distinct silhouettes, count and look-alikes follow the level, cues and reveal lines read correctly in EN/FR/HE, every animal has a Hebrew name | 1 | unit | @single-orientation | |
-| AC-10 | The cue is spoken with line id `shadow.<animal>.<sound or name>[-short].<lang>` in the round language; the reveal with `shadow.<animal>.reveal.<lang>` then `he.shadow.<animal>` | 1 | e2e | @single-orientation | `seedLanguageSetting`, `getSpokenLines` |
+| AC-10 | The cue is spoken with line id `shadow.<animal>.<sound or name>[-short].<lang>` in the round language; the reveal with `shadow.<animal>.reveal.fr` | 1 | e2e | @single-orientation | `seedLanguageSetting`, `getSpokenLines` |
 | AC-11 | Smoke: playable at `1280x800` and `800x1280`, every silhouette tap target at least 64 CSS px and on screen | 1 | e2e | both | `getShadowInfo` |
 | AC-12 | The game works offline | 1 | e2e | @single-orientation | `getShadowInfo` |
 | AC-13 | The parent area stays gated (test runs without `?e2e=1`) | 1 | e2e | @single-orientation | |
@@ -99,9 +109,10 @@ Profile → Nature Lab building → picker card `game-picker-shadow-match` → p
 | `shadow.<id>.sound[-short].<lang>` | en / fr | `{sound} Who is it?` / `{sound} Qui est-ce ?` | sound cue |
 | `shadow.<id>.name.<lang>` | en / fr | `Find {name}!` / `Trouve {name} !` | name cue |
 | `shadow.<id>.reveal.<lang>` | en / fr | `It's {name}!` / `C'est {name} !` | reveal |
-| `he.shadow.<id>` | he | `זה {nameHe}!`; `זו {nameHe}!` for the feminine name (panda: `זו פנדה!`) | after the reveal line |
-| `he.shadow.intro` (`he.shadow.help` is no longer played: help is tap-Bip) | he | `introHe` | first trial |
-| `he.retry.0/1`, `he.praise.0` | he | existing clips | wrong tap / every 3rd win |
+| `shadow.intro.fr` (`he.shadow.help` is no longer played: help is tap-Bip) | fr | `introFr` | first trial |
+| `nature.retry.0/1.fr`, `nature.praise.0.fr` | fr | `frLines.ts` | wrong tap / every 3rd win |
+| `shadow.help.fr` | fr | `Regarde l'ombre et trouve l'animal qui lui ressemble.` (`SHADOW_HELP_FR` in `shadowRound.ts`) | Bip tap 1 and 2 |
+| `vo-he-game-shadow-match-hint` (recorded clip) | he | clip transcript | Bip tap 3 and later |
 
 ### Pass 2
 
@@ -115,7 +126,7 @@ New animals or characters, animals without existing art, clue-only cues.
 
 - **Open decision for the owner:** Shadow Match as a separate picker entry reusing Who's Hiding? code, not levels inside Who's Hiding?.
 - **Open decision for the owner:** Nature Lab picker vs. the station trail.
-- **Open decision for the owner:** reveal name in the learning language plus Hebrew (not all three).
+- ~~Reveal name in the learning language plus Hebrew~~ superseded 2026-12-05: French only.
 - **Open decision for the owner:** track bounds (age 2 L1–L4 sound only; age 5 L4–L8).
 - **Open decision for the owner:** this spec (code built before approval).
 
@@ -125,3 +136,4 @@ New animals or characters, animals without existing art, clue-only cues.
 - 2026-11-24 — Hebrew reveal agrees in gender: panda is spoken `זו פנדה!` (content `revealFrameFeminineHe` + `feminineHeIds`; other animals unchanged) — minor
 - 2026-12-02 — PR-H2 (`docs/specs/home-h2.md`): Shadow Match is the proof game of the shared chrome kit. Help is tap-Bip (no `hud-help`, help card or ear; `he.shadow.help` is no longer played), `hud-back` is replaced by the kit's back button, the layout reserves the kit corners, AC-18 loses its help-card cases, AC-19 added, `getShadowInfo().kit` read hook added — decided by the owner via the lead (2026-12-02 04:15), recorded without re-approval
 - 2026-12-02 — AC-01 wording: the journey leaves through the chrome kit's back button to the games room (no `hud-back` since PR-H2); the reveal check accepts `זה` and `זו` — editorial
+- 2026-12-05 — French-first (lane H): reveal is French only (Hebrew reveal step and its content fields removed); intro `shadow.intro.fr`; retry, praise and leisure lines French; Bip help is the French-first ladder (`shadow.help.fr`, `shadow.help.fr`, then the Hebrew clip `vo-he-game-shadow-match-hint`), shared chrome-kit API from PR #183 (`createHelpLadder`, `fr`) — substantive
