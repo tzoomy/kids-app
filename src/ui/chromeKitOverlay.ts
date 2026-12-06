@@ -8,6 +8,8 @@ import { loadEggAssets } from '../games/mysteryEgg/eggAssetLoader';
 import { BUTTON, makeButton, type EggButton } from '../games/mysteryEgg/ui';
 import { gameRectToPageRect, type Rect as PageRect } from '../testing/pageRect';
 import { Wiggler, bipHelp, createHelpLadder, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
+import { bindSceneBack } from '../game/backNav';
+import type { AppContext } from '../game/appContext';
 
 const DEPTH = 700;
 /** The letterboxed canvas's left page offset, read by `.shell-top-bar.is-kit` (shell.css) so the DOM bar clears the back button. */
@@ -97,6 +99,9 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
     back = makeButton(scene, placement.back.x, placement.back.y, b, b, BUTTON.back, () => opts.onBack());
     back.container.setDepth(DEPTH);
   }
+  // System Back runs the kit back's callback (docs/specs/home-workshop.md AC-21); a scene without the app context has none.
+  const backSlots = (scene.game.registry?.get('appContext') as AppContext | undefined)?.shell.back;
+  if (backSlots) bindSceneBack(scene, backSlots, 'kit-back', () => opts.onBack());
 
   const build = (): void => {
     if (!alive || built) return;
