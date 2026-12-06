@@ -4,16 +4,16 @@ import type { ArtManifestEntry } from './manifest';
 
 export const STICKER_BOARD_ART_MANIFEST: ArtManifestEntry[] = [
   // Stickers (check each SVG's own width/height attributes)
-  { key: 'sticker-rocket', url: 'art/stickers/rocket.svg', width: 256, height: 256 },
-  { key: 'sticker-planet', url: 'art/stickers/planet.svg', width: 256, height: 256 },
-  { key: 'sticker-moon', url: 'art/stickers/moon.svg', width: 256, height: 256 },
-  { key: 'sticker-star', url: 'art/fx/star.svg', width: 128, height: 128 },
-  { key: 'sticker-palm-tree', url: 'art/stickers/palm-tree.svg', width: 256, height: 256 },
+  { key: 'sticker-rocket', url: 'art/stickers/rocket.webp', width: 256, height: 256 },
+  { key: 'sticker-planet', url: 'art/stickers/planet.webp', width: 256, height: 256 },
+  { key: 'sticker-moon', url: 'art/stickers/moon.webp', width: 256, height: 256 },
+  { key: 'sticker-star', url: 'art/fx/star.webp', width: 128, height: 128 },
+  { key: 'sticker-palm-tree', url: 'art/stickers/palm-tree.webp', width: 256, height: 256 },
   { key: 'sticker-banana', url: 'art/foods/banana.svg', width: 256, height: 256 },
-  { key: 'sticker-leaf', url: 'art/props/clue-icon-leaf.svg', width: 160, height: 160 },
+  { key: 'sticker-leaf', url: 'art/props/float-leaf.webp', width: 160, height: 160 },
   { key: 'sticker-flower', url: 'art/flowers/bloom-tulip-red.svg', width: 256, height: 256 },
-  { key: 'sticker-shell', url: 'art/stickers/shell.svg', width: 256, height: 256 },
-  { key: 'sticker-starfish', url: 'art/stickers/starfish.svg', width: 256, height: 256 },
+  { key: 'sticker-shell', url: 'art/stickers/shell.webp', width: 256, height: 256 },
+  { key: 'sticker-starfish', url: 'art/stickers/starfish.webp', width: 256, height: 256 },
   { key: 'sticker-umbrella', url: 'art/items/umbrella.webp', width: 320, height: 320 },
   { key: 'sticker-ball', url: 'art/items/ball.webp', width: 320, height: 320 },
 
