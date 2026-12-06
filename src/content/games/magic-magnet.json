@@ -16,9 +16,7 @@
       "art": "magnet-paperclip",
       "he": "מהדק",
       "en": "paperclip",
-      "fr": "trombone",
-      "reactHe": "המהדק נדבק!",
-      "askHe": "האם המהדק יידבק למגנט?"
+      "fr": "trombone"
     },
     {
       "id": "nail",
@@ -26,9 +24,7 @@
       "art": "magnet-nail",
       "he": "מסמר",
       "en": "nail",
-      "fr": "clou",
-      "reactHe": "המסמר נדבק!",
-      "askHe": "האם המסמר יידבק למגנט?"
+      "fr": "clou"
     },
     {
       "id": "screw",
@@ -36,9 +32,7 @@
       "art": "magnet-screw",
       "he": "בורג",
       "en": "screw",
-      "fr": "vis",
-      "reactHe": "הבורג נדבק!",
-      "askHe": "האם הבורג יידבק למגנט?"
+      "fr": "vis"
     },
     {
       "id": "bottle-cap",
@@ -46,9 +40,7 @@
       "art": "magnet-bottle-cap",
       "he": "פקק",
       "en": "bottle cap",
-      "fr": "capsule",
-      "reactHe": "הפקק נדבק!",
-      "askHe": "האם הפקק יידבק למגנט?"
+      "fr": "capsule"
     },
     {
       "id": "ball",
@@ -56,9 +48,7 @@
       "art": "item-ball",
       "he": "כדור",
       "en": "ball",
-      "fr": "balle",
-      "reactHe": "הכדור לא נדבק.",
-      "askHe": "האם הכדור יידבק למגנט?"
+      "fr": "balle"
     },
     {
       "id": "leaf",
@@ -66,9 +56,7 @@
       "art": "clue-icon-leaf",
       "he": "עלה",
       "en": "leaf",
-      "fr": "feuille",
-      "reactHe": "העלה לא נדבק.",
-      "askHe": "האם העלה יידבק למגנט?"
+      "fr": "feuille"
     },
     {
       "id": "feather",
@@ -76,9 +64,7 @@
       "art": "clue-icon-feather",
       "he": "נוצה",
       "en": "feather",
-      "fr": "plume",
-      "reactHe": "הנוצה לא נדבקת.",
-      "askHe": "האם הנוצה תידבק למגנט?"
+      "fr": "plume"
     },
     {
       "id": "apple",
@@ -86,23 +72,18 @@
       "art": "food-apple",
       "he": "תפוח",
       "en": "apple",
-      "fr": "pomme",
-      "reactHe": "התפוח לא נדבק.",
-      "askHe": "האם התפוח יידבק למגנט?"
+      "fr": "pomme"
     }
   ],
   "resultWords": {
     "sticks": { "en": "It sticks!", "fr": "Ça colle !" },
     "notSticks": { "en": "It doesn't stick.", "fr": "Ça ne colle pas." }
   },
-  "linesHe": {
-    "introFree": "בואי נגלה מה נדבק למגנט! גררי את המגנט.",
-    "introPredict": "בואי ננחש מה יידבק למגנט, ואז נבדוק!",
-    "test": "בואי נבדוק! קרבי את המגנט.",
-    "right": "ניחשת נכון!",
-    "surprise": "וואו, הפתעה!",
-    "buttonSticks": "נדבק",
-    "buttonNotSticks": "לא נדבק"
+  "linesFr": {
+    "right": "Bien deviné !",
+    "surprise": "Oh, quelle surprise !",
+    "buttonSticks": "Ça colle",
+    "buttonNotSticks": "Ça ne colle pas"
   },
   "helpTextHe": "גררי את המגנט אל החפצים שעל השולחן כדי לגלות מה נדבק, ובגן של הגדולות ננחש קודם ואז נבדוק.",
   "helpTextFr": "Devine si l'objet va coller à l'aimant, puis fais glisser l'aimant pour vérifier !",
@@ -113,10 +94,10 @@
       "age5": { "start": 2, "min": 1, "max": 4 }
     },
     "levels": [
-      { "support": "picture-audio", "extra": { "mode": "free", "objectCount": 4, "naming": "he+learning", "hintPulse": true } },
-      { "support": "picture-audio", "extra": { "mode": "predict", "objectCount": 4, "naming": "he+learning", "hintPulse": true } },
-      { "support": "picture-audio", "extra": { "mode": "predict", "objectCount": 5, "naming": "he+learning", "hintPulse": false } },
-      { "support": "audio-only", "extra": { "mode": "predict", "objectCount": 5, "naming": "he+learning", "hintPulse": false } }
+      { "support": "picture-audio", "extra": { "mode": "free", "objectCount": 4, "naming": "learning", "hintPulse": true } },
+      { "support": "picture-audio", "extra": { "mode": "predict", "objectCount": 4, "naming": "learning", "hintPulse": true } },
+      { "support": "picture-audio", "extra": { "mode": "predict", "objectCount": 5, "naming": "learning", "hintPulse": false } },
+      { "support": "audio-only", "extra": { "mode": "predict", "objectCount": 5, "naming": "learning", "hintPulse": false } }
     ]
   }
 }

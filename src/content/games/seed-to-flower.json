@@ -15,11 +15,9 @@
     "bud": { "en": "A bud!", "fr": "Un bouton !" },
     "flower": { "en": "A flower!", "fr": "Une fleur !" }
   },
-  "linesHe": {
-    "introFree": "בואי נגדל פרח! לחצי על המים או על השמש, וראי איך הוא גדל.",
-    "introOrdered": "בואי נגדל פרח! קודם משקים במים, ואחר כך השמש מחממת.",
-    "needWater": "קודם מים!",
-    "needSun": "עכשיו השמש!"
+  "linesFr": {
+    "needWater": "D'abord l'eau !",
+    "needSun": "Maintenant, le soleil !"
   },
   "helpTextHe": "לחצי על המים ועל השמש, והפרח יגדל. בגן של הגדולות: קודם מים, ואחר כך שמש.",
   "helpTextFr": "La fleur veut grandir ! Touche l'eau et le soleil pour l'aider.",

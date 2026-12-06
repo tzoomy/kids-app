@@ -11,7 +11,7 @@ import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, tweenAsync, wait, wobble } from '../../anim/tweens';
 import { sceneArtKey } from '../../anim/artRegistry';
 import { applySilhouette } from '../../anim/silhouette';
-import { heLine } from '../../content/voiceLines';
+import { frenchOnly, frGuidance, leisureEarnedFr, praiseFr, retryFr } from '../natureScience/frLines';
 import { setAppScreen } from '../../pwa';
 import { createHintFloor, kitHudOptions } from '../../ui/chromeKit';
 import { mountChromeKit, sceneKitPlacement, type ChromeKitHandle } from '../../ui/chromeKitOverlay';
@@ -50,12 +50,12 @@ const HINT_DEFER_POLL_MS = 300;
 const REVEAL_MAX_WAIT_MS = 3000;
 const FOLLOWUP_MAX_WAIT_MS = 3500;
 const DEPTH = { background: -10, ui: 200, zone: 100, flying: 300 } as const;
-const INTRO_LINE_ID = 'he.shadow.intro';
+const INTRO_LINE_ID = 'shadow.intro.fr';
 
 /**
  * Shadow Match (Nature Lab): the silhouette variant of Who's Hiding?. Same animals, round builder,
  * engine wiring and hint flow; the choices are dark silhouettes of the approved animal art, and a
- * correct tap reveals the animal and names it in the learning language, then in Hebrew.
+ * correct tap reveals the animal and names it in French.
  */
 export class ShadowScene extends Phaser.Scene {
   private context!: AppContext;
@@ -253,7 +253,7 @@ export class ShadowScene extends Phaser.Scene {
       return;
     }
     if (this.round && !this.round.done && this.ready) {
-      const intro = this.introPending ? { lineId: INTRO_LINE_ID, lang: 'he' as const, text: this.context.content.shadow.introHe } : undefined;
+      const intro = this.introPending ? frGuidance(INTRO_LINE_ID, this.context.content.shadow.introFr) : undefined;
       this.introPending = false;
       void this.speakPrompt(intro);
     }
@@ -279,7 +279,7 @@ export class ShadowScene extends Phaser.Scene {
     this.roundLang = nextRoundLanguage(
       this.roundLang,
       this.roundLang === null || this.skills.atRoundBoundary(this.roundLang),
-      this.context.languageSetting(),
+      frenchOnly(this.context.languageSetting()),
     );
     const language = this.roundLang;
     const levelNumber = this.skills.level(language);
@@ -305,7 +305,7 @@ export class ShadowScene extends Phaser.Scene {
     void Promise.all(pops).then(() => {
       if (token !== this.roundToken || !this.round || this.round.done) return;
       this.ready = true;
-      const intro = this.introPending ? { lineId: INTRO_LINE_ID, lang: 'he' as const, text: content.introHe } : undefined;
+      const intro = this.introPending ? frGuidance(INTRO_LINE_ID, content.introFr) : undefined;
       this.introPending = false;
       void this.speakPrompt(intro);
       if (!intro) this.scheduleIdleHint();
@@ -368,7 +368,7 @@ export class ShadowScene extends Phaser.Scene {
     void this.speakPrompt(retry);
   }
 
-  /** Speaks the cue (device TTS for EN/FR), optionally after one Hebrew line. A newer call supersedes an older one. */
+  /** Speaks the cue (device fr-FR TTS), optionally after the French intro line. A newer call supersedes an older one. */
   private async speakPrompt(before?: SpeechRequest): Promise<void> {
     if (!this.round) return;
     const seq = ++this.speakSeq;
@@ -481,7 +481,7 @@ export class ShadowScene extends Phaser.Scene {
     this.inputLockedUntil = this.time.now + WRONG_TAP_LOCK_MS;
     void wobble(this, view.character.root);
     const token = this.roundToken;
-    const retry = shouldSayRetry(round.tries) ? heLine(Math.random() < 0.5 ? 'retry.0' : 'retry.1') : undefined;
+    const retry = shouldSayRetry(round.tries) ? retryFr(Math.random() < 0.5 ? 0 : 1) : undefined;
     const later = (fn: () => void) => {
       this.retryTimer?.remove();
       this.retryTimer = this.time.delayedCall(HINT_AFTER_WOBBLE_MS, () => {
@@ -537,9 +537,6 @@ export class ShadowScene extends Phaser.Scene {
     if (!alive()) return;
     await Promise.race([view.character.talk(name), wait(this, REVEAL_MAX_WAIT_MS)]);
     if (!alive()) return;
-    // Then the Hebrew name (pending owner decision: learning language + Hebrew, not all three); never over the help line.
-    await Promise.race([this.context.audio.play({ lineId: round.revealLineIdHe, lang: 'he', text: round.revealTextHe }), wait(this, REVEAL_MAX_WAIT_MS)]);
-    if (!alive()) return;
     await this.afterReveal(alive);
     if (!alive()) return;
 
@@ -547,11 +544,11 @@ export class ShadowScene extends Phaser.Scene {
     this.startRound();
   }
 
-  /** Optional Hebrew follow-up: praise every 3rd win, else the leisure-earned line. */
+  /** Optional French follow-up: praise every 3rd win, else the leisure-earned line. */
   private async afterReveal(alive: () => boolean): Promise<void> {
     const praise = shouldPraise(this.correctCount);
     if ((!praise && !this.earnedPending) || !alive()) return;
-    const line = praise ? heLine('praise.0') : heLine('leisure.earned');
+    const line = praise ? praiseFr() : leisureEarnedFr();
     if (!praise) this.earnedPending = false;
     await Promise.race([this.context.audio.play(line), wait(this, FOLLOWUP_MAX_WAIT_MS)]);
   }

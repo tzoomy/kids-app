@@ -35,17 +35,18 @@ import { hopToward, shakeBed } from '../sorting/sortingMotion';
 import { addBackground } from '../sorting/sortingArt';
 import { buildHabitatRound, chooseFirstAnimal, levelLevers, type HabitatLevers, type HabitatRoundPlan } from './habitatRound';
 import { computeHabitatLayout, type HabitatHomeLayout, type HabitatLayout, type LayoutRect } from './habitatLayout';
-import { askLines, correctLines, helpLine, wrongLines, type SpeechLine } from './habitatVoice';
+import { askLines, correctLines, helpLine, isGuidanceLine, wrongLines, type SpeechLine } from './habitatVoice';
 import type { HabitatInfo } from './types';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
+import { FR_ONLY, frenchOnly } from '../natureScience/frLines';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
 import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
 export type { HabitatInfo, HabitatHomeInfo, HabitatCurrentAnimal } from './types';
 
-/** Longest wait for a Hebrew guidance line before the game moves on (device TTS can hang without a voice). */
-const HE_LINE_MAX_MS = 3600;
-/** Longest wait for one English or French token. */
+/** Longest wait for a French guidance sentence before the game moves on (device TTS can hang without a voice). */
+const GUIDANCE_LINE_MAX_MS = 3600;
+/** Longest wait for one name or word token. */
 const WORD_LINE_MAX_MS = 2200;
 const ROUND_END_HOLD_MS = 900;
 /** Horizontal offsets (fraction of the home art width) for the 1st, 2nd and 3rd animal settled in the same home. */
@@ -270,9 +271,10 @@ export class HabitatScene extends Phaser.Scene {
   private showHelp(): void {
     this.session.reportInteraction();
     this.helpOpen = true;
-    const line = homeGameHintRequest('habitat', homeGameHintLang(this.context.languageSetting()), helpLine(this.content.helpTextHe));
-    void this.say(line, HE_LINE_MAX_MS);
-    this.context.shell.showHelp(this.content.helpTextHe, () => {
+    const help = helpLine();
+    const line = homeGameHintRequest('habitat', FR_ONLY, help);
+    void this.say(line, GUIDANCE_LINE_MAX_MS);
+    this.context.shell.showHelp(help.text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       // Drop a hint still waiting behind in-game VO, or stop the help line if it already started.
@@ -317,7 +319,7 @@ export class HabitatScene extends Phaser.Scene {
   private async sayAll(lines: readonly SpeechLine[], token: number): Promise<void> {
     for (const line of lines) {
       if (token !== this.token) return;
-      await this.say(line, line.lang === 'he' ? HE_LINE_MAX_MS : WORD_LINE_MAX_MS);
+      await this.say(line, isGuidanceLine(line) ? GUIDANCE_LINE_MAX_MS : WORD_LINE_MAX_MS);
     }
   }
 
@@ -338,7 +340,7 @@ export class HabitatScene extends Phaser.Scene {
     this.tracker = null;
     this.session.reportCelebrating(false);
 
-    this.roundLang = nextRoundLanguage(first ? null : this.roundLang, this.skills.atRoundBoundary(this.roundLang), this.context.languageSetting());
+    this.roundLang = nextRoundLanguage(first ? null : this.roundLang, this.skills.atRoundBoundary(this.roundLang), frenchOnly(this.context.languageSetting()));
     this.roundLevel = this.skills.level(this.roundLang);
     const level = this.content.adaptive.levels[this.roundLevel - 1];
     this.levers = levelLevers(level);

@@ -354,7 +354,7 @@ describe('L7 second food after a drop', () => {
 });
 
 describe('audio for the new request lines', () => {
-  it('attr and not lines have recorded clips; pair lines still use device TTS', () => {
+  it('attr and not lines have recorded clips; English pair lines still use device TTS', () => {
     const manifest = loadAudioManifest();
     const rounds = [L6, L7, L8].flatMap((level) =>
       ['en', 'fr'].flatMap((lang) =>
@@ -362,8 +362,10 @@ describe('audio for the new request lines', () => {
       ),
     );
     for (const r of rounds) {
-      if (r.lineId.startsWith('pair.')) expect(manifest[r.lineId], r.lineId).toBeUndefined();
-      else expect(manifest[r.lineId], r.lineId).toBeDefined();
+      // English pairs are still pending. French pairs are mostly recorded, but a clip that failed review
+      // (pair.apple.egg.fr, pair.apple.pear.fr) is dropped and falls back to device TTS, so they are not required.
+      if (r.lineId.startsWith('pair.') && r.lineId.endsWith('.en')) expect(manifest[r.lineId], r.lineId).toBeUndefined();
+      else if (!r.lineId.startsWith('pair.')) expect(manifest[r.lineId], r.lineId).toBeDefined();
     }
   });
 

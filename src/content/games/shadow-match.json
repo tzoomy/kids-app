@@ -15,18 +15,7 @@
     "name": { "en": "Find {name}!", "fr": "Trouve {name} !" }
   },
   "revealFrame": { "en": "It's {name}!", "fr": "C'est {name} !" },
-  "revealFrameHe": "זה {nameHe}!",
-  "revealFrameFeminineHe": "זו {nameHe}!",
-  "feminineHeIds": ["panda"],
-  "namesHe": {
-    "cat": "חתול",
-    "lion": "אריה",
-    "bear": "דוב",
-    "panda": "פנדה",
-    "dog": "כלב",
-    "rabbit": "ארנב"
-  },
-  "introHe": "ברוכה הבאה למשחק הצלליות! החיות מסתתרות בצל. הקשיבי ולחצי על הצל של החיה הנכונה.",
+  "introFr": "Bienvenue au jeu des ombres ! Les animaux se cachent dans l'ombre. Écoute et touche l'ombre du bon animal.",
   "helpTextHe": "הקשיבי לקול או לשם של החיה, ולחצי על הצל שלה כדי לגלות אותה. אפשר ללחוץ על הרמקול כדי לשמוע שוב.",
   "helpTextFr": "Écoute le nom de l'animal, et touche son ombre pour le découvrir.",
   "helpTextFr2": "Regarde bien les ombres. Laquelle a la même forme ? Touche le haut-parleur pour réentendre.",
