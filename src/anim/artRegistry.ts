@@ -80,7 +80,7 @@ export function instrumentArtKey(name: string): string | undefined {
 }
 
 export function homeArtKey(name: string): string | undefined {
-  return keyForUrl(`art/homes/${name}.svg`);
+  return keyForUrl(`art/homes/${name}.webp`);
 }
 
 /** Train pieces are image-model WebPs; the scaffold outlines (seat, item) are still SVG. */

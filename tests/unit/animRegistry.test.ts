@@ -159,7 +159,7 @@ describe('assetUrl', () => {
 describe('home and train lookups', () => {
   it('resolves homes and train parts by path', () => {
     registerArtManifest([
-      { key: 'home-nest-back', url: 'art/homes/nest-back.svg', width: 360, height: 280 },
+      { key: 'home-nest-back', url: 'art/homes/nest-back.webp', width: 360, height: 280 },
       { key: 'train-engine', url: 'art/train/engine.svg', width: 360, height: 260 },
       { key: 'prop-clue', url: 'art/props/clue-card-back.svg', width: 280, height: 360 },
     ]);
