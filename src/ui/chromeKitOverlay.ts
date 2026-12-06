@@ -1,11 +1,12 @@
 // The chrome kit's Phaser overlay (docs/specs/home-h2.md): a back button and Bip, drawn with the Workshop's own helpers and robot art.
 // No new art. Bip's art loads through the egg loader and tolerates being missing (a drawn placeholder).
 import Phaser from 'phaser';
-import { gameHintLineId, isGameHintDelivered } from '../content/gameHints';
+import { gameHelpFr, gameHelpHe, gameHintFrLineId, gameHintLineId, isGameHintDelivered } from '../content/gameHints';
 import { allAssetsManifest, displaySize } from '../games/mysteryEgg/assets';
 import { createRobot, type RobotView } from '../games/mysteryEgg/art';
 import { loadEggAssets } from '../games/mysteryEgg/eggAssetLoader';
 import { BUTTON, makeButton, type EggButton } from '../games/mysteryEgg/ui';
+import type { PickerGameId } from './picker/pickerModel';
 import { gameRectToPageRect, type Rect as PageRect } from '../testing/pageRect';
 import { Wiggler, bipHelp, createHelpLadder, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
 import { bindSceneBack } from '../game/backNav';
@@ -17,22 +18,17 @@ export const KIT_CANVAS_LEFT_VAR = '--kit-canvas-left';
 const BIP_ART_FRACTION = 0.92;
 
 export interface ChromeKitOptions {
-  /** Catalog game id: the hint key is `vo-he-game-<gameId>-hint`. */
+  /** Catalog game id: the Hebrew hint key is `vo-he-game-<gameId>-hint`, the French ones `vo-fr-game-<gameId>-hint` and `-hint-2`. */
   gameId: string;
   audio: BipHelpDeps['audio'];
   onBack: () => void;
   /** Runs on every tap on Bip before the help (the game's own bookkeeping, e.g. reporting an interaction). */
   onBipTap?: () => void;
-  /** The hint clip takes the floor / is done (delivered clips only): the game stops and later resumes its own speech. */
+  /** A help line takes the floor / is done (every ladder step that plays audio): the game stops and later resumes its own speech. */
   onHintStart?: () => void;
   onHintEnd?: () => void;
   /** False while the game must not be interrupted (a trial being revealed, the pop-in): Bip only wiggles. Defaults to always allowed. */
   hintAllowed?: () => boolean;
-  /**
-   * The two French help lines for Bip's French-first ladder (French, French, then the Hebrew hint on the 3rd tap and later).
-   * Omitted: no French help, and Bip keeps the Hebrew-only behaviour (the delivered Hebrew clip, else wiggle only).
-   */
-  fr?: BipHelpDeps['fr'];
 }
 
 export interface KitInfo {
@@ -41,7 +37,7 @@ export interface KitInfo {
   back: PageRect;
   bip: PageRect;
   bipWiggles: number;
-  /** The hint line id last requested from the audio manager, or null (a missing clip never requests one). */
+  /** The hint line id last requested from the audio manager, or null (a Bip tap that only wiggles never requests one). */
   hintRequested: string | null;
 }
 
@@ -67,8 +63,8 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
   let placement = sceneKitPlacement(scene);
 
   const lineId = gameHintLineId(opts.gameId);
-  const text = allAssetsManifest()[lineId]?.transcript ?? '';
   const ladder = createHelpLadder();
+  const game = opts.gameId as PickerGameId;
 
   const syncCanvasInset = (): void => {
     document.documentElement.style.setProperty(KIT_CANVAS_LEFT_VAR, `${Math.max(0, scene.game.canvas.getBoundingClientRect().left)}px`);
@@ -113,35 +109,28 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
     robot.container.setInteractive({ useHandCursor: true });
     robot.container.on('pointerdown', () => {
       opts.onBipTap?.();
-      const onRequested = (id: string): void => {
-        hintRequested = id;
-      };
-      if (opts.fr) {
-        void bipHelp({
-          lineId,
-          text,
-          fr: opts.fr,
-          ladder,
-          ladderKey: opts.gameId,
-          isDelivered: isGameHintDelivered,
-          allowed: opts.hintAllowed,
-          audio: opts.audio,
-          wiggle: () => void wiggler?.wiggle(),
-          onStart: opts.onHintStart,
-          onEnd: opts.onHintEnd,
-          onRequested,
-        });
-        return;
-      }
-      // No French help (e.g. Memory): the delivered Hebrew clip, else wiggle only.
-      wiggler?.wiggle();
-      if (!(opts.hintAllowed?.() ?? true) || !isGameHintDelivered(lineId)) return;
-      opts.onHintStart?.();
-      onRequested(lineId);
-      void opts.audio
-        .play({ lineId, lang: 'he', text })
-        .catch(() => {})
-        .finally(() => opts.onHintEnd?.());
+      // Help text is read on the tap, not at mount (the catalog is parsed once and cached).
+      const [fr1, fr2] = gameHelpFr(game);
+      void bipHelp({
+        lineId,
+        // The Hebrew step (3rd help and later): the clip's transcript, else the catalog's Hebrew help text (device he-IL TTS).
+        text: allAssetsManifest()[lineId]?.transcript ?? gameHelpHe(game) ?? '',
+        fr: [
+          { lineId: gameHintFrLineId(opts.gameId, 1), text: fr1 },
+          { lineId: gameHintFrLineId(opts.gameId, 2), text: fr2 },
+        ],
+        ladder,
+        ladderKey: opts.gameId,
+        isDelivered: isGameHintDelivered,
+        allowed: opts.hintAllowed,
+        audio: opts.audio,
+        wiggle: () => void wiggler?.wiggle(),
+        onStart: opts.onHintStart,
+        onEnd: opts.onHintEnd,
+        onRequested: (id) => {
+          hintRequested = id;
+        },
+      });
     });
     fit();
   };
