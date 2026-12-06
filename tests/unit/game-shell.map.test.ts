@@ -1,5 +1,5 @@
 // Game shell map rules (docs/specs/game-shell.md): the map-phase tap guard and the non-stacking wiggle. Pure modules only.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { WiggleGuard, mapTapAllowed, worldTapAllowed } from '../../src/games/mysteryEgg/mapRules';
 import { backButtonPlacement, backButtonPlacementForView, BACK_BUTTON_CSS_PX } from '../../src/games/mysteryEgg/backButton';
 import { facingFor, friendRoute, polylineLength, pointAtDistance } from '../../src/games/mysteryEgg/walk';
@@ -9,6 +9,22 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { coverRect, mirrorTiles, pickBackdropLayers } from '../../src/ui/sceneBackdrop';
 import { shouldRequestFullscreen } from '../../src/ui/fullscreen';
+import { installSceneBackdropHook } from '../../src/game/sceneBackdropHook';
+import { SceneBackdrop, mountSceneBackdrop } from '../../src/ui/sceneBackdrop';
+
+// The backdrop hook only needs these Phaser names; the real module needs a canvas the unit environment does not have.
+vi.mock('phaser', () => {
+  class Container {}
+  class Image {}
+  return {
+    default: {
+      GameObjects: { Container, Image },
+      Scenes: { Events: { CREATE: 'create', SHUTDOWN: 'shutdown' } },
+      Scale: { Events: { RESIZE: 'resize' } },
+      Core: { Events: { READY: 'ready' } },
+    },
+  };
+});
 
 describe('game-shell map tap guard', () => {
   it('[AC-20] a world tap (open or closed) is only allowed on a live, ready map in phase `map`', () => {
@@ -268,5 +284,36 @@ describe('game-shell edge-to-edge backdrop and fullscreen', () => {
     expect(html).toContain('viewport-fit=cover');
     expect(html).toContain(`<meta name="theme-color" content="${manifest.theme_color as string}" />`);
     expect(html).toMatch(/<body>\s*<canvas id="scene-backdrop" aria-hidden="true"><\/canvas>/);
+  });
+
+  it('[AC-35] the backdrop hook waits for the scene manager (not the DOM boot) and then feeds the backdrop from scene start', () => {
+    HTMLCanvasElement.prototype.getContext = (() => null) as never; // jsdom has no 2D context: the redraw is a no-op
+    mountSceneBackdrop(document, window);
+    const setScene = vi.spyOn(SceneBackdrop.prototype, 'setScene').mockImplementation(() => {});
+    const handlers = new Map<string, Array<() => void>>();
+    const on = (map: Map<string, Array<() => void>>) => (event: string, fn: () => void) => {
+      map.set(event, [...(map.get(event) ?? []), fn]);
+    };
+    const sceneEvents = new Map<string, Array<() => void>>();
+    const scene = {
+      events: { on: on(sceneEvents) },
+      sys: { isActive: () => true },
+      scale: { width: 1280, height: 800 },
+      textures: { exists: () => false },
+      children: { list: [] },
+      cameras: { main: undefined },
+    };
+    // Game.boot() has run (isBooted is true) but SceneManager.bootQueue has not: the scene list is still empty.
+    const game = { isBooted: true, scene: { isBooted: false, scenes: [] as unknown[] }, events: { once: on(handlers) }, scale: { on: () => {} } };
+    installSceneBackdropHook(game as never);
+    expect(handlers.get('ready'), 'waits for READY').toHaveLength(1);
+    expect(setScene).not.toHaveBeenCalled();
+    // READY: the scenes are now registered (one is already running, one starts later).
+    game.scene.scenes.push(scene);
+    handlers.get('ready')![0]();
+    expect(setScene, 'a scene that already created itself').toHaveBeenCalledTimes(1);
+    for (const fn of sceneEvents.get('create') ?? []) fn();
+    expect(setScene, 'its CREATE event').toHaveBeenCalledTimes(2);
+    setScene.mockRestore();
   });
 });

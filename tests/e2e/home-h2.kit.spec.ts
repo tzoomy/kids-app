@@ -182,6 +182,8 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 820, height: 1180 }, { 
       expect(backdrop!.y).toBeLessThanOrEqual(0);
       expect(backdrop!.x + backdrop!.width).toBeGreaterThanOrEqual(vp.width);
       expect(backdrop!.y + backdrop!.height).toBeGreaterThanOrEqual(vp.height);
+      // ...and it is fed by the Shadow Match scene's own art (the hook ran on scene start), not the default cover art.
+      await expect(page.locator('#scene-backdrop')).toHaveAttribute('data-backdrop-source', /^(layers|solid)$/);
       await tapRect(page, info.kit.back);
       await waitForScene(page, 'MapScene');
     });

@@ -148,6 +148,8 @@ export class SceneBackdrop {
     } catch {
       ctx = null;
     }
+    // Read-only state for the e2e: which art feeds the backdrop (`layers` / `solid` from a scene, `default` = the cover art).
+    this.canvas.dataset.backdropSource = this.source ? (this.source.kind === 'layers' && this.source.layers.length === 0 ? 'default' : this.source.kind) : 'default';
     if (!ctx) return;
     const canvasBlur = typeof ctx.filter === 'string';
     this.canvas.classList.toggle(CSS_BLUR_CLASS, !canvasBlur);

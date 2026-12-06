@@ -89,7 +89,11 @@ function attach(scene: Phaser.Scene): void {
 /** Call once from createGame(), after the last `game.scene.add`. */
 export function installSceneBackdropHook(game: Phaser.Game): void {
   const install = (): void => {
-    for (const scene of game.scene.scenes) attach(scene);
+    for (const scene of game.scene.scenes) {
+      attach(scene);
+      // A scene that already created itself before the hook attached (it missed its CREATE event) still feeds the backdrop.
+      if (scene.sys.isActive()) refreshSceneBackdrop(scene);
+    }
     let resizeTimer: ReturnType<typeof setTimeout> | null = null;
     game.scale.on(Phaser.Scale.Events.RESIZE, () => {
       if (resizeTimer !== null) clearTimeout(resizeTimer);
@@ -102,6 +106,8 @@ export function installSceneBackdropHook(game: Phaser.Game): void {
       }, RESIZE_REFRESH_MS);
     });
   };
-  if (game.isBooted) install();
+  // `game.isBooted` is not enough: Game.boot() sets it as soon as the DOM is ready, but the scenes only join `game.scene.scenes`
+  // (SceneManager.bootQueue) on the later READY event, after the texture manager is ready. Gate on the scene manager.
+  if (game.scene.isBooted) install();
   else game.events.once(Phaser.Core.Events.READY, install);
 }
