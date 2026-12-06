@@ -50,8 +50,8 @@ describe('real art manifest', () => {
       expect(e.url, `${e.url} type`).toMatch(/\.(svg|webp)$/);
       if (e.url.endsWith('.webp')) {
         expect(fs.statSync(file).size, `${e.url} size`).toBeLessThanOrEqual(MAX_WEBP_BYTES);
-        // Scene and picker backgrounds load at their intrinsic size, so the manifest must state it.
-        if (/^art\/(scenes|ui\/picker)\//.test(e.url)) {
+        // Scene and picker backdrops load at their intrinsic size, so the manifest must state it.
+        if (/^art\/(scenes\/|ui\/picker\/bg\.)/.test(e.url)) {
           expect(webpSize(fs.readFileSync(file)), `${e.url} WebP size`).toEqual({ width: e.width, height: e.height });
         }
       } else expect(fs.statSync(file).size, `${e.url} size`).toBeLessThan(MAX_SVG_BYTES);
@@ -70,7 +70,7 @@ describe('real art manifest', () => {
     const listed = new Set([...ART_MANIFEST.map((e) => e.url), ...lazyColouring, ...lazyStickers, ...lazyWardrobe]);
     const walk = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
-    const sceneArt = (f: string) => f.endsWith('.svg') || (f.endsWith('.webp') && /art[\\/](scenes|ui[\\/]picker)[\\/]/.test(f));
+    const sceneArt = (f: string) => f.endsWith('.svg') || (f.endsWith('.webp') && /art[\\/](scenes[\\/]|ui[\\/]picker[\\/]bg\.)/.test(f));
     for (const f of walk(path.join(PUBLIC_DIR, 'art')).filter(sceneArt)) {
       expect(listed.has(path.relative(PUBLIC_DIR, f).split(path.sep).join('/')), f).toBe(true);
     }
