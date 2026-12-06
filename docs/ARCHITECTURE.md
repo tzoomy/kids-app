@@ -132,6 +132,10 @@ Content principles:
 - No punishing failure: a mistake brings a hint or a demonstration, not a reduction of the leisure balance.
 - In the first stage Maor and the team edit JSON; a parent-friendly editor is a later goal, not a requirement for the pilot.
 
+### System Back
+
+Android system Back (and browser Back) runs the in-app back of the topmost layer on screen (`docs/specs/home-workshop.md` Mechanic 9, AC-17..AC-23). The registry is `AppShell.back` (`BackSlots` in `src/game/backNav.ts`), with four layers resolved in order: overlay > help > picker > scene. The shell builders register the same callback as each visible back / cancel / close button; Phaser scenes with a canvas back button register with `bindSceneBack` (cleared on SHUTDOWN only while they own the slot). A new game gets system Back for free when its HUD draws the back button or it uses the chrome kit; a scene with neither must call `bindSceneBack`, or Back runs the previous screen's entry. History is pushed **only inside a trusted user activation** (a `window` capture listener on `pointerup` / `click` / `keydown` keeps 12 same-document entries above the base entry, no URL change), never at boot, in `popstate`, on `fullscreenchange` or from timers: Chrome marks every same-document entry skippable after an unactivated push, and Android Back then closes the app.
+
 ---
 
 ## 4. i18n and RTL
