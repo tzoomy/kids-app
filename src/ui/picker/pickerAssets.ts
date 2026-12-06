@@ -52,7 +52,7 @@ const CARD_PLACEHOLDERS: Record<string, { url: string } | { css: string }> = {
   'picker-card-colouring': { url: 'art/colouring/pages/cat.svg' },
   // Language House (after #40).
   'picker-card-letter-monster': { css: 'background:linear-gradient(180deg,#dcd6ff,#f3ecff)' },
-  'picker-card-travel-suitcase': { url: 'art/props/suitcase-front.svg' },
+  'picker-card-travel-suitcase': { url: 'art/props/suitcase-front.webp' },
   'picker-card-word-train': { css: 'background:linear-gradient(180deg,#fff1c1,#ffc857)' },
   // Number Garden.
   'picker-card-sorting-beds': { url: 'art/scenes/number-garden/bg-landscape.webp' },

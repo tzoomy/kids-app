@@ -2,7 +2,6 @@
 // No Phaser, no DOM, so unit tests import this module directly.
 import type { LevelDescriptor, MagicMagnetContent, MagnetObject } from '../../content/schema';
 import type { TrialResult } from '../../core/adaptive';
-import { taskInstructionLang, type TaskLang, type TaskTrack } from '../../core/audio/taskInstruction';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
 import type { MagnetEvent, MagnetMode } from './magnetMachine';
@@ -128,21 +127,17 @@ export function wordLine(content: MagicMagnetContent, id: string, lang: Lang): S
   };
 }
 
-/** Reaction sequence after touching an object: Hebrew reaction, object word in learning lang, sticks/doesn't stick in learning lang. */
+/** Reaction sequence after touching an object: the object word, then "sticks / doesn't stick" (French). */
 export function reactionLines(
   content: MagicMagnetContent,
   id: string,
-  lang: Lang,
-): [SpeechRequest, SpeechRequest, SpeechRequest] {
+  lang: Lang = 'fr',
+): [SpeechRequest, SpeechRequest] {
   const obj = findContentObject(content, id);
   const resultWord = obj.metal
     ? { lineId: `magnet.sticks.${lang}`, lang, text: content.resultWords.sticks[lang] }
     : { lineId: `magnet.notSticks.${lang}`, lang, text: content.resultWords.notSticks[lang] };
-  return [
-    { lineId: `magnet.react.${obj.id}.he`, lang: 'he', text: obj.reactHe },
-    wordLine(content, obj.id, lang),
-    resultWord,
-  ];
+  return [wordLine(content, obj.id, lang), resultWord];
 }
 
 /** French definite article of each object (agreement for « Est-ce que le trombone … » / « la vis … »). */
@@ -157,8 +152,8 @@ const FR_ARTICLE: Record<string, 'le' | 'la'> = {
   apple: 'la',
 };
 
-/** Age-5 predict question: ONE learning-language sentence that already names the object (no Hebrew prefix, no word line). */
-export function askTaskLine(content: MagicMagnetContent, id: string, lang: Lang): SpeechRequest {
+/** Predict question: ONE French sentence that already names the object (no word line). */
+export function askTaskLine(content: MagicMagnetContent, id: string, lang: Lang = 'fr'): SpeechRequest {
   const obj = findContentObject(content, id);
   if (lang === 'en') {
     return { lineId: `magnet.ask.${obj.id}.en`, lang, text: `Will the ${obj.en} stick to the magnet?` };
@@ -168,33 +163,14 @@ export function askTaskLine(content: MagicMagnetContent, id: string, lang: Lang)
   return { lineId: `magnet.ask.${obj.id}.fr`, lang, text: `Est-ce que ${article} ${obj.fr} va coller à l'aimant ?` };
 }
 
-/**
- * Predict question lines: Hebrew question then the object word in the learning language (age 2 / default), or a single
- * learning-language sentence for age 5.
- */
-export function askLines(
-  content: MagicMagnetContent,
-  id: string,
-  lang: Lang,
-  track: TaskTrack = 'age2',
-): SpeechRequest[] {
-  if (track === 'age5') return [askTaskLine(content, id, lang)];
-  const obj = findContentObject(content, id);
-  return [
-    { lineId: `magnet.ask.${obj.id}.he`, lang: 'he', text: obj.askHe },
-    wordLine(content, obj.id, lang),
-  ];
+/** Predict question lines: one French sentence (both age tracks). */
+export function askLines(content: MagicMagnetContent, id: string, lang: Lang = 'fr'): SpeechRequest[] {
+  return [askTaskLine(content, id, lang)];
 }
 
-/** Predict-mode question lines for `id`: word-only on L4 (`audioOnly`), otherwise the ask for the track. */
-export function questionLines(
-  content: MagicMagnetContent,
-  id: string,
-  lang: Lang,
-  audioOnly: boolean,
-  track: TaskTrack = 'age2',
-): SpeechRequest[] {
-  return audioOnly ? [wordLine(content, id, lang)] : askLines(content, id, lang, track);
+/** Predict-mode question lines for `id`: word-only on L4 (`audioOnly`), otherwise the French ask. */
+export function questionLines(content: MagicMagnetContent, id: string, lang: Lang, audioOnly: boolean): SpeechRequest[] {
+  return audioOnly ? [wordLine(content, id, lang)] : askLines(content, id, lang);
 }
 
 export interface RoundStartLineOptions {
@@ -203,8 +179,6 @@ export interface RoundStartLineOptions {
   targetId?: string | null;
   lang: Lang | null;
   audioOnly: boolean;
-  /** Defaults to 'age2' (today's Hebrew behaviour). */
-  track?: TaskTrack;
 }
 
 /** Voice lines spoken at the start of a round: optional visit intro, plus the first predict question in predict mode. */
@@ -213,10 +187,9 @@ export function roundStartLines(
   opts: RoundStartLineOptions,
 ): SpeechRequest[] {
   const lines: SpeechRequest[] = [];
-  const track = opts.track ?? 'age2';
-  if (opts.includeIntro) lines.push(introLine(content, opts.mode, opts.lang ? taskInstructionLang(track, opts.lang) : 'he'));
+  if (opts.includeIntro) lines.push(introLine(content, opts.mode, opts.lang ?? 'fr'));
   if (opts.mode === 'predict' && opts.lang && opts.targetId) {
-    lines.push(...questionLines(content, opts.targetId, opts.lang, opts.audioOnly, track));
+    lines.push(...questionLines(content, opts.targetId, opts.lang, opts.audioOnly));
   }
   return lines;
 }
@@ -236,28 +209,28 @@ const TEST_TEXT: Record<Lang, string> = {
   fr: "Vérifions ! Approche l'aimant.",
 };
 
-/** Intro line for the start of a visit in free or predict mode (Hebrew by default, learning language for age 5). */
-export function introLine(content: MagicMagnetContent, mode: MagnetMode, taskLang: TaskLang = 'he'): SpeechRequest {
-  if (taskLang !== 'he') {
-    return { lineId: `magnet.intro.${mode}.${taskLang}`, lang: taskLang, text: INTRO_TEXT[taskLang][mode] };
-  }
-  return mode === 'predict'
-    ? { lineId: 'magnet.intro.predict.he', lang: 'he', text: content.linesHe.introPredict }
-    : { lineId: 'magnet.intro.free.he', lang: 'he', text: content.linesHe.introFree };
+/** Intro line for the start of a visit in free or predict mode (French on both age tracks). */
+export function introLine(_content: MagicMagnetContent, mode: MagnetMode, lang: Lang = 'fr'): SpeechRequest {
+  return { lineId: `magnet.intro.${mode}.${lang}`, lang, text: INTRO_TEXT[lang][mode] };
 }
 
-/** Prompt after a prediction is chosen ("בואי נבדוק! קרבי את המגנט."), or the learning-language one for age 5. */
-export function testLine(content: MagicMagnetContent, taskLang: TaskLang = 'he'): SpeechRequest {
-  if (taskLang !== 'he') return { lineId: `magnet.test.${taskLang}`, lang: taskLang, text: TEST_TEXT[taskLang] };
-  return { lineId: 'magnet.test.he', lang: 'he', text: content.linesHe.test };
+/** Prompt after a prediction is chosen ("Vérifions ! Approche l'aimant."). */
+export function testLine(_content: MagicMagnetContent, lang: Lang = 'fr'): SpeechRequest {
+  return { lineId: `magnet.test.${lang}`, lang, text: TEST_TEXT[lang] };
 }
 
-/** Hebrew feedback line for a matching prediction. */
+/** French feedback line for a matching prediction. */
 export function rightLine(content: MagicMagnetContent): SpeechRequest {
-  return { lineId: 'magnet.right.he', lang: 'he', text: content.linesHe.right };
+  return { lineId: 'magnet.right.fr', lang: 'fr', text: content.linesFr.right };
 }
 
-/** Hebrew feedback line for a non-matching prediction ("וואו, הפתעה!"). */
+/** French feedback line for a non-matching prediction ("Oh, quelle surprise !"). */
 export function surpriseLine(content: MagicMagnetContent): SpeechRequest {
-  return { lineId: 'magnet.surprise.he', lang: 'he', text: content.linesHe.surprise };
+  return { lineId: 'magnet.surprise.fr', lang: 'fr', text: content.linesFr.surprise };
 }
+
+/** French hud-help text, spoken and shown on the help card (device fr-FR TTS until a clip is recorded). */
+export const MAGNET_HELP_FR = {
+  lineId: 'magnet.help.fr',
+  text: "Fais glisser l'aimant vers les objets sur la table pour découvrir ce qui colle. Dans le jardin des grands, on devine d'abord, puis on vérifie.",
+} as const;

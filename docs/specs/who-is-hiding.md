@@ -5,6 +5,16 @@ Pass in progress: **none**
 
 > **Retroactive spec.** This describes the game as implemented on PR #29 (branch `feat/game-hiding`, commit `3fd6d7e`), which is **not on `main` yet**. File references below are to that commit (read with `git show 3fd6d7e:<path>`). Where the code differs from the research proposal or from the template's expectations, this spec describes the code and lists the difference as needed work or as an open decision.
 
+## French-first (2026-12-05)
+
+**This section overrides any older text below that says a kid-facing line is Hebrew or English, or that it follows the English/French/both language setting.** Decided by Maor on 2026-12-05 (lane H of the French-first rollout):
+
+- Every kid-facing spoken or displayed line of this game is **French only**, on both age tracks (age 2 and age 5): intro, ask, hint, help, wrong, success, praise, retry and leisure-earned. English is dropped from play (the EN assets stay in place, unused). The round language is forced to `fr` (`frenchOnly(languageSetting())` in `src/games/natureScience/frLines.ts`).
+- Specific to this game: the intro is `hiding.intro.fr` and the help is `hiding.help.fr` (replacing `he.hiding.intro` and the Hebrew help); the "Who is missing?" rule line is French (`hiding.missing.intro.fr`, content `missing.introFr`). The Hebrew retry, praise and leisure lines are replaced by their French counterparts. `helpTextHe` (the help card text) is unchanged here and belongs to the catalog lane.
+- Hebrew stays only in the shell: the parent area, picker and menu labels, and robot Bip's help on the 3rd help (ladder FR, FR, Hebrew).
+- French lines have new ids with a `.fr` suffix where the text is new, so no recorded clip hash is invalidated. Until clips are recorded (lane J), they play on the device `fr-FR` voice.
+- Shared French praise, retry and leisure-earned lines live in `src/games/natureScience/frLines.ts` (`nature.praise.<i>.fr`, `nature.retry.<i>.fr`, `nature.leisureEarned.fr`).
+
 ## Summary
 
 Several bushes stand in a meadow, and a different animal hides behind each one, with part of it peeking out. The child hears a request in English or French ("Where is the cat? Meow, meow!" / "Où est le chat ? Miaou, miaou !") and taps the bush that hides that animal. The animal pops out with a "Peekaboo!" / "Coucou !" line, a star flies to the counter, and the next request starts. The child learns animal names and animal sounds in English and French, and matches a sound or a name to a partly hidden animal. The game is the entry game of the **Nature Lab** world.
@@ -350,4 +360,5 @@ All open decisions were resolved by the owner on 2026-11-13.
 - 2026-11-13 — Nature Lab building now opens a picker (Who's Hiding? first, then Shadow Match, `docs/specs/shadow-match.md`) as a reversible default pending the owner; this game's content, levels and skill key are unchanged; e2e entries tap `game-picker-who-is-hiding` — minor
 - 2026-11-24 — voice-id hygiene: the L8 (short sound) audio-only hint now has its own id `hiding.<id>.hint.clue-short.<lang>`; L7 keeps `hint.clue` (one id, one text) — minor
 - 2026-11-24 — Wave 2 age-5 stretch: L9–L10 "Who is missing?" (line-up, one runs away, answer cards; L10 six animals, voice only); age-5 `max` 8 → 10, age 2 unchanged; L1–L8 ids unchanged; `getRoundInfo` gains `request: 'missing'`, `phase`, `lineupIds`; 4 ACs added (AC-41 to AC-44) — substantive
+- 2026-12-05 — French-first (lane H): all kid-facing lines are French only (intro, help, missing rule line, retry, praise, leisure-earned); Hebrew only remains in the shell — substantive
 - 2026-12-05 — scene backgrounds replaced by image-model WebPs (approved by the owner, T-75): `hiding/bg-{landscape,portrait}.webp` (also Shadow Match, Seed to Flower and the Who's Hiding? picker card); manifest keys unchanged, display code scales the art to the canvas — minor

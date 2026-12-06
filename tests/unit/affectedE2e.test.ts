@@ -212,6 +212,8 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['src/content/games/travel-suitcase.json'])).toEqual(expected);
     expect(selectAffectedE2e(['public/art/props/suitcase-back.svg'])).toEqual(expected);
     expect(selectAffectedE2e(['public/art/props/suitcase-front.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/suitcase-back.webp'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/suitcase-front.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/travel-suitcase.round.test.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/anim/sortPackMotion.ts'])).toEqual([
       'tests/e2e/sorting-beds.journey.spec.ts',

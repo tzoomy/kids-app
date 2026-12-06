@@ -20,8 +20,9 @@ function seeded(seed: number): () => number {
 }
 
 describe('shadow-match: content (AC-09, AC-17)', () => {
-  it('[AC-09] every Who\'s Hiding? animal has a Hebrew name and the content parses', () => {
-    for (const a of animals) expect(shadow.namesHe[a.id]).toBeTruthy();
+  it('[AC-09] the content parses and has a French intro (no Hebrew reveal names)', () => {
+    expect(shadow.introFr).toMatch(/^Bienvenue au jeu des ombres/);
+    expect('namesHe' in shadow).toBe(false);
     expect(ShadowMatchContentSchema.safeParse(rawShadow).success).toBe(true);
   });
 
@@ -108,26 +109,14 @@ describe('shadow-match: buildShadowRound (AC-09)', () => {
     expect(shortRound.lineId).toBe('shadow.cat.sound-short.en');
   });
 
-  it('[AC-09] the reveal names the animal in the learning language, then in Hebrew', () => {
+  it('[AC-09] the reveal names the animal in French only (the English text stays under its own id)', () => {
     const cat = animals.find((a) => a.id === 'cat')!;
-    expect(revealFor(shadow, cat, 'en')).toEqual({ text: `It's ${cat.name.en}!`, textHe: 'זה חתול!' });
+    expect(revealFor(shadow, cat, 'en')).toEqual({ text: `It's ${cat.name.en}!` });
     const r = buildShadowRound(shadow, animals, levels[1], 'fr', 'cat', seeded(5));
     expect(r.revealText).toBe(`C'est ${cat.name.fr} !`);
     expect(r.revealLineId).toBe('shadow.cat.reveal.fr');
-    expect(r.revealLineIdHe).toBe('he.shadow.cat');
+    expect('revealLineIdHe' in r).toBe(false);
     for (const a of animals) expect(revealFor(shadow, a, 'en').text).not.toContain('{');
-  });
-
-  it('[AC-09] the Hebrew reveal agrees in gender: panda is feminine (זו), the other animals stay masculine (זה)', () => {
-    const he = Object.fromEntries(animals.map((a) => [a.id, revealFor(shadow, a, 'en').textHe]));
-    expect(he).toEqual({
-      cat: 'זה חתול!',
-      lion: 'זה אריה!',
-      bear: 'זה דוב!',
-      panda: 'זו פנדה!',
-      dog: 'זה כלב!',
-      rabbit: 'זה ארנב!',
-    });
   });
 
   it('[AC-09] only the requested animal is correct', () => {

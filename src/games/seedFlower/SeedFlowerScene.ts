@@ -13,18 +13,18 @@ import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, wait, wobble } from '../../anim/tweens';
 import { flowerArtKey, propArtKey, sceneArtKey } from '../../anim/artRegistry';
-import { heLine } from '../../content/voiceLines';
-import { taskInstructionLang, type TaskTrack } from '../../core/audio/taskInstruction';
+import type { TaskTrack } from '../../core/audio/taskInstruction';
+import { FR_ONLY, frenchOnly, praiseFr } from '../natureScience/frLines';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
 import type { Lang } from '../templates/choiceServe';
 import type { SpeechRequest } from '../../core/audio/types';
 import { applyTool, createPlant, nextTool, stageId, type PlantEvent, type PlantState, type StageId, type Tool } from './seedFlowerMachine';
-import { bloomFor, planForLevel, seedHeLine, seedTaskLine, speaksStage, stageLine, trialForGrowth, type SeedFlowerPlan } from './seedFlowerRound';
+import { SEED_HELP_FR, bloomFor, planForLevel, seedFrLine, seedTaskLine, speaksStage, stageLine, trialForGrowth, type SeedFlowerPlan } from './seedFlowerRound';
 import type { SeedFlowerInfo } from './seedFlowerTypes';
 import { disposePlantView } from './plantView';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
 
 let cachedContent: SeedToFlowerContent | null = null;
 function content(): SeedToFlowerContent {
@@ -61,7 +61,7 @@ export class SeedFlowerScene extends Phaser.Scene {
   private ageConfig!: AgeTrackConfig;
   private layout!: Layout;
   private lang: Lang | null = null;
-  /** Age track: age 5 hears task asks in the round's learning language, age 2 stays Hebrew. */
+  /** Age track: picks the hint timing; both tracks hear French. */
   private track: TaskTrack = 'age5';
   private plan!: SeedFlowerPlan;
   private plant!: PlantState;
@@ -288,8 +288,8 @@ export class SeedFlowerScene extends Phaser.Scene {
     this.session.reportInteraction();
     this.helpOpen = true;
     this.hintTimer?.remove();
-    void this.speak(homeGameHintRequest('seed-flower', homeGameHintLang(this.context.languageSetting()), seedHeLine(content(), 'help')));
-    this.context.shell.showHelp(content().helpTextHe, () => {
+    void this.speak(homeGameHintRequest('seed-flower', FR_ONLY, seedFrLine(content(), 'help')));
+    this.context.shell.showHelp(SEED_HELP_FR, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       this.context.audio.stopAll();
@@ -313,7 +313,7 @@ export class SeedFlowerScene extends Phaser.Scene {
     const c = content();
     // The level and language are read only here, at the start of a plant, so they never change mid-plant.
     // A 4-stage plant is one engine round (3 trials); an L1 plant (3 stages) is 2 trials (see the spec).
-    this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), this.context.languageSetting());
+    this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), frenchOnly(this.context.languageSetting()));
     this.levelNo = this.skills.level(this.lang);
     this.plan = planForLevel(c.adaptive.levels[this.levelNo - 1]);
     this.plant = createPlant(this.plan.stages, this.plan.mode);
@@ -327,7 +327,7 @@ export class SeedFlowerScene extends Phaser.Scene {
       this.ready = true;
       this.scheduleHint();
     });
-    const intro = this.introPending ? seedTaskLine(c, this.plan.mode === 'free' ? 'intro.free' : 'intro.ordered', taskInstructionLang(this.track, this.lang)) : undefined;
+    const intro = this.introPending ? seedTaskLine(c, this.plan.mode === 'free' ? 'intro.free' : 'intro.ordered') : undefined;
     this.introPending = false;
     // On naming levels the seed itself is named too (after the intro on the first plant of a visit).
     const seedLine = speaksStage(this.plan, 'seed') ? stageLine(c, 'seed', this.lang) : undefined;
@@ -349,7 +349,7 @@ export class SeedFlowerScene extends Phaser.Scene {
     this.stepHinted = true;
     this.context.sfx.hint();
     if (this.plan.audioOnly) {
-      void this.speak(seedHeLine(content(), tool === 'water' ? 'needWater' : 'needSun'));
+      void this.speak(seedFrLine(content(), tool === 'water' ? 'needWater' : 'needSun'));
     } else {
       const target = this.tools.get(tool);
       if (target) void hintPulse(this, target);
@@ -379,14 +379,14 @@ export class SeedFlowerScene extends Phaser.Scene {
         this.context.sfx.hint();
         const can = this.tools.get('water');
         if (can && !this.plan.audioOnly) void hintPulse(this, can);
-        void this.speak(seedHeLine(c, 'needWater'));
+        void this.speak(seedFrLine(c, 'needWater'));
         this.scheduleHint();
         return;
       }
       case 'needs-sun': {
         const sun = this.tools.get('sun');
         if (sun && !this.plan.audioOnly) void hintPulse(this, sun);
-        void this.speak(seedHeLine(c, 'needSun'));
+        void this.speak(seedFrLine(c, 'needSun'));
         this.scheduleHint();
         return;
       }
@@ -438,7 +438,7 @@ export class SeedFlowerScene extends Phaser.Scene {
     this.flyStarToCounter(this.layout.plantX, topY);
     if (line) await Promise.race([this.speak(line), wait(this, BLOOM_LINE_MAX_MS)]);
     if (!alive()) return;
-    void this.speak(heLine('praise.0'));
+    void this.speak(praiseFr());
     await wait(this, BLOOM_HOLD_MS);
     if (!alive()) return;
     this.session.reportCelebrating(false);

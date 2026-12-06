@@ -106,52 +106,51 @@ describe('who-lives-here: voice lines (AC-10)', () => {
   const nounLevel = levelLevers(content.adaptive.levels[0]);
   const riddleLevel = levelLevers(content.adaptive.levels[6]);
 
-  it('[AC-10] a noun level asks in Hebrew, then names the animal in the round language', () => {
+  it('[AC-10] a noun level asks in French, then names the animal in the round language', () => {
     const lines = askLines(content, frog, nounLevel, 'en');
     expect(lines.map((l) => [l.lineId, l.lang])).toEqual([
-      ['habitat.ask.he', 'he'],
+      ['habitat.ask.fr', 'fr'],
       ['habitat.name.frog.en', 'en'],
     ]);
     expect(lines[1].text).toBe(frog.name.en);
     expect(askLines(content, frog, nounLevel, 'fr')[1]).toMatchObject({ lineId: 'habitat.name.frog.fr', lang: 'fr', text: frog.name.fr });
   });
 
-  it('[AC-10] a riddle level asks in Hebrew, then speaks the descriptive clue instead of the name', () => {
+  it('[AC-10] a riddle level asks in French, then speaks the descriptive clue instead of the name', () => {
     const lines = askLines(content, bird, riddleLevel, 'fr');
     expect(lines.map((l) => [l.lineId, l.lang])).toEqual([
-      ['habitat.ask.he', 'he'],
+      ['habitat.ask.fr', 'fr'],
       ['habitat.clue.bird.fr', 'fr'],
     ]);
     expect(lines[1].text).toBe(bird.clue.fr);
   });
 
-  it('[AC-10] a correct tap says the Hebrew praise, then the home word in the round language', () => {
+  it('[AC-10] a correct tap says the French praise, then the home word in the round language', () => {
     const lines = correctLines(content, frog, 'fr');
     expect(lines.map((l) => [l.lineId, l.lang])).toEqual([
-      ['habitat.correct.he', 'he'],
+      ['habitat.correct.fr', 'fr'],
       ['habitat.home.pond.fr', 'fr'],
     ]);
     expect(lines[1].text).toBe('la mare');
   });
 
-  it('[AC-10] a wrong tap says the warm Hebrew retry line, plus the clue on clue-after-miss levels only', () => {
+  it('[AC-10] a wrong tap says the warm French retry line, plus the clue on clue-after-miss levels only', () => {
     const plain = wrongLines(content, frog, levelLevers(content.adaptive.levels[1]), 'en');
-    expect(plain.map((l) => l.lineId)).toEqual(['habitat.wrong.he']);
+    expect(plain.map((l) => l.lineId)).toEqual(['habitat.wrong.fr']);
     const withClue = wrongLines(content, frog, levelLevers(content.adaptive.levels[4]), 'en');
     expect(withClue.map((l) => [l.lineId, l.lang])).toEqual([
-      ['habitat.wrong.he', 'he'],
+      ['habitat.wrong.fr', 'fr'],
       ['habitat.clue.frog.en', 'en'],
     ]);
   });
 
-  it('[AC-10] the help line is Hebrew and every Hebrew line has text', () => {
-    expect(helpLine()).toMatchObject({ lineId: 'habitat.help.he', lang: 'he' });
-    // Feminine singular imperative of להקיש is `הקישי` (with yod); `הקשי` is misread by TTS.
-    expect(helpLine().text).toBe('עזרי לכל חיה למצוא את הבית שלה. הקישי על הבית שבו היא גרה. אפשר ללחוץ על החיה כדי לשמוע שוב.');
-    expect(content.helpTextHe).toBe(helpLine().text);
-    for (const line of [helpLine(), ...askLines(content, frog, nounLevel, 'en'), ...correctLines(content, frog, 'en'), ...wrongLines(content, frog, nounLevel, 'en')]) {
+  it('[AC-10] the help line is French and every guidance line has French text (no Hebrew is spoken in the game)', () => {
+    expect(helpLine()).toMatchObject({ lineId: 'habitat.help.fr', lang: 'fr' });
+    expect(helpLine().text).toBe("Aide chaque animal à trouver sa maison. Touche la maison où il habite. Tu peux toucher l'animal pour l'écouter encore.");
+    for (const line of [helpLine(), ...askLines(content, frog, nounLevel, 'fr'), ...correctLines(content, frog, 'fr'), ...wrongLines(content, frog, nounLevel, 'fr')]) {
       expect(line.text.length).toBeGreaterThan(0);
-      if (line.lang === 'he') expect(line.text).toMatch(/[֐-׿]/);
+      expect(line.lang).not.toBe('he');
+      expect(line.text).not.toMatch(/[\u0590-\u05FF]/);
     }
   });
 });
