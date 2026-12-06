@@ -16,6 +16,7 @@ import { BUTTON, makeButton, type EggButton } from '../ui';
 import { availableWorkshopLevels, workshopLevelScenes } from '../workshopLevels';
 import { hudHomePlacement, playButtonPlacement } from './hud';
 import { VO_REGISTRY } from './voice/voRegistry';
+import { bindSceneBack } from '../../../game/backNav';
 
 export const FINISHED_SCENE_KEY = 'WorkshopFinishedScene';
 const ART = ['bg-moustache-sky', 'bg-moustache-back', 'bg-moustache-mid', 'bg-moustache-fg', 'char-moustache-awake', 'char-bruno-awake', 'robot', 'robot-blink'];
@@ -42,6 +43,8 @@ export class WorkshopFinishedScene extends Phaser.Scene {
     this.homeBtn = null;
     this.playBtn = null;
     this.context.shell.clearChrome();
+    // System Back = the home button (back to the hub).
+    bindSceneBack(this, this.context.shell.back, 'finished-home', () => this.goHub());
     followOrientation(this);
     fitBoard(this, '#f1dcc2');
     const refit = (): void => {

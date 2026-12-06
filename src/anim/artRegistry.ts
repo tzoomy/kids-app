@@ -78,7 +78,7 @@ export function instrumentArtKey(name: string): string | undefined {
 }
 
 export function homeArtKey(name: string): string | undefined {
-  return keyForUrl(`art/homes/${name}.svg`);
+  return keyForUrl(`art/homes/${name}.webp`);
 }
 
 export function trainArtKey(name: string): string | undefined {

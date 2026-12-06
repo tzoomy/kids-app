@@ -372,7 +372,8 @@ describe('affected e2e selection', () => {
   it('credits content and UI select the credits spec', () => {
     expect(selectAffectedE2e(['src/content/credits.json'])).toEqual(['tests/e2e/credits.spec.ts']);
     expect(selectAffectedE2e(['src/content/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts']);
-    expect(selectAffectedE2e(['src/ui/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts']);
+    // home-workshop.parent.spec taps `credits-back` (system Back on credits, home-workshop AC-20), so it reaches credits.ts too.
+    expect(selectAffectedE2e(['src/ui/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts']);
   });
 
   it('a core/engine change selects the full e2e suite', () => {
@@ -493,7 +494,7 @@ describe('affected e2e selection', () => {
   });
 
   it('only keeps selected specs that exist when an existing list is supplied (deleted specs)', () => {
-    expect(selectAffectedE2e(['tests/e2e/gone.spec.ts', 'src/ui/credits.ts'], specsOnDisk)).toEqual(['tests/e2e/credits.spec.ts']);
+    expect(selectAffectedE2e(['tests/e2e/gone.spec.ts', 'src/ui/credits.ts'], specsOnDisk)).toEqual(['tests/e2e/credits.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts']);
   });
 
   it('normalises Windows-style separators and blank lines in parsed input', () => {
