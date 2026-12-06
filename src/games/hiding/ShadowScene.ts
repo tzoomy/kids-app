@@ -20,7 +20,7 @@ import { crossedWholeMinute, shouldPraise, shouldSayRetry } from '../restaurant/
 import type { Lang } from '../templates/choiceServe';
 import type { SpeechRequest } from '../../core/audio/types';
 import { gameRectToPageRect, type Rect as PageRect } from '../../testing/pageRect';
-import { SHADOW_HELP_FR, buildShadowRound, isCorrectShadow, type ShadowRoundSpec } from './shadowRound';
+import { buildShadowRound, isCorrectShadow, type ShadowRoundSpec } from './shadowRound';
 import { computeShadowLayout, type ShadowLayout, type ShadowSlot } from './shadowLayout';
 import type { ShadowInfo } from './shadowTypes';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
@@ -150,8 +150,6 @@ export class ShadowScene extends Phaser.Scene {
       onHintEnd: () => this.hintFloor.end(),
       // Only between pop-in and the answer: never over the reveal or the pop-in intro.
       hintAllowed: () => !!this.round && !this.round.done && this.ready,
-      // French-first help: French, French, then the Hebrew hint clip (3rd tap and later).
-      fr: [SHADOW_HELP_FR, SHADOW_HELP_FR],
     });
     this.lastBalanceSec = this.profileState().balanceSec;
     this.startRound();

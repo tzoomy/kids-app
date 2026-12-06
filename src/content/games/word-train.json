@@ -98,6 +98,8 @@
     "introSpellFr": "בואי נבנה מילה בצרפתית!"
   },
   "helpTextHe": "שמעי את המילה באנגלית והעמיסי את החפץ לרכבת. בגן של הגדולות נבנה מילים באותיות, באנגלית או בצרפתית.",
+  "helpTextFr": "Écoute le mot, et mets dans chaque wagon la bonne lettre pour le construire.",
+  "helpTextFr2": "Écoute encore le mot. Touche l'objet pour le charger dans le train, ou pose les lettres dans les wagons.",
   "adaptive": {
     "tracks": {
       "age2": { "start": 1, "min": 1, "max": 2 },
