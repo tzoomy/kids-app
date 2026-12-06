@@ -18,7 +18,7 @@ import {
 import {
   colorLine,
   introLine,
-  namingLines,
+  namingLine,
   nextRequest,
   planForLevel,
   requestLine,
@@ -84,12 +84,8 @@ function playRequest(
 }
 
 describe('Potion Lab: levels, adaptive trials, voice lines and content', () => {
-  it('[AC-04] free mode naming produces Hebrew then the active learning language (en or fr) for every color', () => {
-    expect(introLine(content, 'free')).toEqual({
-      lineId: 'potion.intro.free.he',
-      lang: 'he',
-      text: content.linesHe.introFree,
-    });
+  it('[AC-04] free mode naming produces the French color name for every color; guidance is French', () => {
+    expect(introLine(content, 'free')).toMatchObject({ lineId: 'potion.intro.free.fr', lang: 'fr' });
 
     for (const color of POTION_COLORS) {
       for (const lang of ['en', 'fr'] as const) {
@@ -98,26 +94,23 @@ describe('Potion Lab: levels, adaptive trials, voice lines and content', () => {
           lang,
           text: content.colors[color][lang],
         });
-        expect(namingLines(content, color, lang)).toEqual([
-          { lineId: `potion.color.${color}.he`, lang: 'he', text: content.colors[color].he },
-          { lineId: `potion.color.${color}.${lang}`, lang, text: content.colors[color][lang] },
-        ]);
       }
+      expect(namingLine(content, color)).toEqual({ lineId: `potion.color.${color}.fr`, lang: 'fr', text: content.colors[color].fr });
     }
 
     expect(nextRoundLanguage(null, true, 'fr')).toBe('fr');
     expect(nextRoundLanguage(null, true, 'en')).toBe('en');
     expect(['en', 'fr']).toContain(nextRoundLanguage(null, true, 'both', () => 0.8));
 
-    expect(visitStartLines(content, { includeIntro: true, mode: 'free', request: null, learningLang: 'en' })).toEqual([
-      introLine(content, 'free', 'en'),
+    expect(visitStartLines(content, { includeIntro: true, mode: 'free', request: null, learningLang: 'fr' })).toEqual([
+      introLine(content, 'free'),
     ]);
-    expect(visitStartLines(content, { includeIntro: false, mode: 'free', request: null, learningLang: 'en' })).toEqual(
+    expect(visitStartLines(content, { includeIntro: false, mode: 'free', request: null, learningLang: 'fr' })).toEqual(
       [],
     );
   });
 
-  it('[AC-05] request mode helpers: nextRequest never repeats the previous color; requestLine and tryAgainLine carry Hebrew color names', () => {
+  it('[AC-05] request mode helpers: nextRequest never repeats the previous color; requestLine and tryAgainLine are French sentences', () => {
     for (const prev of [null, ...SECONDARY_COLORS] as const) {
       for (const r of [0, 0.25, 0.5, 0.75, 0.99]) {
         const picked = nextRequest(prev, () => r);
@@ -126,29 +119,23 @@ describe('Potion Lab: levels, adaptive trials, voice lines and content', () => {
       }
     }
 
-    expect(introLine(content, 'request')).toEqual({
-      lineId: 'potion.intro.request.he',
-      lang: 'he',
-      text: content.linesHe.introRequest,
-    });
+    expect(introLine(content, 'request')).toMatchObject({ lineId: 'potion.intro.request.fr', lang: 'fr' });
     expect(
       visitStartLines(content, { includeIntro: true, mode: 'request', request: 'green', learningLang: 'fr' }),
-    ).toEqual([introLine(content, 'request', 'fr'), requestLine(content, 'green'), colorLine(content, 'green', 'fr')]);
+    ).toEqual([introLine(content, 'request'), requestLine(content, 'green')]);
     expect(
-      visitStartLines(content, { includeIntro: false, mode: 'request', request: 'orange', learningLang: 'en' }),
-    ).toEqual([requestLine(content, 'orange'), colorLine(content, 'orange', 'en')]);
+      visitStartLines(content, { includeIntro: false, mode: 'request', request: 'orange', learningLang: 'fr' }),
+    ).toEqual([requestLine(content, 'orange')]);
 
     for (const target of SECONDARY_COLORS) {
       const req = requestLine(content, target);
-      expect(req.lineId).toBe(`potion.request.${target}.he`);
-      expect(req.lang).toBe('he');
-      expect(req.text).toContain(content.colors[target].he);
+      expect(req.lineId).toBe(`potion.request.${target}.fr`);
+      expect(req.lang).toBe('fr');
 
       const retry = tryAgainLine(content, target);
-      expect(retry.lineId).toBe(`potion.tryAgain.${target}.he`);
-      expect(retry.text).toBe(`איזה יופי! ועכשיו ננסה להכין ${content.colors[target].he}.`);
-      expect(retry.lang).toBe('he');
-      expect(retry.text).toContain(content.colors[target].he);
+      expect(retry.lineId).toBe(`potion.tryAgain.${target}.fr`);
+      expect(retry.lang).toBe('fr');
+      expect(retry.text).toMatch(/^Bravo ! Maintenant, essayons de faire (du|de l')/);
     }
 
     expect(planForLevel(content.adaptive.levels[0])).toEqual({
@@ -275,10 +262,6 @@ describe('Potion Lab: levels, adaptive trials, voice lines and content', () => {
     const withBadEnName = structuredClone(potionJson);
     withBadEnName.colors.blue.en = '';
     expect(() => PotionLabContentSchema.parse(withBadEnName)).toThrow();
-
-    const withBadFrame = structuredClone(potionJson);
-    withBadFrame.linesHe.requestFrame = 'אפשר להכין?';
-    expect(() => PotionLabContentSchema.parse(withBadFrame)).toThrow();
 
     const withBadAudioOnly = {
       ...potionJson,

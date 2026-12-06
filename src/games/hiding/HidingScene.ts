@@ -11,7 +11,7 @@ import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, wait, wobble } from '../../anim/tweens';
 import { revealFromBush, rustleBush } from '../../anim/worldMotion';
 import { propArtKey, sceneArtKey } from '../../anim/artRegistry';
-import { heLine, heVariant } from '../../content/voiceLines';
+import { FR_ONLY, frenchOnly, frGuidance, leisureEarnedFr, praiseVariantFr, retryVariantFr } from '../natureScience/frLines';
 import { setAppScreen } from '../../pwa';
 import { loadOutfitArt } from '../../core/wardrobe/outfitArt';
 import { currentOutfitItems, dressCharacter, wearsOutfit } from '../../core/wardrobe/dress';
@@ -19,10 +19,10 @@ import { TrialTracker, nextRoundLanguage } from '../restaurant/trialTracker';
 import { crossedWholeMinute, shouldPraise, shouldSayRetry } from '../restaurant/voiceRules';
 import { type Lang } from '../templates/choiceServe';
 import type { SpeechRequest } from '../../core/audio/types';
-import { MISSING_INTRO_HE_ID, buildHidingRound, eligibleAnimalIds, isCorrectBush, missingLines, type HidingRoundSpec } from './hidingRound';
+import { HIDING_HELP_FR, HIDING_INTRO_FR, MISSING_INTRO_FR_ID, buildHidingRound, eligibleAnimalIds, isCorrectBush, missingLines, type HidingRoundSpec } from './hidingRound';
 import { computeShadowLayout, type ShadowSlot } from './shadowLayout';
 import { animalFeetY, computeHidingLayout, BUSH_ART, type BushSlot, type HidingLayout } from './hidingLayout';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
 import { canReplay } from '../../ui/gameReplayStyle';
 
@@ -111,7 +111,7 @@ const FOUND_BEFORE_PRAISE_MAX_MS = 5000;
 const HINT_MIN_REVEAL = 0.9;
 /** Missing rounds: how long the line-up animals take to duck into or rise out of their bushes. */
 const MISSING_MOVE_MS = 380;
-/** Missing rounds: cap for the Hebrew rule line and the short EN/FR lines between phases. */
+/** Missing rounds: cap for the French rule line and the short lines between phases. */
 const MISSING_LINE_MAX_MS = 4500;
 
 const DEPTH = { background: -10, ui: 200, zone: 100, flying: 300 } as const;
@@ -127,7 +127,7 @@ export class HidingScene extends Phaser.Scene {
   private bushes: BushView[] = [];
   private cards: CardView[] = [];
   private missingPhase: 'peek' | 'gone' | 'back' | 'answer' | null = null;
-  /** The Hebrew "Who is missing?" rule line plays before the first missing round of a visit. */
+  /** The French "Who is missing?" rule line plays before the first missing round of a visit. */
   private missingIntroPending = true;
   private replayButton?: ReplayButtonHandle;
   private ready = false;
@@ -299,14 +299,14 @@ export class HidingScene extends Phaser.Scene {
     this.introPlaying = false;
     this.helpPlaying = true;
     this.session.reportListening(true);
-    void this.context.audio.play(homeGameHintRequest('hiding', homeGameHintLang(this.context.languageSetting()), heLine('hiding.help'))).finally(() => {
+    void this.context.audio.play(homeGameHintRequest('hiding', FR_ONLY, frGuidance(HIDING_HELP_FR.lineId, HIDING_HELP_FR.text))).finally(() => {
       if (seq !== this.speakSeq) return;
       this.helpPlaying = false;
       this.session.reportListening(false);
       if (!this.helpOpen) this.scheduleIdleHint();
     });
     this.context.shell.showHelp(
-      this.context.content.hiding.helpTextHe,
+      HIDING_HELP_FR.text,
       () => {
         this.helpOpen = false;
         this.helpPlaying = false;
@@ -351,7 +351,7 @@ export class HidingScene extends Phaser.Scene {
     this.roundLang = nextRoundLanguage(
       this.roundLang,
       this.roundLang === null || this.skills.atRoundBoundary(this.roundLang),
-      this.context.languageSetting(),
+      frenchOnly(this.context.languageSetting()),
     );
     const language = this.roundLang;
     const levelNumber = this.skills.level(language);
@@ -385,7 +385,7 @@ export class HidingScene extends Phaser.Scene {
           if (token === this.roundToken) void this.rustleBush(b);
         });
       });
-      const intro = this.introPending ? heLine('hiding.intro') : undefined;
+      const intro = this.introPending ? frGuidance(HIDING_INTRO_FR.lineId, HIDING_INTRO_FR.text) : undefined;
       this.introPending = false;
       void this.speakPrompt(undefined, intro);
       // When an intro will play, the idle-hint clock starts when that line ends (AC-40).
@@ -449,7 +449,7 @@ export class HidingScene extends Phaser.Scene {
     this.session.reportListening(true);
     if (this.missingIntroPending && content.missing) {
       this.missingIntroPending = false;
-      await this.playLine(MISSING_INTRO_HE_ID, 'he', content.missing.introHe);
+      await this.playLine(MISSING_INTRO_FR_ID, 'fr', content.missing.introFr);
       if (!alive()) return;
     }
     this.bushes.forEach((b) => void b.character.happy());
@@ -634,7 +634,7 @@ export class HidingScene extends Phaser.Scene {
 
   /**
    * Speaks the request through the audio manager (device TTS for EN/FR), optionally after one
-   * Hebrew narrator line. A newer call supersedes an older one.
+   * French intro line. A newer call supersedes an older one.
    */
   private async speakPrompt(text?: { lineId: string; text: string }, before?: SpeechRequest): Promise<void> {
     if (!this.round || this.helpOpen) return;
@@ -643,7 +643,7 @@ export class HidingScene extends Phaser.Scene {
     this.session.reportListening(true);
     try {
       if (before) {
-        this.introPlaying = before.lineId === 'he.hiding.intro';
+        this.introPlaying = before.lineId === HIDING_INTRO_FR.lineId;
         try {
           await this.context.audio.play(before);
         } finally {
@@ -653,7 +653,7 @@ export class HidingScene extends Phaser.Scene {
           if (seq === this.speakSeq) this.session.reportListening(false);
           return;
         }
-        if (before.lineId === 'he.hiding.intro') this.scheduleIdleHint();
+        if (before.lineId === HIDING_INTRO_FR.lineId) this.scheduleIdleHint();
       }
       await this.context.audio.play({
         lineId: text?.lineId ?? this.round.lineId,
@@ -781,7 +781,7 @@ export class HidingScene extends Phaser.Scene {
   /** After a wrong tap: the gentle retry line, then the request (age 5) or the hint (age 2, or a second miss). */
   private retryAfterMiss(round: ActiveRound): void {
     const token = this.roundToken;
-    const retry = shouldSayRetry(round.tries) ? heVariant('retry') : undefined;
+    const retry = shouldSayRetry(round.tries) ? retryVariantFr() : undefined;
     const later = (fn: () => void) => {
       this.retryTimer?.remove();
       this.retryTimer = this.time.delayedCall(HINT_AFTER_WIGGLE_MS, () => {
@@ -848,13 +848,13 @@ export class HidingScene extends Phaser.Scene {
     this.startRound();
   }
 
-  /** Optional Hebrew follow-ups, as in the restaurant: praise every 3rd win, else the leisure-earned line. */
+  /** Optional French follow-ups, as in the restaurant: praise every 3rd win, else the leisure-earned line. */
   private async afterFound(found: Promise<unknown>, alive: () => boolean): Promise<void> {
     const praise = shouldPraise(this.correctCount);
     if ((!praise && !this.earnedPending) || this.helpOpen) return;
     await Promise.race([found, wait(this, FOUND_BEFORE_PRAISE_MAX_MS)]);
     if (!alive() || this.helpOpen) return;
-    const line = praise ? heVariant('praise') : heLine('leisure.earned');
+    const line = praise ? praiseVariantFr() : leisureEarnedFr();
     if (!praise) this.earnedPending = false;
     await Promise.race([this.context.audio.play(line), wait(this, FOLLOWUP_MAX_WAIT_MS)]);
   }

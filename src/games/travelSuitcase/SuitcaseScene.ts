@@ -291,7 +291,7 @@ export class SuitcaseScene extends Phaser.Scene {
 
   private createCaseBack(): Phaser.GameObjects.GameObject {
     if (this.textures.exists('suitcase-back')) {
-      return this.add.image(0, 0, 'suitcase-back');
+      return this.add.image(0, 0, 'suitcase-back').setDisplaySize(CASE_ART_W, CASE_ART_H);
     }
     const g = this.add.graphics();
     g.fillStyle(0xd4622a, 1);
@@ -310,7 +310,7 @@ export class SuitcaseScene extends Phaser.Scene {
 
   private createCaseFront(): Phaser.GameObjects.GameObject {
     if (this.textures.exists('suitcase-front')) {
-      return this.add.image(0, 0, 'suitcase-front');
+      return this.add.image(0, 0, 'suitcase-front').setDisplaySize(CASE_ART_W, CASE_ART_H);
     }
     const g = this.add.graphics();
     g.fillStyle(0xd4622a, 1);

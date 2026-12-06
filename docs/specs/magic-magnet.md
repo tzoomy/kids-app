@@ -5,6 +5,16 @@ Pass in progress: **1**
 
 > Written by the Gemini expert under the team lead's continuous-development mode (2026-11-14): build without stopping, take reversible defaults, and list them as pending owner decisions. The idea itself is owner-approved (`docs/WORLDS.md`, Science World, Magic Magnet, 2026-11-13). This spec and every default below still need Maor's approval; see [Open decisions for the owner](#open-decisions-for-the-owner) and `docs/PENDING-DECISIONS.md`.
 
+## French-first (2026-12-05)
+
+**This section overrides any older text below that says a kid-facing line is Hebrew or English, or that it follows the English/French/both language setting.** Decided by Maor on 2026-12-05 (lane H of the French-first rollout):
+
+- Every kid-facing spoken or displayed line of this game is **French only**, on both age tracks (age 2 and age 5): intro, ask, hint, help, wrong, success, praise, retry and leisure-earned. English is dropped from play (the EN assets stay in place, unused). The round language is forced to `fr` (`frenchOnly(languageSetting())` in `src/games/natureScience/frLines.ts`).
+- Specific to this game: `extra.naming` is now `"learning"` (the object word and the result in French only; `"he+learning"` is gone); `reactHe` and `askHe` are removed and `linesHe` becomes `linesFr` (`right`, `surprise`, `buttonSticks`, `buttonNotSticks`). The prediction buttons read "Ça colle" / "Ça ne colle pas".
+- Hebrew stays only in the shell: the parent area, picker and menu labels, and robot Bip's help on the 3rd help (ladder FR, FR, Hebrew).
+- French lines have new ids with a `.fr` suffix where the text is new, so no recorded clip hash is invalidated. Until clips are recorded (lane J), they play on the device `fr-FR` voice.
+- Shared French praise, retry and leisure-earned lines live in `src/games/natureScience/frLines.ts` (`nature.praise.<i>.fr`, `nature.retry.<i>.fr`, `nature.leisureEarned.fr`).
+
 ## Summary
 
 A big red horseshoe magnet hangs above a lab table with a row of everyday objects. The child drags the magnet over the objects (or taps an object and the magnet glides to it). Iron things jump up and stick to the magnet; the others wiggle and stay. Every object the magnet touches is named. There is **no failure state**. Age 2 explores freely. Age 5 first predicts ("will the nail stick?"), then tests with the magnet; a wrong guess is a happy surprise, never a loss.
@@ -53,7 +63,7 @@ Each round lays out `extra.objectCount` objects (4 or 5) with at least one metal
 
 **Idle hint.** After the track's `hintDelayMs` without a tap or drag: free mode pulses one metal object that is not stuck yet; predict mode in `predicting` repeats the question and pulses both buttons; in `testing` it pulses the target (on `audio-only` levels it only repeats the object name).
 
-**Naming** (`extra.naming: "he+learning"`): the Hebrew reaction line with the object name ("המסמר נדבק!" / "הנוצה לא נדבקת."), then the object word and the result in the round's learning language ("Nail. It sticks!" / "Clou. Ça colle !"). Pending decision: Hebrew plus the active learning language, not all three.
+**Naming** (`extra.naming: "learning"`, French only since 2026-12-05; the older Hebrew-plus-learning-language description that follows is superseded by the French-first section above): (superseded text:) the Hebrew reaction line with the object name ("המסמר נדבק!" / "הנוצה לא נדבקת."), then the object word and the result in the round's learning language ("Nail. It sticks!" / "Clou. Ça colle !"). Pending decision: Hebrew plus the active learning language, not all three.
 
 **Leave.** The HUD back button returns to the map at any time.
 
@@ -142,3 +152,4 @@ Only after Maor approves Pass 1: a lab background, polished objects, magnetic sp
 - `2026-11-14` — created (draft, Pass 1 built under continuous-development mode) — substantive
 - `2026-11-14` — fix: intro and first predict question now play (first-round speech deferred until the scene is RUNNING); intro e2e regressions, L3 AC-09 case, hint rescheduled on busy touches
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) intro, predict question and test prompt (`magnet.intro.*`, `magnet.ask.<id>.*`, `magnet.test.*` `.en/.fr`; one sentence, no word line) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; reaction, feedback and help lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
+- 2026-12-05 — French-first (lane H): all lines French only; `extra.naming` is `learning`; `reactHe`/`askHe` removed, `linesHe` becomes `linesFr` — substantive

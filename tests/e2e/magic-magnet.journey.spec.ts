@@ -160,7 +160,7 @@ test.describe('magic magnet', () => {
     expect(visit.some((l) => l.lineId.startsWith('magnet.word.'))).toBe(false);
   });
 
-  test('[AC-04] @single-orientation free mode (age 2): every touched object is named in Hebrew and the learning language with sticks/notSticks', async ({ page }, testInfo) => {
+  test('[AC-04] @single-orientation free mode (age 2): every touched object is named in French with sticks/notSticks', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     const info = await enterMagicMagnet(page, 'profile-a');
     expect(info.level).toBe(1);
@@ -181,7 +181,6 @@ test.describe('magic magnet', () => {
         async () => {
           const lines = await getSpokenLines(page, beforeNonMetal);
           return (
-            lines.some((l) => l.lineId === `magnet.react.${nonMetal.id}.he` && l.lang === 'he') &&
             lines.some((l) => l.lineId === `magnet.word.${nonMetal.id}.${info.language}` && l.lang === info.language) &&
             lines.some((l) => l.lineId === `magnet.notSticks.${info.language}` && l.lang === info.language)
           );
@@ -204,7 +203,6 @@ test.describe('magic magnet', () => {
         async () => {
           const lines = await getSpokenLines(page, beforeMetal);
           return (
-            lines.some((l) => l.lineId === `magnet.react.${metal.id}.he` && l.lang === 'he') &&
             lines.some((l) => l.lineId === `magnet.word.${metal.id}.${fresh.language}` && l.lang === fresh.language) &&
             lines.some((l) => l.lineId === `magnet.sticks.${fresh.language}` && l.lang === fresh.language)
           );
@@ -240,7 +238,7 @@ test.describe('magic magnet', () => {
         (i) => i.phase === 'testing' && i.ready && i.target === targetId,
         `step ${step} did not enter testing phase`,
       );
-      // Age 5: the "now check" prompt is in the round's learning language (reaction / feedback lines stay Hebrew).
+      // Age 5: the "now check" prompt is French, like every other line.
       if (step === 0) await waitForSpokenLine(page, (l) => l.lineId === `magnet.test.${info.language}` && l.lang === info.language);
       const spokenBefore = (await getSpokenLines(page)).length;
       const targetInTest = testingInfo.objects.find((o) => o.id === targetId)!;
@@ -251,14 +249,14 @@ test.describe('magic magnet', () => {
         targetInTest.rect.y + targetInTest.rect.height / 2,
       );
 
-      const expectedFeedbackLine = step === 1 ? 'magnet.surprise.he' : 'magnet.right.he';
+      const expectedFeedbackLine = step === 1 ? 'magnet.surprise.fr' : 'magnet.right.fr';
       await expect
         .poll(
           async () => {
             const lines = await getSpokenLines(page, spokenBefore);
             return (
-              lines.some((l) => l.lineId === `magnet.react.${targetId}.he` && l.lang === 'he') &&
-              lines.some((l) => l.lineId === expectedFeedbackLine && l.lang === 'he')
+              lines.some((l) => l.lineId === `magnet.word.${targetId}.fr` && l.lang === 'fr') &&
+              lines.some((l) => l.lineId === expectedFeedbackLine && l.lang === 'fr')
             );
           },
           { timeout: 10_000 },

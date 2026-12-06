@@ -148,7 +148,7 @@ test.describe('shadow match: map journey', () => {
 });
 
 test.describe('shadow match: trials', () => {
-  test('[AC-02] [AC-10] @single-orientation a correct tap reveals only that silhouette, adds a star, and names it in the learning language then Hebrew', async ({ page }) => {
+  test('[AC-02] [AC-10] @single-orientation a correct tap reveals only that silhouette, adds a star, and names it in French only', async ({ page }) => {
     landscapeOnly(test.info());
     test.setTimeout(60_000);
     const info = await enter(page, 'profile-a', { lang: 'fr', level: 2 });
@@ -174,11 +174,8 @@ test.describe('shadow match: trials', () => {
     await expect.poll(() => readStarCount(page), { timeout: 8_000 }).toBe(1);
 
     const reveal = await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.reveal.fr`, 10_000, since);
-    const he = await waitForSpokenLine(page, (l) => l.lineId === `he.shadow.${info.targetId}`, 10_000, since);
     expect(reveal.lang).toBe('fr');
-    expect(he.lang).toBe('he');
-    expect(he.text).toMatch(/^(זה|זו) .+!$/); // masculine or feminine noun, e.g. 'זו פנדה!'
-    expect(reveal.index).toBeLessThan(he.index);
+    expect(reveal.text).toMatch(/^C'est .+\s!$/);
     const names = (await getSpokenLines(page, since)).filter((l) => l.lineId.startsWith(`shadow.${info.targetId}.reveal.`));
     expect(names.map((l) => l.lang)).toEqual(['fr']);
 
@@ -189,9 +186,9 @@ test.describe('shadow match: trials', () => {
   test('[AC-03] @single-orientation a wrong tap reveals nothing, counts a try, repeats the cue, and never reduces leisure', async ({ page }) => {
     landscapeOnly(test.info());
     test.setTimeout(60_000);
-    const info = await enter(page, 'profile-b', { lang: 'en', level: 6, balanceSec: 120 });
+    const info = await enter(page, 'profile-b', { lang: 'fr', level: 6, balanceSec: 120 });
     expect(info.speak).toBe('sound');
-    await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.sound.en`, 15_000);
+    await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.sound.fr`, 15_000);
     const balance = await readBalanceSec(page);
     const since = await getSpokenLineCount(page);
 
@@ -200,7 +197,7 @@ test.describe('shadow match: trials', () => {
     const after = await getShadowInfo(page);
     expect(after?.done).toBe(false);
     expect(after?.shadows.every((s) => s.silhouette)).toBe(true);
-    await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.sound.en`, 8_000, since);
+    await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.sound.fr`, 8_000, since);
     expect(await readStarCount(page)).toBe(0);
     expect(await readBalanceSec(page)).toBeGreaterThanOrEqual(balance);
   });
@@ -208,25 +205,25 @@ test.describe('shadow match: trials', () => {
   test('[AC-10] @single-orientation a name-only cue speaks the name in the learning language', async ({ page }) => {
     landscapeOnly(test.info());
     test.setTimeout(60_000);
-    const info = await enter(page, 'profile-b', { lang: 'en', level: 5 });
+    const info = await enter(page, 'profile-b', { lang: 'fr', level: 5 });
     expect(info.speak).toBe('name');
-    expect(info.promptText).toMatch(/^Find .+!$/);
-    const cue = await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.name.en`, 15_000);
-    expect(cue.lang).toBe('en');
+    expect(info.promptText).toMatch(/^Trouve .+\s!$/);
+    const cue = await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.name.fr`, 15_000);
+    expect(cue.lang).toBe('fr');
     expect(info.shadows).toHaveLength(4);
   });
 
   test('[AC-05] @single-orientation age 2 moves from L1 to L2 after a clean round of three real taps', async ({ page }) => {
     landscapeOnly(test.info());
     test.setTimeout(90_000);
-    const first = await enter(page, 'profile-a', { lang: 'en', level: 1 });
+    const first = await enter(page, 'profile-a', { lang: 'fr', level: 1 });
     expect(first.level).toBe(1);
     expect(first.shadows).toHaveLength(2);
     for (let i = 0; i < 3; i++) await matchCorrectShadow(page);
     const next = await waitForShadowReady(page, 20_000);
     expect(next.level).toBe(2);
     expect(next.shadows).toHaveLength(3);
-    expect((await readShadowSkill(page, 'profile-a', 'en'))?.level).toBe(2);
+    expect((await readShadowSkill(page, 'profile-a', 'fr'))?.level).toBe(2);
   });
 
   test('[AC-06] @single-orientation L8 plays six silhouettes with the short sound cue', async ({ page }) => {
@@ -263,31 +260,31 @@ test.describe('shadow match: trials', () => {
   });
 });
 
-const isRetry = (l: SpokenLine): boolean => /^he\.retry\.[01]$/.test(l.lineId);
+const isRetry = (l: SpokenLine): boolean => /^nature\.retry\.[01]\.fr$/.test(l.lineId);
 
 test.describe('shadow match: hints and help', () => {
   test('[AC-18] @single-orientation age 2: a wrong tap during the intro still gets its retry line and hint once the intro ends', async ({ page }) => {
     landscapeOnly(test.info());
     test.setTimeout(60_000);
     await installE2eTts(page, 2500); // a long intro, so the tap lands inside it
-    const info = await enter(page, 'profile-a', { lang: 'en' });
-    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.intro', 8_000);
+    const info = await enter(page, 'profile-a', { lang: 'fr' });
+    const intro = await waitForSpokenLine(page, (l) => l.lineId === 'shadow.intro.fr', 8_000);
     await tapShadow(page, wrongId(info));
     await expect.poll(async () => (await getShadowInfo(page))?.tries, { timeout: 5_000 }).toBe(1);
     const retry = await waitForSpokenLine(page, isRetry, 15_000, intro.index);
     expect(retry.index).toBeGreaterThan(intro.index);
     // The hint repeats the cue after the retry line.
-    await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.sound.en`, 10_000, retry.index);
+    await waitForSpokenLine(page, (l) => l.lineId === `shadow.${info.targetId}.sound.fr`, 10_000, retry.index);
   });
 
   test('[AC-18] @single-orientation age 2: a speaker replay that cuts the intro short does not block later hints', async ({ page }) => {
     landscapeOnly(test.info());
     test.setTimeout(60_000);
     await installE2eTts(page, 2500); // a long intro, so the replay tap lands inside it
-    const info = await enter(page, 'profile-a', { lang: 'en' });
-    await waitForSpokenLine(page, (l) => l.lineId === 'he.shadow.intro', 8_000);
+    const info = await enter(page, 'profile-a', { lang: 'fr' });
+    await waitForSpokenLine(page, (l) => l.lineId === 'shadow.intro.fr', 8_000);
     await tapRect(page, info.replay);
-    const lineId = `shadow.${info.targetId}.sound.en`;
+    const lineId = `shadow.${info.targetId}.sound.fr`;
     const replayed = await waitForSpokenLine(page, (l) => l.lineId === lineId, 8_000);
     // Then, idle: the age-2 idle hint (the cue again) still comes.
     await waitForSpokenLine(page, (l) => l.lineId === lineId, 15_000, replayed.index + 1);
@@ -300,8 +297,8 @@ test.describe('shadow match: hints and help', () => {
   test('[AC-18] @single-orientation age 2: the idle hint repeats while the child stays idle', async ({ page }) => {
     landscapeOnly(test.info());
     test.setTimeout(60_000);
-    const info = await enter(page, 'profile-a', { lang: 'en' });
-    const lineId = `shadow.${info.targetId}.sound.en`;
+    const info = await enter(page, 'profile-a', { lang: 'fr' });
+    const lineId = `shadow.${info.targetId}.sound.fr`;
     const first = await waitForSpokenLine(page, (l) => l.lineId === lineId, 10_000);
     // Idle hint after 6 s: the cue again; then the idle clock restarts and a second hint follows.
     const hint1 = await waitForSpokenLine(page, (l) => l.lineId === lineId, 12_000, first.index + 1);

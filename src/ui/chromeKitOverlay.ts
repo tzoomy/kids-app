@@ -7,7 +7,7 @@ import { createRobot, type RobotView } from '../games/mysteryEgg/art';
 import { loadEggAssets } from '../games/mysteryEgg/eggAssetLoader';
 import { BUTTON, makeButton, type EggButton } from '../games/mysteryEgg/ui';
 import { gameRectToPageRect, type Rect as PageRect } from '../testing/pageRect';
-import { Wiggler, bipHelp, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
+import { Wiggler, bipHelp, createHelpLadder, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
 
 const DEPTH = 700;
 /** The letterboxed canvas's left page offset, read by `.shell-top-bar.is-kit` (shell.css) so the DOM bar clears the back button. */
@@ -26,6 +26,11 @@ export interface ChromeKitOptions {
   onHintEnd?: () => void;
   /** False while the game must not be interrupted (a trial being revealed, the pop-in): Bip only wiggles. Defaults to always allowed. */
   hintAllowed?: () => boolean;
+  /**
+   * The two French help lines for Bip's French-first ladder (French, French, then the Hebrew hint on the 3rd tap and later).
+   * Omitted: no French help, and Bip keeps the Hebrew-only behaviour (the delivered Hebrew clip, else wiggle only).
+   */
+  fr?: BipHelpDeps['fr'];
 }
 
 export interface KitInfo {
@@ -61,6 +66,7 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
 
   const lineId = gameHintLineId(opts.gameId);
   const text = allAssetsManifest()[lineId]?.transcript ?? '';
+  const ladder = createHelpLadder();
 
   const syncCanvasInset = (): void => {
     document.documentElement.style.setProperty(KIT_CANVAS_LEFT_VAR, `${Math.max(0, scene.game.canvas.getBoundingClientRect().left)}px`);
@@ -102,18 +108,35 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
     robot.container.setInteractive({ useHandCursor: true });
     robot.container.on('pointerdown', () => {
       opts.onBipTap?.();
-      void bipHelp({
-        lineId,
-        text,
-        isDelivered: (id) => (opts.hintAllowed?.() ?? true) && isGameHintDelivered(id),
-        audio: opts.audio,
-        wiggle: () => void wiggler?.wiggle(),
-        onStart: opts.onHintStart,
-        onEnd: opts.onHintEnd,
-        onRequested: (id) => {
-          hintRequested = id;
-        },
-      });
+      const onRequested = (id: string): void => {
+        hintRequested = id;
+      };
+      if (opts.fr) {
+        void bipHelp({
+          lineId,
+          text,
+          fr: opts.fr,
+          ladder,
+          ladderKey: opts.gameId,
+          isDelivered: isGameHintDelivered,
+          allowed: opts.hintAllowed,
+          audio: opts.audio,
+          wiggle: () => void wiggler?.wiggle(),
+          onStart: opts.onHintStart,
+          onEnd: opts.onHintEnd,
+          onRequested,
+        });
+        return;
+      }
+      // No French help (e.g. Memory): the delivered Hebrew clip, else wiggle only.
+      wiggler?.wiggle();
+      if (!(opts.hintAllowed?.() ?? true) || !isGameHintDelivered(lineId)) return;
+      opts.onHintStart?.();
+      onRequested(lineId);
+      void opts.audio
+        .play({ lineId, lang: 'he', text })
+        .catch(() => {})
+        .finally(() => opts.onHintEnd?.());
     });
     fit();
   };

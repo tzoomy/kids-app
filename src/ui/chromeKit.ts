@@ -89,36 +89,90 @@ export function createHintFloor(handlers: { onDuck: () => void; onResume: () => 
   };
 }
 
+/** Which help Bip gives: 1 and 2 are French, 3 and later are Hebrew. */
+export type HelpStep = 1 | 2 | 3;
+
+export interface HelpLadder {
+  /** The step for the next help request of `key`; counts the request. */
+  next(key?: string): HelpStep;
+  reset(): void;
+}
+
+/**
+ * The French-first help ladder: French help, French help, then Hebrew (and Hebrew from then on).
+ * It starts over when the key changes (another game) or after `idleMs` without a help request, so a new help need begins in French again.
+ */
+export function createHelpLadder(opts: { idleMs?: number; now?: () => number } = {}): HelpLadder {
+  const idleMs = opts.idleMs ?? 120_000;
+  const now = opts.now ?? (() => Date.now());
+  let key: string | undefined;
+  let taps = 0;
+  let last = 0;
+  return {
+    next(k) {
+      const t = now();
+      if (k !== key || t - last > idleMs) taps = 0;
+      key = k;
+      last = t;
+      taps++;
+      return taps >= 3 ? 3 : (taps as 1 | 2);
+    },
+    reset() {
+      key = undefined;
+      taps = 0;
+    },
+  };
+}
+
 export interface BipHelpDeps {
-  /** The game's hint line id (`vo-he-game-<game-id>-hint`). */
+  /** The game's Hebrew hint line id (`vo-he-game-<game-id>-hint`), played on the 3rd help and later. */
   lineId: string;
-  /** Fallback text handed to the audio manager. */
+  /** Hebrew text handed to the audio manager when the Hebrew clip is not delivered (device he-IL TTS). Empty: no Hebrew fallback, wiggle only. */
   text: string;
-  /** True once the clip is delivered in the voice manifest. */
+  /** The two French help lines (step 1 and step 2), with their line ids; they play as a clip when one is registered under the id, else on device fr-FR TTS. */
+  fr: readonly [{ lineId: string; text: string }, { lineId: string; text: string }];
+  /** The ladder that counts this Bip's help requests. */
+  ladder: HelpLadder;
+  /** Key of the ladder (the game id). */
+  ladderKey?: string;
+  /** True once the Hebrew clip is delivered in the voice manifest. */
   isDelivered: (lineId: string) => boolean;
+  /** False while the game must not be interrupted: Bip only wiggles, and the ladder does not advance. Defaults to always allowed. */
+  allowed?: () => boolean;
   audio: { play(request: SpeechRequest): Promise<unknown> };
   wiggle: () => void;
   /** Called with the line id when an audio request is made (the e2e read hook). */
   onRequested?: (lineId: string) => void;
-  /** The hint is about to take the floor (only for a delivered clip): the game stops its own speech chain. */
+  /** The hint is about to take the floor (only when audio is requested): the game stops its own speech chain. */
   onStart?: () => void;
   /** The hint finished or could not play (always paired with `onStart`). */
   onEnd?: () => void;
 }
 
 /**
- * A tap on Bip: he wiggles, and when the game's Hebrew hint clip is delivered it plays (taking the floor from the current speech).
- * A missing clip is not an error: wiggle only, no audio request, nothing thrown, nothing logged. Never rejects.
+ * A tap on Bip: he wiggles, then helps by the ladder: French, French, then Hebrew (the recorded Hebrew clip when delivered, else the
+ * Hebrew text on device TTS). The help takes the floor from the current speech. A step that cannot play is not an error: the wiggle
+ * stays, nothing is thrown or logged. Never rejects.
  */
 export async function bipHelp(d: BipHelpDeps): Promise<void> {
   d.wiggle();
-  if (!d.isDelivered(d.lineId)) return;
+  if (!(d.allowed?.() ?? true)) return;
+  const step = d.ladder.next(d.ladderKey);
+  let request: SpeechRequest;
+  if (step === 3) {
+    const text = d.text;
+    if (!d.isDelivered(d.lineId) && !text) return;
+    request = { lineId: d.lineId, lang: 'he', text };
+  } else {
+    const line = d.fr[step - 1];
+    request = { lineId: line.lineId, lang: 'fr', text: line.text };
+  }
   try {
     d.onStart?.();
-    d.onRequested?.(d.lineId);
-    await d.audio.play({ lineId: d.lineId, lang: 'he', text: d.text });
+    d.onRequested?.(request.lineId);
+    await d.audio.play(request);
   } catch {
-    // A clip that cannot play leaves the wiggle only.
+    // A line that cannot play leaves the wiggle only.
   } finally {
     d.onEnd?.();
   }
