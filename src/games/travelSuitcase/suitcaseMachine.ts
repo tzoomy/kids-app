@@ -4,7 +4,16 @@
 export type SuitcasePhase = 'asking' | 'closing';
 export const SUITCASE_PHASES: readonly SuitcasePhase[] = ['asking', 'closing'];
 
-export type SuitcaseRequestKind = 'noun' | 'two' | 'attribute' | 'negation' | 'set';
+export type SuitcaseRequestKind = 'noun' | 'two' | 'attribute' | 'negation' | 'set' | 'count' | 'list';
+
+/** Separator of a pile copy id: `<itemId>~<k>` (k from 1), e.g. `towel~3`. */
+export const COPY_SEP = '~';
+
+/** The item id behind a choice id: strips a pile copy suffix (`towel~3` -> `towel`). */
+export function baseChoiceId(choiceId: string): string {
+  const at = choiceId.indexOf(COPY_SEP);
+  return at < 0 ? choiceId : choiceId.slice(0, at);
+}
 
 export interface SuitcaseChoice {
   readonly id: string;
@@ -17,9 +26,12 @@ export interface SuitcaseRequest {
   readonly targets: readonly string[];
   /**
    * One entry per slot of the request. A slot is filled by packing any one of its choice ids
-   * (a negation slot lists every acceptable colour). `needed === groups.length`.
+   * (a negation slot lists every acceptable colour). A counted slot (`count`, `list`) lists the
+   * copies of one pile and is filled by packing `counts[i]` of them.
    */
   readonly groups: readonly (readonly string[])[];
+  /** Copies to pack per group (1 for every non-quantity slot). `needed` is their sum. */
+  readonly counts: readonly number[];
   readonly needed: number;
   readonly packedForRequest: readonly string[];
 }
@@ -35,16 +47,31 @@ export interface SuitcaseState {
 }
 
 export type SuitcaseEvent =
-  | { readonly kind: 'packed'; readonly choiceId: string; readonly requestDone: boolean; readonly caseDone: boolean }
+  | {
+      readonly kind: 'packed';
+      readonly choiceId: string;
+      readonly requestDone: boolean;
+      readonly caseDone: boolean;
+      /** The slot this pick filled (or counted towards). */
+      readonly groupIndex: number;
+      /** How many copies of that slot are packed now (1 for a plain slot): drives the spoken number. */
+      readonly nth: number;
+      /** True when this pick completed the slot (`nth === counts[groupIndex]`). */
+      readonly groupDone: boolean;
+    }
   | { readonly kind: 'other'; readonly choiceId: string }
+  /** A copy of a counted slot that is already full: it stays out, the try is counted, nothing is lost. */
+  | { readonly kind: 'enough'; readonly choiceId: string }
   | { readonly kind: 'busy' };
 
 export interface SuitcaseRequestInput {
   readonly kind: SuitcaseRequestKind;
   readonly targets: readonly string[];
   readonly needed?: number;
-  /** Required for kind `'set'` (3-item attribute / negation requests): one slot per item. */
+  /** Required for kinds `'set'`, `'count'` and `'list'`: one slot per item. */
   readonly groups?: readonly (readonly string[])[];
+  /** Kinds `'count'` / `'list'`: copies to pack per group (default 1). */
+  readonly counts?: readonly number[];
 }
 
 export interface CreateCaseOptions {
@@ -105,9 +132,38 @@ function validateRequest(request: SuitcaseRequestInput, choiceIds: ReadonlySet<s
       kind: 'set',
       targets: groups.flat(),
       groups,
+      counts: groups.map(() => 1),
       needed,
       packedForRequest: [],
     };
+  }
+
+  if (request.kind === 'count' || request.kind === 'list') {
+    const rawGroups = request.groups;
+    const minGroups = request.kind === 'count' ? 1 : 2;
+    if (!rawGroups || rawGroups.length < minGroups || rawGroups.some((g) => g.length < 1)) {
+      throw new Error(`${request.kind} suitcase request requires at least ${minGroups} non-empty group(s)`);
+    }
+    if (request.kind === 'count' && rawGroups.length !== 1) {
+      throw new Error('Count suitcase request requires exactly 1 group');
+    }
+    const seen = new Set<string>();
+    const groups = rawGroups.map((g) => g.map((id) => checkId(id, seen)));
+    const counts = groups.map((g, i) => {
+      const n = request.counts?.[i] ?? 1;
+      if (!Number.isInteger(n) || n < 1 || n > g.length) {
+        throw new Error(`Invalid suitcase count ${String(n)} for a group of ${g.length}`);
+      }
+      return n;
+    });
+    if (request.kind === 'count' && counts[0] < 2) {
+      throw new Error('Count suitcase request asks for at least 2 copies');
+    }
+    const needed = counts.reduce((a, b) => a + b, 0);
+    if (request.needed !== undefined && request.needed !== needed) {
+      throw new Error('Quantity suitcase request needed must equal the sum of counts');
+    }
+    return { kind: request.kind, targets: groups.flat(), groups, counts, needed, packedForRequest: [] };
   }
 
   const needed = request.needed ?? (request.kind === 'two' ? 2 : 1);
@@ -134,15 +190,26 @@ function validateRequest(request: SuitcaseRequestInput, choiceIds: ReadonlySet<s
     kind: request.kind,
     targets,
     groups,
+    counts: groups.map(() => 1),
     needed,
     packedForRequest: [],
   };
 }
 
-/** Right choice ids still worth tapping: unfilled slots only (a filled slot's sibling colours are not offered). */
+function packedInGroup(request: SuitcaseRequest, groupIndex: number): number {
+  const packed = new Set(request.packedForRequest);
+  return request.groups[groupIndex].filter((id) => packed.has(id)).length;
+}
+
+/**
+ * Right choice ids still worth tapping: the unpacked ids of slots that still need copies
+ * (a filled slot's sibling colours and a full pile's spare copy are not offered).
+ */
 export function remainingTargets(state: SuitcaseState): string[] {
   const packed = new Set(state.request.packedForRequest);
-  return state.request.groups.filter((g) => !g.some((id) => packed.has(id))).flat();
+  return state.request.groups
+    .filter((_, i) => packedInGroup(state.request, i) < state.request.counts[i])
+    .flatMap((g) => g.filter((id) => !packed.has(id)));
 }
 
 /** Creates an initial open-suitcase case in `'asking'` phase. Never enters a failure phase. */
@@ -212,11 +279,17 @@ export function pick(state: SuitcaseState, choiceId: string): { state: SuitcaseS
     };
   }
 
-  // A slot that is already filled (e.g. one colour of the negated item) accepts no second pick.
+  const groupIndex = state.request.groups.findIndex((g) => g.includes(choiceId));
+  // A slot that is already filled accepts no second pick: a sibling colour is `busy`,
+  // one more copy of a full pile is `enough` (counted as a try, nothing packed).
   if (!remainingTargets(state).includes(choiceId)) {
+    if (state.request.counts[groupIndex] > 1) {
+      return { state: { ...state, tries: state.tries + 1 }, event: { kind: 'enough', choiceId } };
+    }
     return { state, event: { kind: 'busy' } };
   }
 
+  const nth = packedInGroup(state.request, groupIndex) + 1;
   const packedForRequest = [...state.request.packedForRequest, choiceId];
   const packed = [...state.packed, choiceId];
   const requestDone = packedForRequest.length >= state.request.needed;
@@ -238,6 +311,9 @@ export function pick(state: SuitcaseState, choiceId: string): { state: SuitcaseS
       choiceId,
       requestDone,
       caseDone,
+      groupIndex,
+      nth,
+      groupDone: nth >= state.request.counts[groupIndex],
     },
   };
 }

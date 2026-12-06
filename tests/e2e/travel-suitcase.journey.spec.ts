@@ -17,6 +17,8 @@ import {
   waitForSuitcaseReady,
   type SuitcaseInfo,
 } from './helpers/journey';
+import { SUITCASE_KEEP_OUT } from '../../src/games/travelSuitcase/suitcaseLayout';
+import { gameRectToPageRect, type Rect } from '../../src/testing/pageRect';
 
 const LANDSCAPE = 'landscape-1280x800';
 const MIN_HIT_PX = 64;
@@ -35,6 +37,36 @@ async function enterSuitcase(
     beforeEnter: level === undefined ? undefined : () => seedSuitcaseLevel(page, level),
   });
   return waitForSuitcaseReady(page);
+}
+
+function rectsMeet(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/** Page rects of the layout keep-out areas (plant, lamp, Bip corner) for the current orientation. */
+async function keepOutPageRects(page: Page): Promise<Array<[string, Rect]>> {
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  const vp = page.viewportSize()!;
+  const landscape = vp.width >= vp.height;
+  const size = landscape ? { width: 1280, height: 800 } : { width: 800, height: 1280 };
+  const areas = SUITCASE_KEEP_OUT[landscape ? 'landscape' : 'portrait'];
+  const out: Array<[string, Rect]> = [];
+  for (const [name, r] of Object.entries(areas)) {
+    if (r) out.push([name, gameRectToPageRect(r, box, size)]);
+  }
+  return out;
+}
+
+/** Shelf cells: one per plain item, one per pile (its copies share the cell's rect). */
+function shelfCells(info: SuitcaseInfo): Array<{ key: string; rect: Rect; copies: number }> {
+  const cells = new Map<string, { key: string; rect: Rect; copies: number }>();
+  for (const c of info.choices.filter((x) => !x.packed)) {
+    const key = c.pile ?? c.id;
+    const cell = cells.get(key);
+    if (cell) cell.copies++;
+    else cells.set(key, { key, rect: c.rect, copies: 1 });
+  }
+  return [...cells.values()];
 }
 
 /** Polls until Travel Suitcase state satisfies `check`. */
@@ -277,13 +309,13 @@ test.describe('travel suitcase', () => {
       checkRect(c.rect, `L1 choice ${c.id}`);
     }
 
-    const l5 = await enterSuitcase(page, 'profile-b', 5);
-    expect(l5.level).toBe(5);
-    expect(l5.caseRect).not.toBeNull();
-    checkRect(l5.caseRect!, 'L5 case');
-    expect(l5.choices).toHaveLength(4);
-    for (const c of l5.choices) {
-      checkRect(c.rect, `L5 choice ${c.id}`);
+    const l6 = await enterSuitcase(page, 'profile-b', 6);
+    expect(l6.level).toBe(6);
+    expect(l6.caseRect).not.toBeNull();
+    checkRect(l6.caseRect!, 'L6 case');
+    expect(l6.choices).toHaveLength(4);
+    for (const c of l6.choices) {
+      checkRect(c.rect, `L6 choice ${c.id}`);
     }
   });
   /** Packs every remaining right item of the current request by real taps, last slot first. */
@@ -306,11 +338,11 @@ test.describe('travel suitcase', () => {
     return waitForSuitcase(page, (i) => i.packedCount >= expectedPacked, 'request did not finish packing');
   }
 
-  test('[AC-15] @single-orientation L6 attribute set: three colour-named items packed in any order, 2 requests, one star', async ({ page }, testInfo) => {
+  test('[AC-15] @single-orientation L8 attribute set: three colour-named items packed in any order, 2 requests, one star', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);
-    let info = await enterSuitcase(page, 'profile-b', 6);
-    expect(info.level).toBe(6);
+    let info = await enterSuitcase(page, 'profile-b', 8);
+    expect(info.level).toBe(8);
     expect(info.request).toBe('set');
     expect(info.requestsPerCase).toBe(2);
     expect(info.rightIds).toHaveLength(3);
@@ -338,11 +370,11 @@ test.describe('travel suitcase', () => {
     await expect.poll(() => readStarCount(page), { timeout: 20_000 }).toBe(starsBefore + 1);
   });
 
-  test('[AC-16] @single-orientation L7 negation set: the excluded colour is on the shelf and stays out; either other colour packs', async ({ page }, testInfo) => {
+  test('[AC-16] @single-orientation L9 negation set: the excluded colour is on the shelf and stays out; either other colour packs', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(90_000);
-    let info = await enterSuitcase(page, 'profile-b', 7);
-    expect(info.level).toBe(7);
+    let info = await enterSuitcase(page, 'profile-b', 9);
+    expect(info.level).toBe(9);
     expect(info.request).toBe('set');
     expect(info.rightIds).toHaveLength(4); // two colours of the negated item + two plain items
     expect(info.choices.filter((c) => !c.packed)).toHaveLength(6);
@@ -361,10 +393,10 @@ test.describe('travel suitcase', () => {
     expect(info.choices.filter((c) => c.packed && c.itemId === itemId)).toHaveLength(1);
   });
 
-  test('[AC-17] L6 and L8 shelves: 6 and 8 items, every target at least 64 CSS px and on screen in both orientations', async ({ page }) => {
-    test.setTimeout(60_000);
+  test('[AC-17] [AC-25] shelves of 2-8 cells (L1, L5, L8, L10, L11, L12): every target at least 64 CSS px, on screen, apart, clear of the plant, lamp and Bip corner, in both orientations', async ({ page }) => {
+    test.setTimeout(150_000);
     const vp = page.viewportSize()!;
-    const check = (rect: { x: number; y: number; width: number; height: number }, label: string) => {
+    const check = (rect: Rect, label: string) => {
       expect(rect.width, `${label} width`).toBeGreaterThanOrEqual(MIN_HIT_PX);
       expect(rect.height, `${label} height`).toBeGreaterThanOrEqual(MIN_HIT_PX);
       expect(rect.x, `${label} left`).toBeGreaterThanOrEqual(0);
@@ -372,23 +404,31 @@ test.describe('travel suitcase', () => {
       expect(rect.x + rect.width, `${label} right`).toBeLessThanOrEqual(vp.width + 0.5);
       expect(rect.y + rect.height, `${label} bottom`).toBeLessThanOrEqual(vp.height + 0.5);
     };
-    for (const [level, count] of [
-      [6, 6],
-      [8, 8],
+    for (const [level, cellCount] of [
+      [1, 2],
+      [5, 4],
+      [8, 6],
+      [10, 7],
+      [11, 8],
+      [12, 8],
     ] as const) {
       const info = await enterSuitcase(page, 'profile-b', level);
       expect(info.level).toBe(level);
-      const floor = info.choices.filter((c) => !c.packed);
-      expect(floor).toHaveLength(count);
+      const cells = shelfCells(info);
+      expect(cells, `L${level} shelf cells`).toHaveLength(cellCount);
       check(info.caseRect!, `L${level} case`);
-      for (const c of floor) check(c.rect, `L${level} choice ${c.id}`);
-      // No two shelf items overlap.
-      for (let i = 0; i < floor.length; i++) {
-        for (let j = i + 1; j < floor.length; j++) {
-          const a = floor[i].rect;
-          const b = floor[j].rect;
-          const overlap = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-          expect(overlap, `L${level} ${floor[i].id} overlaps ${floor[j].id}`).toBe(false);
+      const keepOut = await keepOutPageRects(page);
+      for (const c of cells) {
+        check(c.rect, `L${level} cell ${c.key}`);
+        expect(rectsMeet(c.rect, info.caseRect!), `L${level} ${c.key} overlaps the case`).toBe(false);
+        for (const [name, area] of keepOut) {
+          expect(rectsMeet(c.rect, area), `L${level} ${c.key} overlaps the ${name}`).toBe(false);
+        }
+      }
+      // No two shelf cells overlap (the copies of a pile share one cell).
+      for (let i = 0; i < cells.length; i++) {
+        for (let j = i + 1; j < cells.length; j++) {
+          expect(rectsMeet(cells[i].rect, cells[j].rect), `L${level} ${cells[i].key} overlaps ${cells[j].key}`).toBe(false);
         }
       }
       await tapTestId(page, 'hud-back');
@@ -396,22 +436,112 @@ test.describe('travel suitcase', () => {
     }
   });
 
-  test('[AC-18] @single-orientation L8 is audio-only: a French set request is spoken and no item pulses before the hint delay', async ({ page }, testInfo) => {
+  test('[AC-18] @single-orientation L11 is audio-only: a French set request is spoken and no item pulses before the hint delay', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await enterWorldByTap(page, 'profile-b', 'language-house', 'travel-suitcase', {
       beforeEnter: async () => {
         await seedLanguageSetting(page, 'fr');
-        await seedSuitcaseLevel(page, 8);
+        await seedSuitcaseLevel(page, 11);
       },
     });
     const info = await waitForSuitcaseReady(page);
-    expect(info.level).toBe(8);
+    expect(info.level).toBe(11);
     expect(info.language).toBe('fr');
     expect(info.choices.filter((c) => !c.packed)).toHaveLength(8);
     await expect
       .poll(async () => (await getSpokenLines(page)).some((l) => l.lineId.startsWith('suitcase.req.set.') && l.lineId.endsWith('.fr') && l.lang === 'fr'), {
         timeout: 10_000,
       })
+      .toBe(true);
+  });
+
+  /** Taps a pile's cell once and waits for one more packed item. */
+  async function tapPileAndPack(page: Page, pile: string, packedBefore: number): Promise<SuitcaseInfo> {
+    const info = (await getSuitcaseInfo(page))!;
+    const copy = info.choices.find((c) => c.pile === pile && !c.packed)!;
+    await tapRect(page, copy.rect);
+    return waitForSuitcase(page, (i) => i.packedCount === packedBefore + 1, `tap on pile ${pile} did not pack one copy`);
+  }
+
+  test('[AC-21] [AC-22] [AC-24] @single-orientation L5 count (age 5): tapping the pile q times packs q copies, says each French number and the done line, and stacks them in one slot', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(60_000);
+    const info = await enterSuitcase(page, 'profile-b', 5);
+    expect(info.level).toBe(5);
+    expect(info.request).toBe('count');
+    const pileCopies = info.choices.filter((c) => c.pile && !c.packed);
+    const pile = pileCopies[0].pile!;
+    const q = pileCopies.length;
+    expect(q).toBeGreaterThanOrEqual(2);
+    expect(q).toBeLessThanOrEqual(3);
+    expect([...info.rightIds].sort()).toEqual(pileCopies.map((c) => c.id).sort());
+    expect(shelfCells(info)).toHaveLength(4);
+    await expect
+      .poll(async () => (await getSpokenLines(page)).some((l) => l.lineId === `suitcase.req.count.${pile}.${q}.fr` && l.lang === 'fr'), {
+        timeout: 10_000,
+      })
+      .toBe(true);
+
+    const spokenBefore = (await getSpokenLines(page)).length;
+    for (let k = 0; k < q; k++) await tapPileAndPack(page, pile, k);
+    const next = await waitForSuitcase(page, (i) => i.requestIndex === 1, 'count request did not complete after q copies', 15_000);
+    const said = (await getSpokenLines(page, spokenBefore)).map((l) => l.lineId);
+    expect(said.some((id) => id === 'picnic.number.1.fr' || id === 'suitcase.num.une.fr'), said.join(',')).toBe(true);
+    for (let n = 2; n <= q; n++) expect(said, said.join(',')).toContain(`picnic.number.${n}.fr`);
+    expect(said).toContain(`suitcase.count.${pile}.${q}.fr`);
+
+    // The q copies stay packed, stacked in one slot (each copy up and to the right of the previous one).
+    const packed = next.choices.filter((c) => c.packed && c.pile === pile);
+    expect(packed).toHaveLength(q);
+    const xs = packed.map((c) => c.rect.x).sort((a, b) => a - b);
+    expect(new Set(xs.map((x) => Math.round(x))).size).toBe(q);
+    for (const c of packed) {
+      expect(c.rect.x).toBeGreaterThanOrEqual(next.caseRect!.x);
+      expect(c.rect.x + c.rect.width).toBeLessThanOrEqual(next.caseRect!.x + next.caseRect!.width);
+    }
+  });
+
+  test('[AC-23] @single-orientation L5 pile (age 5): dragging from a pile onto the case packs exactly one copy', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    const info = await enterSuitcase(page, 'profile-b', 5);
+    expect(info.request).toBe('count');
+    const copies = info.choices.filter((c) => c.pile && !c.packed);
+    const pile = copies[0].pile!;
+    // Every copy of the pile shares the cell rect (one 150 px target).
+    for (const c of copies) expect(c.rect).toEqual(copies[0].rect);
+    await dragRectTo(page, copies[0].rect, info.caseRect!);
+    const after = await waitForSuitcase(page, (i) => i.packedCount === 1, 'dragging from the pile did not pack one copy');
+    expect(after.choices.filter((c) => c.pile === pile && c.packed)).toHaveLength(1);
+    expect(after.choices.filter((c) => c.pile === pile && !c.packed)).toHaveLength(copies.length - 1);
+  });
+
+  test('[AC-26] @single-orientation L7 list with a spare copy: a tap past q says "ça suffit", packs nothing more, and keeps the request', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(60_000);
+    let info = await enterSuitcase(page, 'profile-b', 7);
+    expect(info.level).toBe(7);
+    expect(info.request).toBe('list');
+    expect(shelfCells(info)).toHaveLength(5);
+    const pile = info.choices.find((c) => c.pile && !c.packed)!.pile!;
+    const total = info.choices.filter((c) => c.pile === pile).length;
+    let packed = 0;
+    while (info.rightIds.some((id) => id.startsWith(`${pile}~`))) {
+      info = await tapPileAndPack(page, pile, packed);
+      packed++;
+      expect(packed).toBeLessThan(total);
+    }
+    expect(packed).toBe(total - 1); // q copies packed, the spare is left
+    const starsBefore = await readStarCount(page);
+    const spokenBefore = (await getSpokenLines(page)).length;
+    const spare = info.choices.find((c) => c.pile === pile && !c.packed)!;
+    await tapRect(page, spare.rect);
+    const after = await waitForSuitcase(page, (i) => i.lastEvent === 'enough', 'a tap past q did not report enough');
+    expect(after.packedCount).toBe(packed);
+    expect(after.requestIndex).toBe(0);
+    expect(after.rightIds).toEqual(info.rightIds);
+    expect(await readStarCount(page)).toBeGreaterThanOrEqual(starsBefore);
+    await expect
+      .poll(async () => (await getSpokenLines(page, spokenBefore)).some((l) => l.lineId === 'suitcase.enough.fr'), { timeout: 10_000 })
       .toBe(true);
   });
 });

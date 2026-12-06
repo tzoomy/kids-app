@@ -7,6 +7,8 @@ export interface SuitcaseChoiceInfo {
   itemId: string;
   color: string | null;
   packed: boolean;
+  /** Set on every copy of a counted pile (the item id). Floor copies share the pile cell's rect. */
+  pile?: string;
   rect: Rect;
 }
 
@@ -21,7 +23,7 @@ export interface SuitcaseInfo {
   ready: boolean;
   hinted: boolean;
   lastEvent: SuitcaseEvent['kind'] | null;
-  /** Choice ids that are right for the current request and not yet packed. */
+  /** Choice ids that are right for the current request and not yet packed (a full pile's spare copy is not). */
   rightIds: string[];
   packedCount: number;
   requestIndex: number;

@@ -10,7 +10,7 @@ import type {
 import type { TrialResult } from '../../core/adaptive';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
-import type { SuitcaseChoice, SuitcaseRequestKind } from './suitcaseMachine';
+import { baseChoiceId, COPY_SEP, type SuitcaseChoice, type SuitcaseEvent, type SuitcaseRequestKind } from './suitcaseMachine';
 
 export interface SuitcasePlan {
   request: PlanRequestKind;
@@ -20,6 +20,12 @@ export interface SuitcasePlan {
   requestsPerCase: number;
   audioOnly: boolean;
   hintPulse: boolean;
+  /** `count` levels: the [min, max] copies asked for (`extra.countMin` / `extra.countMax`). */
+  countRange?: readonly [number, number];
+  /** `list` levels: slots per curated list (`extra.listSize`). */
+  listSize?: number;
+  /** `list` levels: each pile holds one spare copy, so stopping at the right number is tested. */
+  spare?: boolean;
 }
 
 export interface BuiltRequestSpec {
@@ -35,6 +41,10 @@ export interface BuiltRequestSpec {
   /** Kind `'set'` only: the curated set and whether it is the colour or the negation wording. */
   readonly setId?: string;
   readonly setMode?: 'attribute' | 'negation';
+  /** Kinds `'count'` / `'list'`: copies to pack per group. */
+  readonly counts?: readonly number[];
+  /** Kind `'list'` only: the curated list id. */
+  readonly listId?: string;
 }
 
 /** What `requestLine` needs: a built request (the slot groups only matter to the machine). */
@@ -58,7 +68,9 @@ const DEFAULT_REQUESTS_PER_CASE = 3;
 export function planForLevel(level: LevelDescriptor | undefined): SuitcasePlan {
   const rawReq = level?.extra?.request;
   const request: PlanRequestKind =
-    rawReq === 'two' || rawReq === 'attribute' || rawReq === 'negation' ? rawReq : 'noun';
+    rawReq === 'two' || rawReq === 'attribute' || rawReq === 'negation' || rawReq === 'count' || rawReq === 'list'
+      ? rawReq
+      : 'noun';
   const rawChoice = level?.choiceCount;
   const choiceCount =
     typeof rawChoice === 'number' && Number.isInteger(rawChoice) && rawChoice >= 2
@@ -73,7 +85,7 @@ export function planForLevel(level: LevelDescriptor | undefined): SuitcasePlan {
   const setSize =
     typeof rawSetSize === 'number' && Number.isInteger(rawSetSize) && rawSetSize >= 1 ? rawSetSize : 1;
   const audioOnly = level?.support === 'audio-only';
-  return {
+  const plan: SuitcasePlan = {
     request,
     choiceCount,
     setSize,
@@ -81,6 +93,19 @@ export function planForLevel(level: LevelDescriptor | undefined): SuitcasePlan {
     audioOnly,
     hintPulse: !audioOnly,
   };
+  if (request === 'count') {
+    const min = level?.extra?.countMin;
+    const max = level?.extra?.countMax;
+    const lo = typeof min === 'number' && Number.isInteger(min) && min >= 2 ? min : 2;
+    const hi = typeof max === 'number' && Number.isInteger(max) && max >= lo ? max : lo;
+    plan.countRange = [lo, hi];
+  }
+  if (request === 'list') {
+    const size = level?.extra?.listSize;
+    plan.listSize = typeof size === 'number' && Number.isInteger(size) && size >= 2 ? size : 2;
+    plan.spare = level?.extra?.spare === true;
+  }
+  return plan;
 }
 
 function randIndex(length: number, rng: () => number): number {
@@ -103,6 +128,7 @@ function lookupChoice(
   content: TravelSuitcaseContent,
   choiceId: string,
 ): { item: SuitcaseItem; variant: SuitcaseColorVariant | null } {
+  choiceId = baseChoiceId(choiceId);
   const direct = content.items.find((i) => i.id === choiceId);
   if (direct) return { item: direct, variant: null };
 
@@ -133,6 +159,7 @@ export function requestLine(
   const f = content.frames[lang];
 
   if (req.kind === 'set') return setRequestLine(content, req, lang, lineId);
+  if (req.kind === 'count' || req.kind === 'list') return quantityRequestLine(content, req);
 
   if (req.kind === 'noun') {
     const { item } = lookupChoice(content, req.targets[0]);
@@ -205,13 +232,108 @@ function setRequestLine(
   };
 }
 
+function itemById(content: TravelSuitcaseContent, id: string): SuitcaseItem {
+  const found = content.items.find((i) => i.id === id);
+  if (!found) throw new Error(`Unknown travel-suitcase item: ${id}`);
+  return found;
+}
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function numberWord(content: TravelSuitcaseContent, n: number): string {
+  const word = content.framesFr.numbers[n - 1];
+  if (!word) throw new Error(`Travel Suitcase has no French number word for ${n}`);
+  return word;
+}
+
+/** "trois serviettes" / "deux paires de chaussettes": a counted slot inside a request. */
+function countedPhrase(content: TravelSuitcaseContent, itemId: string, n: number): string {
+  const item = itemById(content, itemId);
+  if (!item.fr.many) throw new Error(`Travel Suitcase item "${itemId}" is not countable`);
+  return `${numberWord(content, n)} ${item.fr.many}`;
+}
+
+/**
+ * Quantity requests are always French (age 5): `suitcase.req.count.<item>.<n>.fr`
+ * ("Mets trois serviettes dans la valise !") and `suitcase.req.list.<listId>.fr`.
+ */
+function quantityRequestLine(content: TravelSuitcaseContent, req: RequestLineSpec): SpeechRequest {
+  const ff = content.framesFr;
+  if (req.kind === 'count') {
+    const itemId = baseChoiceId(req.targets[0]);
+    const n = req.counts?.[0];
+    if (n === undefined) throw new Error('Count request needs counts');
+    const item = itemById(content, itemId);
+    if (!item.fr.many) throw new Error(`Travel Suitcase item "${itemId}" is not countable`);
+    return {
+      lineId: `suitcase.req.count.${itemId}.${n}.fr`,
+      lang: 'fr',
+      text: ff.count.replace('{n}', numberWord(content, n)).replace('{many}', item.fr.many),
+    };
+  }
+  const list = content.lists.find((l) => l.id === req.listId);
+  if (!list) throw new Error(`Unknown travel-suitcase list: ${String(req.listId)}`);
+  const phrases = list.slots.map((slot) =>
+    slot.count ? countedPhrase(content, slot.item, slot.count) : itemById(content, slot.item).fr.the,
+  );
+  const joined = `${phrases.slice(0, -1).join(', ')}${ff.and}${phrases[phrases.length - 1]}`;
+  return { lineId: `suitcase.req.list.${list.id}.fr`, lang: 'fr', text: ff.list.replace('{items}', joined) };
+}
+
+/** Done line of a counted slot: `suitcase.count.<item>.<n>.fr` ("Trois serviettes !"). */
+export function countedLine(content: TravelSuitcaseContent, itemId: string, n: number): SpeechRequest {
+  const item = itemById(content, itemId);
+  if (!item.fr.many) throw new Error(`Travel Suitcase item "${itemId}" is not countable`);
+  return {
+    lineId: `suitcase.count.${itemId}.${n}.fr`,
+    lang: 'fr',
+    text: content.framesFr.counted.replace('{N}', capitalise(numberWord(content, n))).replace('{many}', item.fr.many),
+  };
+}
+
+/**
+ * The French number spoken as copy `nth` of `itemId` lands: the shared recorded Picnic Train clip
+ * `picnic.number.<n>.fr`, or `suitcase.num.une.fr` for the first copy of a feminine unit.
+ */
+export function numberLine(content: TravelSuitcaseContent, itemId: string, nth: number): SpeechRequest {
+  if (nth === 1 && itemById(content, itemId).fr.g === 'f') {
+    return { lineId: 'suitcase.num.une.fr', lang: 'fr', text: content.framesFr.une };
+  }
+  return { lineId: `picnic.number.${nth}.fr`, lang: 'fr', text: numberWord(content, nth) };
+}
+
+/** A full pile was tapped again: `suitcase.enough.fr` ("Ça suffit ! On en a assez."). */
+export function enoughLine(content: TravelSuitcaseContent): SpeechRequest {
+  return { lineId: 'suitcase.enough.fr', lang: 'fr', text: content.framesFr.enough };
+}
+
+/**
+ * What is said when a pick packs: a counted copy says its number (and the slot's done line
+ * when it completes the slot); a plain item is named in the round language.
+ */
+export function packedLines(
+  content: TravelSuitcaseContent,
+  req: Pick<BuiltRequestSpec, 'counts'>,
+  event: Extract<SuitcaseEvent, { kind: 'packed' }>,
+  lang: Lang,
+): SpeechRequest[] {
+  const count = req.counts?.[event.groupIndex] ?? 1;
+  if (count < 2) return [nameLine(content, event.choiceId, lang)];
+  const itemId = baseChoiceId(event.choiceId);
+  const lines = [numberLine(content, itemId, event.nth)];
+  if (event.groupDone) lines.push(countedLine(content, itemId, count));
+  return lines;
+}
+
 /** Capitalises the first character and builds `suitcase.name.<choiceId>.<lang>`. */
 export function nameLine(content: TravelSuitcaseContent, choiceId: string, lang: Lang): SpeechRequest {
   const { item, variant } = lookupChoice(content, choiceId);
   const thePhrase = variant ? variant[lang] : item[lang].the;
   const capitalised = thePhrase.charAt(0).toUpperCase() + thePhrase.slice(1);
   return {
-    lineId: `suitcase.name.${choiceId}.${lang}`,
+    lineId: `suitcase.name.${baseChoiceId(choiceId)}.${lang}`,
     lang,
     text: content.frames[lang].name.replace('{The}', capitalised),
   };
@@ -222,7 +344,7 @@ export function otherLine(content: TravelSuitcaseContent, choiceId: string, lang
   const { item, variant } = lookupChoice(content, choiceId);
   const thePhrase = variant ? variant[lang] : item[lang].the;
   return {
-    lineId: `suitcase.other.${choiceId}.${lang}`,
+    lineId: `suitcase.other.${baseChoiceId(choiceId)}.${lang}`,
     lang,
     text: content.frames[lang].other.replace('{the}', thePhrase),
   };
@@ -252,6 +374,111 @@ export function trialForRequest(tries: number, hinted: boolean, itemId = 'reques
 
 function uncoloredChoice(item: SuitcaseItem): SuitcaseChoice {
   return { id: item.id, itemId: item.id, color: null };
+}
+
+/** The copies of one pile: `<itemId>~1` .. `<itemId>~<n>`. */
+function pileChoices(item: SuitcaseItem, n: number): SuitcaseChoice[] {
+  return Array.from({ length: n }, (_, k) => ({ id: `${item.id}${COPY_SEP}${k + 1}`, itemId: item.id, color: null }));
+}
+
+/** The request spec of a single counted pile (`count` levels; also enumerated by the voice catalogue). */
+export function countRequestSpec(content: TravelSuitcaseContent, itemId: string, n: number): BuiltRequestSpec {
+  const item = itemById(content, itemId);
+  const ids = pileChoices(item, n).map((c) => c.id);
+  return {
+    kind: 'count',
+    key: `${item.id}.${n}`,
+    itemId: `count:${item.id}.${n}`,
+    targets: ids,
+    groups: [ids],
+    counts: [n],
+    needed: n,
+    targetItemIds: [item.id],
+  };
+}
+
+/** The request spec of one curated list; `spare` adds one extra copy to every pile. */
+export function listRequestSpec(content: TravelSuitcaseContent, listId: string, spare = false): BuiltRequestSpec {
+  const list = content.lists.find((l) => l.id === listId);
+  if (!list) throw new Error(`Unknown travel-suitcase list: ${listId}`);
+  const groups = list.slots.map((slot) => {
+    const item = itemById(content, slot.item);
+    return slot.count ? pileChoices(item, slot.count + (spare ? 1 : 0)).map((c) => c.id) : [item.id];
+  });
+  const counts = list.slots.map((slot) => slot.count ?? 1);
+  return {
+    kind: 'list',
+    key: list.id,
+    itemId: `list:${list.id}`,
+    targets: groups.flat(),
+    groups,
+    counts,
+    needed: counts.reduce((a, b) => a + b, 0),
+    targetItemIds: list.slots.map((slot) => slot.item),
+    listId: list.id,
+  };
+}
+
+/** Shelf cells -> choices, keeping the copies of each pile next to each other. */
+function cellsToChoices(cells: readonly SuitcaseChoice[][]): SuitcaseChoice[] {
+  return cells.flat();
+}
+
+function buildCountRequest(
+  content: TravelSuitcaseContent,
+  plan: SuitcasePlan,
+  previousKey: string | null,
+  rng: () => number,
+  floorItems: readonly SuitcaseItem[],
+): { choices: SuitcaseChoice[]; request: BuiltRequestSpec } {
+  const pool = floorItems.length >= plan.choiceCount ? floorItems : content.items;
+  const countables = pool.filter((i) => i.fr.many !== undefined);
+  const prevItem = previousKey ? previousKey.split('.')[0] : null;
+  const fresh = countables.filter((i) => i.id !== prevItem);
+  const targetPool = fresh.length > 0 ? fresh : countables;
+  if (targetPool.length === 0) throw new Error('Travel Suitcase count level has no countable item left');
+  const target = targetPool[randIndex(targetPool.length, rng)];
+  const [lo, hi] = plan.countRange ?? [2, 2];
+  const n = lo + randIndex(hi - lo + 1, rng);
+  const request = countRequestSpec(content, target.id, n);
+  const fillers = shuffle(
+    pool.filter((i) => i.id !== target.id),
+    rng,
+  )
+    .slice(0, plan.choiceCount - 1)
+    .map((i) => [uncoloredChoice(i)]);
+  const cells = shuffle([pileChoices(target, n), ...fillers], rng);
+  return { choices: cellsToChoices(cells), request };
+}
+
+function buildListRequest(
+  content: TravelSuitcaseContent,
+  plan: SuitcasePlan,
+  previousKey: string | null,
+  rng: () => number,
+  excluded: ReadonlySet<string>,
+  floorItems: readonly SuitcaseItem[],
+): { choices: SuitcaseChoice[]; request: BuiltRequestSpec } {
+  const fits = content.lists.filter(
+    (l) => l.slots.length === plan.listSize && l.slots.every((slot) => !excluded.has(slot.item)),
+  );
+  if (fits.length === 0) throw new Error(`Travel Suitcase has no list of ${String(plan.listSize)} items left to ask`);
+  const fresh = fits.filter((l) => l.id !== previousKey);
+  const pool = fresh.length > 0 ? fresh : fits;
+  const list = pool[randIndex(pool.length, rng)];
+  const request = listRequestSpec(content, list.id, plan.spare === true);
+  const listItems = new Set(list.slots.map((slot) => slot.item));
+  const targetCells = list.slots.map((slot, i) => {
+    const item = itemById(content, slot.item);
+    return slot.count ? pileChoices(item, request.groups[i].length) : [uncoloredChoice(item)];
+  });
+  const fillers = shuffle(
+    floorItems.filter((i) => !listItems.has(i.id)),
+    rng,
+  )
+    .slice(0, Math.max(0, plan.choiceCount - targetCells.length))
+    .map((i) => [uncoloredChoice(i)]);
+  return { choices: cellsToChoices(shuffle([...targetCells, ...fillers], rng)), request };
 }
 
 function coloredChoice(item: SuitcaseItem, variant: SuitcaseColorVariant): SuitcaseChoice {
@@ -361,7 +588,15 @@ export function buildRequest(
   let choices: SuitcaseChoice[];
   let request: BuiltRequestSpec;
 
-  if ((plan.request === 'attribute' || plan.request === 'negation') && plan.setSize > 1) {
+  if (plan.request === 'count') {
+    const built = buildCountRequest(content, plan, previousKey, rng, floorItems);
+    choices = built.choices;
+    request = built.request;
+  } else if (plan.request === 'list') {
+    const built = buildListRequest(content, plan, previousKey, rng, excluded, floorItems);
+    choices = built.choices;
+    request = built.request;
+  } else if ((plan.request === 'attribute' || plan.request === 'negation') && plan.setSize > 1) {
     const built = buildSetRequest(content, plan, previousKey, rng, excluded, floorItems);
     choices = built.choices;
     request = built.request;

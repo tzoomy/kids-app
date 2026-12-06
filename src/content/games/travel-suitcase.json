@@ -15,7 +15,7 @@
       "art": "item-hat",
       "he": "כובע",
       "en": { "the": "the hat", "a": "a hat" },
-      "fr": { "the": "le chapeau", "a": "un chapeau" },
+      "fr": { "the": "le chapeau", "a": "un chapeau", "many": "chapeaux", "g": "m" },
       "colors": [
         { "color": "red", "art": "item-hat", "en": "the red hat", "fr": "le chapeau rouge", "enOne": "the red one", "frOne": "le rouge" },
         { "color": "yellow", "art": "item-hat-yellow", "en": "the yellow hat", "fr": "le chapeau jaune", "enOne": "the yellow one", "frOne": "le jaune" },
@@ -27,7 +27,8 @@
       "art": "item-shoes",
       "he": "נעליים",
       "en": { "the": "the shoes", "a": "some shoes" },
-      "fr": { "the": "les chaussures", "a": "des chaussures" },
+      "fr": { "the": "les chaussures", "a": "des chaussures", "many": "paires de chaussures", "g": "f" },
+      "pair": true,
       "colors": [
         { "color": "blue", "art": "item-shoes", "en": "the blue shoes", "fr": "les chaussures bleues", "enOne": "the blue ones", "frOne": "les bleues" },
         { "color": "red", "art": "item-shoes-red", "en": "the red shoes", "fr": "les chaussures rouges", "enOne": "the red ones", "frOne": "les rouges" },
@@ -46,7 +47,7 @@
       "art": "item-ball",
       "he": "כדור",
       "en": { "the": "the ball", "a": "a ball" },
-      "fr": { "the": "le ballon", "a": "un ballon" },
+      "fr": { "the": "le ballon", "a": "un ballon", "many": "ballons", "g": "m" },
       "colors": [
         { "color": "yellow", "art": "item-ball", "en": "the yellow ball", "fr": "le ballon jaune", "enOne": "the yellow one", "frOne": "le jaune" },
         { "color": "red", "art": "item-ball-red", "en": "the red ball", "fr": "le ballon rouge", "enOne": "the red one", "frOne": "le rouge" },
@@ -58,14 +59,14 @@
       "art": "item-book",
       "he": "ספר",
       "en": { "the": "the book", "a": "a book" },
-      "fr": { "the": "le livre", "a": "un livre" }
+      "fr": { "the": "le livre", "a": "un livre", "many": "livres", "g": "m" }
     },
     {
       "id": "coat",
       "art": "item-coat",
       "he": "מעיל",
       "en": { "the": "the coat", "a": "a coat" },
-      "fr": { "the": "le manteau", "a": "un manteau" },
+      "fr": { "the": "le manteau", "a": "un manteau", "many": "manteaux", "g": "m" },
       "colors": [
         { "color": "yellow", "art": "item-coat", "en": "the yellow coat", "fr": "le manteau jaune", "enOne": "the yellow one", "frOne": "le jaune" },
         { "color": "red", "art": "item-coat-red", "en": "the red coat", "fr": "le manteau rouge", "enOne": "the red one", "frOne": "le rouge" },
@@ -77,7 +78,7 @@
       "art": "item-shirt",
       "he": "חולצה",
       "en": { "the": "the shirt", "a": "a shirt" },
-      "fr": { "the": "la chemise", "a": "une chemise" },
+      "fr": { "the": "la chemise", "a": "une chemise", "many": "chemises", "g": "f" },
       "colors": [
         { "color": "red", "art": "item-shirt", "en": "the red shirt", "fr": "la chemise rouge", "enOne": "the red one", "frOne": "la rouge" },
         { "color": "yellow", "art": "item-shirt-yellow", "en": "the yellow shirt", "fr": "la chemise jaune", "enOne": "the yellow one", "frOne": "la jaune" },
@@ -89,14 +90,15 @@
       "art": "item-socks",
       "he": "גרביים",
       "en": { "the": "the socks", "a": "some socks" },
-      "fr": { "the": "les chaussettes", "a": "des chaussettes" }
+      "fr": { "the": "les chaussettes", "a": "des chaussettes", "many": "paires de chaussettes", "g": "f" },
+      "pair": true
     },
     {
       "id": "bottle",
       "art": "item-bottle",
       "he": "בקבוק",
       "en": { "the": "the bottle", "a": "a bottle" },
-      "fr": { "the": "la bouteille", "a": "une bouteille" }
+      "fr": { "the": "la bouteille", "a": "une bouteille", "many": "bouteilles", "g": "f" }
     },
     {
       "id": "toothbrush",
@@ -110,14 +112,100 @@
       "art": "item-teddy",
       "he": "דובי",
       "en": { "the": "the teddy bear", "a": "a teddy bear" },
-      "fr": { "the": "le nounours", "a": "un nounours" }
+      "fr": { "the": "le nounours", "a": "un nounours", "many": "nounours", "g": "m" }
     },
     {
       "id": "umbrella",
       "art": "item-umbrella",
       "he": "מטריה",
       "en": { "the": "the umbrella", "a": "an umbrella" },
-      "fr": { "the": "le parapluie", "a": "un parapluie" }
+      "fr": { "the": "le parapluie", "a": "un parapluie", "many": "parapluies", "g": "m" }
+    },
+    {
+      "id": "pants",
+      "art": "item-pants",
+      "he": "מכנסיים",
+      "en": { "the": "the pants", "a": "some pants" },
+      "fr": { "the": "le pantalon", "a": "un pantalon", "many": "pantalons", "g": "m" }
+    },
+    {
+      "id": "dress",
+      "art": "item-dress",
+      "he": "שמלה",
+      "en": { "the": "the dress", "a": "a dress" },
+      "fr": { "the": "la robe", "a": "une robe", "many": "robes", "g": "f" }
+    },
+    {
+      "id": "pajamas",
+      "art": "item-pajamas",
+      "he": "פיג'מה",
+      "en": { "the": "the pajamas", "a": "some pajamas" },
+      "fr": { "the": "le pyjama", "a": "un pyjama", "many": "pyjamas", "g": "m" }
+    },
+    {
+      "id": "swimsuit",
+      "art": "item-swimsuit",
+      "he": "בגד ים",
+      "en": { "the": "the swimsuit", "a": "a swimsuit" },
+      "fr": { "the": "le maillot de bain", "a": "un maillot de bain", "many": "maillots de bain", "g": "m" }
+    },
+    {
+      "id": "scarf",
+      "art": "item-scarf",
+      "he": "צעיף",
+      "en": { "the": "the scarf", "a": "a scarf" },
+      "fr": { "the": "l'écharpe", "a": "une écharpe", "many": "écharpes", "g": "f" }
+    },
+    {
+      "id": "mittens",
+      "art": "item-mittens",
+      "he": "כפפות",
+      "en": { "the": "the mittens", "a": "some mittens" },
+      "fr": { "the": "les moufles", "a": "des moufles", "many": "paires de moufles", "g": "f" },
+      "pair": true
+    },
+    {
+      "id": "sandals",
+      "art": "item-sandals",
+      "he": "סנדלים",
+      "en": { "the": "the sandals", "a": "some sandals" },
+      "fr": { "the": "les sandales", "a": "des sandales", "many": "paires de sandales", "g": "f" },
+      "pair": true
+    },
+    {
+      "id": "towel",
+      "art": "item-towel",
+      "he": "מגבת",
+      "en": { "the": "the towel", "a": "a towel" },
+      "fr": { "the": "la serviette", "a": "une serviette", "many": "serviettes", "g": "f" }
+    },
+    {
+      "id": "toothpaste",
+      "art": "item-toothpaste",
+      "he": "משחת שיניים",
+      "en": { "the": "the toothpaste", "a": "some toothpaste" },
+      "fr": { "the": "le dentifrice", "a": "du dentifrice" }
+    },
+    {
+      "id": "hairbrush",
+      "art": "item-hairbrush",
+      "he": "מברשת שיער",
+      "en": { "the": "the hairbrush", "a": "a hairbrush" },
+      "fr": { "the": "la brosse à cheveux", "a": "une brosse à cheveux" }
+    },
+    {
+      "id": "pillow",
+      "art": "item-pillow",
+      "he": "כרית",
+      "en": { "the": "the pillow", "a": "a pillow" },
+      "fr": { "the": "l'oreiller", "a": "un oreiller", "many": "oreillers", "g": "m" }
+    },
+    {
+      "id": "car",
+      "art": "item-toy-car",
+      "he": "מכונית צעצוע",
+      "en": { "the": "the toy car", "a": "a toy car" },
+      "fr": { "the": "la petite voiture", "a": "une petite voiture", "many": "petites voitures", "g": "f" }
     }
   ],
   "frames": {
@@ -139,6 +227,15 @@
       "name": "{The} !",
       "other": "Oh, {the} !"
     }
+  },
+  "framesFr": {
+    "count": "Mets {n} {many} dans la valise !",
+    "counted": "{N} {many} !",
+    "list": "Mets {items} dans la valise !",
+    "and": " et ",
+    "enough": "Ça suffit ! On en a assez.",
+    "numbers": ["un", "deux", "trois", "quatre", "cinq"],
+    "une": "une"
   },
   "sets": [
     {
@@ -182,6 +279,20 @@
       "negation": [{ "item": "shirt", "notColor": "yellow" }, { "item": "teddy" }, { "item": "toothbrush" }]
     }
   ],
+  "lists": [
+    { "id": "e1", "slots": [{ "item": "towel", "count": 3 }, { "item": "hat" }] },
+    { "id": "e2", "slots": [{ "item": "book", "count": 2 }, { "item": "teddy" }] },
+    { "id": "e3", "slots": [{ "item": "shirt", "count": 4 }, { "item": "pants" }] },
+    { "id": "e4", "slots": [{ "item": "car", "count": 3 }, { "item": "ball" }] },
+    { "id": "e5", "slots": [{ "item": "pajamas", "count": 2 }, { "item": "pillow" }] },
+    { "id": "e6", "slots": [{ "item": "mittens", "count": 2 }, { "item": "scarf" }] },
+    { "id": "t1", "slots": [{ "item": "towel", "count": 4 }, { "item": "swimsuit" }, { "item": "sunglasses" }] },
+    { "id": "t2", "slots": [{ "item": "socks", "count": 3 }, { "item": "coat" }, { "item": "scarf" }] },
+    { "id": "t3", "slots": [{ "item": "book", "count": 5 }, { "item": "teddy" }, { "item": "pajamas" }] },
+    { "id": "t4", "slots": [{ "item": "pillow", "count": 2 }, { "item": "toothbrush" }, { "item": "toothpaste" }] },
+    { "id": "t5", "slots": [{ "item": "car", "count": 3 }, { "item": "ball" }, { "item": "bottle" }] },
+    { "id": "t6", "slots": [{ "item": "dress", "count": 2 }, { "item": "sandals" }, { "item": "hairbrush" }] }
+  ],
   "linesHe": {
     "intro": "בואי נארוז את המזוודה לטיול!",
     "closed": "המזוודה מוכנה! יוצאים לטיול!"
@@ -190,7 +301,7 @@
   "adaptive": {
     "tracks": {
       "age2": { "start": 1, "min": 1, "max": 2 },
-      "age5": { "start": 3, "min": 1, "max": 8 }
+      "age5": { "start": 3, "min": 1, "max": 12 }
     },
     "levels": [
       {
@@ -215,8 +326,18 @@
       },
       {
         "choiceCount": 4,
+        "support": "picture-audio",
+        "extra": { "request": "count", "requestsPerCase": 3, "countMin": 2, "countMax": 3 }
+      },
+      {
+        "choiceCount": 4,
         "support": "audio-only",
         "extra": { "request": "negation", "requestsPerCase": 3 }
+      },
+      {
+        "choiceCount": 5,
+        "support": "picture-audio",
+        "extra": { "request": "list", "requestsPerCase": 2, "listSize": 2, "spare": true }
       },
       {
         "choiceCount": 6,
@@ -229,9 +350,19 @@
         "extra": { "request": "negation", "requestsPerCase": 2, "setSize": 3 }
       },
       {
+        "choiceCount": 7,
+        "support": "picture-audio",
+        "extra": { "request": "list", "requestsPerCase": 2, "listSize": 3, "spare": true }
+      },
+      {
         "choiceCount": 8,
         "support": "audio-only",
         "extra": { "request": "negation", "requestsPerCase": 2, "setSize": 3 }
+      },
+      {
+        "choiceCount": 8,
+        "support": "audio-only",
+        "extra": { "request": "list", "requestsPerCase": 2, "listSize": 3, "spare": true }
       }
     ]
   }
