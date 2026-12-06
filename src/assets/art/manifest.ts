@@ -158,8 +158,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'home-tree-hollow-back', url: 'art/homes/tree-hollow-back.webp', width: 320, height: 400 },
   { key: 'home-tree-hollow-front', url: 'art/homes/tree-hollow-front.webp', width: 320, height: 400 },
 
-  { key: 'clue-icon-feather', url: 'art/props/clue-icon-feather.svg', width: 160, height: 160 },
-  { key: 'clue-icon-leaf', url: 'art/props/clue-icon-leaf.svg', width: 160, height: 160 },
+  { key: 'clue-icon-feather', url: 'art/props/clue-icon-feather.webp', width: 160, height: 160 },
+  { key: 'clue-icon-leaf', url: 'art/props/clue-icon-leaf.webp', width: 160, height: 160 },
   { key: 'picnic-basket', url: 'art/props/picnic-basket.svg', width: 256, height: 256 },
 
   { key: 'habitats-bg-landscape', url: 'art/scenes/habitats/bg-landscape.svg', width: 1280, height: 800 },
@@ -293,11 +293,11 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   // Map buildings (SVG art; drawWorldBuilding falls back to procedural art). 270 = 1.5 x the 180 map size.
   { key: 'building-science-world', url: 'art/buildings/science-world.svg', width: 270, height: 270 },
   // Science World — Magic Magnet (docs/specs/magic-magnet.md)
-  { key: 'magnet-magnet', url: 'art/magnet/magnet.svg', width: 256, height: 256 },
-  { key: 'magnet-paperclip', url: 'art/magnet/paperclip.svg', width: 256, height: 256 },
-  { key: 'magnet-nail', url: 'art/magnet/nail.svg', width: 256, height: 256 },
-  { key: 'magnet-screw', url: 'art/magnet/screw.svg', width: 256, height: 256 },
-  { key: 'magnet-bottle-cap', url: 'art/magnet/bottle-cap.svg', width: 256, height: 256 },
+  { key: 'magnet-magnet', url: 'art/magnet/magnet.webp', width: 256, height: 256 },
+  { key: 'magnet-paperclip', url: 'art/magnet/paperclip.webp', width: 256, height: 256 },
+  { key: 'magnet-nail', url: 'art/magnet/nail.webp', width: 256, height: 256 },
+  { key: 'magnet-screw', url: 'art/magnet/screw.webp', width: 256, height: 256 },
+  { key: 'magnet-bottle-cap', url: 'art/magnet/bottle-cap.webp', width: 256, height: 256 },
   // Seed to Flower (docs/specs/seed-to-flower.md) — Pass-1 plant stages and tools
   { key: 'prop-seed', url: 'art/props/seed.svg', width: 160, height: 160 },
   { key: 'prop-sprout', url: 'art/props/sprout.svg', width: 160, height: 200 },
@@ -308,10 +308,10 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'prop-mixing-bowl', url: 'art/props/mixing-bowl.svg', width: 320, height: 240 },
   // Science World — Sink or Float (docs/specs/sink-or-float.md)
   { key: 'prop-water-tank', url: 'art/props/water-tank.svg', width: 320, height: 320 },
-  { key: 'prop-float-ball', url: 'art/props/float-ball.svg', width: 160, height: 160 },
-  { key: 'prop-float-leaf', url: 'art/props/float-leaf.svg', width: 160, height: 160 },
+  { key: 'prop-float-ball', url: 'art/props/float-ball.webp', width: 160, height: 160 },
+  { key: 'prop-float-leaf', url: 'art/props/float-leaf.webp', width: 160, height: 160 },
   { key: 'prop-float-apple', url: 'art/props/float-apple.svg', width: 160, height: 160 },
-  { key: 'prop-float-stone', url: 'art/props/float-stone.svg', width: 160, height: 160 },
-  { key: 'prop-float-key', url: 'art/props/float-key.svg', width: 160, height: 160 },
-  { key: 'prop-float-spoon', url: 'art/props/float-spoon.svg', width: 160, height: 160 },
+  { key: 'prop-float-stone', url: 'art/props/float-stone.webp', width: 160, height: 160 },
+  { key: 'prop-float-key', url: 'art/props/float-key.webp', width: 160, height: 160 },
+  { key: 'prop-float-spoon', url: 'art/props/float-spoon.webp', width: 160, height: 160 },
 ];
