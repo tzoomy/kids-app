@@ -48,13 +48,14 @@ interface FakeImage {
   y: number;
   originX: number;
   originY: number;
-  scale: number;
+  displayWidth: number;
+  displayHeight: number;
   angle: number;
   flipX: boolean;
   input: unknown;
   setInteractive: ReturnType<typeof vi.fn>;
   setOrigin(x: number, y?: number): FakeImage;
-  setScale(s: number): FakeImage;
+  setDisplaySize(w: number, h: number): FakeImage;
   setAngle(a: number): FakeImage;
   setFlipX(f: boolean): FakeImage;
 }
@@ -73,7 +74,8 @@ function makeFakeScene(loadedKeys: readonly string[] = WARDROBE_ART_MANIFEST.map
           y: cfg.y,
           originX: 0.5,
           originY: 0.5,
-          scale: 1,
+          displayWidth: 0,
+          displayHeight: 0,
           angle: 0,
           flipX: false,
           input: null,
@@ -83,8 +85,9 @@ function makeFakeScene(loadedKeys: readonly string[] = WARDROBE_ART_MANIFEST.map
             img.originY = y;
             return img;
           },
-          setScale(s) {
-            img.scale = s;
+          setDisplaySize(w, h) {
+            img.displayWidth = w;
+            img.displayHeight = h;
             return img;
           },
           setAngle(a) {
@@ -172,7 +175,9 @@ describe('wardrobe dress helper: reuses layoutOutfit', () => {
       expect(img.y, p.itemId).toBeCloseTo(p.top + p.originY, 6);
       expect(img.originX, p.itemId).toBeCloseTo(def.pivot.x, 6);
       expect(img.originY, p.itemId).toBeCloseTo(def.pivot.y, 6);
-      expect(img.scale, p.itemId).toBeCloseTo(p.scale, 6);
+      // The WebPs are 2x: the layout scale applies to the manifest box, not the natural pixels.
+      expect(img.displayWidth, p.itemId).toBeCloseTo(def.width * p.scale, 6);
+      expect(img.displayHeight, p.itemId).toBeCloseTo(def.height * p.scale, 6);
       expect(img.angle, p.itemId).toBe(p.rotate);
       expect(img.flipX, p.itemId).toBe(p.flipX);
     });

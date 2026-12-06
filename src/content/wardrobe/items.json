@@ -13,7 +13,7 @@
     {
       "id": "party-hat",
       "slot": "head",
-      "url": "art/wardrobe/party-hat.svg",
+      "url": "art/wardrobe/party-hat.webp",
       "width": 160,
       "height": 180,
       "pivot": {
@@ -25,7 +25,7 @@
     {
       "id": "sun-hat",
       "slot": "head",
-      "url": "art/wardrobe/sun-hat.svg",
+      "url": "art/wardrobe/sun-hat.webp",
       "width": 260,
       "height": 140,
       "pivot": {
@@ -37,7 +37,7 @@
     {
       "id": "crown",
       "slot": "head",
-      "url": "art/wardrobe/crown.svg",
+      "url": "art/wardrobe/crown.webp",
       "width": 180,
       "height": 120,
       "pivot": {
@@ -49,7 +49,7 @@
     {
       "id": "beanie",
       "slot": "head",
-      "url": "art/wardrobe/beanie.svg",
+      "url": "art/wardrobe/beanie.webp",
       "width": 200,
       "height": 140,
       "pivot": {
@@ -61,7 +61,7 @@
     {
       "id": "glasses",
       "slot": "eyes",
-      "url": "art/wardrobe/glasses.svg",
+      "url": "art/wardrobe/glasses.webp",
       "width": 220,
       "height": 80,
       "pivot": {
@@ -73,7 +73,7 @@
     {
       "id": "scarf",
       "slot": "neck",
-      "url": "art/wardrobe/scarf.svg",
+      "url": "art/wardrobe/scarf.webp",
       "width": 240,
       "height": 140,
       "pivot": {
@@ -85,7 +85,7 @@
     {
       "id": "hair-bow",
       "slot": "headSide",
-      "url": "art/wardrobe/hair-bow.svg",
+      "url": "art/wardrobe/hair-bow.webp",
       "width": 120,
       "height": 90,
       "pivot": {
@@ -97,7 +97,7 @@
     {
       "id": "flower-clip",
       "slot": "headSide",
-      "url": "art/wardrobe/flower-clip.svg",
+      "url": "art/wardrobe/flower-clip.webp",
       "width": 110,
       "height": 110,
       "pivot": {

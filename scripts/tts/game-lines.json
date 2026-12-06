@@ -14401,6 +14401,972 @@
       "lang": "fr",
       "text": "Faisons pousser une fleur ! D'abord on l'arrose, ensuite le soleil la réchauffe.",
       "game": "seed-to-flower"
+    },
+    {
+      "id": "memory.cat.fr",
+      "lang": "fr",
+      "text": "le chat",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.cat.he",
+      "lang": "he",
+      "text": "חתול",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.elephant.fr",
+      "lang": "fr",
+      "text": "l'éléphant",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.elephant.he",
+      "lang": "he",
+      "text": "פיל",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.lion.fr",
+      "lang": "fr",
+      "text": "le lion",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.lion.he",
+      "lang": "he",
+      "text": "אריה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.giraffe.fr",
+      "lang": "fr",
+      "text": "la girafe",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.giraffe.he",
+      "lang": "he",
+      "text": "ג'ירפה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.penguin.fr",
+      "lang": "fr",
+      "text": "le pingouin",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.penguin.he",
+      "lang": "he",
+      "text": "פינגווין",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.turtle.fr",
+      "lang": "fr",
+      "text": "la tortue",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.turtle.he",
+      "lang": "he",
+      "text": "צב",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.monkey.fr",
+      "lang": "fr",
+      "text": "le singe",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.monkey.he",
+      "lang": "he",
+      "text": "קוף",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.frog.fr",
+      "lang": "fr",
+      "text": "la grenouille",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.frog.he",
+      "lang": "he",
+      "text": "צפרדע",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.butterfly.fr",
+      "lang": "fr",
+      "text": "le papillon",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.butterfly.he",
+      "lang": "he",
+      "text": "פרפר",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.ballerina.fr",
+      "lang": "fr",
+      "text": "la ballerine",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.ballerina.he",
+      "lang": "he",
+      "text": "בלרינה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.unicorn.fr",
+      "lang": "fr",
+      "text": "la licorne",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.unicorn.he",
+      "lang": "he",
+      "text": "חד-קרן",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.mermaid.fr",
+      "lang": "fr",
+      "text": "la sirène",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.mermaid.he",
+      "lang": "he",
+      "text": "בת ים",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.doll.fr",
+      "lang": "fr",
+      "text": "la poupée",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.doll.he",
+      "lang": "he",
+      "text": "בובה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.dinosaur.fr",
+      "lang": "fr",
+      "text": "le dinosaure",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.dinosaur.he",
+      "lang": "he",
+      "text": "דינוזאור",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.dragon.fr",
+      "lang": "fr",
+      "text": "le dragon",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.dragon.he",
+      "lang": "he",
+      "text": "דרקון",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.superhero.fr",
+      "lang": "fr",
+      "text": "la super-héroïne",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.superhero.he",
+      "lang": "he",
+      "text": "גיבורת-על",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.robot.fr",
+      "lang": "fr",
+      "text": "le robot",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.robot.he",
+      "lang": "he",
+      "text": "רובוט",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.truck.fr",
+      "lang": "fr",
+      "text": "le camion",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.truck.he",
+      "lang": "he",
+      "text": "משאית",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.digger.fr",
+      "lang": "fr",
+      "text": "la pelleteuse",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.digger.he",
+      "lang": "he",
+      "text": "מחפר",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.airplane.fr",
+      "lang": "fr",
+      "text": "l'avion",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.airplane.he",
+      "lang": "he",
+      "text": "מטוס",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.helicopter.fr",
+      "lang": "fr",
+      "text": "l'hélicoptère",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.helicopter.he",
+      "lang": "he",
+      "text": "מסוק",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.train.fr",
+      "lang": "fr",
+      "text": "le train",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.train.he",
+      "lang": "he",
+      "text": "רכבת",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.apple.fr",
+      "lang": "fr",
+      "text": "la pomme",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.apple.he",
+      "lang": "he",
+      "text": "תפוח",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.strawberry.fr",
+      "lang": "fr",
+      "text": "la fraise",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.strawberry.he",
+      "lang": "he",
+      "text": "תות",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.ice-cream.fr",
+      "lang": "fr",
+      "text": "la glace",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.ice-cream.he",
+      "lang": "he",
+      "text": "גלידה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.cupcake.fr",
+      "lang": "fr",
+      "text": "le cupcake",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.cupcake.he",
+      "lang": "he",
+      "text": "קאפקייק",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.teddy-bear.fr",
+      "lang": "fr",
+      "text": "l'ours en peluche",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.teddy-bear.he",
+      "lang": "he",
+      "text": "דובי",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.ball.fr",
+      "lang": "fr",
+      "text": "la balle",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.ball.he",
+      "lang": "he",
+      "text": "כדור",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.balloon.fr",
+      "lang": "fr",
+      "text": "le ballon",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.balloon.he",
+      "lang": "he",
+      "text": "בלון",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.kite.fr",
+      "lang": "fr",
+      "text": "le cerf-volant",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.kite.he",
+      "lang": "he",
+      "text": "עפיפון",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.car.fr",
+      "lang": "fr",
+      "text": "la voiture",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.car.he",
+      "lang": "he",
+      "text": "מכונית",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.wheel.fr",
+      "lang": "fr",
+      "text": "la roue",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.wheel.he",
+      "lang": "he",
+      "text": "גלגל",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.car-wheel.relation.fr",
+      "lang": "fr",
+      "text": "La roue fait rouler la voiture.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.fish.fr",
+      "lang": "fr",
+      "text": "le poisson",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.fish.he",
+      "lang": "he",
+      "text": "דג",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.fishbowl.fr",
+      "lang": "fr",
+      "text": "l'aquarium",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.fishbowl.he",
+      "lang": "he",
+      "text": "אקווריום",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.fish-fishbowl.relation.fr",
+      "lang": "fr",
+      "text": "Le poisson nage dans l'aquarium.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.rain.fr",
+      "lang": "fr",
+      "text": "la pluie",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.rain.he",
+      "lang": "he",
+      "text": "גשם",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.umbrella.fr",
+      "lang": "fr",
+      "text": "le parapluie",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.umbrella.he",
+      "lang": "he",
+      "text": "מטרייה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.rain-umbrella.relation.fr",
+      "lang": "fr",
+      "text": "Le parapluie protège de la pluie.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.cow.fr",
+      "lang": "fr",
+      "text": "la vache",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.cow.he",
+      "lang": "he",
+      "text": "פרה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.milk.fr",
+      "lang": "fr",
+      "text": "le lait",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.milk.he",
+      "lang": "he",
+      "text": "חלב",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.cow-milk.relation.fr",
+      "lang": "fr",
+      "text": "La vache donne du lait.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bee.fr",
+      "lang": "fr",
+      "text": "l'abeille",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bee.he",
+      "lang": "he",
+      "text": "דבורה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.honey.fr",
+      "lang": "fr",
+      "text": "le miel",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.honey.he",
+      "lang": "he",
+      "text": "דבש",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bee-honey.relation.fr",
+      "lang": "fr",
+      "text": "L'abeille fait du miel.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.key.fr",
+      "lang": "fr",
+      "text": "la clé",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.key.he",
+      "lang": "he",
+      "text": "מפתח",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.lock.fr",
+      "lang": "fr",
+      "text": "le cadenas",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.lock.he",
+      "lang": "he",
+      "text": "מנעול",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.key-lock.relation.fr",
+      "lang": "fr",
+      "text": "La clé ouvre le cadenas.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bird.fr",
+      "lang": "fr",
+      "text": "l'oiseau",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bird.he",
+      "lang": "he",
+      "text": "ציפור",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.cage.fr",
+      "lang": "fr",
+      "text": "la cage",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.cage.he",
+      "lang": "he",
+      "text": "כלוב",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bird-cage.relation.fr",
+      "lang": "fr",
+      "text": "L'oiseau habite dans la cage.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.dog.fr",
+      "lang": "fr",
+      "text": "le chien",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.dog.he",
+      "lang": "he",
+      "text": "כלב",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bone.fr",
+      "lang": "fr",
+      "text": "l'os",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bone.he",
+      "lang": "he",
+      "text": "עצם",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.dog-bone.relation.fr",
+      "lang": "fr",
+      "text": "Le chien mange l'os.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.toothbrush.fr",
+      "lang": "fr",
+      "text": "la brosse à dents",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.toothbrush.he",
+      "lang": "he",
+      "text": "מברשת שיניים",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.toothpaste.fr",
+      "lang": "fr",
+      "text": "le dentifrice",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.toothpaste.he",
+      "lang": "he",
+      "text": "משחת שיניים",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.toothbrush-toothpaste.relation.fr",
+      "lang": "fr",
+      "text": "On met du dentifrice sur la brosse à dents.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.ship.fr",
+      "lang": "fr",
+      "text": "le bateau",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.ship.he",
+      "lang": "he",
+      "text": "ספינה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.anchor.fr",
+      "lang": "fr",
+      "text": "l'ancre",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.anchor.he",
+      "lang": "he",
+      "text": "עוגן",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.ship-anchor.relation.fr",
+      "lang": "fr",
+      "text": "L'ancre arrête le bateau.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.foot.fr",
+      "lang": "fr",
+      "text": "le pied",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.foot.he",
+      "lang": "he",
+      "text": "רגל",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.shoe.fr",
+      "lang": "fr",
+      "text": "la chaussure",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.shoe.he",
+      "lang": "he",
+      "text": "נעל",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.foot-shoe.relation.fr",
+      "lang": "fr",
+      "text": "Le pied entre dans la chaussure.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.baby.fr",
+      "lang": "fr",
+      "text": "le bébé",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.baby.he",
+      "lang": "he",
+      "text": "תינוק",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.pacifier.fr",
+      "lang": "fr",
+      "text": "la tétine",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.pacifier.he",
+      "lang": "he",
+      "text": "מוצץ",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.baby-pacifier.relation.fr",
+      "lang": "fr",
+      "text": "Le bébé aime la tétine.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.chicken.fr",
+      "lang": "fr",
+      "text": "la poule",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.chicken.he",
+      "lang": "he",
+      "text": "תרנגולת",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.egg.fr",
+      "lang": "fr",
+      "text": "l'œuf",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.egg.he",
+      "lang": "he",
+      "text": "ביצה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.chicken-egg.relation.fr",
+      "lang": "fr",
+      "text": "La poule pond l'œuf.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.rabbit.fr",
+      "lang": "fr",
+      "text": "le lapin",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.rabbit.he",
+      "lang": "he",
+      "text": "ארנב",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.carrot.fr",
+      "lang": "fr",
+      "text": "la carotte",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.carrot.he",
+      "lang": "he",
+      "text": "גזר",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.rabbit-carrot.relation.fr",
+      "lang": "fr",
+      "text": "Le lapin mange la carotte.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.princess.fr",
+      "lang": "fr",
+      "text": "la princesse",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.princess.he",
+      "lang": "he",
+      "text": "נסיכה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.crown.fr",
+      "lang": "fr",
+      "text": "la couronne",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.crown.he",
+      "lang": "he",
+      "text": "כתר",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.princess-crown.relation.fr",
+      "lang": "fr",
+      "text": "La princesse porte la couronne.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.fairy.fr",
+      "lang": "fr",
+      "text": "la fée",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.fairy.he",
+      "lang": "he",
+      "text": "פיה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.magic-wand.fr",
+      "lang": "fr",
+      "text": "la baguette magique",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.magic-wand.he",
+      "lang": "he",
+      "text": "שרביט קסמים",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.fairy-wand.relation.fr",
+      "lang": "fr",
+      "text": "La fée tient la baguette magique.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.rocket.fr",
+      "lang": "fr",
+      "text": "la fusée",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.rocket.he",
+      "lang": "he",
+      "text": "רקטה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.moon.fr",
+      "lang": "fr",
+      "text": "la lune",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.moon.he",
+      "lang": "he",
+      "text": "ירח",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.rocket-moon.relation.fr",
+      "lang": "fr",
+      "text": "La fusée va sur la lune.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.hammer.fr",
+      "lang": "fr",
+      "text": "le marteau",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.hammer.he",
+      "lang": "he",
+      "text": "פטיש",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.nail.fr",
+      "lang": "fr",
+      "text": "le clou",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.nail.he",
+      "lang": "he",
+      "text": "מסמר",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.hammer-nail.relation.fr",
+      "lang": "fr",
+      "text": "Le marteau tape sur le clou.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.pencil.fr",
+      "lang": "fr",
+      "text": "le crayon",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.pencil.he",
+      "lang": "he",
+      "text": "עיפרון",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.sharpener.fr",
+      "lang": "fr",
+      "text": "le taille-crayon",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.sharpener.he",
+      "lang": "he",
+      "text": "מחדד",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.pencil-sharpener.relation.fr",
+      "lang": "fr",
+      "text": "Le taille-crayon taille le crayon.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bed.fr",
+      "lang": "fr",
+      "text": "le lit",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bed.he",
+      "lang": "he",
+      "text": "מיטה",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.pillow.fr",
+      "lang": "fr",
+      "text": "l'oreiller",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.pillow.he",
+      "lang": "he",
+      "text": "כרית",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.bed-pillow.relation.fr",
+      "lang": "fr",
+      "text": "L'oreiller est sur le lit.",
+      "game": "memory-game"
+    },
+    {
+      "id": "memory.praise.fr",
+      "lang": "fr",
+      "text": "Bravo !",
+      "game": "memory-game"
     }
   ]
 }
