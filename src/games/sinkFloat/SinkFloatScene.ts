@@ -58,7 +58,7 @@ const TANK_SIZE = 320;
 const OBJ_SIZE = 128;
 const BTN_SIZE = 136;
 
-/** Native prop-water-tank SVG y=90 (surface) and y=290 (bottom) relative to tank center (160). */
+/** Prop-water-tank art (displayed at 320, WebP is 2x) y=90 (surface) and y=290 (bottom) relative to tank center (160). */
 const WATER_SURFACE_OFFSET_Y = 90 - TANK_SIZE / 2;
 const WATER_BOTTOM_OFFSET_Y = 290 - TANK_SIZE / 2 - 44;
 const TANK_ENTRY_OFFSET_Y = -TANK_SIZE / 2 - 20;
