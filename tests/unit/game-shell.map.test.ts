@@ -1,10 +1,30 @@
 // Game shell map rules (docs/specs/game-shell.md): the map-phase tap guard and the non-stacking wiggle. Pure modules only.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { WiggleGuard, mapTapAllowed, worldTapAllowed } from '../../src/games/mysteryEgg/mapRules';
 import { backButtonPlacement, backButtonPlacementForView, BACK_BUTTON_CSS_PX } from '../../src/games/mysteryEgg/backButton';
 import { facingFor, friendRoute, polylineLength, pointAtDistance } from '../../src/games/mysteryEgg/walk';
 import { FRIEND_HOMES, MAP_FRIENDS, WORLDS } from '../../src/games/mysteryEgg/worlds';
 import type { EggPhase } from '../../src/games/mysteryEgg/types';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { coverRect, mirrorTiles, pickBackdropLayers } from '../../src/ui/sceneBackdrop';
+import { shouldRequestFullscreen } from '../../src/ui/fullscreen';
+import { installSceneBackdropHook } from '../../src/game/sceneBackdropHook';
+import { SceneBackdrop, mountSceneBackdrop } from '../../src/ui/sceneBackdrop';
+
+// The backdrop hook only needs these Phaser names; the real module needs a canvas the unit environment does not have.
+vi.mock('phaser', () => {
+  class Container {}
+  class Image {}
+  return {
+    default: {
+      GameObjects: { Container, Image },
+      Scenes: { Events: { CREATE: 'create', SHUTDOWN: 'shutdown' } },
+      Scale: { Events: { RESIZE: 'resize' } },
+      Core: { Events: { READY: 'ready' } },
+    },
+  };
+});
 
 describe('game-shell map tap guard', () => {
   it('[AC-20] a world tap (open or closed) is only allowed on a live, ready map in phase `map`', () => {
@@ -203,5 +223,97 @@ describe('game-shell back button on rotate', () => {
       backButtonPlacement({ gameWidth: 800, gameHeight: 1280, zoom: 0.625, cssPerGamePx: 1 }),
     );
     expect(backButtonPlacementForView({ gameWidth: 1280, gameHeight: 800, canvasCssWidth: 0 })).toEqual({ x: 70, y: 70, size: 96 });
+  });
+});
+
+describe('game-shell edge-to-edge backdrop and fullscreen', () => {
+  it('[AC-35] mirrorTiles: the game rect plus its mirrored neighbours that intersect the viewport, flipped on odd indexes', () => {
+    // Portrait letterbox: a 1280x800 canvas fitted into 800x1280 -> 800x500 at y 390; tiles above and below, none at the sides.
+    const tiles = mirrorTiles({ width: 800, height: 1280 }, { x: 0, y: 390, width: 800, height: 500 });
+    expect(tiles).toEqual([
+      { x: 0, y: -110, flipX: false, flipY: true },
+      { x: 0, y: 390, flipX: false, flipY: false },
+      { x: 0, y: 890, flipX: false, flipY: true },
+    ]);
+    // Pillarbox on both sides, a second column on the left (index -2 is not flipped).
+    const side = mirrorTiles({ width: 1000, height: 400 }, { x: 450, y: 0, width: 300, height: 400 });
+    expect(side.map((t) => [t.x, t.flipX])).toEqual([[-150, false], [150, true], [450, false], [750, true]]);
+    expect(side.every((t) => t.y === 0 && !t.flipY)).toBe(true);
+    // An exact fit is the rect alone; a degenerate rect yields nothing.
+    expect(mirrorTiles({ width: 800, height: 500 }, { x: 0, y: 0, width: 800, height: 500 })).toEqual([{ x: 0, y: 0, flipX: false, flipY: false }]);
+    expect(mirrorTiles({ width: 800, height: 500 }, { x: 0, y: 0, width: 0, height: 500 })).toEqual([]);
+  });
+
+  it('[AC-35] coverRect: the image scaled to cover the viewport, centred', () => {
+    expect(coverRect({ width: 800, height: 1280 }, 1280, 800)).toEqual({ x: -624, y: 0, width: 2048, height: 1280 });
+    expect(coverRect({ width: 1280, height: 800 }, 1280, 800)).toEqual({ x: 0, y: 0, width: 1280, height: 800 });
+    expect(coverRect({ width: 1000, height: 1000 }, 500, 250)).toEqual({ x: -500, y: 0, width: 2000, height: 1000 });
+  });
+
+  it('[AC-35] pickBackdropLayers: full-size nodes (>= 90% both ways) at the lowest depth band, sorted by depth, stable', () => {
+    const nodes = [
+      { depth: 5, width: 1280, height: 800, ref: 'dimmer' },
+      { depth: 0.5, width: 1280, height: 800, ref: 'overlay' },
+      { depth: 0, width: 1200, height: 760, ref: 'bg' },
+      { depth: 0, width: 1280, height: 700, ref: 'short' },
+      { depth: -1, width: 200, height: 200, ref: 'sprite' },
+      { depth: 0, width: 1280, height: 800, ref: 'bg2' },
+    ];
+    expect(pickBackdropLayers(nodes, 1280, 800)).toEqual(['bg', 'bg2', 'overlay']);
+    expect(pickBackdropLayers([{ depth: 0, width: 10, height: 10, ref: 'x' }], 1280, 800)).toEqual([]);
+  });
+
+  it('[AC-35] shouldRequestFullscreen: only when supported, not active, not display-mode fullscreen and not automated', () => {
+    const base = { supported: true, active: false, displayModeFullscreen: false, automated: false };
+    expect(shouldRequestFullscreen(base)).toBe(true);
+    expect(shouldRequestFullscreen({ ...base, supported: false })).toBe(false);
+    expect(shouldRequestFullscreen({ ...base, active: true })).toBe(false);
+    expect(shouldRequestFullscreen({ ...base, displayModeFullscreen: true })).toBe(false);
+    expect(shouldRequestFullscreen({ ...base, automated: true })).toBe(false);
+  });
+
+  it('[AC-35] the manifest asks for fullscreen with scene-tone colours and the page covers the cutouts', () => {
+    const root = path.resolve(__dirname, '../..');
+    const manifest = JSON.parse(readFileSync(path.join(root, 'public/manifest.json'), 'utf8')) as Record<string, unknown>;
+    expect(manifest.display).toBe('fullscreen');
+    expect((manifest.display_override as string[])[0]).toBe('fullscreen');
+    expect(manifest.display_override).toContain('standalone');
+    expect(manifest.theme_color).not.toBe('#ff9f43');
+    expect(manifest.background_color).toBe('#fde9d9');
+    const html = readFileSync(path.join(root, 'web/index.html'), 'utf8');
+    expect(html).toContain('viewport-fit=cover');
+    expect(html).toContain(`<meta name="theme-color" content="${manifest.theme_color as string}" />`);
+    expect(html).toMatch(/<body>\s*<canvas id="scene-backdrop" aria-hidden="true"><\/canvas>/);
+  });
+
+  it('[AC-35] the backdrop hook waits for the scene manager (not the DOM boot) and then feeds the backdrop from scene start', () => {
+    HTMLCanvasElement.prototype.getContext = (() => null) as never; // jsdom has no 2D context: the redraw is a no-op
+    mountSceneBackdrop(document, window);
+    const setScene = vi.spyOn(SceneBackdrop.prototype, 'setScene').mockImplementation(() => {});
+    const handlers = new Map<string, Array<() => void>>();
+    const on = (map: Map<string, Array<() => void>>) => (event: string, fn: () => void) => {
+      map.set(event, [...(map.get(event) ?? []), fn]);
+    };
+    const sceneEvents = new Map<string, Array<() => void>>();
+    const scene = {
+      events: { on: on(sceneEvents) },
+      sys: { isActive: () => true },
+      scale: { width: 1280, height: 800 },
+      textures: { exists: () => false },
+      children: { list: [] },
+      cameras: { main: undefined },
+    };
+    // Game.boot() has run (isBooted is true) but SceneManager.bootQueue has not: the scene list is still empty.
+    const game = { isBooted: true, scene: { isBooted: false, scenes: [] as unknown[] }, events: { once: on(handlers) }, scale: { on: () => {} } };
+    installSceneBackdropHook(game as never);
+    expect(handlers.get('ready'), 'waits for READY').toHaveLength(1);
+    expect(setScene).not.toHaveBeenCalled();
+    // READY: the scenes are now registered (one is already running, one starts later).
+    game.scene.scenes.push(scene);
+    handlers.get('ready')![0]();
+    expect(setScene, 'a scene that already created itself').toHaveBeenCalledTimes(1);
+    for (const fn of sceneEvents.get('create') ?? []) fn();
+    expect(setScene, 'its CREATE event').toHaveBeenCalledTimes(2);
+    setScene.mockRestore();
   });
 });
