@@ -3,10 +3,10 @@
 import type { SpeechRequest } from '../core/audio/types';
 import type { RestaurantChromeOptions } from './hud';
 
-/** Minimum CSS px of a kit tap target (back and Bip). */
-export const KIT_BUTTON_CSS_PX = 96;
-/** Gap between a kit button and the visible canvas edge, in CSS px (the Workshop's 22). */
-export const KIT_MARGIN_CSS_PX = 22;
+/** Side of a kit tap target (back and Bip) in game px, against the 800 px game height. */
+export const KIT_BUTTON_PX = 72;
+/** Gap between a kit button and the canvas edge, game px. */
+export const KIT_MARGIN_PX = 16;
 
 export interface KitSpot {
   /** Centre, game px. */
@@ -22,19 +22,15 @@ export interface KitPlacement {
 }
 
 /**
- * Where the two buttons sit: back in the top-left and Bip in the bottom-right corner of the visible canvas, `KIT_MARGIN_CSS_PX`
- * from the edges, each at least `KIT_BUTTON_CSS_PX` CSS px square. The canvas fills the game size (no board zoom), so one game px is
- * `canvasCssWidth / gameWidth` CSS px; call it again after a resize or rotation.
+ * Where the two buttons sit: back in the top-left and Bip in the bottom-right corner of the canvas. Fixed game px: the buttons
+ * scale with the canvas like everything else (they must not grow when the canvas is shown smaller).
  */
-export function kitPlacement(v: { gameWidth: number; gameHeight: number; canvasCssWidth: number }): KitPlacement {
-  const css = v.canvasCssWidth > 0 && v.gameWidth > 0 ? v.canvasCssWidth / v.gameWidth : 1;
-  // At least 96 game px too: the Workshop button helper never draws below its own 96 px minimum (a window wider than 1280).
-  const size = Math.max(KIT_BUTTON_CSS_PX / css, KIT_BUTTON_CSS_PX);
-  const margin = KIT_MARGIN_CSS_PX / css;
-  const round = (n: number): number => Math.round(n * 1000) / 1000;
+export function kitPlacement(v: { gameWidth: number; gameHeight: number }): KitPlacement {
+  const size = KIT_BUTTON_PX;
+  const inset = KIT_MARGIN_PX + size / 2;
   return {
-    back: { x: round(margin + size / 2), y: round(margin + size / 2), size: round(size) },
-    bip: { x: round(v.gameWidth - margin - size / 2), y: round(v.gameHeight - margin - size / 2), size: round(size) },
+    back: { x: inset, y: inset, size },
+    bip: { x: v.gameWidth - inset, y: v.gameHeight - inset, size },
   };
 }
 

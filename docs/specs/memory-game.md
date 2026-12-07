@@ -51,7 +51,7 @@ This pass ships **art slots**. A file loads once its id is listed in `src/conten
 
 ## Layout
 
-Game sizes are 1280x800 and 800x1280 (a tablet at 768x1024 is the portrait size scaled). The play cards are squares; the grid picks the column count that gives the biggest card and centres itself in the free area: below the kit's back-button row, above Bip in portrait, and left of Bip's column in landscape. 32 cards fit as a compact grid in both orientations and at canvas widths from 360 to 1280 CSS px; no card overlaps another card or the kit buttons. There is no minimum card size rule (Maor dropped the 72 px rule); the unit test only requires the cards to stay usable (at least 40 CSS px at the narrowest phone). The picker uses the same kit clearance: a compact row of the two mode cards under the back button, count buttons and a scrollable pair grid, with **התחלה** and **הפתעה** clear of Bip.
+Game sizes are landscape only, at least 1280x800 with the screen's aspect (game-shell AC-33). The play cards are squares; the grid picks the column count that gives the biggest card and centres itself in the free area: below the kit's back-button row and left of Bip's column. No card overlaps another card or the kit buttons, and there is no minimum card size rule (Maor dropped the 72 px rule). The picker has one row beside the back button (pair counts and the two mode cards), the prompt, a full-width scrollable pair grid whose column count follows the width, and **התחלה** and **הפתעה** clear of Bip.
 
 ## Leisure
 
@@ -78,7 +78,7 @@ Profile → workshop → door → games room → tap the Memory World building �
 | AC-06 | Board rules: a miss leaves both cards face up until `settle()` and then turns them down; picks while settling, on a face-up card or on a kept card are ignored; a miss counts nothing against the child; the last match completes the round | 1 | unit | @single-orientation | |
 | AC-07 | Progress per profile: the last mode, pair count and selection are saved and loaded under `kids-app-memory:<profileId>` (v3), independent per profile; garbage, a wrong version and a v1 cleared-level save read as an empty selection | 1 | unit | @single-orientation | |
 | AC-08 | A missing save is the identical mode, 4 pairs and no selection (the picker randomizes); resetting a profile clears only that profile | 1 | unit | @single-orientation | |
-| AC-09 | Grid layout: for every pair count at 1280x800 and 800x1280 and canvas widths 360, 768 and 1280 CSS px the cards lie inside the free area, overlap no other card or the kit buttons, and 32 cards stay at least 40 CSS px wide at the narrowest phone | 1 | unit | @single-orientation | |
+| AC-09 | Layout at 1280x800, 1334x800 and 1280x853: for every pair count the cards lie inside the free area and overlap no other card or the kit buttons; the picker's scroll area spans the width, its top row sits beside the back button, only the action row avoids Bip, and the grid's column count follows the width | 1 | unit | @single-orientation | |
 | AC-10 | Start a 4-pair round by real taps (pairs read from `getMemoryInfo`): every found pair gives a reward, the round completes, and the last count and selection survive a reload | 2 | e2e+seed | @single-orientation | `getMemoryInfo`, `seedMemoryProgress` |
 | AC-11 | A miss by real taps: two non-matching cards turn face down again, no star or balance is lost and play continues | 2 | e2e | @single-orientation | `getMemoryInfo` |
 | AC-12 | A 16-pair round (seeded): all 32 cards are on screen, inside the viewport, non-overlapping and clear of the kit buttons, in both orientations and at 768x1024 | 2 | e2e+seed | both | `getMemoryInfo`, `seedMemoryProgress` |
@@ -100,3 +100,4 @@ Polished card art and the building art from Gemini (and wiring the building slot
 - 2026-12-05: French-first: spoken names, on-card labels and end praise are French only; picker buttons stay Hebrew; age 2 follows the same language rules as age 5.
 - 2026-12-04: pair picker replaces the 8 levels; 50-pair catalog (ids only in `memory-pairs.json`); face WebPs are the subject only; progress v2 stores the last count and selection.
 - 2026-12-03: first version (Maor's levels and related pairs; Pass 1 with placeholder art).
+- 2026-12-08: landscape only (game-shell AC-33). The picker uses the full width with its mode and count row beside back and picks its columns from the width; the portrait layouts are gone (AC-09).

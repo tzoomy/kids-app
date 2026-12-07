@@ -8,7 +8,6 @@ export interface GameSize {
 }
 
 export const LANDSCAPE_SIZE: GameSize = { width: 1280, height: 800 };
-export const PORTRAIT_SIZE: GameSize = { width: 800, height: 1280 };
 const BASE_ASPECT = LANDSCAPE_SIZE.width / LANDSCAPE_SIZE.height;
 
 /** The game size for a screen; the two sides may come in either order (a tablet held upright gets the same size). */

@@ -47,9 +47,9 @@ export interface ChromeKitHandle {
   destroy(): void;
 }
 
-/** The kit's placement for the scene's current canvas size (pure geometry from the live canvas). */
+/** The kit's placement for the scene's current game size. */
 export function sceneKitPlacement(scene: Phaser.Scene): KitPlacement {
-  return kitPlacement({ gameWidth: scene.scale.width, gameHeight: scene.scale.height, canvasCssWidth: scene.game.canvas.getBoundingClientRect().width });
+  return kitPlacement({ gameWidth: scene.scale.width, gameHeight: scene.scale.height });
 }
 
 /** Mounts the kit over `scene`; the buttons appear once Bip's art is loaded (or known missing). */
@@ -92,7 +92,7 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
   // The way out never waits for Bip's art.
   {
     const b = placement.back.size;
-    back = makeButton(scene, placement.back.x, placement.back.y, b, b, BUTTON.back, () => opts.onBack());
+    back = makeButton(scene, placement.back.x, placement.back.y, b, b, BUTTON.back, () => opts.onBack(), b);
     back.container.setDepth(DEPTH);
   }
   // System Back runs the kit back's callback (docs/specs/home-workshop.md AC-21); a scene without the app context has none.

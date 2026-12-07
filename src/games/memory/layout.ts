@@ -1,5 +1,5 @@
-// Pure layout of the Memory Game: the play grid of 8 to 32 square cards, and the pair-picker chrome, in both game sizes
-// (1280x800 landscape, 800x1280 portrait) around the chrome kit's back button (top-left) and Bip (bottom-right). No Phaser.
+// Pure layout of the Memory Game: the play grid of 8 to 32 square cards, and the pair-picker chrome, in the landscape game
+// sizes (game-shell AC-33) around the chrome kit's back button (top-left) and Bip (bottom-right). No Phaser.
 import type { KitPlacement } from '../../ui/chromeKit';
 import { MEMORY_PAIR_COUNTS, type MemoryPairCount } from './deck';
 
@@ -13,7 +13,6 @@ export interface GridRect {
 }
 
 export interface MemoryGridLayout {
-  landscape: boolean;
   cols: number;
   rows: number;
   /** Card side, game px. */
@@ -31,19 +30,13 @@ const KIT_GAP = 12;
 
 /** The free rectangle for the play cards: below the back button, clear of Bip's corner. */
 export function memoryArea(width: number, height: number, kit: KitPlacement): GridRect {
-  const landscape = width >= height;
   const top = kit.back.y + kit.back.size / 2 + 8;
-  if (landscape) {
-    const right = Math.min(width - SIDE, kit.bip.x - kit.bip.size / 2 - KIT_GAP);
-    return { x: SIDE, y: top, width: right - SIDE, height: height - SIDE - top };
-  }
-  const bottom = kit.bip.y - kit.bip.size / 2 - KIT_GAP;
-  return { x: SIDE, y: top, width: width - 2 * SIDE, height: bottom - top };
+  const right = Math.min(width - SIDE, kit.bip.x - kit.bip.size / 2 - KIT_GAP);
+  return { x: SIDE, y: top, width: right - SIDE, height: height - SIDE - top };
 }
 
 /** Picks the column count that gives the biggest square card, then centres the grid in the area. */
 export function computeMemoryGrid(count: number, width: number, height: number, kit: KitPlacement): MemoryGridLayout {
-  const landscape = width >= height;
   const area = memoryArea(width, height, kit);
   let best = { cols: 1, rows: count, card: 0, gap: 0 };
   for (let cols = 2; cols <= count; cols++) {
@@ -65,7 +58,7 @@ export function computeMemoryGrid(count: number, width: number, height: number, 
     const c = i - r * cols;
     slots.push({ x: x0 + c * (card + gap) + card / 2, y: y0 + r * (card + gap) + card / 2, size: card });
   }
-  return { landscape, cols, rows, card, gap, slots, area };
+  return { cols, rows, card, gap, slots, area };
 }
 
 export interface PickerModeSlot {
@@ -76,8 +69,7 @@ export interface PickerModeSlot {
 }
 
 export interface PickerChrome {
-  landscape: boolean;
-  /** Two Hebrew mode cards at the top of the picker: identical (right in RTL) and related (left). */
+  /** Two Hebrew mode cards in the top row: identical (right in RTL) and related (left). */
   modes: { identical: PickerModeSlot; related: PickerModeSlot };
   prompt: { x: number; y: number; font: number };
   counts: Array<{ count: MemoryPairCount; x: number; y: number; size: number }>;
@@ -86,56 +78,47 @@ export interface PickerChrome {
   start: { x: number; y: number; w: number; h: number };
 }
 
-/** Pair-count row, scroll area and the two action buttons, clear of the kit. */
+/**
+ * The top row beside the back button (pair counts, then the two mode cards), the prompt, a full-width scroll area and the two
+ * action buttons. Only the action row has to keep out of Bip's corner.
+ */
 export function computePickerChrome(width: number, height: number, kit: KitPlacement): PickerChrome {
-  const landscape = width >= height;
-  const right = landscape ? Math.min(width - SIDE, kit.bip.x - kit.bip.size / 2 - KIT_GAP) : width - SIDE;
-  const backBottom = kit.back.y + kit.back.size / 2;
-  const promptFont = 28;
-  // Compact mode row under the back button; count-chip and action-button sizes stay as they were.
-  const modeGap = 16;
-  const modeH = Math.min(56, Math.max(40, Math.round(Math.min(width, height) * 0.055)));
-  const modeW = Math.min(300, (right - SIDE - modeGap) / 2);
-  const modeY = backBottom + 8 + modeH / 2;
-  const modeMid = (SIDE + right) / 2;
-  const modes = {
-    identical: { x: modeMid + modeGap / 2 + modeW / 2, y: modeY, w: modeW, h: modeH },
-    related: { x: modeMid - modeGap / 2 - modeW / 2, y: modeY, w: modeW, h: modeH },
-  };
-  const promptY = modeY + modeH / 2 + 8 + promptFont / 2;
-  const countSize = Math.min(64, Math.max(44, Math.floor((right - SIDE) / (MEMORY_PAIR_COUNTS.length * 1.2))));
-  const countY = promptY + promptFont / 2 + 8 + countSize / 2;
-  const gap = countSize * 0.18;
-  const total = MEMORY_PAIR_COUNTS.length * countSize + (MEMORY_PAIR_COUNTS.length - 1) * gap;
-  const x0 = SIDE + (right - SIDE - total) / 2 + countSize / 2;
-  const counts = MEMORY_PAIR_COUNTS.map((count, i) => ({ count, x: x0 + i * (countSize + gap), y: countY, size: countSize }));
+  const right = width - SIDE;
+  const rowLeft = kit.back.x + kit.back.size / 2 + KIT_GAP;
+  const rowY = kit.back.y;
 
-  const btnH = Math.min(88, Math.max(64, Math.round(Math.min(width, height) * 0.08)));
-  const btnW = Math.min(280, Math.max(160, (right - SIDE - 24) / 2));
-  let surprise: PickerChrome['surprise'];
-  let start: PickerChrome['start'];
-  let scrollBottom: number;
-  if (landscape) {
-    const cy = height - SIDE - btnH / 2;
-    const mid = (SIDE + right) / 2;
-    surprise = { x: mid - 12 - btnW / 2, y: cy, w: btnW, h: btnH };
-    start = { x: mid + 12 + btnW / 2, y: cy, w: btnW, h: btnH };
-    scrollBottom = cy - btnH / 2 - 12;
-  } else {
-    const bottom = kit.bip.y - kit.bip.size / 2 - KIT_GAP;
-    const cy = bottom - btnH / 2;
-    const mid = width / 2;
-    surprise = { x: mid - 12 - btnW / 2, y: cy, w: btnW, h: btnH };
-    start = { x: mid + 12 + btnW / 2, y: cy, w: btnW, h: btnH };
-    scrollBottom = cy - btnH / 2 - 12;
-  }
-  const scrollTop = countY + countSize / 2 + 12;
+  const countSize = 64;
+  const countGap = 12;
+  const countsW = MEMORY_PAIR_COUNTS.length * countSize + (MEMORY_PAIR_COUNTS.length - 1) * countGap;
+  const modeGap = 16;
+  const groupGap = 24;
+  const modeH = 56;
+  const modeW = Math.min(260, (right - rowLeft - countsW - groupGap - modeGap) / 2);
+  const x0 = rowLeft + (right - rowLeft - (countsW + groupGap + 2 * modeW + modeGap)) / 2;
+  const counts = MEMORY_PAIR_COUNTS.map((count, i) => ({ count, x: x0 + countSize / 2 + i * (countSize + countGap), y: rowY, size: countSize }));
+  const relatedX = x0 + countsW + groupGap + modeW / 2;
+  const modes = {
+    identical: { x: relatedX + modeW + modeGap, y: rowY, w: modeW, h: modeH },
+    related: { x: relatedX, y: rowY, w: modeW, h: modeH },
+  };
+
+  const promptFont = 28;
+  const promptY = rowY + kit.back.size / 2 + 8 + promptFont / 2;
+
+  const btnH = 72;
+  const btnW = 280;
+  const cy = height - SIDE - btnH / 2;
+  const mid = Math.min(width / 2, kit.bip.x - kit.bip.size / 2 - KIT_GAP - 12 - btnW);
+  const surprise = { x: mid - 12 - btnW / 2, y: cy, w: btnW, h: btnH };
+  const start = { x: mid + 12 + btnW / 2, y: cy, w: btnW, h: btnH };
+
+  const scrollTop = promptY + promptFont / 2 + 12;
+  const scrollBottom = cy - btnH / 2 - 12;
   return {
-    landscape,
     modes,
-    prompt: { x: (SIDE + right) / 2, y: promptY, font: promptFont },
+    prompt: { x: width / 2, y: promptY, font: promptFont },
     counts,
-    scroll: { x: SIDE, y: scrollTop, width: right - SIDE, height: Math.max(80, scrollBottom - scrollTop) },
+    scroll: { x: SIDE, y: scrollTop, width: width - 2 * SIDE, height: scrollBottom - scrollTop },
     surprise,
     start,
   };
@@ -148,11 +131,15 @@ export interface PickerSlot {
   h: number;
 }
 
+/** The narrowest a picker cell gets before a column is dropped. */
+const PICKER_CELL_MIN = 200;
+
 /** Uniform cells for every pair in the scroll area (positions relative to the area's top-left). */
-export function computePickerSlots(count: number, area: GridRect, landscape: boolean): { cols: number; rows: number; slot: PickerSlot[] } {
-  const cols = Math.max(2, Math.min(landscape ? 5 : 3, count));
-  const rows = Math.ceil(count / cols);
+export function computePickerSlots(count: number, area: GridRect): { cols: number; rows: number; slot: PickerSlot[] } {
   const gap = 12;
+  const fit = Math.floor((area.width + gap) / (PICKER_CELL_MIN + gap));
+  const cols = Math.max(2, Math.min(fit, count));
+  const rows = Math.ceil(count / cols);
   const slotW = Math.floor((area.width - gap * (cols - 1)) / cols);
   const slotH = Math.round(slotW * 0.78);
   const slots: PickerSlot[] = [];

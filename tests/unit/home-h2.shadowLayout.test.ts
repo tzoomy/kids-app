@@ -22,7 +22,7 @@ describe('[AC-07] Shadow Match clears the kit corners', () => {
       test(`[AC-07] ${n} silhouettes at viewport ${vw}x${vh}: no tap target or speaker touches back or Bip, targets >= 64 CSS px, on screen`, () => {
         const g = baseSizeFor(vw, vh);
         const css = Math.min(vw / g.width, vh / g.height);
-        const kit = kitPlacement({ gameWidth: g.width, gameHeight: g.height, canvasCssWidth: g.width * css });
+        const kit = kitPlacement({ gameWidth: g.width, gameHeight: g.height });
         const layout = computeShadowLayout(g.width, g.height, n, kit);
         const kitBoxes = [box(kit.back), box(kit.bip)];
         const { replay } = layout;
