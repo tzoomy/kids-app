@@ -220,6 +220,8 @@ def memory_lines(existing: list[dict]) -> list[dict]:
     used_paths = {l["path"] for l in existing}
     out: list[dict] = []
     seen_ids: set[str] = set()
+    # game-lines.json already lists the Memory names; add only the ids it does not carry.
+    listed_ids = {l["id"] for l in existing}
     for pair in data.get("pairs") or []:
         for face in pair.get("faces") or []:
             item_id = face.get("id")
@@ -228,6 +230,8 @@ def memory_lines(existing: list[dict]) -> list[dict]:
                 continue
             seen_ids.add(item_id)
             line_id = f"memory.{item_id}.fr"
+            if line_id in listed_ids:
+                continue
             key = ("fr", text)
             path = by_text.get(key)
             if path is None:
