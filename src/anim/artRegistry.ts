@@ -89,8 +89,9 @@ export function trainArtKey(name: string): string | undefined {
   return keyForUrl(`art/train/${name}.webp`) ?? keyForUrl(`art/train/${name}.svg`);
 }
 
+/** Flower stems and blooms are image-model WebPs; the SVG lookup stays as a fallback. */
 export function flowerArtKey(name: string): string | undefined {
-  return keyForUrl(`art/flowers/${name}.svg`);
+  return keyForUrl(`art/flowers/${name}.webp`) ?? keyForUrl(`art/flowers/${name}.svg`);
 }
 
 /** Map building art (`art/buildings/<world-id>.svg`); the procedural building is the fallback. */

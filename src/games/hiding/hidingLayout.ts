@@ -33,7 +33,7 @@ export interface HidingLayout {
   replay: { x: number; y: number; radius: number };
 }
 
-/** Source art (viewBox) of the bush props and the fraction where the solid front foliage starts. */
+/** Aspect of the bush props (old SVG viewBox units; the WebPs keep it) and the fraction where the solid front foliage starts. */
 export const BUSH_ART = {
   round: { w: 360, h: 280, topFrac: 0.54 },
   tall: { w: 280, h: 360, topFrac: 0.52 },

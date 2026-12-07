@@ -1533,7 +1533,7 @@ export const SeedToFlowerContentSchema = z
     helpTextHe: z.string().min(1),
     helpTextFr: z.string().min(1),
     helpTextFr2: z.string().min(1),
-    /** Existing bloom art per plant, `art/flowers/bloom-<id>.svg`, used in turn. */
+    /** Existing bloom art per plant, `art/flowers/bloom-<id>.webp`, used in turn. */
     blooms: z.array(z.string().regex(/^[a-z]+-[a-z]+$/)).min(1),
     adaptive: GameAdaptiveSchema,
   })
