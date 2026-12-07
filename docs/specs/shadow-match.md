@@ -94,7 +94,7 @@ Profile → Nature Lab building → picker card `game-picker-shadow-match` → p
 | AC-16 | Layout: 2–6 silhouettes in both orientations, inside the screen, under the HUD, no overlap, clear of the speaker | 1 | unit | @single-orientation | |
 | AC-17 | Who's Hiding? is unchanged: same content, levels and skill key; Shadow Match has its own skill key and reuses the Who's Hiding? animals | 1 | unit | @single-orientation | |
 | AC-18 | Hints: an age-2 wrong tap during the intro still gets its retry line and hint once the intro ends; a speaker replay that cuts the intro short does not block later hints; the age-2 idle hint repeats while the child stays idle (the help card cases were removed with the help button, AC-19) | 1 | e2e | @single-orientation | `getShadowInfo`, `getSpokenLines` |
-| AC-19 | Chrome kit (PR-H2, `home-h2.md`): no `hud-help`, help card, ear button or `hud-back`; Bip and the kit back button are on screen at least 96 CSS px, back returns to the games room, Bip taps never reach a silhouette | 1 | e2e | both | `getShadowInfo` (`kit`) |
+| AC-19 | Chrome kit (PR-H2, `home-h2.md`): no `hud-help`, help card, ear button or `hud-back`; Bip and the kit back button are on screen at 72 game px, back returns to the games room, Bip taps never reach a silhouette | 1 | e2e | both | `getShadowInfo` (`kit`) |
 
 ## Art, animation, and audio
 

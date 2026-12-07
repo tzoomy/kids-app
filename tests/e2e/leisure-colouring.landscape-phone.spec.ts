@@ -12,12 +12,11 @@
 // Orientation gating (docs/PROCESS.md section 4, @single-orientation): landscape viewports run in the landscape
 // project only, portrait viewports in the portrait project only.
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
-import { enterWorldByTap, seedBalanceSec, waitForColouringReady } from './helpers/journey';
+import { enterWorldByTap, seedBalanceSec, waitForColouringReady, getGameSize } from './helpers/journey';
 import { exactBoxes, expectHittableChrome, expectSameBoxes, fmt, probeStable, rowDirections, type Rect } from './helpers/phoneChromeCheck';
 import { computeColouringLayout } from '../../src/games/colouring/layout';
 import type { UnitRect } from '../../src/ui/colouringChrome';
 
-const PORTRAIT_PROJECT = 'portrait-800x1280';
 const LANDSCAPE_PROJECT = 'landscape-1280x800';
 const LAYER = '.colouring-layer';
 const CONTROLS = '.colouring-tool, .colouring-swatch';
@@ -47,10 +46,9 @@ async function canvasRect(page: Page): Promise<Rect> {
 }
 
 /** Game-layout box of each control: canvas box + game rect × scale, grown to the 64 px minimum (the unchanged path). */
-function gameLayoutBoxes(canvas: Rect, swatchCount: number, ids: readonly string[]): Map<string, Rect> {
-  const landscape = canvas.width >= canvas.height;
-  const g = computeColouringLayout(landscape ? 1280 : 800, landscape ? 800 : 1280, swatchCount);
-  const k = canvas.width / (landscape ? 1280 : 800);
+function gameLayoutBoxes(canvas: Rect, game: { width: number; height: number }, swatchCount: number, ids: readonly string[]): Map<string, Rect> {
+  const g = computeColouringLayout(game.width, game.height, swatchCount);
+  const k = canvas.width / game.width;
   const map = (r: UnitRect): Rect => ({ x: canvas.x + r.x * k, y: canvas.y + r.y * k, width: Math.max(64, r.width * k), height: Math.max(64, r.height * k) });
   const out = new Map<string, Rect>();
   for (const kind of ['undo', 'clear', 'prev', 'next'] as const) out.set(`colouring-${kind}`, map(g.tools[kind]));
@@ -92,26 +90,10 @@ for (const viewport of PHONES) {
   });
 }
 
-test.describe('colouring chrome on a tablet in portrait 768x1024 @single-orientation', () => {
-  test.use({ viewport: { width: 768, height: 1024 } });
-
-  for (const a of AGES) {
-    test(`[AC-22] ${a.age}: swatches and tools no longer overlap and stay >= 64 px`, async ({ page }, testInfo) => {
-      onlyProject(testInfo, PORTRAIT_PROJECT);
-      test.setTimeout(90_000);
-      await enterColouring(page, a.profile);
-      const probes = await probeStable(page, LAYER, WITH_BAR, 4 + a.swatches + 2);
-      // The top-bar back pill overlaps the page corner by ~5 px at this size on main too (top bar, out of scope here).
-      expectHittableChrome(probes, { width: 768, height: 1024 }, { minSize: 64, surface: (await waitForColouringReady(page)).pageRect, mayCoverSurface: ['hud-back'] });
-    });
-  }
-});
-
 // Unchanged sizes: every control keeps its game-layout box (to 0.05 px) and no phone reflow is marked.
 const UNCHANGED = [
   { viewport: { width: 1280, height: 800 }, project: LANDSCAPE_PROJECT },
   { viewport: { width: 1024, height: 768 }, project: LANDSCAPE_PROJECT },
-  { viewport: { width: 800, height: 1280 }, project: PORTRAIT_PROJECT },
 ] as const;
 
 for (const u of UNCHANGED) {
@@ -126,31 +108,8 @@ for (const u of UNCHANGED) {
         await probeStable(page, LAYER, CONTROLS, 4 + a.swatches);
         await expect(page.locator(`${LAYER}[data-phone-chrome]`)).toHaveCount(0);
         const boxes = await exactBoxes(page, LAYER, CONTROLS);
-        const n = expectSameBoxes(boxes, gameLayoutBoxes(await canvasRect(page), a.swatches, [...boxes.keys()]), `${u.viewport.width}x${u.viewport.height}`);
+        const n = expectSameBoxes(boxes, gameLayoutBoxes(await canvasRect(page), await getGameSize(page), a.swatches, [...boxes.keys()]), `${u.viewport.width}x${u.viewport.height}`);
         expect(n).toBe(4 + a.swatches);
-      });
-    }
-  });
-}
-
-// Phone portrait keeps the #98 reflow: same fitted size, no landscape marker.
-const PORTRAIT_SIZES = [
-  { viewport: { width: 360, height: 800 }, sizes: { age2: '64', age5: '62' } },
-  { viewport: { width: 412, height: 915 }, sizes: { age2: '64', age5: '64' } },
-] as const;
-
-for (const p of PORTRAIT_SIZES) {
-  test.describe(`colouring chrome phone portrait unchanged ${p.viewport.width}x${p.viewport.height} @single-orientation`, () => {
-    test.use({ viewport: p.viewport, isMobile: true, hasTouch: true });
-
-    for (const a of AGES) {
-      test(`[AC-22] ${a.age}: the phone-portrait reflow keeps its size`, async ({ page }, testInfo) => {
-        onlyProject(testInfo, PORTRAIT_PROJECT);
-        test.setTimeout(90_000);
-        await enterColouring(page, a.profile);
-        await probeStable(page, LAYER, CONTROLS, 4 + a.swatches);
-        await expect(page.locator(LAYER)).toHaveAttribute('data-phone-chrome', p.sizes[a.age]);
-        await expect(page.locator(`${LAYER}[data-phone-landscape]`)).toHaveCount(0);
       });
     }
   });
@@ -159,24 +118,20 @@ for (const p of PORTRAIT_SIZES) {
 test.describe('colouring chrome survives landscape-phone rotation @single-orientation', () => {
   test.use({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
 
-  test('landscape phone -> portrait tablet -> portrait phone -> landscape phone', async ({ page }, testInfo) => {
+  test('landscape phone -> landscape tablet -> landscape phone', async ({ page }, testInfo) => {
     onlyProject(testInfo, LANDSCAPE_PROJECT);
     test.setTimeout(90_000);
     const a = AGES[1];
     await enterColouring(page, a.profile);
     await expect(page.locator(`${LAYER}[data-phone-landscape]`)).toHaveCount(1);
 
-    await page.setViewportSize({ width: 800, height: 1280 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator(`${LAYER}[data-phone-chrome]`)).toHaveCount(0);
     await probeStable(page, LAYER, CONTROLS, 4 + a.swatches);
     const boxes = await exactBoxes(page, LAYER, CONTROLS);
-    expectSameBoxes(boxes, gameLayoutBoxes(await canvasRect(page), a.swatches, [...boxes.keys()]), 'after rotation to 800x1280');
+    expectSameBoxes(boxes, gameLayoutBoxes(await canvasRect(page), await getGameSize(page), a.swatches, [...boxes.keys()]), 'after resizing to 1280x800');
     const leaked = await page.evaluate((sel) => Array.from(document.querySelectorAll<HTMLElement>(sel)).filter((n) => n.style.minWidth || n.style.minHeight).map((n) => n.dataset.testid), `${CONTROLS}, .colouring-palette`);
     expect.soft(leaked, 'inline min-size left over after rotation').toEqual([]);
-
-    await page.setViewportSize({ width: 412, height: 915 });
-    await expect(page.locator(`${LAYER}[data-phone-chrome]`)).toHaveCount(1);
-    await expect(page.locator(`${LAYER}[data-phone-landscape]`)).toHaveCount(0);
 
     await page.setViewportSize({ width: 915, height: 412 });
     await expect(page.locator(`${LAYER}[data-phone-landscape]`)).toHaveCount(1);

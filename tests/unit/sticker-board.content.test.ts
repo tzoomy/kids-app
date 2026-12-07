@@ -67,6 +67,14 @@ describe('sticker-board content, art and leisure', () => {
     expect(scene).not.toMatch(/core\/adaptive|SkillSession/);
   });
 
+  it('[AC-15] a canvas wider than any tablet keeps the 1280 design board, centred, so phone controls keep their side room', () => {
+    const design = computeStickerBoardLayout(1280, 800, 'age5', 8).board;
+    expect(computeStickerBoardLayout(1334, 800, 'age5', 8).board.width).toBe(design.width + 54);
+    const wide = computeStickerBoardLayout(1778, 800, 'age5', 8);
+    expect(wide.board.width).toBe(design.width);
+    expect(wide.board.x + wide.board.width / 2).toBe(design.x + design.width / 2 + (1778 - 1280) / 2);
+  });
+
   it('[AC-15] layout: every button is at least 64 units and nothing overlaps, both orientations and ages', () => {
     for (const [w, h] of [[1280, 800], [800, 1280]] as const) {
       for (const age of ['age2', 'age5'] as const) {
