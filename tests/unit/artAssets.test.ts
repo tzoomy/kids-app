@@ -123,6 +123,8 @@ describe('real art manifest', () => {
     expect(foodArtKey('banana')).toBe('food-banana');
     expect(foodArtKey('grapes')).toBe('food-grapes');
     expect(foodArtKey('pear')).toBe('food-pear');
+    // Image-model WebPs keep French file names and resolve by the food-<id> key.
+    for (const id of ['broccoli', 'egg', 'pizza', 'kiwi', 'honey', 'pineapple', 'corn']) expect(foodArtKey(id), id).toBe(`food-${id}`);
   });
 
   it('registers Sorting Beds flower-basket and layered back/front props with matching dimensions', () => {

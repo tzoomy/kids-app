@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { shouldPraise, shouldSayRetry, crossedWholeMinute } from '../../src/games/restaurant/voiceRules';
-import { heLine, heVariant } from '../../src/content/voiceLines';
+import {
+  shouldPraise,
+  shouldSayRetry,
+  crossedWholeMinute,
+  isRestaurantIntroLine,
+  RESTAURANT_INTRO_LINE_ID,
+} from '../../src/games/restaurant/voiceRules';
+import { fr, frVariant } from '../../src/games/languageHouse/frenchLines';
 
 describe('restaurant voice rules', () => {
   it('praises only every 3rd correct answer', () => {
@@ -16,9 +22,17 @@ describe('restaurant voice rules', () => {
     expect(crossedWholeMinute(30, 29)).toBe(false);
     expect(crossedWholeMinute(119, 181)).toBe(true);
   });
-  it('builds Hebrew requests with he.* line ids', () => {
-    expect(heLine('restaurant.intro').lineId).toBe('he.restaurant.intro');
-    expect(heVariant('retry', () => 0).lineId).toBe('he.retry.0');
-    expect(heVariant('praise', () => 0.99).lineId).toBe('he.praise.2');
+  it('builds French narrator requests with <key>.fr line ids', () => {
+    expect(fr('restaurant.intro').lineId).toBe('restaurant.intro.fr');
+    expect(frVariant('retry', () => 0).lineId).toBe('lh.retry.0.fr');
+    expect(frVariant('praise', () => 0.99).lineId).toBe('lh.praise.2.fr');
+  });
+  it('marks the French intro as playing (so the idle hint cannot cut it off), never the old Hebrew id', () => {
+    expect(RESTAURANT_INTRO_LINE_ID).toBe(fr('restaurant.intro').lineId);
+    expect(RESTAURANT_INTRO_LINE_ID).toBe('restaurant.intro.fr');
+    expect(isRestaurantIntroLine('restaurant.intro.fr')).toBe(true);
+    expect(isRestaurantIntroLine('he.restaurant.intro')).toBe(false);
+    expect(isRestaurantIntroLine('restaurant.help.fr')).toBe(false);
+    expect(isRestaurantIntroLine(undefined)).toBe(false);
   });
 });

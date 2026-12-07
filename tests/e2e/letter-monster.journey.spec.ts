@@ -70,7 +70,7 @@ test.describe('letter monster', () => {
     expect(await getActiveScenes(page)).not.toContain('LetterMonsterScene');
   });
 
-  test('[AC-04] @single-orientation age 2 color levels: request names color in Hebrew and learning language; feeding names food', async ({ page }, testInfo) => {
+  test('[AC-04] @single-orientation age 2 color levels: request names the color in French (ask + color word); feeding names food in French', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
     const info = await enterLetterMonster(page, 'profile-a', 1);
@@ -87,11 +87,11 @@ test.describe('letter monster', () => {
       .poll(
         async () => {
           const lines = await getSpokenLines(page);
-          const hasHeColor = lines.some((l) => l.lineId === `monster.askColor.${targetColor}.he` && l.lang === 'he');
+          const hasAskColor = lines.some((l) => l.lineId === `monster.askColor.${targetColor}.fr` && l.lang === 'fr');
           const hasLearnColor = lines.some(
             (l) => l.lineId === `monster.color.${targetColor}.${info.language}` && l.lang === info.language,
           );
-          return hasHeColor && hasLearnColor;
+          return hasAskColor && hasLearnColor;
         },
         { timeout: 10_000 },
       )
@@ -107,7 +107,7 @@ test.describe('letter monster', () => {
           const hasFood = lines.some(
             (l) => l.lineId === `monster.food.${info.matchId}.${info.language}` && l.lang === info.language,
           );
-          const hasPraise = lines.some((l) => l.lineId === 'he.praise.0' && l.lang === 'he');
+          const hasPraise = lines.some((l) => l.lineId === 'lh.praise.0.fr' && l.lang === 'fr');
           return hasFood && hasPraise;
         },
         { timeout: 12_000 },
@@ -146,7 +146,7 @@ test.describe('letter monster', () => {
       .poll(
         async () => {
           const lines = await getSpokenLines(page, spokenBefore);
-          return lines.some((l) => l.lineId === 'monster.notThis.he' && l.lang === 'he');
+          return lines.some((l) => l.lineId === 'monster.notThis.fr' && l.lang === 'fr');
         },
         { timeout: 10_000 },
       )
@@ -184,7 +184,7 @@ test.describe('letter monster', () => {
       expect(rect.y + rect.height).toBeLessThanOrEqual(vp.height + 0.5);
     }
   });
-  test('[AC-13] @single-orientation L6 ending-letter request: Hebrew lead then the ending model line; wrong food keeps the request, right food earns a star', async ({ page }, testInfo) => {
+  test('[AC-13] @single-orientation L6 ending-letter request: French lead then the ending model line; wrong food keeps the request, right food earns a star', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
     const info = await enterLetterMonster(page, 'profile-b', 6);
@@ -200,7 +200,7 @@ test.describe('letter monster', () => {
         async () => {
           const lines = await getSpokenLines(page);
           return (
-            lines.some((l) => l.lineId === 'monster.askEnding.he' && l.lang === 'he') &&
+            lines.some((l) => l.lineId === 'monster.askEnding.fr' && l.lang === 'fr') &&
             lines.some((l) => l.lineId === `monster.ending.${request.letter}.${info.language}` && l.lang === info.language)
           );
         },
@@ -244,7 +244,7 @@ test.describe('letter monster', () => {
         async () => {
           const lines = await getSpokenLines(page);
           return (
-            lines.some((l) => l.lineId === 'monster.askWord.he' && l.lang === 'he') &&
+            lines.some((l) => l.lineId === 'monster.askWord.fr' && l.lang === 'fr') &&
             lines.some((l) => l.lineId === `monster.word.${request.foodId}.fr` && l.lang === 'fr')
           );
         },
