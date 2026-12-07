@@ -1,6 +1,6 @@
 // Potion Lab (docs/specs/potion-lab.md), Pass 1. Real taps only; hooks seed or read state.
 import { test, expect, type Page } from '@playwright/test';
-import { potsFor } from '../../src/games/potionLab/potionMachine';
+import { potsFor, type SecondaryColor } from '../../src/games/potionLab/potionMachine';
 import {
   enterWorldByTap,
   getActiveScenes,
@@ -58,9 +58,9 @@ test.describe('potion lab', () => {
     await waitForScene(page, 'PotionScene');
     const info = await waitForPotionReady(page);
 
-    await tapRect(page, info.pots.red);
+    await tapRect(page, info.pots.red!);
     await waitForPotion(page, (i) => i.ready && i.bowlColor === 'red', 'first pot was not poured');
-    await tapRect(page, info.pots.yellow);
+    await tapRect(page, info.pots.yellow!);
     await waitForPotion(page, (i) => i.bowlColor === 'orange' || i.lastEvent === 'mixed', 'second pot did not mix into orange');
     await waitForPotion(page, (i) => i.ready && i.bowlColor === null, 'bowl did not reset after mixing', 15_000);
 
@@ -91,9 +91,9 @@ test.describe('potion lab', () => {
     expect(info.mode).toBe('free');
 
     const spokenBefore = (await getSpokenLines(page)).length;
-    await tapRect(page, info.pots.red);
+    await tapRect(page, info.pots.red!);
     await waitForPotion(page, (i) => i.ready && i.bowlColor === 'red', 'red pot was not poured');
-    await tapRect(page, info.pots.blue);
+    await tapRect(page, info.pots.blue!);
     await waitForPotion(page, (i) => i.bowlColor === 'purple' || i.lastEvent === 'mixed', 'red + blue did not mix into purple');
 
     await expect
@@ -112,8 +112,8 @@ test.describe('potion lab', () => {
   test('[AC-05] @single-orientation request mode (age 5): a matched mix gives a star and a new request; a different mix is named, keeps the request, and never reduces stars or balance', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
-    const info = await enterPotionLab(page, 'profile-b', 2);
-    expect(info.level).toBe(2);
+    const info = await enterPotionLab(page, 'profile-b', 3);
+    expect(info.level).toBe(3);
     expect(info.mode).toBe('request');
     expect(info.request).not.toBeNull();
 
@@ -123,9 +123,9 @@ test.describe('potion lab', () => {
     const spokenBefore = (await getSpokenLines(page)).length;
 
     // Same pot twice makes a primary color, which never matches a secondary target.
-    await tapRect(page, info.pots.red);
+    await tapRect(page, info.pots.red!);
     await waitForPotion(page, (i) => i.ready && i.bowlColor === 'red', 'first pot not poured for mismatch');
-    await tapRect(page, info.pots.red);
+    await tapRect(page, info.pots.red!);
     const afterOther = await waitForPotion(
       page,
       (i) => i.ready && i.bowlColor === null && i.lastEvent === 'mixed-other',
@@ -150,10 +150,10 @@ test.describe('potion lab', () => {
       )
       .toBe(true);
 
-    const [p1, p2] = potsFor(firstRequest);
-    await tapRect(page, afterOther.pots[p1]);
+    const [p1, p2] = potsFor(firstRequest as SecondaryColor);
+    await tapRect(page, afterOther.pots[p1]!);
     await waitForPotion(page, (i) => i.ready && i.bowlColor === p1, 'first matching pot was not poured');
-    await tapRect(page, afterOther.pots[p2]);
+    await tapRect(page, afterOther.pots[p2]!);
 
     await expect.poll(() => readStarCount(page), { timeout: 10_000 }).toBe(starsBefore + 1);
     const next = await waitForPotion(
@@ -167,8 +167,8 @@ test.describe('potion lab', () => {
 
   test('[AC-05] [AC-fr-first] @single-orientation request mode (age 5): entering speaks the request intro and one request sentence in French, with no Hebrew request and no color-word follow-up', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
-    const info = await enterPotionLab(page, 'profile-b', 2);
-    expect(info.level).toBe(2);
+    const info = await enterPotionLab(page, 'profile-b', 3);
+    expect(info.level).toBe(3);
     expect(info.mode).toBe('request');
     expect(info.request).not.toBeNull();
     const req = info.request!;
@@ -199,7 +199,9 @@ test.describe('potion lab', () => {
   test('[AC-08] pot and bowl tap targets are at least 64 CSS px in both orientations', async ({ page }) => {
     const info = await enterPotionLab(page, 'profile-a');
     const vp = page.viewportSize()!;
-    const targets = [info.pots.red, info.pots.yellow, info.pots.blue, info.bowl];
+    const potRects = Object.values(info.pots).filter((r): r is NonNullable<typeof r> => r !== undefined);
+    expect(potRects.length).toBeGreaterThanOrEqual(3);
+    const targets = [...potRects, info.bowl];
     for (const rect of targets) {
       expect(rect.width).toBeGreaterThanOrEqual(MIN_HIT_PX);
       expect(rect.height).toBeGreaterThanOrEqual(MIN_HIT_PX);
