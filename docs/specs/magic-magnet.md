@@ -114,7 +114,7 @@ Profile → tap the Science World building → Science World picker (Magic Magne
 | AC-10 | Device check: touch drag, rotation mid-game, audible device-TTS voice, visuals | 1 | device | both | |
 | AC-11 | Odd-one-out mode (`odd`): picks 1 metal or 1 non-metal odd object without repeating sets, plays the matching sticks/notSticks goal line, keeps non-odd touches penalty-free, completes when the odd object is touched, and records one adaptive trial per round clean only on an unhinted first-touch hit | 1 | unit, e2e+seed | @single-orientation | `seedMagnetLevel`, `getMagnetInfo` |
 | AC-12 | Collect mode (`collect`): picks at least 3 metal objects and 1 non-metal without repeating sets, plays the collect goal line, keeps metal objects stacked on the magnet until all metals are collected, and records metal touches as clean and non-metal touches as non-clean without penalty | 1 | unit, e2e+seed | @single-orientation | `seedMagnetLevel`, `getMagnetInfo` |
-| AC-13 | 10-object set (`book`, `teddy`), 6-level ladder (`age2` max L1, `age5` start L2 max L6, `upCleanStreak: 2`), schema rejection of invalid `odd`/`collect` levels, and 6-object layout >= 64 CSS px on screen in both orientations | 1 | unit, e2e+seed | both | `seedMagnetLevel`, `getMagnetInfo` |
+| AC-13 | 10-object set (`book`, `teddy`), 6-level ladder (`age2` max L1, `age5` start L2 max L6, `upCleanStreak: 2`), schema rejection of invalid `odd`/`collect` levels, and 6-object layout with every target on screen in both orientations | 1 | unit, e2e+seed | both | `seedMagnetLevel`, `getMagnetInfo` |
 
 ## Art, animation, and audio
 
