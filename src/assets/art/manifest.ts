@@ -80,22 +80,22 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'animal-lion-mouth-hmm', url: 'art/animals/lion/mouth-hmm.svg', width: 68, height: 48 },
 
   // Foods (256x256)
-  { key: 'food-apple', url: 'art/foods/apple.svg', width: 256, height: 256 },
-  { key: 'food-banana', url: 'art/foods/banana.svg', width: 256, height: 256 },
-  { key: 'food-carrot', url: 'art/foods/carrot.svg', width: 256, height: 256 },
-  { key: 'food-grapes', url: 'art/foods/grapes.svg', width: 256, height: 256 },
-  { key: 'food-cheese', url: 'art/foods/cheese.svg', width: 256, height: 256 },
-  { key: 'food-strawberry', url: 'art/foods/strawberry.svg', width: 256, height: 256 },
-  { key: 'food-broccoli', url: 'art/foods/broccoli.svg', width: 256, height: 256 },
-  { key: 'food-cookie', url: 'art/foods/cookie.svg', width: 256, height: 256 },
-  { key: 'food-egg', url: 'art/foods/egg.svg', width: 256, height: 256 },
-  { key: 'food-pear', url: 'art/foods/pear.svg', width: 256, height: 256 },
-  { key: 'food-orange', url: 'art/foods/orange.svg', width: 256, height: 256 },
-  { key: 'food-fish', url: 'art/foods/fish.svg', width: 256, height: 256 },
+  { key: 'food-apple', url: 'art/foods/apple.webp', width: 256, height: 256 },
+  { key: 'food-banana', url: 'art/foods/banana.webp', width: 256, height: 256 },
+  { key: 'food-carrot', url: 'art/foods/carrot.webp', width: 256, height: 256 },
+  { key: 'food-grapes', url: 'art/foods/grapes.webp', width: 256, height: 256 },
+  { key: 'food-cheese', url: 'art/foods/cheese.webp', width: 256, height: 256 },
+  { key: 'food-strawberry', url: 'art/foods/strawberry.webp', width: 256, height: 256 },
+  { key: 'food-broccoli', url: 'art/foods/broccoli.webp', width: 256, height: 256 },
+  { key: 'food-cookie', url: 'art/foods/cookie.webp', width: 256, height: 256 },
+  { key: 'food-egg', url: 'art/foods/egg.webp', width: 256, height: 256 },
+  { key: 'food-pear', url: 'art/foods/pear.webp', width: 256, height: 256 },
+  { key: 'food-orange', url: 'art/foods/orange.webp', width: 256, height: 256 },
+  { key: 'food-fish', url: 'art/foods/fish.webp', width: 256, height: 256 },
 
   // Props
-  { key: 'prop-plate', url: 'art/props/plate.svg', width: 320, height: 140 },
-  { key: 'prop-plate-shadow', url: 'art/props/plate-shadow.svg', width: 320, height: 60 },
+  { key: 'prop-plate', url: 'art/props/plate.webp', width: 320, height: 140 },
+  { key: 'prop-plate-shadow', url: 'art/props/plate-shadow.webp', width: 320, height: 60 },
 
   // FX (64x64)
   { key: 'fx-star', url: 'art/fx/star.webp', width: 64, height: 64 },
@@ -125,11 +125,11 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'character-chef-mouth-smile', url: 'art/characters/chef/mouth-smile.svg', width: 68, height: 48 },
   { key: 'character-chef-mouth-open', url: 'art/characters/chef/mouth-open.svg', width: 68, height: 48 },
   { key: 'character-chef-mouth-hmm', url: 'art/characters/chef/mouth-hmm.svg', width: 68, height: 48 },
-  { key: 'instrument-pot', url: 'art/instruments/pot.svg', width: 256, height: 256 },
-  { key: 'instrument-pan', url: 'art/instruments/pan.svg', width: 256, height: 256 },
-  { key: 'instrument-glass-low', url: 'art/instruments/glass-low.svg', width: 256, height: 256 },
-  { key: 'instrument-glass-mid', url: 'art/instruments/glass-mid.svg', width: 256, height: 256 },
-  { key: 'instrument-glass-high', url: 'art/instruments/glass-high.svg', width: 256, height: 256 },
+  { key: 'instrument-pot', url: 'art/instruments/pot.webp', width: 256, height: 256 },
+  { key: 'instrument-pan', url: 'art/instruments/pan.webp', width: 256, height: 256 },
+  { key: 'instrument-glass-low', url: 'art/instruments/glass-low.webp', width: 256, height: 256 },
+  { key: 'instrument-glass-mid', url: 'art/instruments/glass-mid.webp', width: 256, height: 256 },
+  { key: 'instrument-glass-high', url: 'art/instruments/glass-high.webp', width: 256, height: 256 },
   { key: 'fx-instrument-glow', url: 'art/fx/instrument-glow.svg', width: 256, height: 256 },
   { key: 'kitchen-bg-landscape', url: 'art/scenes/kitchen/bg-landscape.webp', width: 1600, height: 1000 },
   { key: 'kitchen-bg-portrait', url: 'art/scenes/kitchen/bg-portrait.webp', width: 1000, height: 1600 },
@@ -139,9 +139,9 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'puppet-stage-bg-portrait', url: 'art/scenes/puppet-stage/bg-portrait.svg', width: 800, height: 1280 },
 
   // Potion Lab primary pots, and the Art Studio backgrounds (kept: scene backgrounds)
-  { key: 'pot-red', url: 'art/palette/pot-red.svg', width: 140, height: 140 },
-  { key: 'pot-yellow', url: 'art/palette/pot-yellow.svg', width: 140, height: 140 },
-  { key: 'pot-blue', url: 'art/palette/pot-blue.svg', width: 140, height: 140 },
+  { key: 'pot-red', url: 'art/palette/pot-red.webp', width: 140, height: 140 },
+  { key: 'pot-yellow', url: 'art/palette/pot-yellow.webp', width: 140, height: 140 },
+  { key: 'pot-blue', url: 'art/palette/pot-blue.webp', width: 140, height: 140 },
   { key: 'art-studio-bg-landscape', url: 'art/scenes/art-studio/bg-landscape.svg', width: 1280, height: 800 },
   { key: 'art-studio-bg-portrait', url: 'art/scenes/art-studio/bg-portrait.svg', width: 800, height: 1280 },
   // Who Lives Here? homes
@@ -160,15 +160,15 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
 
   { key: 'clue-icon-feather', url: 'art/props/clue-icon-feather.webp', width: 160, height: 160 },
   { key: 'clue-icon-leaf', url: 'art/props/clue-icon-leaf.webp', width: 160, height: 160 },
-  { key: 'picnic-basket', url: 'art/props/picnic-basket.svg', width: 256, height: 256 },
+  { key: 'picnic-basket', url: 'art/props/picnic-basket.webp', width: 256, height: 256 },
 
   { key: 'habitats-bg-landscape', url: 'art/scenes/habitats/bg-landscape.webp', width: 1600, height: 1000 },
   { key: 'habitats-bg-portrait', url: 'art/scenes/habitats/bg-portrait.webp', width: 1000, height: 1600 },
 
   // Picnic Train
-  { key: 'train-engine', url: 'art/train/engine.svg', width: 360, height: 260 },
-  { key: 'train-car', url: 'art/train/car.svg', width: 320, height: 260 },
-  { key: 'train-car-single', url: 'art/train/car-single.svg', width: 200, height: 260 },
+  { key: 'train-engine', url: 'art/train/engine.webp', width: 360, height: 260 },
+  { key: 'train-car', url: 'art/train/car.webp', width: 320, height: 260 },
+  { key: 'train-car-single', url: 'art/train/car-single.webp', width: 200, height: 260 },
   { key: 'train-seat-outline', url: 'art/train/seat-outline.svg', width: 140, height: 160 },
   { key: 'train-item-outline', url: 'art/train/item-outline.svg', width: 128, height: 128 },
 
@@ -305,12 +305,12 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'prop-watering-can', url: 'art/props/watering-can.svg', width: 256, height: 256 },
   { key: 'prop-sun', url: 'art/props/sun.svg', width: 256, height: 256 },
   // Science World — Potion Lab (docs/specs/potion-lab.md)
-  { key: 'prop-mixing-bowl', url: 'art/props/mixing-bowl.svg', width: 320, height: 240 },
+  { key: 'prop-mixing-bowl', url: 'art/props/mixing-bowl.webp', width: 320, height: 240 },
   // Science World — Sink or Float (docs/specs/sink-or-float.md)
   { key: 'prop-water-tank', url: 'art/props/water-tank.svg', width: 320, height: 320 },
   { key: 'prop-float-ball', url: 'art/props/float-ball.webp', width: 160, height: 160 },
   { key: 'prop-float-leaf', url: 'art/props/float-leaf.webp', width: 160, height: 160 },
-  { key: 'prop-float-apple', url: 'art/props/float-apple.svg', width: 160, height: 160 },
+  { key: 'prop-float-apple', url: 'art/props/float-apple.webp', width: 160, height: 160 },
   { key: 'prop-float-stone', url: 'art/props/float-stone.webp', width: 160, height: 160 },
   { key: 'prop-float-key', url: 'art/props/float-key.webp', width: 160, height: 160 },
   { key: 'prop-float-spoon', url: 'art/props/float-spoon.webp', width: 160, height: 160 },

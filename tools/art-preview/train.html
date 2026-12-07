@@ -149,9 +149,9 @@
       el.className = 'piece ' + (type === 'engine' ? 'engine' : type === 'single' ? 'single' : 'car');
       const img = document.createElement('img');
       img.className = 'carimg';
-      img.src = type === 'engine' ? `${ART}/train/engine.svg`
-        : type === 'single' ? `${ART}/train/car-single.svg`
-        : `${ART}/train/car.svg`;
+      img.src = type === 'engine' ? `${ART}/train/engine.webp`
+        : type === 'single' ? `${ART}/train/car-single.webp`
+        : `${ART}/train/car.webp`;
       img.alt = type;
       el.appendChild(img);
       if (type === 'car' || type === 'single') {
@@ -178,7 +178,7 @@
       if (plan.basket) {
         const b = document.createElement('img');
         b.className = 'basket';
-        b.src = `${ART}/props/picnic-basket.svg`;
+        b.src = `${ART}/props/picnic-basket.webp`;
         b.alt = 'picnic basket';
         stage.appendChild(b);
       }
@@ -250,13 +250,13 @@
 
     const strip = document.getElementById('piece-strip');
     const pieces = [
-      ['train/engine.svg', 'engine'],
-      ['train/car.svg', '2-seat car'],
-      ['train/car-single.svg', '1-seat car'],
+      ['train/engine.webp', 'engine'],
+      ['train/car.webp', '2-seat car'],
+      ['train/car-single.webp', '1-seat car'],
       ['train/seat-outline.svg', 'seat outline'],
       ['train/item-outline.svg', 'item outline'],
-      ['props/picnic-basket.svg', 'picnic basket'],
-      ['foods/apple.svg', 'apple (reused)'],
+      ['props/picnic-basket.webp', 'picnic basket'],
+      ['foods/apple.webp', 'apple (reused)'],
     ];
     for (const [src, label] of pieces) {
       const wrap = document.createElement('div');

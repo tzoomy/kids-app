@@ -62,8 +62,8 @@ describe('art registry fallbacks', () => {
 
   it('resolves keys by path, whatever key naming the manifest uses', () => {
     registerArtManifest([
-      { key: 'foodApple', url: './art/foods/apple.svg', width: 256, height: 256 },
-      { key: 'plate', url: '/art/props/plate.svg', width: 320, height: 140 },
+      { key: 'foodApple', url: './art/foods/apple.webp', width: 256, height: 256 },
+      { key: 'plate', url: '/art/props/plate.webp', width: 320, height: 140 },
       { key: 'fx-star', url: 'art/fx/star.svg', width: 64, height: 64 },
       { key: 'restaurant-bg-landscape', url: 'art/scenes/restaurant/bg-landscape.webp', width: 1600, height: 1000 },
       { key: 'puppet-stage-bg-landscape', url: 'art/scenes/puppet-stage/bg-landscape.svg', width: 1280, height: 800 },
@@ -75,6 +75,7 @@ describe('art registry fallbacks', () => {
     expect(propArtKey('plate')).toBe('plate');
     expect(fxArtKey('star')).toBe('fx-star');
     expect(keyForUrl('art/foods/banana.svg')).toBeUndefined();
+    expect(keyForUrl('art/foods/apple.svg')).toBeUndefined();
   });
 
   it('re-registering a key replaces the entry instead of duplicating it', () => {
@@ -93,7 +94,7 @@ describe('art registry fallbacks', () => {
   it('resolves character parts and instruments by path', () => {
     registerArtManifest([
       { key: 'character.chef.head', url: 'art/characters/chef/head.svg', width: 236, height: 196 },
-      { key: 'instrument-pot', url: 'art/instruments/pot.svg', width: 256, height: 256 },
+      { key: 'instrument-pot', url: 'art/instruments/pot.webp', width: 256, height: 256 },
     ]);
     expect(animalPartKey('chef', 'head')).toBe('character.chef.head');
     expect(instrumentArtKey('pot')).toBe('instrument-pot');

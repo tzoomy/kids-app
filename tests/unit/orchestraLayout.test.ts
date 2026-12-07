@@ -30,6 +30,17 @@ describe('Kitchen Orchestra layout', () => {
     expect(layout.chef.depth).toBe(4);
   });
 
+  it('stands the landscape instruments on the counter top, above the cabinet-door lip (y=598 of 800)', () => {
+    for (const count of [3, 4, 5]) {
+      const layout = computeOrchestraLayout(1280, 800, count);
+      for (const slot of layout.instruments) {
+        const base = slot.y + slot.size * 0.43;
+        expect(base).toBeLessThan(598);
+        expect(base).toBeGreaterThan(536);
+      }
+    }
+  });
+
   it('still plants the portrait chef on the counter when there are four or five instruments', () => {
     for (const count of [4, 5]) {
       const layout = computeOrchestraLayout(800, 1280, count);

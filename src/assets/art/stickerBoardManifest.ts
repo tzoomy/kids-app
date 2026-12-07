@@ -9,7 +9,7 @@ export const STICKER_BOARD_ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'sticker-moon', url: 'art/stickers/moon.webp', width: 256, height: 256 },
   { key: 'sticker-star', url: 'art/fx/star.webp', width: 128, height: 128 },
   { key: 'sticker-palm-tree', url: 'art/stickers/palm-tree.webp', width: 256, height: 256 },
-  { key: 'sticker-banana', url: 'art/foods/banana.svg', width: 256, height: 256 },
+  { key: 'sticker-banana', url: 'art/foods/banana.webp', width: 256, height: 256 },
   { key: 'sticker-leaf', url: 'art/props/clue-icon-leaf.webp', width: 160, height: 160 },
   { key: 'sticker-flower', url: 'art/flowers/bloom-tulip-red.svg', width: 256, height: 256 },
   { key: 'sticker-shell', url: 'art/stickers/shell.webp', width: 256, height: 256 },

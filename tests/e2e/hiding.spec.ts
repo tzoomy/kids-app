@@ -58,7 +58,7 @@ async function waitForReady(page: Page): Promise<HidingInfo> {
 
 async function gamePoint(page: Page, x: number, y: number): Promise<{ cx: number; cy: number }> {
   const size = await page.evaluate(() => (window as unknown as { __testHooks__: Hooks }).__testHooks__.getGameSize());
-  const box = await page.locator('canvas').boundingBox();
+  const box = await page.locator('#game-root canvas').boundingBox();
   if (!box) throw new Error('no canvas');
   return { cx: box.x + (x / size.width) * box.width, cy: box.y + (y / size.height) * box.height };
 }
@@ -83,7 +83,7 @@ async function openFromMap(page: Page): Promise<void> {
   // The map pin label sits 88 game units below its building (MapScene), so the building is directly above it.
   const [labelBox, canvasBox, size] = await Promise.all([
     label.boundingBox(),
-    page.locator('canvas').boundingBox(),
+    page.locator('#game-root canvas').boundingBox(),
     page.evaluate(() => (window as unknown as { __testHooks__: Hooks }).__testHooks__.getGameSize()),
   ]);
   if (!labelBox || !canvasBox) throw new Error('no map pin or canvas');
