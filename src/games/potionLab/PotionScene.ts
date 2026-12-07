@@ -62,6 +62,8 @@ const BOWL_W = 320;
 const BOWL_H = 240;
 const PIP_RADIUS = 12;
 const PIP_SPACING = 36;
+/** Length of one squashStretch chain (squash + stretch + settle), used to avoid overlapping chains on the bowl. */
+const BOWL_SQUASH_MS = 520;
 /** Procedural fallback pot: paint ellipse in a 200x200 frame (only used when the palette pot art is missing). */
 const POT_SVG_SIZE = 200;
 const POT_PAINT_CY = 61;
@@ -162,6 +164,7 @@ export class PotionScene extends Phaser.Scene {
   private liquidGraphics?: Phaser.GameObjects.Graphics;
   private pipsContainer?: Phaser.GameObjects.Container;
   private pipCircles: Phaser.GameObjects.Arc[] = [];
+  private bowlSquashUntil = 0;
   private swatchView?: Phaser.GameObjects.Container;
   private swatchFill?: Phaser.GameObjects.Arc;
   private pots = new Map<PotColor, Phaser.GameObjects.Container>();
@@ -210,6 +213,7 @@ export class PotionScene extends Phaser.Scene {
     this.liquidGraphics = undefined;
     this.pipsContainer = undefined;
     this.pipCircles = [];
+    this.bowlSquashUntil = 0;
     this.swatchView = undefined;
     this.swatchFill = undefined;
     this.hintTimer = undefined;
@@ -391,21 +395,22 @@ export class PotionScene extends Phaser.Scene {
     if (animate) void popIn(this, this.swatchView, 60);
   }
 
-  private syncPots(): void {
+  /** Rebuilds the pot row when the level's pot list changes; resolves when every pot has popped in (tappable). */
+  private syncPots(): Promise<void> {
     const next = this.plan.pots;
     if (next.length === this.builtPotColors.length && next.every((c, i) => c === this.builtPotColors[i])) {
-      return;
+      return Promise.resolve();
     }
     for (const pot of this.pots.values()) this.destroyObject(pot);
     this.pots.clear();
     this.potLayout = computePotLayout(this.scale.width, this.scale.height, next);
     this.builtPotColors = [...next];
-    next.forEach((color, idx) => this.buildPot(color, idx));
+    return Promise.all(next.map((color, idx) => this.buildPot(color, idx))).then(() => undefined);
   }
 
-  private buildPot(color: PotColor, index: number): void {
+  private buildPot(color: PotColor, index: number): Promise<void> {
     const pos = this.potLayout.pots[color];
-    if (!pos) return;
+    if (!pos) return Promise.resolve();
     const potSize = this.potLayout.potSize;
     const container = this.add.container(pos.x, pos.y).setDepth(DEPTH.pots);
     const scale = potSize / POT_SVG_SIZE;
@@ -433,7 +438,7 @@ export class PotionScene extends Phaser.Scene {
     container.setInteractive({ useHandCursor: true });
     container.on('pointerdown', () => void this.onPot(color));
     this.pots.set(color, container);
-    void popIn(this, container, 100 + index * 70);
+    return popIn(this, container, 100 + index * 70);
   }
 
   // ---------------------------------------------------------------- HUD
@@ -507,18 +512,19 @@ export class PotionScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- round & mixing
 
-  private refreshRoundPlan(): void {
+  /** Picks the round language, level and plan; resolves when a rebuilt pot row is tappable. */
+  private refreshRoundPlan(): Promise<void> {
     const c = content();
     this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), frenchOnly(this.context.languageSetting()));
     this.levelNo = this.skills.level(this.lang);
     this.plan = planForLevel(c.adaptive.levels[this.levelNo - 1]);
-    this.syncPots();
+    return this.syncPots();
   }
 
   private startVisit(fromCreate = false): void {
     const token = ++this.visitToken;
     const c = content();
-    this.refreshRoundPlan();
+    const potsReady = this.refreshRoundPlan();
     const req = this.plan.mode === 'request' ? nextRequest(this.lastRequest, Math.random, this.plan.targets) : null;
     this.lastRequest = req;
     this.potion = createPotion({ request: req, ingredients: this.plan.ingredients });
@@ -551,16 +557,13 @@ export class PotionScene extends Phaser.Scene {
     }
 
     if (this.pipsContainer) void popIn(this, this.pipsContainer, 60);
-    if (this.bowlView) {
-      void popIn(this, this.bowlView, 60).then(() => {
-        if (token !== this.visitToken) return;
-        this.ready = true;
-        this.scheduleHint();
-      });
-    } else {
+    // Taps are accepted only once the bowl and every (re)built pot have popped in: a pot at scale 0 is not hit-testable.
+    const bowlReady = this.bowlView ? popIn(this, this.bowlView, 60) : Promise.resolve();
+    void Promise.all([bowlReady, potsReady]).then(() => {
+      if (token !== this.visitToken || !this.sys.isActive()) return;
       this.ready = true;
       this.scheduleHint();
-    }
+    });
   }
 
   private scheduleHint(): void {
@@ -634,7 +637,11 @@ export class PotionScene extends Phaser.Scene {
 
     if (event.kind === 'poured') {
       this.renderBowlLiquid(event.bowlColor);
-      if (this.bowlView) void squashStretch(this, this.bowlView);
+      // squashStretch chains do not cancel each other, so skip a pour squash while one is still running.
+      if (this.bowlView && this.time.now >= this.bowlSquashUntil) {
+        this.bowlSquashUntil = this.time.now + BOWL_SQUASH_MS;
+        void squashStretch(this, this.bowlView);
+      }
       this.ready = true;
       this.scheduleHint();
       return;
@@ -711,19 +718,22 @@ export class PotionScene extends Phaser.Scene {
 
     // Celebration ends when the next round / request begins.
     this.session.reportCelebrating(false);
-    this.refreshRoundPlan();
+    const potsReady = this.refreshRoundPlan();
     const nextReq = this.plan.mode === 'request' ? nextRequest(this.lastRequest, Math.random, this.plan.targets) : null;
     this.lastRequest = nextReq;
     this.potion = resetBowl(this.potion, nextReq, this.plan.ingredients);
     this.renderBowlLiquid(null);
     this.renderIngredientPips();
     this.renderTargetSwatch(nextReq !== null);
-    this.ready = true;
-    this.scheduleHint();
 
     if (nextReq !== null && this.lang) {
       void this.speakSequence(requestLines(c, nextReq, this.lang), token);
     }
+    // A level change may rebuild the pot row: wait until the new pots are tappable before accepting taps.
+    await potsReady;
+    if (!alive()) return;
+    this.ready = true;
+    this.scheduleHint();
   }
 
   private trackTransient<T extends Phaser.GameObjects.GameObject>(obj: T): T {

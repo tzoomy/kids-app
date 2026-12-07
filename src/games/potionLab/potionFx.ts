@@ -269,7 +269,7 @@ export async function brew(
 
 /**
  * Celebration burst: scene-local tinted sparkle emitter (<= 40 total alive particles across bursts) +
- * confetti/star Juice bursts (when `big`) + happy bowl bounce.
+ * confetti/star Juice bursts (when `big`) + happy bowl bounce (y only).
  */
 export function celebrate(
   scene: Phaser.Scene,
@@ -312,8 +312,8 @@ export function celebrate(
     juice.burst('star', x, y, 8);
   }
 
+  // Only a hop on y here: brew() already ran the bowl's squashStretch, and two chains on the same scale would collide.
   if (bowlView && !reduced) {
     void bounce(scene, bowlView, big ? 24 : 10);
-    void squashStretch(scene, bowlView);
   }
 }
