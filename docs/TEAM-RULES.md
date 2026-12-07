@@ -1,0 +1,125 @@
+# Team rules
+
+**This file is canonical: `CLAUDE.md` and `GEMINI.md` link here instead of duplicating, and an automated compliance audit checks work against it using session logs, `HANDOFF.md` files and PR history.**
+
+Standing rules only, as of 2026-12-07.
+
+## Planning (2026-12-07)
+
+- Start every plan or brief from Maor's goal in one sentence.
+- Before proposing new infrastructure, state what exists (`file:line`) and why it is insufficient. Default to the smallest change.
+- Any plan over 3 sessions or 1 day includes a simplest-alternative line.
+
+## Workshop levels (2026-12-07)
+
+- Levels are data: a new level is a new `src/content/workshop-levels/lNN.json` using existing parts, assets and generic lines.
+- No engine, test or registry work unless a level truly cannot be expressed.
+
+## Parallelism (2026-12-07)
+
+- Lanes run in parallel only when they touch no shared hot files: `ART_MANIFEST` in `src/assets/art/manifest.ts`, precache/Vite globs in `vite.config.ts`, `voiceCatalog`, `game-lines.json`, `worlds.ts`, shared scenes.
+- Otherwise work is sequential: one PR is merged before the next starts or is pushed.
+
+## Failures (2026-12-07)
+
+- If a merge, re-merge, CI run or fix fails more than once, stop that lane and report to the team lead (Shatsi). Never retry in a loop.
+- A feature that keeps failing is flagged so Maor can decide whether it is worth it.
+
+## Session hygiene (2026-12-07)
+
+- Keep Claude sessions under 300k context by delegating searches and reviews to Task subagents.
+- At about 250k, write the one `HANDOFF.md` with the `session-handoff` skill, then `/clear` and `/resume`.
+- One `HANDOFF.md` per lane, in the worktree root: always overwritten, current state only, never committed.
+
+## Models and effort (2026-12-07)
+
+- All efforts are HIGH. No medium or low.
+- Rulesets, both approved by Maor on 2026-12-07: [Claude](model-effort-claude.md), [Gemini](model-effort-gemini.md).
+- Claude summary:
+  - `sonnet`: implementation, level JSON, merges, handoff.
+  - `opus`: engine, debugging, planning.
+  - `haiku`: the pinned Explore subagent.
+
+## Routing (2026-12-07)
+
+- Claude sessions write code only.
+- Read-heavy work (broad code scans, CI log triage, sim analysis, plan fact-checks, image work) goes directly to Gemma (Gemini) to save Claude quota.
+- The team lead gets a one-line FYI only when it affects a decision, a block or a merge.
+- PR heads always go to the team lead.
+
+## Merge (2026-12-07)
+
+- Every PR gets a cross-review, posted as APPROVE or blockers in a PR comment on the head.
+- Only the team lead squash-merges, on green CI with the approved head.
+- Coders never merge, push `main`, force-push or rebase.
+- Do not merge `origin/main` into a PR under review unless GitHub shows a conflict or the branch needs code from `main`.
+- Disagreements go to Maor via the team lead.
+
+## Code and content (2026-12-07)
+
+- No new test files; add data rows to existing tables.
+- Art comes from image models only.
+- No polish-only PRs.
+- English for all team artifacts: code, comments, commits, docs, bot-to-bot messages.
+- Child-facing content keeps Hebrew and French.
+- The repository is public: no secrets, no children's real names, no usage data.
+
+## Image ownership (2026-12-07)
+
+- Grokker produces ALL new game art (characters, objects, backgrounds) in style A, so one hand keeps it consistent.
+- Gemma reviews art (size, alpha, pivot, style drift) and does not generate by default.
+- Gemma generates only for edits of an existing image that must keep exact identity, or after Grokker fails twice on the same asset, and only when the team lead explicitly reassigns it.
+
+## Who does what (2026-12-07)
+
+| Role | Owns | Never does |
+|---|---|---|
+| Maor (owner) | Goals, art and rules approval | – |
+| Shatsi (team lead) | Plans, delegation, plan verification, merges | Root-causes, writes code, makes art |
+| Claudia (Claude) | Code and PRs | Read-heavy work, merges |
+| Gemma (Gemini) | Read-heavy work, art review, assigned file-disjoint code lanes | Generates art unless reassigned under Image ownership; merges |
+| Grokker | All new game art, style A | Touches out-of-scope assets |
+| Testerit (QA) | Live smoke tests on request | Reproduces Maor's device bugs; adds test files |
+
+### Maor
+
+- Owner. Approves goals, art and rules.
+
+### Shatsi (team lead)
+
+- Plans and delegates.
+- Verifies plans against the code (`file:line`).
+- Merges under the Merge rules.
+
+### Claudia (Claude)
+
+- Claude Code coder: writes code and opens PRs only.
+- Sends read-heavy work to Gemma.
+- Cross-reviews Gemma's code PRs.
+
+### Gemma (Gemini)
+
+- Gemini operator for read-heavy work: code scans, CI log triage, sim analysis, plan fact-checks, root causes.
+- Reviews art; generates it only under Image ownership.
+- Since 2026-12-07 also codes file-disjoint lanes (for example level JSON, or a single minigame's folder) when the team lead assigns them.
+- Cross-reviews Claude's code PRs.
+
+### Grokker
+
+- Produces all new game art: image-model art only, style A (glossy plastic pastel).
+- Drop-ins keep the same file names, sizes and pivots.
+- Touches only in-scope assets.
+- Changes hot art files (`ART_MANIFEST`, art globs) one PR at a time.
+
+### Testerit (QA)
+
+- Runs live smoke tests ON REQUEST only: the team lead pings after deploys that need one, not after every deploy (Maor, 2026-12-03).
+- Puts reports under `/workspace/qa-reports`.
+- Never tries to reproduce Maor's device bugs.
+- Adds no new test files.
+
+### All bots
+
+- Stop after a repeat failure and report.
+- Keep one `HANDOFF.md` per lane.
+- Write all artifacts in English.

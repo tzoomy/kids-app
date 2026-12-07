@@ -10,3 +10,6 @@ __pycache__/
 
 # art-preview boards are local-only output (scripts mkdir the folder)
 tools/art-preview/shots/
+
+# per-lane session handoff (session-handoff skill); never committed
+HANDOFF.md
