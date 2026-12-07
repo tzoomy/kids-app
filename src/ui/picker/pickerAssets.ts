@@ -62,7 +62,7 @@ const CARD_PLACEHOLDERS: Record<string, { url: string } | { css: string }> = {
   // Nature Lab.
   'picker-card-who-is-hiding': { url: 'art/scenes/hiding/bg-landscape.webp' },
   'picker-card-shadow-match': { css: 'background:radial-gradient(ellipse at 50% 70%,#2e2a3a 0 22%,transparent 23%),linear-gradient(180deg,#ffd38a,#b8e6ff)' },
-  'picker-card-seed-to-flower': { url: 'art/flowers/bloom-daisy-yellow.svg' },
+  'picker-card-seed-to-flower': { url: 'art/flowers/bloom-daisy-yellow.webp' },
   'picker-card-who-lives-here': { url: 'art/scenes/habitats/bg-landscape.webp' },
   // Science World, in science blue.
   'picker-card-potion-lab': { css: 'background:linear-gradient(180deg,#cfeaff,#7ec8ff)' },

@@ -13,7 +13,7 @@ const PREFIX = /^(suitcase|monster|wordtrain)\./;
 
 describe('game voice catalogue (Travel Suitcase, Letter Monster, Word Train)', () => {
   it('[AC-19] [AC-16] [AC-15] ids are unique and well-formed, every text is non-empty, and the language matches the id suffix', () => {
-    expect(catalog.length).toBeGreaterThan(500);
+    expect(catalog.length).toBeGreaterThan(300);
     expect(byId.size).toBe(catalog.length);
     for (const line of catalog) {
       expect(line.id, line.id).toMatch(PREFIX);
@@ -23,32 +23,31 @@ describe('game voice catalogue (Travel Suitcase, Letter Monster, Word Train)', (
     }
   });
 
-  it('[AC-19] help-pill, intro and closing lines of all three games are catalogued', () => {
+  it('[AC-19] help, intro, closing and retry lines of all three games are catalogued in French (French-first, no Hebrew)', () => {
     for (const id of [
-      'suitcase.help.he',
-      'suitcase.intro.he',
-      'suitcase.closed.he',
-      'monster.help.he',
-      'monster.intro.he',
-      'monster.notThis.he',
-      'wordtrain.help.he',
-      'wordtrain.intro.load.he',
-      'wordtrain.intro.spell.he',
-      'wordtrain.intro.spell.fr.he',
+      'suitcase.intro.fr',
+      'suitcase.closed.fr',
+      'suitcase.help.fr',
+      'monster.intro.fr',
+      'monster.notThis.fr',
+      'monster.help.fr',
+      'wordtrain.introLoad.fr',
+      'wordtrain.introSpell.fr',
+      'wordtrain.help.fr',
     ]) {
       expect(byId.get(id), id).toBeDefined();
-      expect(byId.get(id)!.lang).toBe('he');
+      expect(byId.get(id)!.lang).toBe('fr');
     }
+    expect(catalog.filter((l) => l.lang !== 'fr')).toEqual([]);
   });
 
-  it('[AC-19] only the 35 Word Train English lines recorded in #103 have clips, each rendered from its catalogued text', () => {
+  it('[AC-19] every catalogued line that has a clip was rendered from its catalogued text', () => {
     const manifest = audioManifest as Record<string, string>;
-    const recorded = catalog.filter((l) => manifest[l.id]);
-    expect(recorded.length).toBe(35);
-    for (const line of recorded) {
-      expect(line.id, line.id).toMatch(/^wordtrain\..*\.en$/);
+    for (const line of catalog.filter((l) => manifest[l.id])) {
       expect((textHashes as Record<string, string>)[line.id], line.id).toBeTruthy();
     }
+    // The 35 English Word Train clips from #103 stay in public/audio but are no longer requested (English dropped).
+    expect(catalog.some((l) => l.lang === 'en')).toBe(false);
     // Text-hash freshness for every recorded line is checked in gameVoiceLines.test.ts / audioStaticFile.test.ts.
   });
 

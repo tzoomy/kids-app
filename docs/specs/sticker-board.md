@@ -85,7 +85,7 @@ Profile → Art Studio building → `StickerBoardScene` → add, drag, draw (age
 | AC-11 | Age 5 save adds the board to the album (newest first, cap 12); the album view lists it and tapping a thumbnail loads it | 1 | unit, e2e | @single-orientation | `getStickerBoardInfo` |
 | AC-12 | Autosave per profile under `kids-app-stickers:<profileId>`; a reload restores the board; loading is defensive and profiles are isolated | 1 | unit, e2e | @single-orientation | `getStickerBoardInfo`, `seedStickerBoardState` |
 | AC-13 | Leisure follows the content mark: `earnsLeisure: false` neither earns nor spends; `true` earns through `LearningSession` only while time earning is enabled; never spends | 1 | unit | @single-orientation | |
-| AC-14 | Content and art contract: the content JSON validates; every sticker and background has a manifest key; every sticker is an SVG under 15 KB with no `<text>`, rasters, or external references; every background is an image-model WebP of at most 60 KB | 1 | unit | @single-orientation | |
+| AC-14 | Content and art contract: the content JSON validates; every sticker and background has a manifest key; every sticker is an SVG under 15 KB with no `<text>`, rasters, or external references (or a shared image-model WebP up to 60 KB); every background is an image-model WebP of at most 60 KB | 1 | unit | @single-orientation | |
 | AC-15 | Every tray, crayon, background, and tool button is at least 64 CSS px in both orientations | 1 | e2e | both | `getStickerBoardInfo` |
 | AC-16 | Touch, rotation, audible voice, and visuals on the tablet | 1 | device | both | |
 
@@ -113,3 +113,4 @@ Pass 2 polish, recorded clips, stamps and brushes beyond one round crayon, an er
 - 2026-11-13: first draft with the Pass 1 implementation (Gemini expert, continuous-development mode).
 - 2026-11-16 — Bug fix H1 (portrait audit): phone-portrait chrome reflow, recorded as open decision 4 (sizes below 64 px on phones only). — non-substantive pending the owner's answer (status unchanged)
 - 2026-12-05 — scene backgrounds replaced by image-model WebPs (approved by the owner, T-75): `sticker-board/{beach,jungle,space}-{landscape,portrait}.webp`; AC-14 checks backgrounds as WebPs; manifest keys unchanged, display code scales the art to the canvas — minor
+- 2026-12-05 — AC-14 also accepts a shared image-model WebP (≤ 60 KB): `sticker-flower` now points at the WebP tulip bloom (objects phase 1, batch b). — non-substantive (status unchanged)

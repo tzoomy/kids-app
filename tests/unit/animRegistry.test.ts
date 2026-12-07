@@ -19,7 +19,7 @@ import {
   sceneArtKey,
 } from '../../src/anim/artRegistry';
 import { fallbackAnchors, fallbackRigFor, planCharacterArt, FALLBACK_SIZE } from '../../src/anim/fallbackRig';
-import { assetUrl, isRasterArtUrl } from '../../src/anim/assetLoader';
+import { assetUrl, isRasterArtUrl, queueArtManifest } from '../../src/anim/assetLoader';
 import type { AnimalRig } from '../../src/anim/rigTypes';
 
 function part(key: string, extra: Partial<AnimalRig['parts'][string]> = {}) {
@@ -161,6 +161,28 @@ describe('assetUrl', () => {
     expect(isRasterArtUrl('art/scenes/hiding/bg-landscape.webp')).toBe(true);
     expect(isRasterArtUrl('art/scenes/puppet-stage/bg-landscape.svg')).toBe(false);
   });
+
+  it('queues SVGs at the manifest size and WebPs as plain images', () => {
+    const calls: string[] = [];
+    const scene = {
+      textures: { exists: () => false },
+      scale: { width: 1280, height: 800 },
+      load: {
+        svg: (key: string, url: string, size: { width: number; height: number }) => calls.push(`svg ${key} ${url} ${size.width}x${size.height}`),
+        image: (key: string, url: string) => calls.push(`image ${key} ${url}`),
+      },
+    } as unknown as Parameters<typeof queueArtManifest>[0];
+    const queued = queueArtManifest(
+      scene,
+      [
+        { key: 'prop-plate', url: 'art/props/plate.svg', width: 256, height: 256 },
+        { key: 'prop-sun', url: 'art/props/sun.webp', width: 384, height: 384 },
+      ],
+      '/',
+    );
+    expect(queued).toBe(2);
+    expect(calls).toEqual(['svg prop-plate /art/props/plate.svg 256x256', 'image prop-sun /art/props/sun.webp']);
+  });
 });
 
 describe('home and train lookups', () => {
@@ -191,5 +213,15 @@ describe('flower and item lookups', () => {
     expect(itemArtKey('sock')).toBe('item-sock');
     expect(propArtKey('garden-bed-back')).toBe('prop-bed');
     expect(propArtKey('suitcase-back')).toBe('prop-case');
+  });
+
+  it('resolves WebP flowers and props by path, preferring the WebP over an SVG', () => {
+    registerArtManifest([
+      { key: 'flower-bloom-daisy-red', url: 'art/flowers/bloom-daisy-red.webp', width: 340, height: 340 },
+      { key: 'prop-bush-svg', url: 'art/props/bush-round-back.svg', width: 360, height: 280 },
+      { key: 'prop-bush-webp', url: 'art/props/bush-round-back.webp', width: 630, height: 490 },
+    ]);
+    expect(flowerArtKey('bloom-daisy-red')).toBe('flower-bloom-daisy-red');
+    expect(propArtKey('bush-round-back')).toBe('prop-bush-webp');
   });
 });
