@@ -18,7 +18,7 @@ The script never prints the key. It waits 25 seconds between requests (~3 RPM) a
 
 1. Picnic high-frequency asks (`picnic.ask.one-each`, `missing`, `load.*`)
 2. Sorting Beds rules, switches, and words
-3. Memory card names (`memory.{item}.fr` from `src/content/memory-pairs.json`)
+3. Memory card names and relation sentences (`memory.*.fr`, listed in `game-lines.json` from the Memory game's own line builders)
 4. Picnic numbers
 5. Restaurant gaps (`countattr.*`, then two-item `pair.*`)
 6. Picnic add/sub asks
