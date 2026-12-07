@@ -73,6 +73,7 @@ import { localDayKey } from '../core/storage/dayKey';
 import { SpeechRecorder, type SpokenLine } from '../core/audio';
 import { gameRectToPageRect, type Rect } from '../testing/pageRect';
 import { activeReplayButton } from '../ui/gameReplayButton';
+import { installSceneBackdropHook } from './sceneBackdropHook';
 
 declare global {
   interface Window {
@@ -274,6 +275,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
   // One generic level scene per Workshop level config (src/content/workshop-levels/lNN.json), then the "you finished" end screen.
   for (const [level, key] of Object.entries(WORKSHOP_LEVEL_SCENES)) game.scene.add(key, new WorkshopLevelScene(Number(level)), false);
   game.scene.add('WorkshopFinishedScene', WorkshopFinishedScene, false);
+  installSceneBackdropHook(game);
 
   game.registry.set('appContext', context);
   installWorkshopLearningClock(game, context, getAppScreen);
