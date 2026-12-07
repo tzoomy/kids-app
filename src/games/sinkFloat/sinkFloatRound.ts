@@ -96,7 +96,7 @@ export function letsSeeLine(content: SinkOrFloatContent): SpeechRequest {
 /** French hud-help text, spoken and shown on the help card (device fr-FR TTS until a clip is recorded). */
 export const SINK_FLOAT_HELP_FR = {
   lineId: 'sinkFloat.help.fr',
-  text: "Choisis un objet et lâche-le dans l'eau pour découvrir s'il flotte ou s'il coule. Dans le jardin des grands, on devine d'abord s'il va flotter ou couler.",
+  text: "Touche un objet. Devine s'il flotte ou s'il coule, puis regarde-le tomber dans l'eau.",
 } as const;
 
 /** Result phrase in French ("Ça flotte !" / "Ça coule !"). */

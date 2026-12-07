@@ -5,26 +5,30 @@ Pass in progress: **1**
 
 > Written by the Gemini expert under the team lead's continuous-development mode (2026-11-14): build without stopping, take reversible defaults, and list them as pending owner decisions. The idea itself is owner-approved (`docs/WORLDS.md`, Language House, Word Train, 2026-11-13). This spec and every default below still need Maor's approval; see [Open decisions for the owner](#open-decisions-for-the-owner) and `docs/PENDING-DECISIONS.md`.
 
+> **French-first (2026-12-05, Maor via the team lead; supersedes every English / Hebrew statement below).** All kid-facing speech and on-screen text is French, for both age tracks, and English is dropped for now. Load mode (age 2, L1–L2) speaks French too: each object has a French name with its article (`objects[].fr`: "la pomme", "l'œuf"), and the load request, the name on a successful load and the redirect are `wordtrain.load.<id>.fr` ("Charge la pomme !"), `wordtrain.name.<id>.fr` ("La pomme !") and `wordtrain.other.<id>.fr` ("C'est la pomme !"). Spell mode uses only the French word bank. The round language is always `fr` (the scene passes `FRENCH_ONLY`; `resolveRoundLanguages` and the parent language setting are gone from this game) and every skill key is `language-house.word-train.fr`: Shai's earlier progress under `.en` is no longer used, so she restarts at L1. The English words, objects and frames stay in the content file unused. The Hebrew intros became French lines from `src/games/languageHouse/frenchLines.ts`, with no clip yet (device `fr-FR` TTS): `wordtrain.introLoad.fr` ("Chargeons le train !"), `wordtrain.introSpell.fr` ("Construisons un mot !"), help-card text `wordtrain.help.fr` and praise `lh.praise.0.fr`. The `linesHe` block of the content file is no longer played. The parent area and the menus stay Hebrew and are outside this spec. Read every `.en` load / name / other id and every `.he` intro id below as the French ids above.
+>
+> Bip help ladder (#183): help tap 1 speaks `vo-fr-game-word-train-hint` (catalog `helpTextFr`), tap 2 `vo-fr-game-word-train-hint-2` (`helpTextFr2`), tap 3 and later the Hebrew clip `vo-he-game-word-train-hint`; `wordtrain.help.fr` is the help-card text and is spoken only if that Hebrew clip is missing.
+
 ## Summary
 
-A little train waits at a station in the Language House. Age 2 hears an English word ("Load the apple!") and loads that object onto the wagon. Age 5 spells a short word in English or French (hat, sun, ball, pomme, fleur, banane): each wagon carries one letter, and the child drags or taps letter blocks onto the wagons. When the train is full it toots and chugs away, and comes back for the next word. There is **no failure state**: a different object or a letter that does not fit is named and gently goes back; nothing is lost.
+A little train waits at a station in the Language House. Age 2 hears a French word ("Charge la pomme !") and loads that object onto the wagon. Age 5 spells a short French word (pomme, fleur, banane): each wagon carries one letter, and the child drags or taps letter blocks onto the wagons. When the train is full it toots and chugs away, and comes back for the next word. There is **no failure state**: a different object or a letter that does not fit is named and gently goes back; nothing is lost.
 
 ## Learning goals
 
-- **Age 2:** English object words (receptive vocabulary): hear the word, find the object.
-- **Age 5:** spelling short words in English or French letter by letter (3 to 6 letters, including blends like sh, tr, st, sp, fl), letter names, and left-to-right order. From 2026-11-23 the ceiling is kindergarten-plus (5–6 letter words with 1–2 distractor blocks, then audio-only; L6–L8) and French words join the spelling bank (pending Maor decision). Age 2 is untouched.
+- **Age 2:** French object words (receptive vocabulary): hear the word, find the object.
+- **Age 5:** spelling short French words letter by letter (3 to 6 letters, including blends like sh, tr, st, sp, fl), letter names, and left-to-right order. From 2026-11-23 the ceiling is kindergarten-plus (5–6 letter words with 1–2 distractor blocks, then audio-only; L6–L8) and French words join the spelling bank (pending Maor decision). Age 2 is untouched.
 
 ## World and why
 
 - **World:** Language House (`language-house`), reached through the Language House game picker (a third card after Animal Restaurant and Kitchen Orchestra).
-- **Why:** Language House is for understanding words in English and French (`docs/WORLDS.md`, Language House, Word Train).
-- **Language:** **load mode (age 2, L1–L2) is English only** (team lead, 2026-11-14), whatever the parent's language setting: Shai still hears "Load the apple!" and his skill key stays `language-house.word-train.en`. **Spell mode (L3+) follows the parent's language setting** (English, French, or both, picked per round, like the other Language House games), and its adaptive skill key is `language-house.word-train.<lang>` of the round (`en` or `fr`). The language of a round is resolved by `resolveRoundLanguages`: when the English level is a load level the round is English on the English key; a French key that has dropped to a load level plays an English load round recorded on the French key. (2026-11-23, pending Maor decision; replaces the English-only default.)
+- **Why:** Language House is for understanding words in French (English dropped, 2026-12-05) (`docs/WORLDS.md`, Language House, Word Train).
+- **Language:** French only (French-first, 2026-12-05) in both modes and on both tracks; the skill key is `language-house.word-train.fr`. Earlier rule (English-only load, setting-driven spell) is superseded.
 
 ## Mechanic
 
 **Scene.** The reused Picnic Train countryside background with its track, the reused train engine (`train-engine`) on the track facing left, and new open cargo wagons (`word-train-wagon`) behind it. Every object, letter block and wagon is a tap or drag target of at least 64 CSS px in both orientations.
 
-**Load mode** (`extra.mode: "load"`, age 2). One empty wagon behind the engine and `extra.choiceCount` objects (2 or 3) on the platform. The voice asks in English ("Load the apple!"). Tap an object, or drag it onto the wagon:
+**Load mode** (`extra.mode: "load"`, age 2). One empty wagon behind the engine and `extra.choiceCount` objects (2 or 3) on the platform. The voice asks in French ("Charge la pomme !"). Tap an object, or drag it onto the wagon:
 
 - The asked-for object: `loaded`. It hops into the wagon, is named ("Apple!"), the train toots, chugs off to the left, and comes back with an empty wagon and a new request.
 - Another object: `other`. It wiggles, is named ("That's the ball!"), stays on the platform, and the request is repeated. The try is counted; nothing is lost.
@@ -45,7 +49,7 @@ Lowercase letters throughout (early-reading convention). On `extra.ghost: true` 
 
 **Idle hint.** After the track's `hintDelayMs` without input: load mode pulses the asked-for object and repeats the request; spell mode on `picture-audio` levels pulses the next right block and speaks its letter; on `audio-only` levels it only repeats the word.
 
-**Voice.** English lines (load mode and English spelling) and French lines (French spelling) with device TTS, one Hebrew intro line per language per visit (a feminine-singular French intro for French spelling), and the existing Hebrew praise clip on a star. The existing English clips are counting and colour phrases ("one apple"), not single words, so none are reused in Pass 1.
+**Voice.** French lines only, with device TTS: one French intro per mode per visit and the French praise line on a star.
 
 **Leave.** The HUD back button returns to the map at any time.
 
@@ -62,11 +66,11 @@ Lowercase letters throughout (early-reading convention). On `extra.ghost: true` 
 | 7 | spell | 5-letter words (blends included), no ghost, 2 distractors | picture-audio |
 | 8 | spell | 5–6-letter words (blends included), no ghost, 2 distractors | audio-only |
 
-- **Age 2:** start L1, min 1, **max L2** (loading only, English only). Pinned by a unit test: `{ start: 1, min: 1, max: 2 }`.
+- **Age 2:** start L1, min 1, **max L2** (loading only, French). Pinned by a unit test: `{ start: 1, min: 1, max: 2 }`.
 - **Age 5:** start L3, min 1, max **8** (was 5).
 - **Adaptive rules:** engine defaults.
 
-**Objects** (load mode, English only): apple, banana, carrot, ball, hat, book, egg, fish (all reused art).
+**Objects** (load mode, French names with articles in `objects[].fr`): apple, banana, carrot, ball, hat, book, egg, fish (all reused art).
 **Words** (spell mode, `words[]` with `lang`, ascii a–z only, all reused art; a word is a candidate for any level whose length range contains it):
 
 - English (34): 3 letters: hat, egg, sun, cup, key, pot; 4: ball, book, fish, pear, star, bowl, nail, coat; 5: apple, shirt, shoes, socks, teddy, train, stone, spoon, heart, plate, screw; 6: banana, carrot, cheese, cookie, orange, bottle, grapes, basket, flower. The original eight keep their ids.
@@ -96,15 +100,15 @@ Profile → tap the Language House building → picker (Word Train card) → pla
 | AC-04 | No failure state: only `asking`, `spelling` and `departing`; every input sequence keeps the word completable and never removes a placed letter or a star | 1 | unit | @single-orientation | |
 | AC-05 | Tap works as well as drag: a tapped block goes to the next empty wagon; a tapped object goes to the wagon | 1 | e2e+seed | @single-orientation | `getWordTrainInfo` |
 | AC-06 | Adaptive steps: load trials are clean on a first-pick load; spell trials are clean with no bounce and no hint; age 2 stays within L1–L2, age 5 starts at L3 | 1 | unit | @single-orientation | |
-| AC-07 | Load mode stays English only: every load line is `lang: "en"` and the skill key is `language-house.word-train.en` even when the setting is French or both (age 2 unchanged); spell mode follows the setting | 1 | unit, e2e+seed | @single-orientation | `seedLanguageSetting`, `getWordTrainInfo` |
-| AC-08 | Content validates: words are 3–6 lowercase ascii letters with a language and art; objects have art and English and Hebrew names; every level's word length range is satisfiable in every listed language and every choice count is satisfiable | 1 | unit | @single-orientation | |
+| AC-07 | French-first: every load / name / other line is `lang: "fr"` and the skill key is `language-house.word-train.fr` whatever the language setting (English, French or both) | 1 | unit, e2e+seed | @single-orientation | `seedLanguageSetting`, `getWordTrainInfo` |
+| AC-08 | Content validates: words are 3–6 lowercase ascii letters with a language and art; objects have art and English, French and Hebrew names; every level's word length range is satisfiable in every listed language and every choice count is satisfiable | 1 | unit | @single-orientation | |
 | AC-09 | Object, block and wagon targets are at least 64 CSS px and on screen in both orientations, in both modes | 1 | e2e | both | `getWordTrainInfo` |
 | AC-10 | Device check: touch drag, rotation mid-game, audible device-TTS English and French voice, visuals | 1 | device | both | |
 | AC-11 | Ceiling curve: L6–L8 appended (L1–L5 unchanged), `tracks.age2` pinned `{1,1,2}`, `tracks.age5` start 3 / max 8; L6–L8 plans (5-letter, 5–6-letter, 1–2 distractors, L8 audio-only); a 6-letter word is spellable | 1 | unit | @single-orientation | |
 | AC-12 | Word bank: expanded English bank plus curated French bank (ascii, art in the manifest, blends, every length 3–6), every spell level satisfiable in both languages, schema rejections; L6 journey spells a five-letter word | 1 | unit, e2e+seed | @single-orientation | `seedLanguageSetting`, `seedWordTrainLevel`, `getWordTrainInfo` |
-| AC-13 | French spelling: French intro, spell and word lines, standard French letter names, round language rule (load stays English), adaptive keys `.en` / `.fr`; a French L7 round is spelled with the French lines and the `.fr` key | 1 | unit, e2e+seed | @single-orientation | `seedLanguageSetting`, `seedWordTrainLevel`, `getWordTrainInfo`, `getSpokenLines` |
+| AC-13 | French spelling: French intro, spell and word lines, standard French letter names, the round language is always French, adaptive keys are `.fr` only; a French L7 round is spelled with the French lines and the `.fr` key | 1 | unit, e2e+seed | @single-orientation | `seedLanguageSetting`, `seedWordTrainLevel`, `getWordTrainInfo`, `getSpokenLines` |
 | AC-14 | L7 and L8 (5–6 wagons, 7–8 blocks): wagons and blocks are at least 64 CSS px, on screen and not overlapping in both orientations | 1 | e2e+seed | both | `seedWordTrainLevel`, `getWordTrainInfo` |
-| AC-15 | Voice catalogue: every line id the game can speak (load, English and French spelling, letters, intros, help) is enumerated with non-empty text | 1 | unit | @single-orientation | |
+| AC-15 | Voice catalogue: every line id the game can speak (French load, French spelling, letters, intros, help) is enumerated with non-empty text | 1 | unit | @single-orientation | |
 
 ## Art, animation, and audio
 
@@ -136,7 +140,7 @@ Only after Maor approves Pass 1: a station background, polished wagons and block
 
 ## Out of scope
 
-- French load mode (age 2 stays English only), accented letters in blocks, uppercase, words longer than 6 letters, phonics sounds (letter names only in Pass 1), free typing, characters riding the train.
+- Accented letters in blocks, uppercase, words longer than 6 letters, phonics sounds (letter names only in Pass 1), free typing, characters riding the train.
 
 ## Open decisions for the owner
 

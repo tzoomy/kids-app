@@ -79,19 +79,24 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'animal-lion-mouth-open', url: 'art/animals/lion/mouth-open.svg', width: 68, height: 48 },
   { key: 'animal-lion-mouth-hmm', url: 'art/animals/lion/mouth-hmm.svg', width: 68, height: 48 },
 
-  // Foods (256x256)
+  // Foods (256x256 display size; raster art is shown with setDisplaySize)
   { key: 'food-apple', url: 'art/foods/apple.webp', width: 256, height: 256 },
   { key: 'food-banana', url: 'art/foods/banana.webp', width: 256, height: 256 },
   { key: 'food-carrot', url: 'art/foods/carrot.webp', width: 256, height: 256 },
   { key: 'food-grapes', url: 'art/foods/grapes.webp', width: 256, height: 256 },
   { key: 'food-cheese', url: 'art/foods/cheese.webp', width: 256, height: 256 },
   { key: 'food-strawberry', url: 'art/foods/strawberry.webp', width: 256, height: 256 },
-  { key: 'food-broccoli', url: 'art/foods/broccoli.webp', width: 256, height: 256 },
+  { key: 'food-broccoli', url: 'art/foods/brocoli.webp', width: 256, height: 256 },
   { key: 'food-cookie', url: 'art/foods/cookie.webp', width: 256, height: 256 },
   { key: 'food-egg', url: 'art/foods/egg.webp', width: 256, height: 256 },
   { key: 'food-pear', url: 'art/foods/pear.webp', width: 256, height: 256 },
   { key: 'food-orange', url: 'art/foods/orange.webp', width: 256, height: 256 },
   { key: 'food-fish', url: 'art/foods/fish.webp', width: 256, height: 256 },
+  { key: 'food-pizza', url: 'art/foods/pizza.webp', width: 256, height: 256 },
+  { key: 'food-kiwi', url: 'art/foods/kiwi.webp', width: 256, height: 256 },
+  { key: 'food-honey', url: 'art/foods/miel.webp', width: 256, height: 256 },
+  { key: 'food-pineapple', url: 'art/foods/ananas.webp', width: 256, height: 256 },
+  { key: 'food-corn', url: 'art/foods/mais.webp', width: 256, height: 256 },
 
   // Props
   { key: 'prop-plate', url: 'art/props/plate.webp', width: 320, height: 140 },
@@ -109,10 +114,10 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'restaurant-counter', url: 'art/scenes/restaurant/counter.svg', width: 1280, height: 260 },
 
   // Nature Lab — Who's Hiding?
-  { key: 'prop-bush-round-back', url: 'art/props/bush-round-back.svg', width: 360, height: 280 },
-  { key: 'prop-bush-round-front', url: 'art/props/bush-round-front.svg', width: 360, height: 280 },
-  { key: 'prop-bush-tall-back', url: 'art/props/bush-tall-back.svg', width: 280, height: 360 },
-  { key: 'prop-bush-tall-front', url: 'art/props/bush-tall-front.svg', width: 280, height: 360 },
+  { key: 'prop-bush-round-back', url: 'art/props/bush-round-back.webp', width: 630, height: 490 },
+  { key: 'prop-bush-round-front', url: 'art/props/bush-round-front.webp', width: 630, height: 490 },
+  { key: 'prop-bush-tall-back', url: 'art/props/bush-tall-back.webp', width: 490, height: 630 },
+  { key: 'prop-bush-tall-front', url: 'art/props/bush-tall-front.webp', width: 490, height: 630 },
   { key: 'hiding-bg-landscape', url: 'art/scenes/hiding/bg-landscape.svg', width: 1280, height: 800 },
   { key: 'hiding-bg-portrait', url: 'art/scenes/hiding/bg-portrait.svg', width: 800, height: 1280 },
 
@@ -212,8 +217,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'animal-owl-mouth-open', url: 'art/animals/owl/mouth-open.svg', width: 68, height: 48 },
   { key: 'animal-owl-mouth-hmm', url: 'art/animals/owl/mouth-hmm.svg', width: 68, height: 48 },
   // Number Garden / Sorting Beds
-  { key: 'garden-bed-back', url: 'art/props/garden-bed-back.svg', width: 520, height: 260 },
-  { key: 'garden-bed-front', url: 'art/props/garden-bed-front.svg', width: 520, height: 260 },
+  { key: 'garden-bed-back', url: 'art/props/garden-bed-back.webp', width: 884, height: 442 },
+  { key: 'garden-bed-front', url: 'art/props/garden-bed-front.webp', width: 884, height: 442 },
   { key: 'rule-sign-post', url: 'art/props/rule-sign-post.svg', width: 280, height: 360 },
   { key: 'rule-sign-plaque', url: 'art/props/rule-sign-plaque.svg', width: 280, height: 360 },
   { key: 'rule-icon-color-red', url: 'art/props/rule-icon-color-red.webp', width: 264, height: 264 },
@@ -225,17 +230,17 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'rule-icon-size-small', url: 'art/props/rule-icon-size-small.webp', width: 264, height: 264 },
   { key: 'rule-icon-size-large', url: 'art/props/rule-icon-size-large.webp', width: 264, height: 264 },
 
-  { key: 'flower-stem-small', url: 'art/flowers/stem-small.svg', width: 160, height: 200 },
-  { key: 'flower-stem-large', url: 'art/flowers/stem-large.svg', width: 160, height: 280 },
-  { key: 'flower-bloom-tulip-red', url: 'art/flowers/bloom-tulip-red.svg', width: 256, height: 256 },
-  { key: 'flower-bloom-tulip-yellow', url: 'art/flowers/bloom-tulip-yellow.svg', width: 256, height: 256 },
-  { key: 'flower-bloom-tulip-blue', url: 'art/flowers/bloom-tulip-blue.svg', width: 256, height: 256 },
-  { key: 'flower-bloom-daisy-red', url: 'art/flowers/bloom-daisy-red.svg', width: 256, height: 256 },
-  { key: 'flower-bloom-daisy-yellow', url: 'art/flowers/bloom-daisy-yellow.svg', width: 256, height: 256 },
-  { key: 'flower-bloom-daisy-blue', url: 'art/flowers/bloom-daisy-blue.svg', width: 256, height: 256 },
-  { key: 'flower-bloom-round-red', url: 'art/flowers/bloom-round-red.svg', width: 256, height: 256 },
-  { key: 'flower-bloom-round-yellow', url: 'art/flowers/bloom-round-yellow.svg', width: 256, height: 256 },
-  { key: 'flower-bloom-round-blue', url: 'art/flowers/bloom-round-blue.svg', width: 256, height: 256 },
+  { key: 'flower-stem-small', url: 'art/flowers/stem-small.webp', width: 368, height: 460 },
+  { key: 'flower-stem-large', url: 'art/flowers/stem-large.webp', width: 368, height: 644 },
+  { key: 'flower-bloom-tulip-red', url: 'art/flowers/bloom-tulip-red.webp', width: 340, height: 340 },
+  { key: 'flower-bloom-tulip-yellow', url: 'art/flowers/bloom-tulip-yellow.webp', width: 340, height: 340 },
+  { key: 'flower-bloom-tulip-blue', url: 'art/flowers/bloom-tulip-blue.webp', width: 340, height: 340 },
+  { key: 'flower-bloom-daisy-red', url: 'art/flowers/bloom-daisy-red.webp', width: 340, height: 340 },
+  { key: 'flower-bloom-daisy-yellow', url: 'art/flowers/bloom-daisy-yellow.webp', width: 340, height: 340 },
+  { key: 'flower-bloom-daisy-blue', url: 'art/flowers/bloom-daisy-blue.webp', width: 340, height: 340 },
+  { key: 'flower-bloom-round-red', url: 'art/flowers/bloom-round-red.webp', width: 340, height: 340 },
+  { key: 'flower-bloom-round-yellow', url: 'art/flowers/bloom-round-yellow.webp', width: 340, height: 340 },
+  { key: 'flower-bloom-round-blue', url: 'art/flowers/bloom-round-blue.webp', width: 340, height: 340 },
 
   { key: 'number-garden-bg-landscape', url: 'art/scenes/number-garden/bg-landscape.svg', width: 1280, height: 800 },
   { key: 'number-garden-bg-portrait', url: 'art/scenes/number-garden/bg-portrait.svg', width: 800, height: 1280 },
@@ -299,11 +304,11 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'magnet-screw', url: 'art/magnet/screw.webp', width: 256, height: 256 },
   { key: 'magnet-bottle-cap', url: 'art/magnet/bottle-cap.webp', width: 256, height: 256 },
   // Seed to Flower (docs/specs/seed-to-flower.md) — Pass-1 plant stages and tools
-  { key: 'prop-seed', url: 'art/props/seed.svg', width: 160, height: 160 },
-  { key: 'prop-sprout', url: 'art/props/sprout.svg', width: 160, height: 200 },
-  { key: 'prop-flower-bud', url: 'art/props/flower-bud.svg', width: 160, height: 160 },
-  { key: 'prop-watering-can', url: 'art/props/watering-can.svg', width: 256, height: 256 },
-  { key: 'prop-sun', url: 'art/props/sun.svg', width: 256, height: 256 },
+  { key: 'prop-seed', url: 'art/props/seed.webp', width: 224, height: 224 },
+  { key: 'prop-sprout', url: 'art/props/sprout.webp', width: 368, height: 460 },
+  { key: 'prop-flower-bud', url: 'art/props/flower-bud.webp', width: 240, height: 240 },
+  { key: 'prop-watering-can', url: 'art/props/watering-can.webp', width: 384, height: 384 },
+  { key: 'prop-sun', url: 'art/props/sun.webp', width: 384, height: 384 },
   // Science World — Potion Lab (docs/specs/potion-lab.md)
   { key: 'prop-mixing-bowl', url: 'art/props/mixing-bowl.webp', width: 320, height: 240 },
   // Science World — Sink or Float (docs/specs/sink-or-float.md)

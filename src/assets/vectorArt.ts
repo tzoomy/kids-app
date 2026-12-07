@@ -256,21 +256,6 @@ export function drawFoodIcon(scene: Phaser.Scene, shape: string, color: string, 
         g.fillCircle(r * 0.2, r * 0.3, r * 0.07);
         break;
       }
-      case 'broccoli': {
-        g.fillStyle(colorOf('brown'), 1);
-        g.fillRoundedRect(-r * 0.16, r * 0.15, r * 0.32, r * 0.75, 6);
-        g.strokeRoundedRect(-r * 0.16, r * 0.15, r * 0.32, r * 0.75, 6);
-        g.fillStyle(c, 1);
-        ;[
-          [-r * 0.4, -r * 0.05],
-          [r * 0.4, -r * 0.05],
-          [0, -r * 0.5],
-        ].forEach(([dx, dy]) => {
-          g.fillCircle(dx, dy, r * 0.48);
-          g.strokeCircle(dx, dy, r * 0.48);
-        });
-        break;
-      }
       case 'cookie': {
         g.fillStyle(c, 1);
         g.fillCircle(0, 0, r);
@@ -283,13 +268,6 @@ export function drawFoodIcon(scene: Phaser.Scene, shape: string, color: string, 
           [r * 0.4, r * 0.35],
         ].forEach(([dx, dy]) => g.fillCircle(dx, dy, r * 0.12));
         friendlyFace(g, 0, 0, size * 0.85);
-        break;
-      }
-      case 'egg': {
-        g.fillStyle(c, 1);
-        g.fillEllipse(0, 0, r * 1.45, r * 1.9);
-        g.strokeEllipse(0, 0, r * 1.45, r * 1.9);
-        highlight(-r * 0.2, -r * 0.35, r * 0.4, r * 0.25);
         break;
       }
       case 'pear': {

@@ -185,30 +185,32 @@ describe('Word Train: levels, adaptive trials, voice lines and content', () => {
     expect(age5.level('en')).toBe(4);
   });
 
-  it('[AC-07] all English lines use lang "en" and exact spec lineIds; intros use lang "he"', () => {
+  it('[AC-07] French-first: intros and load / name / other lines are French with exact lineIds; spelling lines keep the word language', () => {
     expect(introLine(content, 'load')).toEqual({
-      lineId: 'wordtrain.intro.load.he',
-      lang: 'he',
-      text: content.linesHe.introLoad,
+      lineId: 'wordtrain.introLoad.fr',
+      lang: 'fr',
+      text: 'Chargeons le train !',
     });
     expect(introLine(content, 'spell')).toEqual({
-      lineId: 'wordtrain.intro.spell.he',
-      lang: 'he',
-      text: content.linesHe.introSpell,
+      lineId: 'wordtrain.introSpell.fr',
+      lang: 'fr',
+      text: 'Construisons un mot !',
     });
 
     for (const obj of content.objects) {
       const l = loadLine(content, obj.id);
       const n = nameLine(content, obj.id);
       const o = otherLine(content, obj.id);
-      expect(l).toEqual({ lineId: `wordtrain.load.${obj.id}.en`, lang: 'en', text: `Load the ${obj.en}!` });
+      expect(l).toEqual({ lineId: `wordtrain.load.${obj.id}.fr`, lang: 'fr', text: `Charge ${obj.fr} !` });
       expect(n).toEqual({
-        lineId: `wordtrain.name.${obj.id}.en`,
-        lang: 'en',
-        text: `${obj.en.charAt(0).toUpperCase()}${obj.en.slice(1)}!`,
+        lineId: `wordtrain.name.${obj.id}.fr`,
+        lang: 'fr',
+        text: `${obj.fr.charAt(0).toUpperCase()}${obj.fr.slice(1)} !`,
       });
-      expect(o).toEqual({ lineId: `wordtrain.other.${obj.id}.en`, lang: 'en', text: `That's the ${obj.en}!` });
+      expect(o).toEqual({ lineId: `wordtrain.other.${obj.id}.fr`, lang: 'fr', text: `C'est ${obj.fr} !` });
     }
+    expect(loadLine(content, 'apple').text).toBe('Charge la pomme !');
+    expect(nameLine(content, 'egg').text).toBe("L'œuf !");
 
     for (const w of content.words.filter((x) => x.lang === 'en')) {
       expect(spellLine(content, w.id)).toEqual({

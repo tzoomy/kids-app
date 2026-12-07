@@ -4,6 +4,7 @@ import type { LevelDescriptor, WordTrainContent, WordTrainObject, WordTrainWord 
 import type { TrialResult } from '../../core/adaptive';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
+import { fr } from '../languageHouse/frenchLines';
 import type { WordTrainEvent, WordTrainMode } from './wordTrainMachine';
 
 export interface WordTrainPlan {
@@ -104,28 +105,6 @@ export function pickLoadRound(
 /** The spelling bank of one language (English and French words live in the same content list). */
 export function wordsForLang(words: readonly WordTrainWord[], lang: Lang): WordTrainWord[] {
   return words.filter((w) => w.lang === lang);
-}
-
-/**
- * Resolves the language of one round. Load mode (age 2, and any level below the spell levels) is
- * English only whatever the parent setting; spell mode follows the setting. The adaptive skill key
- * is the one that holds the level (`skillLang`): the English key for load levels, the round's key
- * for spell levels, so Shai's stored progress and speech stay exactly as before.
- */
-export function resolveRoundLanguages(opts: {
-  settingLang: Lang;
-  /** Plan of the level on the English skill key. */
-  planEn: WordTrainPlan;
-  /** Plan of the level on the setting language's skill key. */
-  planSetting: WordTrainPlan;
-}): { roundLang: Lang; skillLang: Lang; plan: WordTrainPlan } {
-  if (opts.planEn.mode === 'load') {
-    return { roundLang: 'en', skillLang: 'en', plan: opts.planEn };
-  }
-  if (opts.planSetting.mode === 'load') {
-    return { roundLang: 'en', skillLang: opts.settingLang, plan: opts.planSetting };
-  }
-  return { roundLang: opts.settingLang, skillLang: opts.settingLang, plan: opts.planSetting };
 }
 
 /**
@@ -250,47 +229,39 @@ function linesFor(content: WordTrainContent, lang: Lang) {
   return lang === 'fr' ? content.linesFr : content.linesEn;
 }
 
-/**
- * Hebrew intro line for the start of a visit in load or spell mode. The French spell round has its own
- * Hebrew intro; English spell and load keep their original line ids.
- */
-export function introLine(content: WordTrainContent, mode: WordTrainMode, lang: Lang = 'en'): SpeechRequest {
-  if (mode === 'spell') {
-    return lang === 'fr'
-      ? { lineId: 'wordtrain.intro.spell.fr.he', lang: 'he', text: content.linesHe.introSpellFr }
-      : { lineId: 'wordtrain.intro.spell.he', lang: 'he', text: content.linesHe.introSpell };
-  }
-  return { lineId: 'wordtrain.intro.load.he', lang: 'he', text: content.linesHe.introLoad };
+/** French intro line for the start of a visit in load or spell mode (French-first: no English, no Hebrew). */
+export function introLine(_content: WordTrainContent, mode: WordTrainMode): SpeechRequest {
+  return fr(mode === 'spell' ? 'wordtrain.introSpell' : 'wordtrain.introLoad');
 }
 
-/** English load request: "Load the {word}!" (load mode is English only). */
+/** French load request: "Charge la pomme !" */
 export function loadLine(content: WordTrainContent, id: string): SpeechRequest {
   const obj = findObject(content, id);
   return {
-    lineId: `wordtrain.load.${obj.id}.en`,
-    lang: 'en',
-    text: content.linesEn.loadFrame.replace('{word}', obj.en),
+    lineId: `wordtrain.load.${obj.id}.fr`,
+    lang: 'fr',
+    text: content.linesFr.loadFrame.replace('{word}', obj.fr),
   };
 }
 
-/** English object name on successful load: "{Word}!" */
+/** French object name on successful load: "La pomme !" */
 export function nameLine(content: WordTrainContent, id: string): SpeechRequest {
   const obj = findObject(content, id);
-  const capitalised = obj.en.charAt(0).toUpperCase() + obj.en.slice(1);
+  const capitalised = obj.fr.charAt(0).toUpperCase() + obj.fr.slice(1);
   return {
-    lineId: `wordtrain.name.${obj.id}.en`,
-    lang: 'en',
-    text: content.linesEn.nameFrame.replace('{Word}', capitalised),
+    lineId: `wordtrain.name.${obj.id}.fr`,
+    lang: 'fr',
+    text: content.linesFr.nameFrame.replace('{Word}', capitalised),
   };
 }
 
-/** English gentle redirect when another object is tapped/dropped: "That's the {word}!" */
+/** French gentle redirect when another object is tapped/dropped: "C'est la pomme !" */
 export function otherLine(content: WordTrainContent, id: string): SpeechRequest {
   const obj = findObject(content, id);
   return {
-    lineId: `wordtrain.other.${obj.id}.en`,
-    lang: 'en',
-    text: content.linesEn.otherFrame.replace('{word}', obj.en),
+    lineId: `wordtrain.other.${obj.id}.fr`,
+    lang: 'fr',
+    text: content.linesFr.otherFrame.replace('{word}', obj.fr),
   };
 }
 
