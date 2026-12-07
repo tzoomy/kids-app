@@ -1,6 +1,6 @@
 # Team rules
 
-**This file is canonical: `CLAUDE.md` and `GEMINI.md` link here instead of duplicating, and an automated compliance audit checks work against it using session logs, `HANDOFF.md` files and PR history.**
+**This file is canonical and wins over `AGENTS.md` and every other rules file: `CLAUDE.md` and `GEMINI.md` link here instead of duplicating, and an automated compliance audit checks work against it using session logs, `HANDOFF.md` files and PR history.**
 
 Standing rules only, as of 2026-12-07.
 
