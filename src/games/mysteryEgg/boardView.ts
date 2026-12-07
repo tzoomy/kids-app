@@ -39,11 +39,14 @@ const following = new WeakSet<Phaser.Scene>();
 /** The scale each background had before covering, so a refit never compounds. */
 const baseScales = new WeakMap<Backdrop, { x: number; y: number }>();
 
-/** A background is whatever is centred on the board and at least as big as it (art layers, full-board dims). */
-function coverBackdrops(scene: Phaser.Scene): void {
-  const cover = backdropCoverScale(scene.scale.width, scene.scale.height);
-  for (const child of scene.children.list) {
-    const o = child as Backdrop;
+/**
+ * A background is whatever is centred on the board and at least as big as it (art layers, slide pictures, full-board dims).
+ * Overlays keep theirs in a container at the origin, whose children are in board coordinates too.
+ */
+function coverBackdrops(children: readonly unknown[], cover: number): void {
+  for (const child of children) {
+    const o = child as Backdrop & { list?: unknown[] };
+    if (o.list && o.x === 0 && o.y === 0 && o.scaleX === 1 && o.scaleY === 1) coverBackdrops(o.list, cover);
     if (o.x !== BOARD_CENTER.x || o.y !== BOARD_CENTER.y) continue;
     const base = baseScales.get(o) ?? { x: o.scaleX, y: o.scaleY };
     if (!(o.width * base.x >= BOARD.width - 1 && o.height * base.y >= BOARD.height - 1)) continue;
@@ -57,7 +60,7 @@ function coverBackdrops(scene: Phaser.Scene): void {
 function followBackdrops(scene: Phaser.Scene): void {
   if (following.has(scene) || !scene.events) return;
   following.add(scene);
-  const cover = (): void => coverBackdrops(scene);
+  const cover = (): void => coverBackdrops(scene.children.list, backdropCoverScale(scene.scale.width, scene.scale.height));
   scene.events.on('prerender', cover);
   scene.events.once('shutdown', () => {
     scene.events.off('prerender', cover);

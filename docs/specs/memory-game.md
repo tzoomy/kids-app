@@ -51,7 +51,7 @@ This pass ships **art slots**. A file loads once its id is listed in `src/conten
 
 ## Layout
 
-Game sizes are landscape only, at least 1280x800 with the screen's aspect (game-shell AC-33). The play cards are squares; the grid picks the column count that gives the biggest card and centres itself in the free area: below the kit's back-button row and left of Bip's column. No card overlaps another card or the kit buttons, and there is no minimum card size rule (Maor dropped the 72 px rule). The picker has one row beside the back button (pair counts and the two mode cards), the prompt, a full-width scrollable pair grid whose column count follows the width, and **התחלה** and **הפתעה** clear of Bip.
+Game sizes are landscape only, at least 1280x800 with the screen's aspect (game-shell AC-33). The play cards are squares; the grid picks the column count that gives the biggest card and centres itself in the free area: below the kit's back-button row and left of Bip's column. No card overlaps another card or the kit buttons, and there is no minimum card size rule (Maor dropped the 72 px rule). The picker has one row beside the back button and its DOM chips (pair counts and the two mode cards; with the time chips on, the counts drop to a second row), the prompt, a full-width scrollable pair grid whose column count follows the width, and **התחלה** and **הפתעה** clear of Bip.
 
 ## Leisure
 

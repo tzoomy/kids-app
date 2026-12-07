@@ -8,13 +8,15 @@ import { loadEggAssets } from '../games/mysteryEgg/eggAssetLoader';
 import { BUTTON, makeButton, type EggButton } from '../games/mysteryEgg/ui';
 import type { PickerGameId } from './picker/pickerModel';
 import { gameRectToPageRect, type Rect as PageRect } from '../testing/pageRect';
-import { Wiggler, bipHelp, createHelpLadder, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
+import { KIT_MARGIN_PX, Wiggler, bipHelp, createHelpLadder, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
 import { bindSceneBack } from '../game/backNav';
 import type { AppContext } from '../game/appContext';
 
 const DEPTH = 700;
 /** The letterboxed canvas's left page offset, read by `.shell-top-bar.is-kit` (shell.css) so the DOM bar clears the back button. */
 export const KIT_CANVAS_LEFT_VAR = '--kit-canvas-left';
+/** The back button's right edge measured from the canvas edge, CSS px; read by the same shell.css rule. */
+export const KIT_BACK_REACH_VAR = '--kit-back-reach';
 const BIP_ART_FRACTION = 0.92;
 
 export interface ChromeKitOptions {
@@ -67,7 +69,12 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
   const game = opts.gameId as PickerGameId;
 
   const syncCanvasInset = (): void => {
-    document.documentElement.style.setProperty(KIT_CANVAS_LEFT_VAR, `${Math.max(0, scene.game.canvas.getBoundingClientRect().left)}px`);
+    const box = scene.game.canvas.getBoundingClientRect();
+    const root = document.documentElement.style;
+    root.setProperty(KIT_CANVAS_LEFT_VAR, `${Math.max(0, box.left)}px`);
+    // How far the back button reaches from the canvas edge, in CSS px (it scales with the canvas).
+    const css = box.width > 0 && scene.scale.width > 0 ? box.width / scene.scale.width : 1;
+    root.setProperty(KIT_BACK_REACH_VAR, `${(KIT_MARGIN_PX + placement.back.size) * css}px`);
   };
 
   const fit = (): void => {

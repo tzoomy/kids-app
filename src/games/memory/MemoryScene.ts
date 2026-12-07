@@ -306,7 +306,7 @@ export class MemoryScene extends Phaser.Scene {
 
   private layoutPicker(): void {
     this.clearPicker();
-    const chrome = computePickerChrome(this.scale.width, this.scale.height, sceneKitPlacement(this));
+    const chrome = computePickerChrome(this.scale.width, this.scale.height, sceneKitPlacement(this), this.context.isTimeEarningEnabled());
     this.pickerChrome = chrome;
     const layer = this.add.container(0, 0).setDepth(DEPTH.ui);
     this.pickerLayer = layer;

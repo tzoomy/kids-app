@@ -78,32 +78,42 @@ export interface PickerChrome {
   start: { x: number; y: number; w: number; h: number };
 }
 
+/** How far right the DOM top bar beside the back button reaches: the star pill alone, or with the time chips too. */
+export const PICKER_HUD_RIGHT = { stars: 192, time: 420 } as const;
+
 /**
- * The top row beside the back button (pair counts, then the two mode cards), the prompt, a full-width scroll area and the two
- * action buttons. Only the action row has to keep out of Bip's corner.
+ * The top row beside the back button and its DOM chips (pair counts, then the two mode cards), the prompt, a full-width scroll
+ * area and the two action buttons. When the time chips leave no room, the counts drop to a second row with the prompt beside
+ * them. Only the action row has to keep out of Bip's corner.
  */
-export function computePickerChrome(width: number, height: number, kit: KitPlacement): PickerChrome {
+export function computePickerChrome(width: number, height: number, kit: KitPlacement, timeChips = false): PickerChrome {
   const right = width - SIDE;
-  const rowLeft = kit.back.x + kit.back.size / 2 + KIT_GAP;
+  const rowLeft = Math.max(kit.back.x + kit.back.size / 2 + KIT_GAP, timeChips ? PICKER_HUD_RIGHT.time : PICKER_HUD_RIGHT.stars);
   const rowY = kit.back.y;
 
   const countSize = 64;
-  const countGap = 12;
+  const countGap = 10;
   const countsW = MEMORY_PAIR_COUNTS.length * countSize + (MEMORY_PAIR_COUNTS.length - 1) * countGap;
-  const modeGap = 16;
-  const groupGap = 24;
+  const modeGap = 12;
+  const groupGap = 16;
   const modeH = 56;
-  const modeW = Math.min(260, (right - rowLeft - countsW - groupGap - modeGap) / 2);
-  const x0 = rowLeft + (right - rowLeft - (countsW + groupGap + 2 * modeW + modeGap)) / 2;
-  const counts = MEMORY_PAIR_COUNTS.map((count, i) => ({ count, x: x0 + countSize / 2 + i * (countSize + countGap), y: rowY, size: countSize }));
-  const relatedX = x0 + countsW + groupGap + modeW / 2;
+  const oneRow = right - rowLeft >= countsW + groupGap + 2 * 220 + modeGap;
+  const modeW = Math.min(260, (right - rowLeft - modeGap - (oneRow ? countsW + groupGap : 0)) / 2);
+  // One row: centred after the chips. Two rows: the mode cards keep to the right, clear of the chips.
+  const modesW = 2 * modeW + modeGap;
+  const countsX = oneRow ? rowLeft + (right - rowLeft - (countsW + groupGap + modesW)) / 2 : (width - countsW) / 2;
+  const countsY = oneRow ? rowY : rowY + kit.back.size / 2 + 8 + countSize / 2;
+  const relatedX = (oneRow ? countsX + countsW + groupGap : right - modesW) + modeW / 2;
+  const counts = MEMORY_PAIR_COUNTS.map((count, i) => ({ count, x: countsX + countSize / 2 + i * (countSize + countGap), y: countsY, size: countSize }));
   const modes = {
     identical: { x: relatedX + modeW + modeGap, y: rowY, w: modeW, h: modeH },
     related: { x: relatedX, y: rowY, w: modeW, h: modeH },
   };
 
   const promptFont = 28;
-  const promptY = rowY + kit.back.size / 2 + 8 + promptFont / 2;
+  const prompt = oneRow
+    ? { x: width / 2, y: rowY + kit.back.size / 2 + 8 + promptFont / 2, font: promptFont }
+    : { x: (countsX + countsW + right) / 2, y: countsY, font: promptFont };
 
   const btnH = 72;
   const btnW = 280;
@@ -112,11 +122,11 @@ export function computePickerChrome(width: number, height: number, kit: KitPlace
   const surprise = { x: mid - 12 - btnW / 2, y: cy, w: btnW, h: btnH };
   const start = { x: mid + 12 + btnW / 2, y: cy, w: btnW, h: btnH };
 
-  const scrollTop = promptY + promptFont / 2 + 12;
+  const scrollTop = (oneRow ? prompt.y + promptFont / 2 : countsY + countSize / 2) + 12;
   const scrollBottom = cy - btnH / 2 - 12;
   return {
     modes,
-    prompt: { x: width / 2, y: promptY, font: promptFont },
+    prompt,
     counts,
     scroll: { x: SIDE, y: scrollTop, width: width - 2 * SIDE, height: scrollBottom - scrollTop },
     surprise,

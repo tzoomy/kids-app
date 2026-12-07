@@ -10,7 +10,7 @@ import path from 'node:path';
 import { coverRect, mirrorTiles, pickBackdropLayers } from '../../src/ui/sceneBackdrop';
 import { installFullscreenOnTap, shouldRequestFullscreen } from '../../src/ui/fullscreen';
 import { baseSizeFor } from '../../src/game/baseSize';
-import { backdropCoverScale } from '../../src/games/mysteryEgg/boardView';
+import { backdropCoverScale, fitBoard } from '../../src/games/mysteryEgg/boardView';
 import { installSceneBackdropHook } from '../../src/game/sceneBackdropHook';
 import { SceneBackdrop, mountSceneBackdrop } from '../../src/ui/sceneBackdrop';
 
@@ -332,6 +332,32 @@ describe('game-shell edge-to-edge backdrop and fullscreen', () => {
     expect(backdropCoverScale(1280, 800)).toBe(1);
     expect(backdropCoverScale(1334, 800)).toBeCloseTo(1334 / 1280, 6);
     expect(backdropCoverScale(1280, 853)).toBeCloseTo(853 / 800, 6);
+  });
+
+  it('[AC-35] fitBoard covers board backgrounds, also inside an overlay container, and leaves smaller art alone', () => {
+    const node = (x: number, y: number, width: number, height: number) => ({
+      x, y, width, height, scaleX: 1, scaleY: 1,
+      setScale(sx: number, sy: number) { this.scaleX = sx; this.scaleY = sy; },
+    });
+    const bg = node(640, 400, 1280, 800);
+    const slide = node(640, 400, 1280, 800);
+    const prop = node(640, 400, 200, 200);
+    const overlay = { ...node(0, 0, 0, 0), list: [slide] };
+    const handlers: Record<string, () => void> = {};
+    const scene = {
+      cameras: { main: { setZoom() {}, centerOn() {}, setBackgroundColor() {} } },
+      scale: { width: 1334, height: 800 },
+      children: { list: [bg, prop, overlay] },
+      events: { on: (e: string, fn: () => void) => (handlers[e] = fn), once() {}, off() {} },
+    };
+    fitBoard(scene as never, '#000000');
+    handlers.prerender!();
+    handlers.prerender!(); // never compounds
+    const cover = 1334 / 1280;
+    expect(bg.scaleX).toBeCloseTo(cover, 6);
+    expect(slide.scaleX).toBeCloseTo(cover, 6);
+    expect(prop.scaleX).toBe(1);
+    expect(overlay.scaleX).toBe(1);
   });
 
   it('[AC-35] the backdrop hook waits for the scene manager (not the DOM boot) and then feeds the backdrop from scene start', () => {

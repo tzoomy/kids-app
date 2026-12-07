@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { kitPlacement } from '@/ui/chromeKit';
 import { MEMORY_PAIR_COUNTS } from '@/games/memory/deck';
-import { computeMemoryGrid, computePickerChrome, computePickerSlots } from '@/games/memory/layout';
+import { PICKER_HUD_RIGHT, computeMemoryGrid, computePickerChrome, computePickerSlots } from '@/games/memory/layout';
 
 /** The game sizes of the three tablet shapes (game-shell AC-33). */
 const SIZES = [
@@ -56,6 +56,23 @@ describe('memory-game layout', () => {
       const bip = box(kit.bip.x, kit.bip.y, kit.bip.size);
       const scroll: Box = { left: chrome.scroll.x, top: chrome.scroll.y, right: chrome.scroll.x + chrome.scroll.width, bottom: chrome.scroll.y + chrome.scroll.height };
       for (const r of [scroll, rect(chrome.start), rect(chrome.surprise)]) expect(overlap(r, bip), size.name).toBe(false);
+    }
+  });
+
+  it('[AC-09] the top row starts after the DOM chips; with the time chips on, the counts drop to a second row', () => {
+    for (const size of SIZES) {
+      const kit = kitPlacement({ gameWidth: size.width, gameHeight: size.height });
+      for (const timeChips of [false, true]) {
+        const chrome = computePickerChrome(size.width, size.height, kit, timeChips);
+        const chipsRight = timeChips ? PICKER_HUD_RIGHT.time : PICKER_HUD_RIGHT.stars;
+        const inRow = [rect(chrome.modes.related), ...chrome.counts.map((c) => box(c.x, c.y, c.size))].filter((b) => b.top < kit.back.y + kit.back.size / 2);
+        for (const b of inRow) expect(b.left, `${size.name} time=${timeChips}`).toBeGreaterThanOrEqual(chipsRight);
+        expect(chrome.counts[0].y === kit.back.y, `${size.name} time=${timeChips}`).toBe(!timeChips);
+        for (const c of chrome.counts) {
+          expect(c.x + c.size / 2).toBeLessThanOrEqual(size.width - 24);
+          expect(c.y + c.size / 2).toBeLessThanOrEqual(chrome.scroll.y);
+        }
+      }
     }
   });
 

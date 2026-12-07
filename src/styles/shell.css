@@ -187,9 +187,14 @@ body {
 }
 
 .shell-top-bar.is-kit {
-  /* The chrome kit's back button (96 CSS px, 22 px from the CANVAS edge) owns the top-left corner: the bar starts to its right.
-     --kit-canvas-left is the letterboxed canvas's left offset in the page, kept by the kit overlay (chromeKitOverlay.ts). */
-  left: calc(max(var(--kit-canvas-left, 0px) + 22px, env(safe-area-inset-left)) + 96px + 12px);
+  /* The chrome kit's back button owns the top-left corner: the bar starts to its right and only takes the room its chips need.
+     Both variables are kept by the kit overlay (chromeKitOverlay.ts): the canvas's left offset and the button's reach from it. */
+  left: calc(max(var(--kit-canvas-left, 0px), env(safe-area-inset-left)) + var(--kit-back-reach, 88px) + 12px);
+  right: auto;
+}
+
+.shell-top-bar.is-kit .shell-progress {
+  width: 120px;
 }
 
 .shell-top-bar.is-centered {
