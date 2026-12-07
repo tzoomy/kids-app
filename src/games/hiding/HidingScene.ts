@@ -4,7 +4,7 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, HidingAnimal } from '../../content/schema';
 import { Character } from '../../anim/Character';
-import { Juice, fxTextureKey } from '../../anim/juice';
+import { Juice, addFxImage } from '../../anim/juice';
 import { ANIM_PROFILE } from '../../anim/profiles';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
@@ -870,7 +870,7 @@ export class HidingScene extends Phaser.Scene {
       finish();
       return;
     }
-    const star = this.add.image(fromX, fromY, fxTextureKey(this, 'star')).setDepth(DEPTH.flying).setScale(0.9);
+    const star = addFxImage(this, fromX, fromY, 'star', 0.9).setDepth(DEPTH.flying);
     void flyArc(this, star, target.x, target.y, { duration: 650, height: 120, endScale: 0.55, spin: 180 }).then(() => {
       if (star.scene) star.destroy();
       finish();

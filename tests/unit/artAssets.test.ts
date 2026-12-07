@@ -133,8 +133,9 @@ describe('real art manifest', () => {
       expect(entry, key).toBeDefined();
       return entry!;
     });
-    expect([entries[1].width, entries[1].height]).toEqual([entries[0].width, entries[0].height]);
-    expect([entries[2].width, entries[2].height]).toEqual([entries[0].width, entries[0].height]);
+    // Back/front are the 500x384 WebP redo (same 520x400 aspect as the legacy single-layer SVG).
+    expect([entries[2].width, entries[2].height]).toEqual([entries[1].width, entries[1].height]);
+    expect(entries[1].width / entries[1].height).toBeCloseTo(entries[0].width / entries[0].height, 1);
     expect(propArtKey('flower-basket')).toBe('flower-basket');
     expect(propArtKey('flower-basket-back')).toBe('flower-basket-back');
     expect(propArtKey('flower-basket-front')).toBe('flower-basket-front');

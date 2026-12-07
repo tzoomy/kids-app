@@ -1,6 +1,8 @@
 {
   "id": "sticker-board",
   "world": "art-studio",
+  "helpTextFr": "Choisis un autocollant, pose-le sur le tableau et fais-le glisser où tu veux !",
+  "helpTextFr2": "Touche un autocollant pour l'ajouter sur le tableau, puis fais-le glisser. Tu peux aussi dessiner avec ton doigt !",
   "earnsLeisure": false,
   "defaultBackground": "space",
   "defaultColor": "red",

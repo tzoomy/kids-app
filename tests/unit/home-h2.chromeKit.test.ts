@@ -120,8 +120,8 @@ function ladderDeps(over: Partial<BipHelpDeps> & Pick<BipHelpDeps, 'audio' | 'wi
     lineId: 'vo-he-game-shadow-match-hint',
     text: 'he text',
     fr: [
-      { lineId: 'shadow.help.fr', text: 'fr 1' },
-      { lineId: 'shadow.help.fr.2', text: 'fr 2' },
+      { lineId: 'vo-fr-game-shadow-match-hint', text: 'fr 1' },
+      { lineId: 'vo-fr-game-shadow-match-hint-2', text: 'fr 2' },
     ],
     ladder,
     ladderKey: 'g',
@@ -130,8 +130,8 @@ function ladderDeps(over: Partial<BipHelpDeps> & Pick<BipHelpDeps, 'audio' | 'wi
   };
 }
 
-describe('[AC-03] help ladder', () => {
-  test('[AC-03] createHelpLadder: steps 1, 2, 3, 3; another key or a pause of idleMs starts over; reset starts over', () => {
+describe('[AC-16] help ladder', () => {
+  test('[AC-16] createHelpLadder: steps 1, 2, 3, 3; another key or a pause of idleMs starts over; reset starts over', () => {
     let t = 0;
     const l = createHelpLadder({ idleMs: 1000, now: () => t });
     expect([l.next('a'), l.next('a'), l.next('a'), l.next('a')]).toEqual([1, 2, 3, 3]);
@@ -152,8 +152,8 @@ describe('[AC-03] bipHelp, the French-first ladder', () => {
     const d = ladderDeps({ audio: { play }, wiggle });
     for (let i = 0; i < 4; i++) await bipHelp(d);
     expect(wiggle).toHaveBeenCalledTimes(4);
-    expect(play).toHaveBeenNthCalledWith(1, { lineId: 'shadow.help.fr', lang: 'fr', text: 'fr 1' });
-    expect(play).toHaveBeenNthCalledWith(2, { lineId: 'shadow.help.fr.2', lang: 'fr', text: 'fr 2' });
+    expect(play).toHaveBeenNthCalledWith(1, { lineId: 'vo-fr-game-shadow-match-hint', lang: 'fr', text: 'fr 1' });
+    expect(play).toHaveBeenNthCalledWith(2, { lineId: 'vo-fr-game-shadow-match-hint-2', lang: 'fr', text: 'fr 2' });
     expect(play).toHaveBeenNthCalledWith(3, { lineId: 'vo-he-game-shadow-match-hint', lang: 'he', text: 'he text' });
     expect(play.mock.calls[2]).toEqual(play.mock.calls[3]);
   });
@@ -189,7 +189,7 @@ describe('[AC-03] bipHelp, the game is told when the hint takes the floor', () =
     expect(play).not.toHaveBeenCalled();
     allowed = true;
     await bipHelp(d);
-    expect(play.mock.calls[0]![0]).toMatchObject({ lineId: 'shadow.help.fr', lang: 'fr' });
+    expect(play.mock.calls[0]![0]).toMatchObject({ lineId: 'vo-fr-game-shadow-match-hint', lang: 'fr' });
   });
 });
 

@@ -82,7 +82,8 @@ export class SlideOverlay {
     else this.showCurrent();
   }
 
-  private skip(): void {
+  /** The skip button's handler; also system Back on the hub while slides show (docs/specs/home-workshop.md AC-21). */
+  skip(): void {
     if (this.closed) return;
     this.stopVoice();
     this.player.skip();
