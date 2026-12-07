@@ -400,11 +400,12 @@ export class PicnicScene extends Phaser.Scene {
     return { x: this.layout.originX - this.layout.offsetX, y: 0, scale: 1 };
   }
 
-  /** Where the train sits while it is only looked at (load, answer): the whole train, scaled to fit the screen. */
+  /** Where the train sits while it is only looked at (load, answer): the whole train, scaled to fit the screen, wheels kept on the track. */
   private overviewTransform(): { x: number; y: number; scale: number } {
     const { width } = this.scale;
     const scale = Math.min(1, (width - 32) / this.layout.contentWidth);
-    return { x: (width - this.layout.contentWidth * scale) / 2, y: this.layout.trainTop * (1 - scale), scale };
+    const wheelLine = this.layout.trainTop + this.layout.trainHeight;
+    return { x: (width - this.layout.contentWidth * scale) / 2, y: wheelLine * (1 - scale), scale };
   }
 
   private clearTrainScene(): void {
@@ -534,7 +535,10 @@ export class PicnicScene extends Phaser.Scene {
     const n = plan.scaffold.tally;
     const filled = plan.task === 'load' ? round.loaded : round.servedCount;
     const { width, height } = this.scale;
-    const y = trainBand(width, height).below - 22;
+    // Above the shelf or the number cards, or above the passengers when neither is shown (one each).
+    const rows = plan.task === 'load' ? this.layout.shelf.slots : plan.task === 'missing' ? cardRects(width, height, plan.size - 1) : [];
+    const band = trainBand(width, height);
+    const y = Math.max(band.itemsTop + 10, (rows.length > 0 ? Math.min(...rows.map((r) => r.y)) : band.itemsBottom) - 22);
     const gap = 30;
     const left = width / 2 - ((n - 1) * gap) / 2;
     for (let i = 0; i < n; i++) {
