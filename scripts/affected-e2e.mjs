@@ -262,8 +262,8 @@ export const WORLD_PATHS = [
     specPrefix: 'potion-lab',
     extraSpecs: ['tests/e2e/science-world.map.spec.ts'],
     extraMatch: [
-      /^public\/art\/props\/mixing-bowl\.svg$/,
-      /^public\/art\/palette\/pot-(red|yellow|blue)\.svg$/,
+      /^public\/art\/props\/mixing-bowl\.(svg|webp)$/,
+      /^public\/art\/palette\/pot-(red|yellow|blue)\.(svg|webp)$/,
       /^tests\/unit\/potion-lab[^/]*$/,
     ],
   },

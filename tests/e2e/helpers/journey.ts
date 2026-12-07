@@ -538,7 +538,7 @@ export async function waitForRoundReady(page: Page): Promise<RoundInfo> {
 /** Converts a game-coordinate point to a page (client) pixel position using the canvas bounding box. */
 export async function gameClientPoint(page: Page, x: number, y: number): Promise<{ cx: number; cy: number }> {
   const size = await callHook<{ width: number; height: number }>(page, 'getGameSize');
-  const box = await page.locator('canvas').boundingBox();
+  const box = await page.locator('#game-root canvas').boundingBox();
   if (!box) throw new Error('no canvas');
   return { cx: box.x + (x / size.width) * box.width, cy: box.y + (y / size.height) * box.height };
 }

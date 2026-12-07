@@ -67,7 +67,7 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
 /** Page px of a board point (the board is 1280x800, letterboxed in the canvas): from two socket rects of the snapshot. */
 async function boardToPage(page: Page, board: { x: number; y: number }): Promise<{ x: number; y: number }> {
   return page.evaluate(({ x, y }) => {
-    const canvas = document.querySelector('canvas') as HTMLCanvasElement;
+    const canvas = document.querySelector('#game-root canvas') as HTMLCanvasElement;
     const r = canvas.getBoundingClientRect();
     const s = Math.min(r.width / 1280, r.height / 800);
     return { x: r.left + (r.width - 1280 * s) / 2 + x * s, y: r.top + (r.height - 800 * s) / 2 + y * s };
