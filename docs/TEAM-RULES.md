@@ -36,7 +36,7 @@ Standing rules only, as of 2026-12-07.
 - All efforts are HIGH. No medium or low.
 - Rulesets, both approved by Maor on 2026-12-07: [Claude](model-effort-claude.md), [Gemini](model-effort-gemini.md).
 - Claude summary:
-  - `sonnet`: implementation, level JSON, merges, handoff.
+  - `sonnet`: implementation, level JSON, handoff.
   - `opus`: engine, debugging, planning.
   - `haiku`: the pinned Explore subagent.
 

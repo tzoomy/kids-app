@@ -50,7 +50,7 @@ The full cycle is in `docs/PROCESS.md`. In short:
 
 ## Cross-review and merge
 
-- **Cross-review replaces Maor's PR approval.** The Gemini expert reviews Claude's PRs with `agy` (`gemini-4-hydrogen-high` by default); Claude reviews the Gemini expert's PRs with Claude Code. It is a full review of the diff against the spec, not a partial one. The author is never the sole reviewer.
+- **Cross-review replaces Maor's PR approval.** The Gemini expert reviews Claude's PRs with `agy` (`gemini-4-neon-high` by default); Claude reviews the Gemini expert's PRs with Claude Code. It is a full review of the diff against the spec, not a partial one. The author is never the sole reviewer.
 - The reviewer posts the verdict as a PR comment: **APPROVE**, or a list of blocking issues. The comment is the record; saving a copy in `docs/reviews/` is optional. Remove the review worktree after the review.
 - **Merge.** The team lead merges after the cross-review posts APPROVE on the PR and CI is green; Maor decides product questions, new games, force-push and disagreements.
 - **Force-push.** No force-push (including `--force-with-lease`) without Maor's approval; merge `main` into your branch instead. Never force-push `main`.
