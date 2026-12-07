@@ -300,12 +300,94 @@ test.describe('magic magnet', () => {
     assertTargetsOnScreen(page, info);
   });
 
-  test('[AC-09] level 3 (5 objects): magnet, object and prediction-button targets are at least 64 CSS px and on screen in both orientations', async ({ page }) => {
-    const info = await enterMagicMagnet(page, 'profile-b', 3);
-    expect(info.level).toBe(3);
+  test('[AC-09] level 4 (5 objects): magnet, object and prediction-button targets are at least 64 CSS px and on screen in both orientations', async ({ page }) => {
+    const info = await enterMagicMagnet(page, 'profile-b', 4);
+    expect(info.level).toBe(4);
     expect(info.phase).toBe('predicting');
     expect(info.objects).toHaveLength(5);
     expect(info.buttons).not.toBeNull();
     assertTargetsOnScreen(page, info);
+  });
+
+  test('[AC-13] level 5 (6 objects): magnet and all 6 object targets are at least 64 CSS px and on screen in both orientations', async ({ page }) => {
+    const info = await enterMagicMagnet(page, 'profile-b', 5);
+    expect(info.level).toBe(5);
+    expect(info.mode).toBe('collect');
+    expect(info.objects).toHaveLength(6);
+    assertTargetsOnScreen(page, info);
+  });
+
+  test('[AC-11] @single-orientation odd mode (seeded L3): non-odd touch has no penalty; touching the odd object awards a star', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    const info = await enterMagicMagnet(page, 'profile-b', 3);
+    expect(info.level).toBe(3);
+    expect(info.mode).toBe('odd');
+    expect(info.phase).toBe('exploring');
+    expect(info.objects).toHaveLength(4);
+
+    const metals = info.objects.filter((o) => o.metal);
+    const nonMetals = info.objects.filter((o) => !o.metal);
+    expect(metals.length === 1 || nonMetals.length === 1).toBe(true);
+    const oddObj = metals.length === 1 ? metals[0] : nonMetals[0];
+    const nonOddObj = metals.length === 1 ? nonMetals[0] : metals[0];
+
+    const starsBefore = await readStarCount(page);
+    const balanceBefore = await readBalanceSec(page);
+
+    // Tap a non-odd object: round stays in exploring with no lost star or balance.
+    await tapRect(page, nonOddObj.rect);
+    await waitForMagnet(
+      page,
+      (i) => i.ready && i.phase === 'exploring' && i.lastEvent !== null,
+      'non-odd touch did not complete',
+    );
+    expect(await readStarCount(page)).toBe(starsBefore);
+    expect(await readBalanceSec(page)).toBeGreaterThanOrEqual(balanceBefore);
+
+    // Tap the odd object: awards a star.
+    const fresh = await waitForMagnetReady(page);
+    const targetOdd = fresh.objects.find((o) => o.id === oddObj.id)!;
+    await tapRect(page, targetOdd.rect);
+    await expect.poll(() => readStarCount(page), { timeout: 10_000 }).toBe(starsBefore + 1);
+  });
+
+  test('[AC-12] @single-orientation collect mode (seeded L5): non-metal wiggles without penalty; collecting all metals awards a star', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(60_000);
+    let info = await enterMagicMagnet(page, 'profile-b', 5);
+    expect(info.level).toBe(5);
+    expect(info.mode).toBe('collect');
+    expect(info.objects).toHaveLength(6);
+
+    const metals = info.objects.filter((o) => o.metal);
+    const nonMetal = info.objects.find((o) => !o.metal)!;
+    expect(metals.length).toBeGreaterThanOrEqual(3);
+
+    const starsBefore = await readStarCount(page);
+    const balanceBefore = await readBalanceSec(page);
+
+    await tapRect(page, nonMetal.rect);
+    await waitForMagnet(
+      page,
+      (i) => i.ready && i.lastEvent === 'wiggled',
+      'non-metal touch in collect mode did not wiggle',
+    );
+    expect(await readStarCount(page)).toBe(starsBefore);
+    expect(await readBalanceSec(page)).toBeGreaterThanOrEqual(balanceBefore);
+
+    for (const m of metals) {
+      info = await waitForMagnetReady(page);
+      const target = info.objects.find((o) => o.id === m.id)!;
+      await tapRect(page, target.rect);
+      if (m !== metals[metals.length - 1]) {
+        await waitForMagnet(
+          page,
+          (i) => i.objects.some((o) => o.id === m.id && o.stuck),
+          `metal ${m.id} did not stick`,
+        );
+      }
+    }
+
+    await expect.poll(() => readStarCount(page), { timeout: 10_000 }).toBe(starsBefore + 1);
   });
 });
