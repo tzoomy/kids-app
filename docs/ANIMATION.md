@@ -59,7 +59,7 @@ export const ANIMAL_ART_KINDS: string[];
 
 ### Foods, plates, scene, FX
 
-- Foods: `public/art/foods/{id}.svg`, 256 x 256, centered, for ids `apple banana carrot grapes cheese strawberry broccoli cookie egg pear orange fish` (same ids as `src/content/games/animal-restaurant.json`; `color`/`shape` there stay as metadata).
+- Foods: image-model WebPs `public/art/foods/{id}.webp` (<=60KB, precached), shown at a 256 x 256 manifest size with `setDisplaySize`, for ids `apple banana carrot grapes cheese strawberry cookie egg pear orange fish` (same ids as `src/content/games/animal-restaurant.json`; `color`/`shape` there stay as metadata). Broccoli and the ending foods use French file names (`brocoli`, `pizza`, `kiwi`, `miel`, `ananas`, `mais`.webp) with keys `food-<content id>`.
 - Plate: `public/art/props/plate.svg` (wide oval plate seen from a slight top angle, 320 x 140) and `plate-shadow.svg`.
 - Restaurant scene layers in `public/art/scenes/restaurant/`: `bg-landscape.svg` (1280 x 800) and `bg-portrait.svg` (800 x 1280) — wall, window, warm lights; `counter.svg` (a wide counter/table front the animal stands behind, sized to the scene width) — so the animal can stand "behind the counter" and plates sit on it. Keep the backgrounds calm and lower-contrast than characters and plates.
 - FX: `public/art/fx/star.svg`, `sparkle.svg`, `heart.svg`, `crumb.svg` (small, 64 x 64).

@@ -10,6 +10,7 @@ import type {
 import type { TrialResult } from '../../core/adaptive';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
+import { fr } from '../languageHouse/frenchLines';
 import type { SuitcaseChoice, SuitcaseRequestKind } from './suitcaseMachine';
 
 export interface SuitcasePlan {
@@ -228,14 +229,14 @@ export function otherLine(content: TravelSuitcaseContent, choiceId: string, lang
   };
 }
 
-/** Hebrew intro line for the start of a visit: `suitcase.intro.he`. */
-export function introLine(content: TravelSuitcaseContent): SpeechRequest {
-  return { lineId: 'suitcase.intro.he', lang: 'he', text: content.linesHe.intro };
+/** French intro line for the start of a visit: `lh.suitcase.intro.fr`. */
+export function introLine(_content: TravelSuitcaseContent): SpeechRequest {
+  return fr('suitcase.intro');
 }
 
-/** Hebrew celebration line when the suitcase is full: `suitcase.closed.he`. */
-export function closedLine(content: TravelSuitcaseContent): SpeechRequest {
-  return { lineId: 'suitcase.closed.he', lang: 'he', text: content.linesHe.closed };
+/** French celebration line when the suitcase is full: `lh.suitcase.closed.fr`. */
+export function closedLine(_content: TravelSuitcaseContent): SpeechRequest {
+  return fr('suitcase.closed');
 }
 
 /**

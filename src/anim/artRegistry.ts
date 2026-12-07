@@ -58,7 +58,12 @@ export function animalPartKey(kind: string, partKey: string): string | undefined
 
 export function foodArtKey(foodId: string): string | undefined {
   // The shared foods are image-model WebPs; the SVG lookup stays for foods that still ship vector art.
-  return keyForUrl(`art/foods/${foodId}.webp`) ?? keyForUrl(`art/foods/${foodId}.svg`);
+  // Ending foods with French file names (miel, ananas, mais, brocoli) resolve by their `food-<id>` key.
+  return keyForUrl(`art/foods/${foodId}.webp`) ?? keyForUrl(`art/foods/${foodId}.svg`) ?? keyForKey(`food-${foodId}`);
+}
+
+function keyForKey(key: string): string | undefined {
+  return manifest.some((m) => m.key === key) ? key : undefined;
 }
 
 /** Props migrate to image-model WebPs one game at a time; the SVG lookup stays for props that still ship vector art. */

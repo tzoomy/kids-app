@@ -217,6 +217,9 @@ export function showHelpOverlay(root: HTMLElement, text: string, onClose: () => 
   }
   const card = el('div', 'shell-card', text);
   card.dataset.testid = 'help-card';
+  // The card sets its own direction from the text: French help must not inherit rtl/he from #shell-root.
+  card.dir = /[\u0590-\u05ff]/.test(text) ? 'rtl' : 'ltr';
+  card.lang = card.dir === 'rtl' ? 'he' : 'fr';
   // "Tap anywhere outside the card closes"; a tap on the card itself must not close it.
   card.addEventListener('click', (event) => event.stopPropagation());
   overlay.appendChild(card);
