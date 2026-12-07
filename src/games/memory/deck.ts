@@ -8,6 +8,17 @@ export function isPairCount(n: number): n is MemoryPairCount {
   return (MEMORY_PAIR_COUNTS as readonly number[]).includes(n);
 }
 
+export type MemoryMode = 'identical' | 'related';
+
+export function isMemoryMode(value: unknown): value is MemoryMode {
+  return value === 'identical' || value === 'related';
+}
+
+/** Pairs of one mode; the picker grid, count pool, Start and Surprise use this subset. */
+export function pairsOfKind(pairs: readonly MemoryPair[], kind: MemoryMode): MemoryPair[] {
+  return pairs.filter((p) => p.kind === kind);
+}
+
 /** Deterministic 32-bit PRNG (mulberry32): the same seed always gives the same sequence. */
 export function seededRandom(seed: number): () => number {
   let a = seed >>> 0;
@@ -166,9 +177,18 @@ export class MemoryBoard {
 }
 
 /**
- * The name spoken for a found pair: French only (French-first; both age tracks).
- * Device TTS in Pass 1 when no recorded clip exists yet.
+ * The name spoken when a card turns face up (every flip): French, then Hebrew (Maor's Memory-only exception to
+ * French-first; docs/specs/memory-game.md AC-14). Recorded clip first, device fr-FR / he-IL TTS when none exists yet.
  */
-export function nameLines(item: MemoryCardItem): Array<{ lineId: string; lang: 'fr'; text: string }> {
-  return [{ lineId: `memory.${item.id}.fr`, lang: 'fr', text: item.fr }];
+export function nameLines(item: MemoryCardItem): Array<{ lineId: string; lang: 'fr' | 'he'; text: string }> {
+  return [
+    { lineId: `memory.${item.id}.fr`, lang: 'fr', text: item.fr },
+    { lineId: `memory.${item.id}.he`, lang: 'he', text: item.he },
+  ];
+}
+
+/** The French sentence said when a related pair is found (AC-18); undefined for identical pairs or a pair without one. */
+export function relationLine(pair: MemoryPair): { lineId: string; lang: 'fr'; text: string } | undefined {
+  if (pair.kind !== 'related' || !pair.relationFr) return undefined;
+  return { lineId: `memory.${pair.id}.relation.fr`, lang: 'fr', text: pair.relationFr };
 }

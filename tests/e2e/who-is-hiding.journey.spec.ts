@@ -18,7 +18,7 @@ import {
 
 /** Device-TTS mock duration (ms). Kept short enough to poll, long enough not to miss isListening. */
 const E2E_TTS_MS = 1000;
-/** Longest spoken line: the recorded Hebrew intro/help clips (#39, on main) last about 10-12 s; device TTS is mocked at E2E_TTS_MS. */
+/** Longest spoken line: the French intro/help lines (device TTS) can last about 10-12 s; device TTS is mocked at E2E_TTS_MS. */
 const SPOKEN_LINE_MAX_MS = 14_000;
 /** Age-2 idle auto-hint delay from who-is-hiding.json. */
 const HINT_DELAY_MS = 6000;
@@ -131,15 +131,16 @@ async function hinted(page: Page): Promise<boolean> {
 }
 
 function isIntro(line: SpokenLine): boolean {
-  return line.lineId === 'he.hiding.intro' && line.lang === 'he';
+  return line.lineId === 'hiding.intro.fr' && line.lang === 'fr';
 }
 
 function isHelp(line: SpokenLine): boolean {
-  return line.lineId === 'vo-he-game-hiding-hint' && line.lang === 'he';
+  // French-first ladder: French help twice, then the Hebrew clip.
+  return /^vo-(fr|he)-game-hiding-hint/.test(line.lineId);
 }
 
 function isRequest(line: SpokenLine): boolean {
-  return line.lineId.startsWith('hiding.') && !line.lineId.startsWith('hiding.found.');
+  return line.lineId.startsWith('hiding.') && !line.lineId.startsWith('hiding.found.') && !isIntro(line) && !isHelp(line);
 }
 
 async function waitForRequest(page: Page, since?: number): Promise<SpokenLine> {
@@ -149,6 +150,8 @@ async function waitForRequest(page: Page, since?: number): Promise<SpokenLine> {
 /** Taps the Nature Lab building from an already-open map (no page reload). */
 async function enterNatureLabFromMap(page: Page): Promise<void> {
   await waitForScene(page, 'MapScene');
+  // Back from Who's Hiding? reopened the Nature Lab trail: close it before tapping the building.
+  await tapTestId(page, 'game-picker-close');
   let previous: PageRect | null = null;
   let rect: PageRect | null = null;
   const deadline = Date.now() + 15_000;
@@ -203,13 +206,13 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     await enterNatureLabFromMap(page);
     await waitForRoundReady(page);
     const introAgain = await waitForSpokenLine(page, isIntro, 15_000, afterFirstVisit + 1);
-    expect(introAgain.lang).toBe('he');
+    expect(introAgain.lang).toBe('fr');
     expect((await getSpokenLines(page)).filter(isIntro)).toHaveLength(2);
     const requestAgain = await waitForRequest(page, introAgain.index + 1);
     expect(introAgain.index).toBeLessThan(requestAgain.index);
   });
 
-  test('[AC-33] the help pill plays vo-he-game-hiding-hint', async ({ page }) => {
+  test('[AC-33] the help pill plays the French help (vo-fr-game-hiding-hint) first', async ({ page }) => {
     test.setTimeout(60_000);
     await enterWorldByTap(page, 'profile-a', 'nature-lab');
     await waitForRoundReady(page);
@@ -219,8 +222,8 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
     // Help tapped while the intro plays waits for the intro to end (no overlap), so allow for the intro's length.
     const help = await waitForSpokenLine(page, isHelp, 30_000);
-    expect(help.lang).toBe('he');
-    expect(help.lineId).toBe('vo-he-game-hiding-hint');
+    expect(help.lang).toBe('fr');
+    expect(help.lineId).toBe('vo-fr-game-hiding-hint');
   });
 
   test('[AC-35] opening help queues the hint behind any in-game line (no overlap), blocks replay, and closing repeats the request', async ({ page }) => {
@@ -323,7 +326,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     // Fresh visit for the help-line delay (the idle hint runs only once per request).
     // Wait for a NEW request after this visit's intro — spoken lines from the first
     // visit stay in the hook log, so waitForRequest() without `since` returns immediately
-    // while the recorded Hebrew intro (10–12 s) is still playing and the 14 s
+    // while the French intro (10–12 s) is still playing and the 14 s
     // isListening poll can expire before that intro and the new request end.
     const afterFirstVisit = (await getSpokenLines(page)).at(-1)?.index ?? 0;
     await page.locator('[data-testid="hud-back"]').click();

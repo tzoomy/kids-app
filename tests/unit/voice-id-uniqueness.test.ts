@@ -56,7 +56,7 @@ describe('voice ids: no id maps to more than one spoken text', () => {
     expect(ids.size).toBe(content.animals.length * 2 * 2);
   });
 
-  it('Shadow Match: cue, reveal and Hebrew reveal ids over all levels, animals and languages', () => {
+  it('Shadow Match: cue and reveal ids over all levels, animals and languages', () => {
     const shadow = loadShadowMatch();
     const animals = loadWhosHiding().animals;
     const lines: Collector = new Map();
@@ -66,7 +66,6 @@ describe('voice ids: no id maps to more than one spoken text', () => {
           const round = buildShadowRound(shadow, animals, level, lang, animal.id);
           add(lines, round.lineId, round.promptText);
           add(lines, round.revealLineId, round.revealText);
-          add(lines, round.revealLineIdHe, round.revealTextHe);
         }
       }
     }

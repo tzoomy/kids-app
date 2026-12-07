@@ -1,4 +1,5 @@
-// Queues every SVG / WebP in the registered art manifest on a Phaser loader. Missing files
+// Queues every file in the registered art manifest on a Phaser loader (SVGs rasterised at the
+// manifest size; raster WebP/PNG/JPEG files at their intrinsic size, so display code scales them). Missing files
 // only log a warning; the PreloadScene also has a hard timeout so it never blocks.
 import type Phaser from 'phaser';
 import type { ArtManifestEntry } from './rigTypes';
@@ -7,6 +8,11 @@ import type { ArtManifestEntry } from './rigTypes';
 export function assetUrl(base: string, url: string): string {
   const b = base.endsWith('/') ? base : `${base}/`;
   return `${b}${url.replace(/^\.?\//, '')}`;
+}
+
+/** True for raster art (WebP/PNG/JPEG), which loads as an image instead of an SVG. */
+export function isRasterArtUrl(url: string): boolean {
+  return /\.(?:webp|png|jpe?g)$/i.test(url);
 }
 
 /** True for a full-screen background of the orientation that is not in use (e.g. `*-bg-portrait` on a landscape canvas). */
@@ -27,8 +33,7 @@ export function queueArtManifest(
   let queued = 0;
   for (const e of entries) {
     if (scene.textures.exists(e.key) || isInactiveOrientationKey(e.key, landscape)) continue;
-    // Raster art (WebP, ~2x) loads at its native size; callers show it with setDisplaySize.
-    if (e.url.endsWith('.webp')) scene.load.image(e.key, assetUrl(base, e.url));
+    if (isRasterArtUrl(e.url)) scene.load.image(e.key, assetUrl(base, e.url));
     else scene.load.svg(e.key, assetUrl(base, e.url), { width: e.width, height: e.height });
     queued++;
   }

@@ -1,9 +1,11 @@
 // Pure layout for Picnic Train in both supported orientations (1280x800 and 800x1280). No Phaser, so it is unit-testable.
 // The train is laid out with src/anim/trainLayout.ts (planTrainView): passengers are never shown smaller than
-// TRAIN_LAYOUT.minPassengerHeight, and the camera pans along the train instead of shrinking it. Below the train sit the
-// cargo shelf (load) or the number cards (missing), and at the bottom the picnic basket with the go flag.
+// TRAIN_LAYOUT.minPassengerHeight, and the camera pans along the train instead of shrinking it. The wheels run on the track
+// of the picnic background; the cargo shelf (load) or the number cards (missing) sit in the sky band above the passengers,
+// and at the bottom are the picnic basket and the go flag.
 // All values are game px; the game is FIT-scaled, so at the two supported sizes 1 game px = 1 CSS px.
 import { TRAIN_LAYOUT, planTrainCars, trainContentWidth, type TrainCarType } from '../../anim/trainLayout';
+import { replaySpot } from '../../ui/gameReplayStyle';
 import { MAX_LOAD } from './picnicLogic';
 
 export interface LayoutRect {
@@ -21,6 +23,15 @@ const SEAT_FRACTIONS: Record<TrainCarType, readonly number[]> = { car: [0.3, 0.7
 /** Cushion top as a fraction of the piece height (art y 122 of 260). */
 const SEAT_TOP_FRACTION = 122 / 260;
 const SEAT_HIT_WIDTH = 104;
+/** Seat tap rectangles start this far above a passenger's head. */
+const SEAT_HIT_PAD = 12;
+/**
+ * Bottom of the train pieces (the wheels) in game px: on the track of the picnic background (art/scenes/picnic-train), not on
+ * the fence. Landscape: near rail at y 608-624. Portrait: rails at y 834-890 (the WebP background redo has them at 860-925).
+ */
+const WHEEL_LINE = { landscape: 620, portrait: 880 } as const;
+/** Gap between the items band (shelf, cards) and the HUD above it or the seat tap rectangles below it. */
+const BAND_GAP = 12;
 const SIDE_MARGIN = 28;
 const VISIBLE_MARGIN = 8;
 
@@ -76,13 +87,49 @@ export interface PicnicLayoutOptions {
   shelfCapacity?: number;
 }
 
-/** Vertical metrics of the train band, shared with `cardRects`. */
-export function trainBand(width: number, height: number): { trainTop: number; trainHeight: number; scale: number; below: number } {
+export interface TrainBand {
+  trainTop: number;
+  trainHeight: number;
+  scale: number;
+  /** Top of the seat tap rectangles (the full-size train). */
+  seatTop: number;
+  /** The items band (cargo shelf, number cards) between the HUD and the passengers: rows are bottom-aligned on `itemsBottom`. */
+  itemsTop: number;
+  itemsBottom: number;
+}
+
+/** Vertical metrics of the train and of the items band above it, shared with `shelfSlotRects` and `cardRects`. */
+export function trainBand(width: number, height: number): TrainBand {
   const landscape = width >= height;
   const scale = Math.max(1, TRAIN_LAYOUT.minPassengerHeight / TRAIN_LAYOUT.passengerHeightAtScale1);
-  const trainTop = landscape ? TOP_RESERVED + 84 : TOP_RESERVED + 132;
   const trainHeight = TRAIN_LAYOUT.pieceHeight * scale;
-  return { trainTop, trainHeight, scale, below: trainTop + trainHeight + 40 };
+  const trainTop = (landscape ? WHEEL_LINE.landscape : WHEEL_LINE.portrait) - trainHeight;
+  const seatTop = trainTop + trainHeight * SEAT_TOP_FRACTION - TRAIN_LAYOUT.passengerHeightAtScale1 * scale - SEAT_HIT_PAD;
+  return { trainTop, trainHeight, scale, seatTop, itemsTop: TOP_RESERVED + BAND_GAP, itemsBottom: seatTop - BAND_GAP };
+}
+
+/**
+ * Left edge of a centred block of rows whose top is `top`. A block that rises into the replay button's band is centred in the
+ * room left of the button instead, so no slot or card sits under it.
+ */
+function rowsLeft(width: number, height: number, rowWidth: number, top: number): number {
+  const spot = replaySpot(width, height);
+  if (top >= spot.y + spot.radius + BAND_GAP) return (width - rowWidth) / 2;
+  const right = spot.x - spot.radius - BAND_GAP;
+  return SIDE_MARGIN + (right - SIDE_MARGIN - rowWidth) / 2;
+}
+
+/** `count` square rects of `size` in rows of `perRow`, filled in index order, the last row on the items band bottom. */
+function bandRows(width: number, height: number, count: number, perRow: number, size: number, gap: number): LayoutRect[] {
+  const { itemsBottom } = trainBand(width, height);
+  const rows = Math.ceil(count / perRow);
+  const top = itemsBottom - rows * size - (rows - 1) * gap;
+  const left = rowsLeft(width, height, perRow * size + (perRow - 1) * gap, top);
+  return Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / perRow);
+    const col = i % perRow;
+    return { x: left + col * (size + gap), y: top + row * (size + gap), width: size, height: size };
+  });
 }
 
 /** Landscape cargo shelf: MAX_LOAD slots in one row, gap 6. */
@@ -90,7 +137,7 @@ const SHELF_GAP = 6;
 /**
  * Portrait cargo shelf: MAX_LOAD slots in PORTRAIT_SHELF_ROWS rows. A portrait phone FIT-scales the 800 px wide game by
  * about 0.45 (360 CSS px), so one row of ten 69 px slots became 31 CSS px targets (portrait audit H4). Two rows of five
- * give 139 px slots (about 63 CSS px at 360 wide, 72 at 412) and still end well above the basket.
+ * give 139 px slots (about 63 CSS px at 360 wide, 72 at 412) and fit in the items band above the passengers.
  */
 const PORTRAIT_SHELF_ROWS = 2;
 const PORTRAIT_SHELF_GAP = 12;
@@ -103,69 +150,48 @@ function slotSize(width: number): number {
 
 /**
  * Stretch shelf (age-5 L9-L10, `capacity` > MAX_LOAD): rows of 10 in landscape and rows of 5 in portrait, each slot as
- * large as fits between the train band and the basket (top of the basket minus a margin), capped at the normal sizes.
- * Portrait slots stay well above 48 CSS px on a 360 px phone (about 120 game px, see picnic-train.shelf-stretch.test.ts).
+ * large as fits in the items band above the passengers, capped at the normal sizes. Portrait slots stay above 48 CSS px
+ * on a 360 px phone (about 112 game px, see picnic-train.stretch.test.ts).
  */
 function stretchSlotRects(width: number, height: number, capacity: number): LayoutRect[] {
-  const { below } = trainBand(width, height);
+  const { itemsTop, itemsBottom } = trainBand(width, height);
   const landscape = width >= height;
   const perRow = landscape ? MAX_LOAD : Math.ceil(MAX_LOAD / PORTRAIT_SHELF_ROWS);
   const rows = Math.ceil(capacity / perRow);
   const gap = landscape ? SHELF_GAP : PORTRAIT_SHELF_GAP;
-  const basketTop = height - 24 - (landscape ? 150 : 190);
-  const fitH = Math.floor((basketTop - 12 - below - (rows - 1) * gap) / rows);
+  const fitH = Math.floor((itemsBottom - itemsTop - (rows - 1) * gap) / rows);
   const fitW = Math.floor((width - 2 * SIDE_MARGIN - (perRow - 1) * gap) / perRow);
   const size = Math.max(MIN_TAP, Math.min(landscape ? 76 : PORTRAIT_SLOT_MAX, fitW, fitH));
-  const rowWidth = perRow * size + (perRow - 1) * gap;
-  const left = (width - rowWidth) / 2;
-  return Array.from({ length: capacity }, (_, i) => {
-    const row = Math.floor(i / perRow);
-    const col = i % perRow;
-    return { x: left + col * (size + gap), y: below + row * (size + gap), width: size, height: size };
-  });
+  return bandRows(width, height, capacity, perRow, size, gap);
 }
 
 /**
- * Cargo shelf slots (load task) below the train: one row in landscape, PORTRAIT_SHELF_ROWS rows in portrait. Filled in
- * index order. `capacity` above MAX_LOAD (stretch levels) uses `stretchSlotRects`; the default keeps the 10-slot shelf.
+ * Cargo shelf slots (load task) in the items band above the passengers: one row in landscape, PORTRAIT_SHELF_ROWS rows in
+ * portrait. Filled in index order. `capacity` above MAX_LOAD (stretch levels) uses `stretchSlotRects`; the default keeps the
+ * 10-slot shelf.
  */
 export function shelfSlotRects(width: number, height: number, capacity: number = MAX_LOAD): LayoutRect[] {
   if (capacity > MAX_LOAD) return stretchSlotRects(width, height, capacity);
-  const { below } = trainBand(width, height);
-  if (width >= height) {
-    const size = slotSize(width);
-    const rowWidth = MAX_LOAD * size + (MAX_LOAD - 1) * SHELF_GAP;
-    const left = (width - rowWidth) / 2;
-    return Array.from({ length: MAX_LOAD }, (_, i) => ({ x: left + i * (size + SHELF_GAP), y: below, width: size, height: size }));
-  }
+  if (width >= height) return bandRows(width, height, MAX_LOAD, MAX_LOAD, slotSize(width), SHELF_GAP);
   const perRow = Math.ceil(MAX_LOAD / PORTRAIT_SHELF_ROWS);
   const gap = PORTRAIT_SHELF_GAP;
   const fit = Math.floor((width - 2 * SIDE_MARGIN - (perRow - 1) * gap) / perRow);
   const size = Math.max(MIN_TAP, Math.min(PORTRAIT_SLOT_MAX, fit));
-  const rowWidth = perRow * size + (perRow - 1) * gap;
-  const left = (width - rowWidth) / 2;
-  return Array.from({ length: MAX_LOAD }, (_, i) => {
-    const row = Math.floor(i / perRow);
-    const col = i % perRow;
-    return { x: left + col * (size + gap), y: below + row * (size + gap), width: size, height: size };
-  });
+  return bandRows(width, height, MAX_LOAD, perRow, size, gap);
 }
 
-/** Number cards 1..count in one centred row below the train (same band as the cargo shelf). */
+/** Number cards 1..count in one centred row in the items band above the passengers (same band as the cargo shelf). */
 export function cardRects(width: number, height: number, count: number): LayoutRect[] {
-  const { below } = trainBand(width, height);
   const gap = 8;
   const fit = Math.floor((width - 2 * SIDE_MARGIN - (count - 1) * gap) / Math.max(1, count));
   const size = Math.max(MIN_TAP, Math.min(110, fit));
-  const rowWidth = count * size + (count - 1) * gap;
-  const left = (width - rowWidth) / 2;
-  return Array.from({ length: count }, (_, i) => ({ x: left + i * (size + gap), y: below, width: size, height: size }));
+  return bandRows(width, height, count, Math.max(1, count), size, gap);
 }
 
 export function computePicnicLayout(width: number, height: number, options: PicnicLayoutOptions): PicnicLayout {
   const landscape = width >= height;
   const seatCount = Math.max(1, Math.min(10, Math.round(options.seatCount)));
-  const { trainTop, trainHeight, scale } = trainBand(width, height);
+  const { trainTop, trainHeight, scale, seatTop } = trainBand(width, height);
   // `trainBand` applies the same minimum passenger scale as planTrainView; the pan below centres the focus seat.
   const contentWidth = trainContentWidth(seatCount, scale);
   const originX = Math.max(0, (width - contentWidth) / 2);
@@ -197,10 +223,10 @@ export function computePicnicLayout(width: number, height: number, options: Picn
 
   const passengerHeight = TRAIN_LAYOUT.passengerHeightAtScale1 * scale;
   const feetY = trainTop + trainHeight * SEAT_TOP_FRACTION;
-  const hitHeight = passengerHeight + 24;
+  const hitHeight = passengerHeight + 2 * SEAT_HIT_PAD;
   const seats: SeatLayout[] = seatCenters.map((cx, index) => {
     const left = hitLeft(cx, offsetX);
-    const hit: LayoutRect = { x: left, y: feetY - passengerHeight - 12, width: SEAT_HIT_WIDTH, height: hitHeight };
+    const hit: LayoutRect = { x: left, y: seatTop, width: SEAT_HIT_WIDTH, height: hitHeight };
     return {
       index,
       cx,
@@ -233,7 +259,7 @@ export function computePicnicLayout(width: number, height: number, options: Picn
     hit: { x: goCx - goSize / 2, y: goCy - goSize / 2, width: goSize, height: goSize },
   };
 
-  // Cargo shelf: MAX_LOAD slots below the train (one row in landscape, two rows in portrait).
+  // Cargo shelf: MAX_LOAD slots above the passengers (one row in landscape, two rows in portrait).
   const slots = shelfSlotRects(width, height, options.shelfCapacity ?? MAX_LOAD);
 
   return {

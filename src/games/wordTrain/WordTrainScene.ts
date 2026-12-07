@@ -8,7 +8,7 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, WordTrainContent, WordTrainObject, WordTrainWord } from '../../content/schema';
 import { loadWordTrain } from '../../content/loadContent';
-import { Juice, fxTextureKey } from '../../anim/juice';
+import { Juice, addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, tweenAsync, wait, wobble } from '../../anim/tweens';
@@ -336,7 +336,8 @@ export class WordTrainScene extends Phaser.Scene {
 
   private createEngineView(x: number, y: number): Phaser.GameObjects.GameObject {
     if (this.textures.exists('train-engine')) {
-      return this.add.image(x, y, 'train-engine');
+      // The engine is a WebP (image-model art, 630x455): show it at the 360x260 box the layout was built for.
+      return this.add.image(x, y, 'train-engine').setDisplaySize(360, 260);
     }
     const g = this.add.graphics({ x, y });
     g.fillStyle(0xee6c62, 1);
@@ -356,7 +357,7 @@ export class WordTrainScene extends Phaser.Scene {
 
   private createWagonGraphic(x: number, y: number): Phaser.GameObjects.GameObject {
     if (this.textures.exists('word-train-wagon')) {
-      return this.add.image(x, y, 'word-train-wagon');
+      return this.add.image(x, y, 'word-train-wagon').setDisplaySize(WAGON_W, WAGON_H);
     }
     const g = this.add.graphics({ x, y });
     g.fillStyle(0xffd166, 1);
@@ -1171,7 +1172,7 @@ export class WordTrainScene extends Phaser.Scene {
       return;
     }
     const star = this.trackTransient(
-      this.add.image(fromX, fromY, fxTextureKey(this, 'star')).setDepth(DEPTH.flying).setScale(0.9),
+      addFxImage(this, fromX, fromY, 'star', 0.9).setDepth(DEPTH.flying),
     );
     void flyArc(this, star, target.x, target.y, { duration: 650, height: 120, endScale: 0.55, spin: 180 }).then(() => {
       this.destroyObject(star);

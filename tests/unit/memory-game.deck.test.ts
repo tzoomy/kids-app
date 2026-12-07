@@ -1,7 +1,7 @@
-// Memory Game deck, shuffle, match logic, board rules, voice names (docs/specs/memory-game.md AC-03 to AC-06, AC-14).
+// Memory Game deck, shuffle, match logic, board rules, voice names (docs/specs/memory-game.md AC-03 to AC-06, AC-14, AC-17, AC-18).
 import { describe, expect, it } from 'vitest';
 import { loadMemoryGame } from '@/content/loadContent';
-import { MemoryBoard, adjustSelection, buildDeck, isMatch, nameLines, randomPairIds, seededRandom, shuffled, type MemoryCard } from '@/games/memory/deck';
+import { MemoryBoard, adjustSelection, buildDeck, isMatch, nameLines, pairsOfKind, randomPairIds, relationLine, seededRandom, shuffled, type MemoryCard } from '@/games/memory/deck';
 
 const content = loadMemoryGame();
 const pairs = content.pairs;
@@ -97,6 +97,27 @@ describe('memory-game deck', () => {
     expect(eight.every((id) => grown.includes(id))).toBe(true);
   });
 
+  it('[AC-17] each mode pool holds only its kind, and Start/Surprise/count changes never pull the other kind', () => {
+    for (const mode of ['identical', 'related'] as const) {
+      const pool = pairsOfKind(pairs, mode);
+      expect(pool.length).toBeGreaterThanOrEqual(16);
+      expect(pool.every((p) => p.kind === mode)).toBe(true);
+      const ids = new Set(pool.map((p) => p.id));
+      for (const seed of [1, 2, 3]) {
+        const sixteen = randomPairIds(pool, 16, seed);
+        expect(sixteen.every((id) => ids.has(id))).toBe(true);
+        // A selection carried over from the other mode is replaced from this mode's pool only.
+        const other = randomPairIds(pairsOfKind(pairs, mode === 'identical' ? 'related' : 'identical'), 8, seed);
+        const switched = adjustSelection(pool, other, 8, seed);
+        expect(switched).toHaveLength(8);
+        expect(switched.every((id) => ids.has(id))).toBe(true);
+        const grown = adjustSelection(pool, sixteen.slice(0, 4), 16, seed);
+        expect(grown).toHaveLength(16);
+        expect(grown.every((id) => ids.has(id))).toBe(true);
+      }
+    }
+  });
+
   it('[AC-05] partners match in identical and related selections; other cards and the same card do not', () => {
     for (const ids of [pick('identical', 4, 11), pick('related', 4, 12)]) {
       const deck = buildDeck(pairs, ids, 11);
@@ -174,11 +195,19 @@ describe('memory-game board', () => {
 
 describe('memory-game voice names', () => {
   const item = related[0].faces[0];
-  it('[AC-14] a found pair names the French word only', () => {
+  it('[AC-14] a face-up card names the item in French, then in Hebrew', () => {
     const lines = nameLines(item);
-    expect(lines.map((l) => l.lang)).toEqual(['fr']);
-    expect(lines).toHaveLength(1);
-    expect(lines[0].text).toBe(item.fr);
-    expect(lines[0].lineId).toBe(`memory.${item.id}.fr`);
+    expect(lines).toEqual([
+      { lineId: `memory.${item.id}.fr`, lang: 'fr', text: item.fr },
+      { lineId: `memory.${item.id}.he`, lang: 'he', text: item.he },
+    ]);
+  });
+
+  it('[AC-18] a related pair has a French relation sentence; an identical pair has none', () => {
+    for (const pair of related) {
+      expect(relationLine(pair)).toEqual({ lineId: `memory.${pair.id}.relation.fr`, lang: 'fr', text: pair.relationFr });
+    }
+    for (const pair of identical) expect(relationLine(pair)).toBeUndefined();
+    expect(relationLine({ ...related[0], relationFr: undefined })).toBeUndefined();
   });
 });

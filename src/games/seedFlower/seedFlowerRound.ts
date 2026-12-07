@@ -2,7 +2,6 @@
 // No Phaser, no DOM, so unit tests import this module directly.
 import type { LevelDescriptor, SeedToFlowerContent } from '../../content/schema';
 import type { TrialResult } from '../../core/adaptive';
-import type { TaskLang } from '../../core/audio/taskInstruction';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
 import { parseOrderMode, parseStages, type OrderMode, type PlantEvent, type StageId } from './seedFlowerMachine';
@@ -43,22 +42,20 @@ export function stageLine(content: SeedToFlowerContent, stage: StageId, lang: La
   return { lineId: `seed.stage.${stage}.${lang}`, lang, text: content.stageNames[stage][lang] };
 }
 
-export type SeedHeLine = 'intro.free' | 'intro.ordered' | 'help' | 'needWater' | 'needSun';
+export type SeedFrLine = 'help' | 'needWater' | 'needSun';
 
-/** Hebrew guidance, device TTS in Pass 1 (ids without the `he.` prefix, so no recorded clip is expected). */
-export function seedHeLine(content: SeedToFlowerContent, key: SeedHeLine): SpeechRequest {
-  const text =
-    key === 'intro.free' ? content.linesHe.introFree
-    : key === 'intro.ordered' ? content.linesHe.introOrdered
-    : key === 'help' ? content.helpTextHe
-    : key === 'needWater' ? content.linesHe.needWater
-    : content.linesHe.needSun;
-  return { lineId: `seed.${key}.he`, lang: 'he', text };
+/** Hud-help text, spoken and shown on the help card (device fr-FR TTS until a clip is recorded). */
+export const SEED_HELP_FR = "Touche l'eau et le soleil, et la fleur va grandir. Dans le jardin des grands : d'abord l'eau, puis le soleil.";
+
+/** French guidance for help and the miss nudges (ids `seed.<key>.fr`: no recorded clip is expected). */
+export function seedFrLine(content: SeedToFlowerContent, key: SeedFrLine): SpeechRequest {
+  const text = key === 'help' ? SEED_HELP_FR : key === 'needWater' ? content.linesFr.needWater : content.linesFr.needSun;
+  return { lineId: `seed.${key}.fr`, lang: 'fr', text };
 }
 
 export type SeedTaskKey = 'intro.free' | 'intro.ordered';
 
-const SEED_INTRO_TEXT: Record<'en' | 'fr', Record<SeedTaskKey, string>> = {
+const SEED_INTRO_TEXT: Record<Lang, Record<SeedTaskKey, string>> = {
   en: {
     'intro.free': "Let's grow a flower! Tap the water or the sun, and watch it grow.",
     'intro.ordered': "Let's grow a flower! First we water it, then the sun warms it.",
@@ -69,12 +66,8 @@ const SEED_INTRO_TEXT: Record<'en' | 'fr', Record<SeedTaskKey, string>> = {
   },
 };
 
-/**
- * Task intro in the task-instruction language: Hebrew (`seedHeLine`) for age 2, the round's learning language for age 5.
- * Miss and help lines (`needWater`, `needSun`, `help`) stay Hebrew on both tracks and keep using `seedHeLine`.
- */
-export function seedTaskLine(content: SeedToFlowerContent, key: SeedTaskKey, lang: TaskLang = 'he'): SpeechRequest {
-  if (lang === 'he') return seedHeLine(content, key);
+/** Task intro, French on both age tracks (English is dropped for now; the `en` text stays for the recorded assets). */
+export function seedTaskLine(_content: SeedToFlowerContent, key: SeedTaskKey, lang: Lang = 'fr'): SpeechRequest {
   return { lineId: `seed.${key}.${lang}`, lang, text: SEED_INTRO_TEXT[lang][key] };
 }
 

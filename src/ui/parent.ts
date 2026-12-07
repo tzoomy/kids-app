@@ -83,8 +83,6 @@ export interface ParentSettingsView {
   currentProfileId?: string | null;
 }
 
-const LANGUAGE_OPTIONS: readonly LanguageSetting[] = ['both', 'en', 'fr'];
-
 /**
  * A parent-area icon: Gemini's webp by PATH (`art/ui/*.webp` is not in the asset manifest, whose path rule only allows
  * `art/mystery-egg` and `art/game-shell`), shown at `size` CSS px (the files are 192 px, so they stay crisp). If the file fails to
@@ -113,9 +111,11 @@ export function renderParentSettings(
   state: AppState,
   callbacks: ParentSettingsCallbacks,
   view: ParentSettingsView = {},
+  /** System Back registration (src/game/backNav.ts): each page registers the same callback as its own button. */
+  setBack?: (id: string, run: () => void) => void,
 ): void {
   const t = heStrings.parent;
-  const languageText: Record<LanguageSetting, string> = { both: t.languagesBoth, en: t.languagesEn, fr: t.languagesFr };
+  // French-only: the control stays in Hebrew and is locked; English / both are no longer offered.
   const ageText: Record<AgeTrack, string> = { age2: t.ageTrack2, age5: t.ageTrack5 };
 
   const draftSettings = { ...state.settings };
@@ -286,8 +286,11 @@ export function renderParentSettings(
     saveBtn.dataset.testid = 'parent-save-btn';
     const exitBtn = el('button', 'shell-btn', t.exit);
     exitBtn.dataset.testid = 'parent-exit-btn';
-    saveBtn.addEventListener('click', () => callbacks.onSave(captureTimes(), edits()));
+    const saveAndClose = (): void => callbacks.onSave(captureTimes(), edits());
+    saveBtn.addEventListener('click', saveAndClose);
     exitBtn.addEventListener('click', callbacks.onExit);
+    // System Back on the main page saves the draft, then closes (owner decision Q2): the save button's own callback.
+    setBack?.('parent-settings', saveAndClose);
     buttonRow.appendChild(saveBtn);
     buttonRow.appendChild(exitBtn);
     card.appendChild(buttonRow);
@@ -345,12 +348,10 @@ export function renderParentSettings(
     const langLabel = mkLabel(body, t.profileLanguageLabel);
     const langSelect = el('select');
     langSelect.dataset.testid = 'parent-profile-languages';
-    for (const value of LANGUAGE_OPTIONS) langSelect.appendChild(mkOption(value, languageText[value]));
-    langSelect.value = edit.languages;
-    langSelect.addEventListener('change', () => {
-      edit.languages = langSelect.value as LanguageSetting;
-      commit();
-    });
+    langSelect.appendChild(mkOption('fr', t.languagesFr));
+    langSelect.value = 'fr';
+    langSelect.disabled = true;
+    edit.languages = 'fr';
     langLabel.appendChild(langSelect);
 
     // The age5-only preferences: not rendered for age2 (the engine also ignores them there).
@@ -419,10 +420,13 @@ export function renderParentSettings(
     const buttonRow = el('div', 'shell-row shell-card-actions');
     const backBtn = el('button', 'shell-btn', t.profileBack);
     backBtn.dataset.testid = 'parent-profile-back';
-    backBtn.addEventListener('click', () => {
+    const back = (): void => {
       commit();
       renderMain();
-    });
+    };
+    backBtn.addEventListener('click', back);
+    // System Back on a child's page returns to the settings main page (which re-registers save-and-close).
+    setBack?.('parent-profile', back);
     buttonRow.appendChild(backBtn);
     card.appendChild(buttonRow);
 

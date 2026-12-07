@@ -212,6 +212,8 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['src/content/games/travel-suitcase.json'])).toEqual(expected);
     expect(selectAffectedE2e(['public/art/props/suitcase-back.svg'])).toEqual(expected);
     expect(selectAffectedE2e(['public/art/props/suitcase-front.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/suitcase-back.webp'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/suitcase-front.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/travel-suitcase.round.test.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/anim/sortPackMotion.ts'])).toEqual([
       'tests/e2e/sorting-beds.journey.spec.ts',
@@ -232,8 +234,8 @@ describe('affected e2e selection', () => {
     const expected = ['tests/e2e/potion-lab.journey.spec.ts', 'tests/e2e/science-world.map.spec.ts'];
     expect(selectAffectedE2e(['src/games/potionLab/PotionScene.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/content/games/potion-lab.json'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/palette/pot-red.svg'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/props/mixing-bowl.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/palette/pot-red.webp'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/mixing-bowl.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/potion-lab.machine.test.ts'])).toEqual(expected);
   });
 
@@ -318,7 +320,7 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['src/games/sinkFloat/SinkFloatScene.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/content/games/sink-or-float.json'])).toEqual(expected);
     expect(selectAffectedE2e(['public/art/props/water-tank.svg'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/props/float-apple.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/float-apple.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/sink-or-float.machine.test.ts'])).toEqual(expected);
   });
 
@@ -326,8 +328,8 @@ describe('affected e2e selection', () => {
     const expected = ['tests/e2e/magic-magnet.journey.spec.ts', 'tests/e2e/science-world.map.spec.ts'];
     expect(selectAffectedE2e(['src/games/magicMagnet/MagnetScene.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/content/games/magic-magnet.json'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/magnet/magnet.svg'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/magnet/nail.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/magnet/magnet.webp'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/magnet/nail.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/magic-magnet.machine.test.ts'])).toEqual(expected);
   });
 
@@ -370,7 +372,8 @@ describe('affected e2e selection', () => {
   it('credits content and UI select the credits spec', () => {
     expect(selectAffectedE2e(['src/content/credits.json'])).toEqual(['tests/e2e/credits.spec.ts']);
     expect(selectAffectedE2e(['src/content/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts']);
-    expect(selectAffectedE2e(['src/ui/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts']);
+    // home-workshop.parent.spec taps `credits-back` (system Back on credits, home-workshop AC-20), so it reaches credits.ts too.
+    expect(selectAffectedE2e(['src/ui/credits.ts'])).toEqual(['tests/e2e/credits.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts']);
   });
 
   it('a core/engine change selects the full e2e suite', () => {
@@ -491,7 +494,7 @@ describe('affected e2e selection', () => {
   });
 
   it('only keeps selected specs that exist when an existing list is supplied (deleted specs)', () => {
-    expect(selectAffectedE2e(['tests/e2e/gone.spec.ts', 'src/ui/credits.ts'], specsOnDisk)).toEqual(['tests/e2e/credits.spec.ts']);
+    expect(selectAffectedE2e(['tests/e2e/gone.spec.ts', 'src/ui/credits.ts'], specsOnDisk)).toEqual(['tests/e2e/credits.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts']);
   });
 
   it('normalises Windows-style separators and blank lines in parsed input', () => {
@@ -656,7 +659,7 @@ describe('affected e2e derived consumers', () => {
   });
 
   it('public/art/train files select picnic-train and word-train (and sorting-beds, which already listed the folder)', () => {
-    expect(selectAffectedE2e(['public/art/train/engine.svg'])).toEqual([
+    expect(selectAffectedE2e(['public/art/train/engine.webp'])).toEqual([
       'tests/e2e/picnic-train.journey.spec.ts',
       'tests/e2e/picnic-train.picker.spec.ts',
       'tests/e2e/picnic-train.platform.spec.ts',

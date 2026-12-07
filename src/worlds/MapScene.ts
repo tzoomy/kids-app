@@ -11,10 +11,13 @@ import { loadOutfitArt } from '../core/wardrobe/outfitArt';
 import { currentOutfitItems, dressCharacter } from '../core/wardrobe/dress';
 import { computeMapBearPlacement } from './mapBear';
 import { LEISURE_PICKER_GAMES } from '../ui/picker/pickerModel';
-import { worldEntry } from '../ui/picker/trailModel';
+import { worldEntry, type WorldEntry } from '../ui/picker/trailModel';
 import { stationsForActiveProfile, worldPickerOptions } from './worldTrail';
 import { HOME_SCENE } from '../game/homeRoutes';
 import { coverRect, GAMES_ROOM_BG, gamesRoomBgUrl } from './gamesRoomBackdrop';
+import { LEISURE_PENDING_RETURN, pendingReturnForLaunch, setPendingWorldReturn, takePendingWorldReturn } from './pendingWorldReturn';
+
+type WorldDef = AppContext['content']['worlds']['worlds'][number];
 
 /** Module scope = once per page load / app session. */
 let mapGuidancePlayed = false;
@@ -96,54 +99,19 @@ export class MapScene extends Phaser.Scene {
           return;
         }
         if (world.status === 'leisure') {
-          const profileState = context.store.getProfileState(context.requireProfileId(), new Date(context.nowMs()));
-          if (!context.isTimeEarningEnabled() || profileState.balanceSec > 0) {
-            context.shell.showGamePicker({
-              games: LEISURE_PICKER_GAMES,
-              title: context.content.he.gamePicker.leisureTitle,
-              onPick: (game) => {
-                context.shell.hideGamePicker();
-                context.sfx.tap();
-                transitionTo(this, game.sceneKey, { style: 'iris', originX: x, originY: y });
-              },
-              onClose: () => {
-                context.shell.hideGamePicker();
-                context.sfx.tap();
-              },
-            });
-          } else {
-            context.shell.showToast(`⏳ 0:00`);
-          }
+          this.openLeisurePicker(context, world.id);
           return;
         }
         // Registry-driven entry for every open learning world (docs/specs/station-trail.md): 2+ games open the
         // station trail picker, exactly one game is entered directly, and a world with no game yet opens the empty
         // coming-soon picker. No station is ever locked.
         const entry = worldEntry(stationsForActiveProfile(context, world.id));
-        const t = context.content.he.gamePicker;
-        const options = worldPickerOptions(entry, {
-          title: world.id === 'science-world' ? t.scienceWorldTitle : world.nameHe,
-          // Science World has its own gentle text; a future empty world falls back to the generic "coming soon".
-          emptyText: world.id === 'science-world' ? t.scienceWorldEmpty : context.content.he.worldMap.comingSoon,
-        });
-        if (options) {
-          // The child picks a station (or closes the picker and stays on the map).
-          context.shell.showGamePicker({
-            ...options,
-            onPick: (game) => {
-              context.shell.hideGamePicker();
-              context.sfx.tap();
-              transitionTo(this, game.sceneKey, { style: 'iris', originX: x, originY: y });
-            },
-            onClose: () => {
-              context.shell.hideGamePicker();
-              context.sfx.tap();
-            },
-          });
+        if (this.openWorldPicker(context, world, entry)) {
           if (entry.kind === 'none') void context.audio.play(heLine('map.comingSoon'));
           return;
         }
-        if (entry.kind === 'direct') transitionTo(this, entry.game.sceneKey, { style: 'iris', originX: x, originY: y });
+        // A direct single-game world leaves no pending return: its back shows the bare map.
+        if (entry.kind === 'direct') transitionTo(this, entry.game.sceneKey, { style: 'iris', ...this.buildingOrigin(world.id) });
       });
 
       const labels: Record<string, string> = {
@@ -220,7 +188,94 @@ export class MapScene extends Phaser.Scene {
       context.shell.hideGamePicker();
     });
 
+    // Back from a game launched from a house trail or the leisure picker reopens that overlay (one-shot).
+    if (this.reopenPendingReturn(context)) touched = true;
+
     window.__GAME_READY__ = true;
+  }
+
+  /** Centre of a world's building (the iris origin of a launch), following its idle float; the map centre if it is missing. */
+  private buildingOrigin(worldId: string): { originX: number; originY: number } {
+    const r = this.getBuildingRect(worldId);
+    if (!r) return { originX: this.scale.width / 2, originY: this.scale.height / 2 };
+    return { originX: r.x + r.width / 2, originY: r.y + r.height / 2 };
+  }
+
+  /**
+   * Opens the Leisure Corner picker, or shows the 0:00 toast when time earning is on and the balance is empty.
+   * A pick leaves the leisure picker pending, so the game's back reopens it. Returns whether the picker opened.
+   */
+  private openLeisurePicker(context: AppContext, worldId: string): boolean {
+    const profileState = context.store.getProfileState(context.requireProfileId(), new Date(context.nowMs()));
+    if (context.isTimeEarningEnabled() && profileState.balanceSec <= 0) {
+      context.shell.showToast(`⏳ 0:00`);
+      return false;
+    }
+    context.shell.showGamePicker({
+      games: LEISURE_PICKER_GAMES,
+      title: context.content.he.gamePicker.leisureTitle,
+      onPick: (game) => {
+        context.shell.hideGamePicker();
+        context.sfx.tap();
+        setPendingWorldReturn(pendingReturnForLaunch('leisure'));
+        transitionTo(this, game.sceneKey, { style: 'iris', ...this.buildingOrigin(worldId) });
+      },
+      onClose: () => {
+        context.shell.hideGamePicker();
+        context.sfx.tap();
+      },
+    });
+    return true;
+  }
+
+  /**
+   * Opens a learning world's picker for `entry`: the station trail (2+ games) or the empty coming-soon picker (no
+   * game). Returns false for a direct single-game world (no picker). A station pick leaves that world's trail
+   * pending, so the game's back reopens it; closing the picker leaves nothing pending.
+   */
+  private openWorldPicker(context: AppContext, world: WorldDef, entry: WorldEntry): boolean {
+    const t = context.content.he.gamePicker;
+    const options = worldPickerOptions(entry, {
+      title: world.id === 'science-world' ? t.scienceWorldTitle : world.nameHe,
+      // Science World has its own gentle text; a future empty world falls back to the generic "coming soon".
+      emptyText: world.id === 'science-world' ? t.scienceWorldEmpty : context.content.he.worldMap.comingSoon,
+    });
+    if (!options) return false;
+    // The child picks a station (or closes the picker and stays on the map).
+    context.shell.showGamePicker({
+      ...options,
+      onPick: (game) => {
+        context.shell.hideGamePicker();
+        context.sfx.tap();
+        setPendingWorldReturn(pendingReturnForLaunch('trail', world.id));
+        transitionTo(this, game.sceneKey, { style: 'iris', ...this.buildingOrigin(world.id) });
+      },
+      onClose: () => {
+        context.shell.hideGamePicker();
+        context.sfx.tap();
+      },
+    });
+    return true;
+  }
+
+  /**
+   * Takes the pending return (docs/specs/station-trail.md "Leaving") and reopens it: the leisure picker (same
+   * balance guard as a building tap) or the world's station trail, rebuilt from the current profile state. A locked
+   * or missing world, or one that is no longer a trail, leaves the bare map. Returns whether a picker opened.
+   */
+  private reopenPendingReturn(context: AppContext): boolean {
+    const target = takePendingWorldReturn();
+    if (target === null) return false;
+    const { worlds } = context.content.worlds;
+    if (target === LEISURE_PENDING_RETURN) {
+      const leisure = worlds.find((w) => w.status === 'leisure');
+      return leisure ? this.openLeisurePicker(context, leisure.id) : false;
+    }
+    const world = worlds.find((w) => w.id === target);
+    if (!world || world.status === 'locked' || world.status === 'leisure') return false;
+    const entry = worldEntry(stationsForActiveProfile(context, world.id));
+    if (entry.kind !== 'picker') return false;
+    return this.openWorldPicker(context, world, entry);
   }
 
   /**

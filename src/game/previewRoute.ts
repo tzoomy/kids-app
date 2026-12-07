@@ -68,6 +68,19 @@ export function resolveLaunchUrl(targetURL: string | undefined, currentHref: str
   }
 }
 
+/**
+ * How the launchQueue consumer opens a resolved launch URL without adding a history entry outside a user activation
+ * (docs/specs/home-workshop.md AC-22): `hash` when only the fragment differs (replace the URL in place and route in the running app),
+ * else `load` (`location.replace`). Both URLs are absolute. Pure.
+ */
+export function launchNavigation(url: string, currentHref: string): { kind: 'hash' } | { kind: 'load' } {
+  const target = new URL(url);
+  const current = new URL(currentHref);
+  target.hash = '';
+  current.hash = '';
+  return target.href === current.href ? { kind: 'hash' } : { kind: 'load' };
+}
+
 /** Whether the launchQueue consumer should navigate (see `resolveLaunchUrl`). Pure. */
 export function shouldNavigateToLaunch(targetURL: string | undefined, currentHref: string): boolean {
   return resolveLaunchUrl(targetURL, currentHref) !== null;

@@ -148,7 +148,7 @@ export const WORLD_PATHS = [
     specPrefix: 'travel-suitcase',
     extraMatch: [
       /^src\/anim\/sortPackMotion\.ts$/,
-      /^public\/art\/props\/suitcase-(back|front)\.svg$/,
+      /^public\/art\/props\/suitcase-(back|front)\.(svg|webp)$/,
       /^tests\/unit\/travel-suitcase[^/]*$/,
     ],
   },
@@ -262,8 +262,8 @@ export const WORLD_PATHS = [
     specPrefix: 'potion-lab',
     extraSpecs: ['tests/e2e/science-world.map.spec.ts'],
     extraMatch: [
-      /^public\/art\/props\/mixing-bowl\.svg$/,
-      /^public\/art\/palette\/pot-(red|yellow|blue)\.svg$/,
+      /^public\/art\/props\/mixing-bowl\.(svg|webp)$/,
+      /^public\/art\/palette\/pot-(red|yellow|blue)\.(svg|webp)$/,
       /^tests\/unit\/potion-lab[^/]*$/,
     ],
   },
@@ -287,7 +287,7 @@ export const WORLD_PATHS = [
     content: 'sink-or-float',
     specPrefix: 'sink-or-float',
     extraSpecs: ['tests/e2e/science-world.map.spec.ts'],
-    extraMatch: [/^public\/art\/props\/(water-tank|float-[a-z]+)\.svg$/, /^tests\/unit\/sink-or-float[^/]*$/],
+    extraMatch: [/^public\/art\/props\/(water-tank|float-[a-z]+)\.(svg|webp)$/, /^tests\/unit\/sink-or-float[^/]*$/],
   },
   {
     id: 'magic-magnet',

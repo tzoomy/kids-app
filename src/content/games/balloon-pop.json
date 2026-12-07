@@ -22,6 +22,8 @@
   },
   "introHe": "ברוכה הבאה לגן המספרים! בלונים עפים לשמיים. הקשיבי איזה בלון לפוצץ, ולחצי עליו.",
   "helpTextHe": "הקשיבי לבלון שמבקשים ולחצי עליו כדי לפוצץ אותו. אפשר ללחוץ על הרמקול כדי לשמוע שוב.",
+  "helpTextFr": "Écoute quel ballon on demande, et touche-le pour le faire éclater.",
+  "helpTextFr2": "Touche le haut-parleur pour réentendre. Puis touche le bon ballon.",
   "colors": [
     { "id": "red", "color": "red", "name": { "en": "red", "fr": "rouge" } },
     { "id": "blue", "color": "blue", "name": { "en": "blue", "fr": "bleu" } },

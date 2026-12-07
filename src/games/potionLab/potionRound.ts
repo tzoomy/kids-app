@@ -2,7 +2,6 @@
 // No Phaser, no DOM, so unit tests import this module directly.
 import type { LevelDescriptor, PotionLabContent } from '../../content/schema';
 import type { TrialResult } from '../../core/adaptive';
-import { taskInstructionLang, type TaskLang, type TaskTrack } from '../../core/audio/taskInstruction';
 import type { SpeechLang, SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
 import {
@@ -64,7 +63,7 @@ export function nextRequest(
   return candidates[index];
 }
 
-/** Color name in the given language (`he`, `en`, or `fr`), device TTS in Pass 1. */
+/** Color name in the given language, device TTS in Pass 1. */
 export function colorLine(content: PotionLabContent, color: PotionColor, lang: SpeechLang): SpeechRequest {
   return {
     lineId: `potion.color.${color}.${lang}`,
@@ -73,19 +72,15 @@ export function colorLine(content: PotionLabContent, color: PotionColor, lang: S
   };
 }
 
-/** Naming sequence for a mix result: Hebrew first, then the round's active learning language. */
-export function namingLines(
-  content: PotionLabContent,
-  color: PotionColor,
-  learningLang: Lang,
-): [SpeechRequest, SpeechRequest] {
-  return [colorLine(content, color, 'he'), colorLine(content, color, learningLang)];
+/** Naming line for a mix result: the color name in French (English is dropped; the `en` names stay in the content). */
+export function namingLine(content: PotionLabContent, color: PotionColor, lang: Lang = 'fr'): SpeechRequest {
+  return colorLine(content, color, lang);
 }
 
 /**
- * Age-5 French-first / English-first task asks (Wave 2). The request is one idiomatic sentence that already contains the
- * color, so the old "Hebrew request + color word" pair collapses to a single line. French takes the partitive with
- * elision: `du vert`, `du violet`, `de l'orange`.
+ * French task asks, the same on both age tracks. The request is one idiomatic sentence that already contains the
+ * color, so there is no separate color word. French takes the partitive with elision: `du vert`, `du violet`,
+ * `de l'orange`. The `en` texts stay with the recorded English assets.
  */
 const REQUEST_TEXT: Record<'en' | 'fr', Record<SecondaryColor, string>> = {
   en: { green: 'Can you make green?', orange: 'Can you make orange?', purple: 'Can you make purple?' },
@@ -108,68 +103,47 @@ const INTRO_TEXT: Record<'en' | 'fr', Record<PotionMode, string>> = {
   fr: { free: 'Mélangeons des couleurs ! Appuie sur deux pots.', request: 'Faisons une nouvelle couleur !' },
 };
 
-/** Request line for a secondary color: Hebrew ("אפשר להכין <color he>?") by default, or one EN/FR sentence for age 5. */
-export function requestLine(content: PotionLabContent, color: SecondaryColor, taskLang: TaskLang = 'he'): SpeechRequest {
-  if (taskLang !== 'he') {
-    return { lineId: `potion.request.${color}.${taskLang}`, lang: taskLang, text: REQUEST_TEXT[taskLang][color] };
-  }
-  return {
-    lineId: `potion.request.${color}.he`,
-    lang: 'he',
-    text: content.linesHe.requestFrame.replace('{color}', content.colors[color].he),
-  };
+/** Request line for a secondary color: one French sentence. */
+export function requestLine(_content: PotionLabContent, color: SecondaryColor, lang: Lang = 'fr'): SpeechRequest {
+  return { lineId: `potion.request.${color}.${lang}`, lang, text: REQUEST_TEXT[lang][color] };
 }
 
-/**
- * Next-step task ask when a request-mode mix produced another color. One unique id per colour and language:
- * `potion.tryAgain.<orange|green|purple>.<he|en|fr>` (Hebrew wording stays the existing tryAgainFrame).
- */
-export function tryAgainLine(content: PotionLabContent, target: SecondaryColor, taskLang: TaskLang = 'he'): SpeechRequest {
-  const text =
-    taskLang === 'he'
-      ? content.linesHe.tryAgainFrame.replace('{color}', content.colors[target].he)
-      : TRY_AGAIN_TEXT[taskLang][target];
-  return { lineId: `potion.tryAgain.${target}.${taskLang}`, lang: taskLang, text };
+/** Next-step task ask when a request-mode mix produced another color: `potion.tryAgain.<orange|green|purple>.<lang>`. */
+export function tryAgainLine(_content: PotionLabContent, target: SecondaryColor, lang: Lang = 'fr'): SpeechRequest {
+  return { lineId: `potion.tryAgain.${target}.${lang}`, lang, text: TRY_AGAIN_TEXT[lang][target] };
 }
 
-/** Intro line for the start of a visit in free or request mode (Hebrew by default, EN/FR for age 5). */
-export function introLine(content: PotionLabContent, mode: PotionMode, taskLang: TaskLang = 'he'): SpeechRequest {
-  if (taskLang !== 'he') {
-    return { lineId: `potion.intro.${mode}.${taskLang}`, lang: taskLang, text: INTRO_TEXT[taskLang][mode] };
-  }
-  return mode === 'request'
-    ? { lineId: 'potion.intro.request.he', lang: 'he', text: content.linesHe.introRequest }
-    : { lineId: 'potion.intro.free.he', lang: 'he', text: content.linesHe.introFree };
+/** Intro line for the start of a visit in free or request mode. */
+export function introLine(_content: PotionLabContent, mode: PotionMode, lang: Lang = 'fr'): SpeechRequest {
+  return { lineId: `potion.intro.${mode}.${lang}`, lang, text: INTRO_TEXT[lang][mode] };
 }
+
+/** French hud-help text, spoken and shown on the help card (device fr-FR TTS until a clip is recorded). */
+export const POTION_HELP_FR = {
+  lineId: 'potion.help.fr',
+  text: 'Choisis deux couleurs pour les mélanger dans le bol et découvrir une nouvelle couleur. Dans le jardin des grands, on fabrique la couleur demandée.',
+} as const;
 
 export interface VisitStartLinesInput {
   includeIntro: boolean;
   mode: PotionMode;
   request: SecondaryColor | null;
   learningLang: Lang | null;
-  /** Defaults to 'age2' (today's Hebrew behaviour). */
-  track?: TaskTrack;
 }
 
-/** The request lines of one request: age 2 = Hebrew request then the color word; age 5 = one learning-language sentence. */
-export function requestLines(
-  content: PotionLabContent,
-  color: SecondaryColor,
-  learningLang: Lang,
-  track: TaskTrack = 'age2',
-): SpeechRequest[] {
-  return track === 'age5'
-    ? [requestLine(content, color, taskInstructionLang(track, learningLang))]
-    : [requestLine(content, color), colorLine(content, color, learningLang)];
+/** The request lines of one request: one French sentence that names the color. */
+export function requestLines(content: PotionLabContent, color: SecondaryColor, lang: Lang = 'fr'): SpeechRequest[] {
+  return [requestLine(content, color, lang)];
 }
 
 /** Voice lines spoken when a visit/round begins: optional intro, then the request (see `requestLines`). */
 export function visitStartLines(
   content: PotionLabContent,
-  { includeIntro, mode, request, learningLang, track = 'age2' }: VisitStartLinesInput,
+  { includeIntro, mode, request, learningLang }: VisitStartLinesInput,
 ): SpeechRequest[] {
   const lines: SpeechRequest[] = [];
-  if (includeIntro) lines.push(introLine(content, mode, learningLang ? taskInstructionLang(track, learningLang) : 'he'));
-  if (request !== null && learningLang) lines.push(...requestLines(content, request, learningLang, track));
+  const lang = learningLang ?? 'fr';
+  if (includeIntro) lines.push(introLine(content, mode, lang));
+  if (request !== null && learningLang) lines.push(...requestLines(content, request, lang));
   return lines;
 }

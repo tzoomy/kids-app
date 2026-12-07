@@ -77,14 +77,14 @@ test.describe('potion lab', () => {
 
     const intro = await waitForSpokenLine(
       page,
-      (l) => l.lineId === 'potion.intro.free.he' && l.lang === 'he',
+      (l) => l.lineId === 'potion.intro.free.fr' && l.lang === 'fr',
       10_000,
     );
     const lines = await getSpokenLines(page, intro.index);
-    expect(lines.some((l) => l.lineId === 'potion.intro.free.he' && l.lang === 'he')).toBe(true);
+    expect(lines.some((l) => l.lineId === 'potion.intro.free.fr' && l.lang === 'fr')).toBe(true);
   });
 
-  test('[AC-04] @single-orientation free mode (age 2): every mix is named in Hebrew and in the learning language', async ({ page }, testInfo) => {
+  test('[AC-04] @single-orientation free mode (age 2): every mix is named in French', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     const info = await enterPotionLab(page, 'profile-a');
     expect(info.level).toBe(1);
@@ -100,9 +100,9 @@ test.describe('potion lab', () => {
       .poll(
         async () => {
           const lines = await getSpokenLines(page, spokenBefore);
-          const hasHe = lines.some((l) => l.lineId === 'potion.color.purple.he' && l.lang === 'he');
-          const hasLearn = lines.some((l) => l.lineId === `potion.color.purple.${info.language}` && l.lang === info.language);
-          return hasHe && hasLearn;
+          const named = lines.some((l) => l.lineId === 'potion.color.purple.fr' && l.lang === 'fr');
+          const noHebrew = !lines.some((l) => l.lang === 'he');
+          return named && noHebrew;
         },
         { timeout: 10_000 },
       )
@@ -141,10 +141,9 @@ test.describe('potion lab', () => {
         async () => {
           const lines = await getSpokenLines(page, spokenBefore);
           return (
-            lines.some((l) => l.lineId === 'potion.color.red.he' && l.lang === 'he') &&
-            lines.some((l) => l.lineId === `potion.color.red.${info.language}` && l.lang === info.language) &&
+            lines.some((l) => l.lineId === 'potion.color.red.fr' && l.lang === 'fr') &&
             lines.some((l) => l.lineId === `potion.tryAgain.${firstRequest}.${info.language}` && l.lang === info.language) &&
-            !lines.some((l) => l.lineId === 'potion.tryAgain.he')
+            !lines.some((l) => l.lang === 'he')
           );
         },
         { timeout: 10_000 },
@@ -166,7 +165,7 @@ test.describe('potion lab', () => {
     expect(next.stars).toBe(starsBefore + 1);
   });
 
-  test('[AC-05] [AC-fr-first] @single-orientation request mode (age 5): entering speaks the request intro and one request sentence in the round language, with no Hebrew request and no color-word follow-up', async ({ page }, testInfo) => {
+  test('[AC-05] [AC-fr-first] @single-orientation request mode (age 5): entering speaks the request intro and one request sentence in French, with no Hebrew request and no color-word follow-up', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     const info = await enterPotionLab(page, 'profile-b', 2);
     expect(info.level).toBe(2);

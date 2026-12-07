@@ -56,54 +56,42 @@ export function animalPartKey(kind: string, partKey: string): string | undefined
   return keyForUrl(`art/animals/${kind}/${partKey}.svg`) ?? keyForUrl(`art/characters/${kind}/${partKey}.svg`);
 }
 
-// Note for Claude: buildFood() in src/games/restaurant/restaurantArt.ts currently skips
-// registered art whenever choice.color is set and draws procedurally. To use the colour-variant
-// SVGs, call foodArtKey(choice.item.id, choice.color) and load that texture the same way as the
-// default food art, instead of always calling drawFoodIcon.
-// WebP food art keeps its French file name (art/foods/brocoli.webp), so it resolves by the `food-<id>` key.
-export function foodArtKey(foodId: string, color?: string): string | undefined {
-  const variant = color ? keyForUrl(`art/foods/${foodId}-${color}.svg`) : undefined;
-  return variant ?? keyForUrl(`art/foods/${foodId}.svg`) ?? keyForKey(`food-${foodId}`);
+export function foodArtKey(foodId: string): string | undefined {
+  // The shared foods are image-model WebPs; the SVG lookup stays for foods that still ship vector art.
+  // Ending foods with French file names (miel, ananas, mais, brocoli) resolve by their `food-<id>` key.
+  return keyForUrl(`art/foods/${foodId}.webp`) ?? keyForUrl(`art/foods/${foodId}.svg`) ?? keyForKey(`food-${foodId}`);
 }
 
 function keyForKey(key: string): string | undefined {
   return manifest.some((m) => m.key === key) ? key : undefined;
 }
 
+/** Props migrate to image-model WebPs one game at a time; the SVG lookup stays for props that still ship vector art. */
 export function propArtKey(name: string): string | undefined {
-  return keyForUrl(`art/props/${name}.svg`);
+  return keyForUrl(`art/props/${name}.webp`) ?? keyForUrl(`art/props/${name}.svg`);
 }
 
 export function sceneArtKey(scene: string, name: string): string | undefined {
   return keyForUrl(`art/scenes/${scene}/${name}.svg`);
 }
 
+/** FX particles are image-model WebPs (2x-4x the 64px FX box); the SVG lookup stays for fx that still ship vector art. */
 export function fxArtKey(name: string): string | undefined {
-  return keyForUrl(`art/fx/${name}.svg`);
+  return keyForUrl(`art/fx/${name}.webp`) ?? keyForUrl(`art/fx/${name}.svg`);
 }
 
+/** Kitchen instruments are image-model WebPs; the SVG lookup stays as a fallback. */
 export function instrumentArtKey(name: string): string | undefined {
-  return keyForUrl(`art/instruments/${name}.svg`);
-}
-
-export function puppetArtKey(name: string): string | undefined {
-  return keyForUrl(`art/puppet/${name}.svg`);
-}
-
-export function coloringArtKey(name: string): string | undefined {
-  return keyForUrl(`art/coloring/${name}.svg`);
-}
-
-export function paletteArtKey(name: string): string | undefined {
-  return keyForUrl(`art/palette/${name}.svg`);
+  return keyForUrl(`art/instruments/${name}.webp`) ?? keyForUrl(`art/instruments/${name}.svg`);
 }
 
 export function homeArtKey(name: string): string | undefined {
-  return keyForUrl(`art/homes/${name}.svg`);
+  return keyForUrl(`art/homes/${name}.webp`);
 }
 
+/** Train pieces are image-model WebPs; the scaffold outlines (seat, item) are still SVG. */
 export function trainArtKey(name: string): string | undefined {
-  return keyForUrl(`art/train/${name}.svg`);
+  return keyForUrl(`art/train/${name}.webp`) ?? keyForUrl(`art/train/${name}.svg`);
 }
 
 export function flowerArtKey(name: string): string | undefined {
@@ -115,8 +103,9 @@ export function buildingArtKey(worldId: string): string | undefined {
   return keyForUrl(`art/buildings/${worldId}.svg`);
 }
 
+/** Travel Suitcase items are image-model WebPs; the SVG lookup stays as a fallback. */
 export function itemArtKey(name: string): string | undefined {
-  return keyForUrl(`art/items/${name}.svg`);
+  return keyForUrl(`art/items/${name}.webp`) ?? keyForUrl(`art/items/${name}.svg`);
 }
 
 /**

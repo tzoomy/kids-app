@@ -3,6 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { seedIntroSeen, waitForMainThreadQuiet } from './helpers/mainThread';
 import { PARENT_GATE, answerParentGate } from './helpers/parentGate';
 import { enterHomeByTap, waitForScene, type PageRect } from './helpers/journey';
+import { STORAGE_KEY } from '../../src/core/storage/schema';
 
 const LANDSCAPE = 'landscape-1280x800';
 const HOME = '[data-testid="home-chrome"]';
@@ -87,6 +88,46 @@ test.describe('home-workshop parent button', () => {
     await page.locator(SETTINGS_EXIT).click();
     await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(PARENT_GATE)).toHaveCount(0);
+  });
+
+  test('[AC-20] @single-orientation system Back in the parent area: gate = cancel; child page -> settings; credits -> settings; settings = save, then the workshop', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    await openWorkshop(page);
+    const appUrl = page.url();
+    const markersStored = (): Promise<boolean | undefined> =>
+      page.evaluate((key) => (JSON.parse(window.localStorage.getItem(key) ?? '{}') as { settings?: { alwaysShowMarkers?: boolean } }).settings?.alwaysShowMarkers, STORAGE_KEY);
+    // Gate: Back = cancel, back on the workshop.
+    let c = await settledCentre(page);
+    await page.mouse.click(c.x, c.y);
+    await expect(page.locator(PARENT_GATE)).toBeVisible();
+    await page.goBack();
+    await expect(page.locator(PARENT_GATE)).toHaveCount(0);
+    await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
+
+    c = await settledCentre(page);
+    await page.mouse.click(c.x, c.y);
+    await answerParentGate(page);
+    // A child's profile page: Back = its back button, the settings main page.
+    await page.locator('[data-testid="parent-open-profile-a"]').click();
+    await expect(page.locator('[data-testid="parent-profile-page-a"]')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('[data-testid="parent-profile-page-a"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="parent-save-btn"]')).toBeVisible();
+    // Credits: Back = its back button, the settings.
+    await page.locator('[data-testid="parent-credits-btn"]').click();
+    await expect(page.locator('[data-testid="credits-back"]')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('[data-testid="credits-back"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="parent-save-btn"]')).toBeVisible();
+    // Settings main page: Back saves the draft (owner decision Q2), then returns to the workshop.
+    const toggle = page.locator('[data-testid="parent-always-markers"]');
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await page.goBack();
+    await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(SETTINGS_EXIT)).toHaveCount(0);
+    expect(await markersStored()).toBe(true);
+    expect(page.url()).toBe(appUrl);
   });
 
   test('[AC-09] @single-orientation a parent reset through the math gate clears a saved Workshop level 4; the hub then opens L1 and a stale save does not restore 4', async ({ page }, testInfo) => {

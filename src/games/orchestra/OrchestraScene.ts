@@ -389,7 +389,8 @@ export class OrchestraScene extends Phaser.Scene {
     const view = this.view(id);
     this.sounds.play(id);
     if (view) {
-      void tapInstrument(this, view.sprite);
+      // Squash the container (rest scale 1): the sprite is sized with setDisplaySize, so a squash back to scale 1 would show it at its texture size.
+      void tapInstrument(this, view.root);
       if (showsVisualSupport(support)) {
         view.glow.setAlpha(0);
         await glowInstrument(this, view.glow, true);
@@ -465,7 +466,7 @@ export class OrchestraScene extends Phaser.Scene {
     this.session.reportInteraction();
     this.sounds.warmup();
     const view = this.view(id);
-    if (view) void tapInstrument(this, view.sprite);
+    if (view) void tapInstrument(this, view.root);
     this.sounds.play(id);
 
     // Free play (or taps during listen) always makes sound and never scores a miss.
@@ -523,7 +524,7 @@ export class OrchestraScene extends Phaser.Scene {
     void this.chef?.happy();
     this.views.forEach((v, i) => {
       this.time.delayedCall(80 * i, () => {
-        if (token === this.trialToken) void tapInstrument(this, v.sprite);
+        if (token === this.trialToken) void tapInstrument(this, v.root);
       });
     });
     this.context.shell.updateRestaurantChrome({ starCount: state.stars });
