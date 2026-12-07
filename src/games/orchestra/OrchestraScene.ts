@@ -8,7 +8,7 @@ import { Juice } from '../../anim/juice';
 import { transitionTo } from '../../anim/transitions';
 import { popIn, wait } from '../../anim/tweens';
 import { glowInstrument, pulseInstrumentGlow, tapInstrument } from '../../anim/worldMotion';
-import { instrumentArtKey, fxArtKey, sceneArtKey, keyForUrl } from '../../anim/artRegistry';
+import { instrumentArtKey, fxArtKey, sceneArtKey } from '../../anim/artRegistry';
 import { setAppScreen } from '../../pwa';
 import type { Lang } from '../templates/choiceServe';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
@@ -285,7 +285,7 @@ export class OrchestraScene extends Phaser.Scene {
     this.litDots = 0;
 
     this.layout = computeOrchestraLayout(this.scale.width, this.scale.height, choiceCount);
-    const bgKey = keyForUrl(`art/scenes/kitchen/${this.layout.backgroundKey}.svg`) ?? sceneArtKey('kitchen', this.layout.backgroundKey);
+    const bgKey = sceneArtKey('kitchen', this.layout.backgroundKey);
     this.bg = this.add
       .image(this.scale.width / 2, this.scale.height / 2, bgKey ?? '')
       .setDisplaySize(this.scale.width, this.scale.height)

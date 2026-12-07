@@ -65,7 +65,12 @@ describe('art registry fallbacks', () => {
       { key: 'foodApple', url: './art/foods/apple.webp', width: 256, height: 256 },
       { key: 'plate', url: '/art/props/plate.webp', width: 320, height: 140 },
       { key: 'fx-star', url: 'art/fx/star.svg', width: 64, height: 64 },
+      { key: 'restaurant-bg-landscape', url: 'art/scenes/restaurant/bg-landscape.webp', width: 1600, height: 1000 },
+      { key: 'puppet-stage-bg-landscape', url: 'art/scenes/puppet-stage/bg-landscape.svg', width: 1280, height: 800 },
     ]);
+    // Scene backgrounds resolve whether they ship as a WebP or (not yet replaced) as an SVG.
+    expect(sceneArtKey('restaurant', 'bg-landscape')).toBe('restaurant-bg-landscape');
+    expect(sceneArtKey('puppet-stage', 'bg-landscape')).toBe('puppet-stage-bg-landscape');
     expect(foodArtKey('apple')).toBe('foodApple');
     expect(propArtKey('plate')).toBe('plate');
     expect(fxArtKey('star')).toBe('fx-star');
@@ -153,6 +158,8 @@ describe('assetUrl', () => {
     expect(isRasterArtUrl('art/x.PNG')).toBe(true);
     expect(isRasterArtUrl('art/x.jpg')).toBe(true);
     expect(isRasterArtUrl('art/items/hat.svg')).toBe(false);
+    expect(isRasterArtUrl('art/scenes/hiding/bg-landscape.webp')).toBe(true);
+    expect(isRasterArtUrl('art/scenes/puppet-stage/bg-landscape.svg')).toBe(false);
   });
 
   it('queues SVGs at the manifest size and WebPs as plain images', () => {

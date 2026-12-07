@@ -9,10 +9,10 @@ this branch ships a separate placeholder block in `src/ui/picker/pickerAssets.ts
 
 | Key | Used for | Placeholder on this branch |
 |---|---|---|
-| `picker-card-animal-restaurant` | Picture of the Animal Restaurant card | `public/art/scenes/restaurant/bg-landscape.svg` |
-| `picker-card-kitchen-orchestra` | Picture of the Kitchen Orchestra card | `public/art/scenes/kitchen/bg-landscape.svg` |
+| `picker-card-animal-restaurant` | Picture of the Animal Restaurant card | `public/art/scenes/restaurant/bg-landscape.webp` |
+| `picker-card-kitchen-orchestra` | Picture of the Kitchen Orchestra card | `public/art/scenes/kitchen/bg-landscape.webp` |
 | `picker-close` | Close button face | CSS shape (round, cream fill) plus a text "x" glyph |
-| `picker-bg` | Full-screen backdrop behind the picker panel | `public/art/scenes/restaurant/bg-landscape.svg` |
+| `picker-bg` | Full-screen backdrop behind the picker panel | `public/art/scenes/restaurant/bg-landscape.webp` |
 
 ## Resolution
 
@@ -24,5 +24,5 @@ to the placeholder. Once the art branch is merged, the real entries win automati
 1. Merge the art branch. It adds the four keys to `ART_MANIFEST` and the SVG files.
 2. Nothing in the picker code or tests needs to change: `tests/unit/kitchen-orchestra.picker.test.ts` accepts either the
    placeholder or the real manifest entry, and only fails if a key is registered twice.
-3. #40 uses the same keys and sizes (cards 640x800, close 128x128 shown at about 120 CSS px, bg 1280x800, cover in portrait); the layout is sized to them.
+3. #40 uses the same keys and sizes (cards 640x800, close 128x128 shown at about 120 CSS px, bg 1280x800, cover in portrait; the real picker backdrop is now `art/ui/picker/bg.webp`, 1600x1000); the layout is sized to them.
 4. Optionally delete the `PLACEHOLDERS` block and the fallback branch of `resolvePickerAsset` afterwards.
