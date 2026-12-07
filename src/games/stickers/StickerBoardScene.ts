@@ -1,5 +1,6 @@
 // StickerBoardScene: Art Studio free-creation sticker & finger-drawing board (Pass 1).
 // Spec: docs/specs/sticker-board.md.
+import { currentBaseSize } from '../../game/baseSize';
 import Phaser from 'phaser';
 import type { AppContext } from '../../game/appContext';
 import { setAppScreen } from '../../pwa';
@@ -43,10 +44,6 @@ import type {
   StickerBoardInfo,
 } from './types';
 import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
-
-function baseSize(): { width: number; height: number } {
-  return window.innerWidth >= window.innerHeight ? { width: 1280, height: 800 } : { width: 800, height: 1280 };
-}
 
 type DragState =
   | {
@@ -242,7 +239,7 @@ export class StickerBoardScene extends Phaser.Scene {
   }
 
   private syncOrientation(): void {
-    const want = baseSize();
+    const want = currentBaseSize();
     if (this.scale.width !== want.width || this.scale.height !== want.height) {
       this.scale.setGameSize(want.width, want.height);
       this.scale.refresh();

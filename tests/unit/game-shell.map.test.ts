@@ -8,7 +8,9 @@ import type { EggPhase } from '../../src/games/mysteryEgg/types';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { coverRect, mirrorTiles, pickBackdropLayers } from '../../src/ui/sceneBackdrop';
-import { shouldRequestFullscreen } from '../../src/ui/fullscreen';
+import { installFullscreenOnTap, shouldRequestFullscreen } from '../../src/ui/fullscreen';
+import { baseSizeFor } from '../../src/game/baseSize';
+import { backdropCoverScale } from '../../src/games/mysteryEgg/boardView';
 import { installSceneBackdropHook } from '../../src/game/sceneBackdropHook';
 import { SceneBackdrop, mountSceneBackdrop } from '../../src/ui/sceneBackdrop';
 
@@ -284,6 +286,52 @@ describe('game-shell edge-to-edge backdrop and fullscreen', () => {
     expect(html).toContain('viewport-fit=cover');
     expect(html).toContain(`<meta name="theme-color" content="${manifest.theme_color as string}" />`);
     expect(html).toMatch(/<body>\s*<canvas id="scene-backdrop" aria-hidden="true"><\/canvas>/);
+  });
+
+  it('[AC-33] baseSizeFor is always landscape and has the aspect of the screen, never smaller than 1280x800', () => {
+    for (const [w, h, want] of [
+      [1280, 800, { width: 1280, height: 800 }],
+      [1334, 800, { width: 1334, height: 800 }],
+      [1280, 853, { width: 1280, height: 853 }],
+      [1920, 1080, { width: 1422, height: 800 }],
+      [1024, 768, { width: 1280, height: 960 }],
+    ] as const) {
+      expect(baseSizeFor(w, h), `${w}x${h}`).toEqual(want);
+      expect(baseSizeFor(h, w), `${h}x${w} (held upright)`).toEqual(want);
+    }
+    expect(baseSizeFor(0, 0)).toEqual({ width: 1280, height: 800 });
+  });
+
+  it('[AC-33] the manifest asks for landscape, the canvas root is edge to edge and portrait shows the rotate overlay', () => {
+    const root = path.resolve(__dirname, '../..');
+    const manifest = JSON.parse(readFileSync(path.join(root, 'public/manifest.json'), 'utf8')) as Record<string, unknown>;
+    expect(manifest.orientation).toBe('landscape');
+    const css = readFileSync(path.join(root, 'src/styles/shell.css'), 'utf8');
+    expect(css).toMatch(/#game-root \{\s*position: absolute;\s*inset: 0;\s*\}/);
+    expect(css).toMatch(/@media \(orientation: portrait\) \{\s*body::after \{/);
+  });
+
+  it('[AC-33] after fullscreen succeeds the orientation is locked to landscape; a refused lock is swallowed', async () => {
+    const listeners: Array<(e: unknown) => void> = [];
+    const lock = vi.fn(() => Promise.reject(new Error('not supported')));
+    const doc = {
+      documentElement: { requestFullscreen: () => Promise.resolve() },
+      fullscreenElement: null,
+      addEventListener: (_: string, fn: (e: unknown) => void) => listeners.push(fn),
+      removeEventListener: () => {},
+    };
+    const win = { location: { search: '' }, screen: { orientation: { lock } } };
+    installFullscreenOnTap(doc as never, win as never, { webdriver: false } as never);
+    listeners[0]!({ isTrusted: true });
+    expect(lock).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(lock).toHaveBeenCalledWith('landscape');
+  });
+
+  it('[AC-35] a board background is cover-scaled by how much the canvas is wider or taller than the board', () => {
+    expect(backdropCoverScale(1280, 800)).toBe(1);
+    expect(backdropCoverScale(1334, 800)).toBeCloseTo(1334 / 1280, 6);
+    expect(backdropCoverScale(1280, 853)).toBeCloseTo(853 / 800, 6);
   });
 
   it('[AC-35] the backdrop hook waits for the scene manager (not the DOM boot) and then feeds the backdrop from scene start', () => {

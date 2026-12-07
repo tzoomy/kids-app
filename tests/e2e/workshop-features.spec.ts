@@ -209,7 +209,8 @@ function expectControlsOnScreen(i: WorkshopLevelInfo, vp: { width: number; heigh
 
 for (const vp of [
   { width: 1280, height: 800 },
-  { width: 768, height: 1024 },
+  { width: 1334, height: 800 },
+  { width: 1280, height: 853 },
 ]) {
   test.describe(`workshop-features: in-level control hits at ${vp.width}x${vp.height}`, () => {
     test.use({ viewport: vp });

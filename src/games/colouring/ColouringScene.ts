@@ -6,6 +6,7 @@
 //   (regions.hitTest) in viewBox units. Fills are painted into a canvas texture under the multiplied line art.
 // - Time is spent only through LeisureSession (1 s tick, 5 s grace, endedNow).
 // - Hooks live in src/game/createGame.ts under ?e2e=1 (getColouringInfo, seedColouringState).
+import { currentBaseSize } from '../../game/baseSize';
 import Phaser from 'phaser';
 import type { AppContext } from '../../game/appContext';
 import { setAppScreen } from '../../pwa';
@@ -43,10 +44,6 @@ interface PageData {
 }
 
 type Fills = Record<string, string>;
-
-function baseSize(): { width: number; height: number } {
-  return window.innerWidth >= window.innerHeight ? { width: 1280, height: 800 } : { width: 800, height: 1280 };
-}
 
 export class ColouringScene extends Phaser.Scene {
   private context!: AppContext;
@@ -161,7 +158,7 @@ export class ColouringScene extends Phaser.Scene {
 
   /** Follows device rotation: the canvas is resized to the matching base size, then everything is re-laid out. */
   private syncOrientation(): void {
-    const want = baseSize();
+    const want = currentBaseSize();
     if (this.scale.width !== want.width || this.scale.height !== want.height) {
       this.scale.setGameSize(want.width, want.height);
       this.scale.refresh();

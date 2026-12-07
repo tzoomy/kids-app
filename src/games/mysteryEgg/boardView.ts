@@ -1,5 +1,6 @@
 // Mystery Egg: a 1280x800 "board" drawn in world coordinates and fitted into whatever canvas the app has
-// (landscape 1280x800 = zoom 1; portrait letterboxes). Also maps board rectangles to page CSS px for the e2e hook.
+// (1280x800 = zoom 1; a wider or taller canvas keeps the whole board and cover-scales its background into the rest).
+// Also maps board rectangles to page CSS px for the e2e hook.
 import type Phaser from 'phaser';
 import { gameRectToPageRect } from '../../testing/pageRect';
 import { BOARD } from './layout';
@@ -13,7 +14,55 @@ export function fitBoard(scene: Phaser.Scene, background: string): number {
   cam.setZoom(zoom);
   cam.centerOn(BOARD_CENTER.x, BOARD_CENTER.y);
   cam.setBackgroundColor(background);
+  followBackdrops(scene);
   return zoom;
+}
+
+/** How much bigger than the board its background must be to cover the canvas around the fitted board. */
+export function backdropCoverScale(gameWidth: number, gameHeight: number): number {
+  const x = gameWidth / BOARD.width;
+  const y = gameHeight / BOARD.height;
+  return Math.max(x, y) / Math.min(x, y);
+}
+
+type Backdrop = Phaser.GameObjects.GameObject & {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  scaleX: number;
+  scaleY: number;
+  setScale(x: number, y: number): unknown;
+};
+
+const following = new WeakSet<Phaser.Scene>();
+/** The scale each background had before covering, so a refit never compounds. */
+const baseScales = new WeakMap<Backdrop, { x: number; y: number }>();
+
+/** A background is whatever is centred on the board and at least as big as it (art layers, full-board dims). */
+function coverBackdrops(scene: Phaser.Scene): void {
+  const cover = backdropCoverScale(scene.scale.width, scene.scale.height);
+  for (const child of scene.children.list) {
+    const o = child as Backdrop;
+    if (o.x !== BOARD_CENTER.x || o.y !== BOARD_CENTER.y) continue;
+    const base = baseScales.get(o) ?? { x: o.scaleX, y: o.scaleY };
+    if (!(o.width * base.x >= BOARD.width - 1 && o.height * base.y >= BOARD.height - 1)) continue;
+    if (cover === 1 && !baseScales.has(o)) continue;
+    baseScales.set(o, base);
+    o.setScale(base.x * cover, base.y * cover);
+  }
+}
+
+/** Scenes add their art after `fitBoard`, so the backgrounds are covered before each render until the scene shuts down. */
+function followBackdrops(scene: Phaser.Scene): void {
+  if (following.has(scene) || !scene.events) return;
+  following.add(scene);
+  const cover = (): void => coverBackdrops(scene);
+  scene.events.on('prerender', cover);
+  scene.events.once('shutdown', () => {
+    scene.events.off('prerender', cover);
+    following.delete(scene);
+  });
 }
 
 /** Board-space rectangle given by its centre and size -> page CSS px. */

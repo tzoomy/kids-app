@@ -40,12 +40,6 @@ async function openMapByTap(page: Page): Promise<MysteryEggInfo> {
   return waitInfo(page, (i) => i.ready && i.scene === 'MysteryEggScene' && i.phase === 'map', 'the map never became interactive');
 }
 
-async function centreOf(page: Page, target: 'world-workshop'): Promise<[number, number]> {
-  const i = await waitInfo(page, (x) => Boolean(x.rects[target]), `target ${target} never appeared`);
-  const r = i.rects[target] as Rect;
-  return [r.x + r.width / 2, r.y + r.height / 2];
-}
-
 /** Board px -> page px, read off the Workshop's tap rectangle (its board position is known), so it holds in any orientation. */
 function boardToPage(i: MysteryEggInfo, p: { x: number; y: number }): { x: number; y: number } {
   const ws = WORLDS.find((w) => w.id === 'workshop');
@@ -55,8 +49,14 @@ function boardToPage(i: MysteryEggInfo, p: { x: number; y: number }): { x: numbe
   return { x: r.x + r.width / 2 + (p.x - ws.hit.x) * k, y: r.y + r.height / 2 + (p.y - ws.hit.y) * k };
 }
 
+const TABLETS = [
+  { width: 1280, height: 800 },
+  { width: 1334, height: 800 },
+  { width: 1280, height: 853 },
+];
+
 test.describe('game-shell review nits', () => {
-  test('[AC-28] @single-orientation the back button is re-placed when the window rotates: at least 96 CSS px and inside the viewport, landscape -> portrait -> landscape', async ({ page }, testInfo) => {
+  test('[AC-28] @single-orientation the back button is re-placed when the window is resized: at least 96 CSS px and inside the viewport, across 16:10 -> 4:3 -> 16:10', async ({ page }, testInfo) => {
     if (testInfo.project.name !== LANDSCAPE) test.skip();
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -83,8 +83,8 @@ test.describe('game-shell review nits', () => {
         .toBe('ok');
     };
     await backIsRight({ width: 1280, height: 800 }, 'landscape at start');
-    await backIsRight({ width: 800, height: 1280 }, 'after rotating to portrait');
-    await backIsRight({ width: 1280, height: 800 }, 'after rotating back to landscape');
+    await backIsRight({ width: 1024, height: 768 }, 'after resizing to 4:3');
+    await backIsRight({ width: 1280, height: 800 }, 'after resizing back');
     // The re-placed button still works: a real tap leaves the map. (The browser may still be settling the canvas after the
     // viewport change: tap once the button's rectangle has stopped moving.)
     // (A re-placed button is reported again one frame after it was made, so a missing rectangle only means "not settled yet".)
@@ -137,67 +137,42 @@ test.describe('game-shell review nits', () => {
     expect(after?.map?.nestTaps).toBe(1);
   });
 
-  for (const [boot, then] of [
-    [{ width: 800, height: 1280 }, { width: 1280, height: 800 }],
-    [{ width: 1280, height: 800 }, { width: 800, height: 1280 }],
-  ] as const) {
-    const label = `${boot.width}x${boot.height} -> ${then.width}x${then.height}`;
-    test(`[AC-33] @single-orientation booting at ${label}: after the rotation the game and its canvas match the new orientation, the map re-fits, the back button stays at least 96 CSS px and the Workshop tile still takes a real tap`, async ({ page }, testInfo) => {
+  for (const size of TABLETS) {
+    const label = `${size.width}x${size.height}`;
+    test(`[AC-33] @single-orientation at ${label} the game has the screen's size, the canvas fills it with no bands, and the map's back button and the Workshop tile are on screen`, async ({ page }, testInfo) => {
       if (testInfo.project.name !== LANDSCAPE) test.skip();
       test.setTimeout(90_000);
-      await page.setViewportSize(boot);
+      await page.setViewportSize(size);
       await openMapByTap(page);
-      expect(await getGameSize(page), 'game size at boot').toEqual(boot);
-
-      await page.setViewportSize(then);
-      await expect.poll(() => getGameSize(page), { message: 'the game size follows the rotation', timeout: 10_000 }).toEqual(then);
-      // The canvas fills the viewport exactly (same aspect as the game: FIT leaves no bars).
+      expect(await getGameSize(page), 'game size').toEqual(size);
       await expect
         .poll(async () => {
           const box = await page.locator('#game-root canvas').boundingBox();
           return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null;
-        }, { message: 'the canvas box fills the rotated viewport', timeout: 10_000 })
-        .toEqual([0, 0, then.width, then.height]);
-      // The map re-fits: the back button (>= 96 CSS px, inside the viewport) and the Workshop tile are where the fit puts them.
-      const settled = await waitInfo(page, (i) => {
-        const back = i.rects.backBtn as Rect | undefined;
-        const ws = i.rects['world-workshop'] as Rect | undefined;
-        return Boolean(back && ws && back.width >= MIN_TAP_PX - 0.5 && back.height >= MIN_TAP_PX - 0.5);
-      }, 'the map never re-fitted to the new size');
+        }, { message: 'the canvas box fills the viewport', timeout: 10_000 })
+        .toEqual([0, 0, size.width, size.height]);
+      const settled = await waitInfo(page, (i) => Boolean(i.rects.backBtn && i.rects['world-workshop']), 'the map never settled');
       for (const target of ['backBtn', 'world-workshop'] as const) {
         const r = settled.rects[target] as Rect;
         expect(r.x, target).toBeGreaterThanOrEqual(0);
         expect(r.y, target).toBeGreaterThanOrEqual(0);
-        expect(r.x + r.width, target).toBeLessThanOrEqual(then.width + 0.5);
-        expect(r.y + r.height, target).toBeLessThanOrEqual(then.height + 0.5);
+        expect(r.x + r.width, target).toBeLessThanOrEqual(size.width + 0.5);
+        expect(r.y + r.height, target).toBeLessThanOrEqual(size.height + 0.5);
       }
-      // A real tap on the re-fitted tile starts the walk.
-      const ws = settled.rects['world-workshop'] as Rect;
-      await page.mouse.click(ws.x + ws.width / 2, ws.y + ws.height / 2);
-      await waitInfo(page, (i) => i.phase === 'walking', 'the Workshop tap did not start the walk after the rotation', 15_000);
     });
   }
 
-  test('[AC-33] @single-orientation the Workshop board re-fits when the window rotates (portrait boot -> landscape): the game follows and every control stays on screen', async ({ page }, testInfo) => {
+  test('[AC-33] @single-orientation held upright the rotate cover is shown over a landscape game', async ({ page }, testInfo) => {
     if (testInfo.project.name !== LANDSCAPE) test.skip();
-    test.setTimeout(120_000);
     await page.setViewportSize({ width: 800, height: 1280 });
-    await openMapByTap(page);
-    await page.mouse.click(...(await centreOf(page, 'world-workshop')));
-    // The walk takes a few seconds; the first-visit entry slides are already seen by the seed.
-    await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && i.ready && i.phase === 'build', 'the Workshop never opened', 45_000);
+    await page.goto('./');
+    const cover = await page.evaluate(() => {
+      const s = getComputedStyle(document.body, '::after');
+      return { content: s.content, position: s.position };
+    });
+    expect(cover.position).toBe('fixed');
+    expect(cover.content).not.toBe('none');
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect.poll(() => getGameSize(page), { timeout: 10_000 }).toEqual({ width: 1280, height: 800 });
-    const board = await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && Boolean((i.rects as Record<string, Rect | undefined>)['part-ramp1']), 'the board never re-fitted');
-    // At 1280x800 the board is zoom 1: the HUD buttons, the tray part and the hint socket are on screen.
-    for (const target of ['playBtn', 'backBtn', 'part-ramp1', 'socket-S1']) {
-      const r = ((board.rects as Record<string, Rect | undefined>)[target] ?? ((await info(page))?.rects as Record<string, Rect | undefined> | undefined)?.[target]) as Rect | undefined;
-      expect(r, target).toBeDefined();
-      const rr = r as Rect;
-      expect(rr.x, target).toBeGreaterThanOrEqual(-0.5);
-      expect(rr.y, target).toBeGreaterThanOrEqual(-0.5);
-      expect(rr.x + rr.width, target).toBeLessThanOrEqual(1280.5);
-      expect(rr.y + rr.height, target).toBeLessThanOrEqual(800.5);
-    }
+    expect(await page.evaluate(() => getComputedStyle(document.body, '::after').content)).toBe('none');
   });
 });

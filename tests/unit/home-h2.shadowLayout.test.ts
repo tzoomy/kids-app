@@ -4,15 +4,13 @@ import { baseSizeFor } from '../../src/game/baseSize';
 import { kitPlacement, type KitSpot } from '../../src/ui/chromeKit';
 import { computeShadowLayout } from '../../src/games/hiding/shadowLayout';
 
+/** Landscape tablets (the game is landscape-only, game-shell AC-33). */
 const VIEWPORTS: ReadonlyArray<[number, number]> = [
   [1280, 800],
-  [800, 1280],
+  [1334, 800],
+  [1280, 853],
   [1180, 820],
-  [820, 1180],
-  [768, 1024],
-  // The phone windows the portrait top-bar spec uses.
-  [360, 800],
-  [412, 915],
+  [1024, 768],
 ];
 
 const box = (s: KitSpot) => ({ left: s.x - s.size / 2, right: s.x + s.size / 2, top: s.y - s.size / 2, bottom: s.y + s.size / 2 });

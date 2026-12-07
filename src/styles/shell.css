@@ -41,10 +41,25 @@ body {
   height: 100%;
 }
 
-/* Edge to edge (viewport-fit=cover): the canvas and its chrome stay inside the display cutouts. */
+/* Edge to edge (viewport-fit=cover): the canvas fills the screen; only the DOM chrome pads for the display cutouts. */
 #game-root {
   position: absolute;
-  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  inset: 0;
+}
+
+/* The game is landscape-only: held upright, a cover asks to turn the tablet (a glyph, no words to read). */
+@media (orientation: portrait) {
+  body::after {
+    content: '\1F504';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40vmin;
+    background: #fde9d9;
+  }
 }
 
 /* A full-screen shell screen used to hide the canvas with its opaque gradient; it is a light veil over the backdrop now. */

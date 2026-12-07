@@ -3,6 +3,7 @@
   "short_name": "מסעדת החיות",
   "start_url": "/kids-app/",
   "scope": "/kids-app/",
+  "orientation": "landscape",
   "display": "fullscreen",
   "display_override": [
     "fullscreen",

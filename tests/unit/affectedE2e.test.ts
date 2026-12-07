@@ -131,14 +131,12 @@ describe('affected e2e selection', () => {
       'tests/e2e/picnic-train.journey.spec.ts',
       'tests/e2e/picnic-train.picker.spec.ts',
       'tests/e2e/picnic-train.platform.spec.ts',
-      'tests/e2e/picnic-train.portrait-phone.spec.ts',
     ];
     expect(selectAffectedE2e(['src/games/picnic/picnicLogic.ts'])).toEqual([GAMES_ROOM_REPLAY_SPEC, ...picnicSpecs].sort());
     expect(selectAffectedE2e(['src/content/games/picnic-train.json'])).toEqual(picnicSpecs);
     expect(selectAffectedE2e(['tests/unit/picnic-train.logic.test.ts'])).toEqual(picnicSpecs);
     const picker = selectAffectedE2e(['src/ui/picker/pickerModel.ts']);
     expect(picker).toContain('tests/e2e/picnic-train.picker.spec.ts');
-    expect(picker).toContain('tests/e2e/picnic-train.portrait-phone.spec.ts');
     expect(picker).toContain('tests/e2e/sorting-beds.journey.spec.ts');
   });
 
@@ -167,7 +165,6 @@ describe('affected e2e selection', () => {
       'tests/e2e/leisure-colouring.journey.spec.ts',
       'tests/e2e/leisure-colouring.landscape-phone.spec.ts',
       'tests/e2e/leisure-colouring.platform.spec.ts',
-      'tests/e2e/leisure-colouring.portrait-phone.spec.ts',
     ];
     expect(selectAffectedE2e(['src/core/colouring/store.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/games/colouring/ColouringScene.ts'])).toEqual(expected);
@@ -243,7 +240,6 @@ describe('affected e2e selection', () => {
     const expected = [
       'tests/e2e/sticker-board.journey.spec.ts',
       'tests/e2e/sticker-board.landscape-phone.spec.ts',
-      'tests/e2e/sticker-board.portrait-phone.spec.ts',
     ];
     for (const f of [
       'src/games/stickers/StickerBoardScene.ts',
@@ -266,10 +262,8 @@ describe('affected e2e selection', () => {
       'tests/e2e/leisure-colouring.journey.spec.ts',
       'tests/e2e/leisure-colouring.landscape-phone.spec.ts',
       'tests/e2e/leisure-colouring.platform.spec.ts',
-      'tests/e2e/leisure-colouring.portrait-phone.spec.ts',
       'tests/e2e/sticker-board.journey.spec.ts',
       'tests/e2e/sticker-board.landscape-phone.spec.ts',
-      'tests/e2e/sticker-board.portrait-phone.spec.ts',
     ];
     for (const f of [
       'src/ui/phoneChromeLayout.ts',
@@ -364,7 +358,7 @@ describe('affected e2e selection', () => {
   });
 
   it('the station-trail unit tests and the world trail wiring select only the trail specs', () => {
-    const trail = ['tests/e2e/station-trail.portrait-phone.spec.ts', 'tests/e2e/station-trail.spec.ts'];
+    const trail = ['tests/e2e/station-trail.spec.ts'];
     expect(selectAffectedE2e(['tests/unit/station-trail.model.test.ts'])).toEqual(trail);
     expect(selectAffectedE2e(['src/worlds/worldTrail.ts'])).toEqual(trail);
   });
@@ -403,14 +397,12 @@ describe('affected e2e selection', () => {
       'tests/e2e/leisure-colouring.journey.spec.ts',
       'tests/e2e/leisure-colouring.landscape-phone.spec.ts',
       'tests/e2e/leisure-colouring.platform.spec.ts',
-      'tests/e2e/leisure-colouring.portrait-phone.spec.ts',
     ]);
     expect(selectAffectedE2e(['tests/e2e/helpers/picnic.ts'])).toEqual([
       'tests/e2e/home-game-hints.spec.ts',
       'tests/e2e/picnic-train.journey.spec.ts',
       'tests/e2e/picnic-train.picker.spec.ts',
       'tests/e2e/picnic-train.platform.spec.ts',
-      'tests/e2e/picnic-train.portrait-phone.spec.ts',
     ]);
     expect(selectAffectedE2e(['tests/e2e/helpers/mainThread.ts'])).toEqual([
       'tests/e2e/home-workshop.journey.spec.ts',
@@ -462,12 +454,6 @@ describe('affected e2e selection', () => {
 
   it('shell.css is core shell styling and selects the full e2e suite', () => {
     expect(selectAffectedE2e(['src/styles/shell.css'])).toEqual(FULL);
-  });
-
-  it('the game top bar spec is selected by hud.ts and shell.css, and by any picker change', () => {
-    for (const f of ['src/ui/hud.ts', 'src/styles/shell.css', 'src/ui/picker/pickerModel.ts']) {
-      expect(selectAffectedE2e([f]), f).toContain('tests/e2e/portrait-topbar.phone.spec.ts');
-    }
   });
 
   it('parent gate unit tests select only the gate spec (no smoke)', () => {
@@ -601,7 +587,6 @@ describe('affected e2e derived consumers', () => {
     const must = [
       'tests/e2e/leisure-colouring.journey.spec.ts',
       'tests/e2e/leisure-colouring.platform.spec.ts',
-      'tests/e2e/leisure-colouring.portrait-phone.spec.ts',
       'tests/e2e/leisure-colouring.landscape-phone.spec.ts',
       'tests/e2e/time-economy-flag.spec.ts',
       'tests/e2e/animal-restaurant.journey.spec.ts',
@@ -644,7 +629,6 @@ describe('affected e2e derived consumers', () => {
       'tests/e2e/picnic-train.journey.spec.ts',
       'tests/e2e/picnic-train.picker.spec.ts',
       'tests/e2e/picnic-train.platform.spec.ts',
-      'tests/e2e/picnic-train.portrait-phone.spec.ts',
     ];
     const sorting = ['tests/e2e/sorting-beds.journey.spec.ts', 'tests/e2e/sorting-beds.platform.spec.ts'];
     expect(selectAffectedE2e(['src/anim/trainLayout.ts'])).toEqual([...picnic, ...sorting].sort());
@@ -663,7 +647,6 @@ describe('affected e2e derived consumers', () => {
       'tests/e2e/picnic-train.journey.spec.ts',
       'tests/e2e/picnic-train.picker.spec.ts',
       'tests/e2e/picnic-train.platform.spec.ts',
-      'tests/e2e/picnic-train.portrait-phone.spec.ts',
       'tests/e2e/sorting-beds.journey.spec.ts',
       'tests/e2e/sorting-beds.platform.spec.ts',
       'tests/e2e/word-train.journey.spec.ts',
