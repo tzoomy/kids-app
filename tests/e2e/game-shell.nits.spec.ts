@@ -154,7 +154,7 @@ test.describe('game-shell review nits', () => {
       // The canvas fills the viewport exactly (same aspect as the game: FIT leaves no bars).
       await expect
         .poll(async () => {
-          const box = await page.locator('canvas').boundingBox();
+          const box = await page.locator('#game-root canvas').boundingBox();
           return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null;
         }, { message: 'the canvas box fills the rotated viewport', timeout: 10_000 })
         .toEqual([0, 0, then.width, then.height]);
