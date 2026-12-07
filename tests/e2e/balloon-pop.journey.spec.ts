@@ -307,7 +307,8 @@ async function closeHelpCard(page: Page): Promise<void> {
 /** The French help line (or its recorded hint clip, once one ships). */
 /** Window for a line queued behind the recorded intro clip (balloon-intro.mp3 is about 9.5 s). */
 const INTRO_CLIP_WINDOW_MS = 16_000;
-const isHelpLine = (l: SpokenLine): boolean => /^(balloon\.help\.fr|vo-fr-game-balloon-hint)$/.test(l.lineId);
+// First hud-help tap of the French-first ladder speaks vo-fr-game-balloon-hint (tap 2: -hint-2, tap 3+: Hebrew).
+const isHelpLine = (l: SpokenLine): boolean => l.lineId === 'vo-fr-game-balloon-hint';
 const isRetry = (l: SpokenLine): boolean => /^balloon\.retry\.[01]\.fr$/.test(l.lineId);
 
 test.describe('balloon pop: hints and help (review fixes)', () => {

@@ -122,6 +122,78 @@ test.describe('home-workshop', () => {
     expect(await getActiveScenes(page)).not.toContain('MapScene');
   });
 
+  test('[AC-19] [AC-21] @single-orientation system Back walks the in-app back stack: intro skip, game -> trail -> games room -> workshop -> profile select, then stays', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(120_000);
+    // The profile tap is the first trusted activation: it fills the back pool (no history entry is added before it).
+    await enterHomeByTap(page, 'profile-a');
+    const appUrl = page.url();
+    // Back during the first-visit intro slides = the skip button (owner decision Q3).
+    await waitHub(page, (i) => i.ready && i.phase === 'intro', 'the intro never started');
+    await page.goBack();
+    await waitHub(page, (i) => i.phase === 'map', 'Back did not skip the intro');
+    expect(await getActiveScenes(page)).toContain('MysteryEggScene');
+
+    // Real taps into Shadow Match from the Nature Lab trail.
+    await tapGamesDoor(page);
+    await waitForScene(page, 'MapScene');
+    await tapBuildingOnMap(page, 'nature-lab');
+    await tapTestId(page, 'game-picker-shadow-match');
+    await waitForScene(page, 'ShadowScene');
+    await waitForShadowKit(page);
+
+    // Back in the game = its back button: the games room with the Nature Lab trail reopened.
+    await page.goBack();
+    await waitForScene(page, 'MapScene');
+    await expect(page.locator('[data-testid="station-trail"]')).toBeVisible();
+    // Back on the trail = its close button: the bare games room.
+    await page.goBack();
+    await expect(page.locator('[data-testid="station-trail"]')).toHaveCount(0);
+    expect(await getActiveScenes(page)).toContain('MapScene');
+    // Back in the games room = the egg button: the workshop.
+    await page.goBack();
+    await waitForScene(page, 'MysteryEggScene');
+    await waitHub(page, (i) => i.ready && i.phase === 'map', 'the workshop never became interactive again');
+    // Back on the workshop = its home button: the profile select.
+    await page.goBack();
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    // The profile select is the root: more Backs stay in the app, on the same URL.
+    await page.goBack();
+    await page.goBack();
+    await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
+    expect(page.url()).toBe(appUrl);
+  });
+
+  test('[AC-21] @single-orientation system Back in a Workshop level returns to the hub; on the entry slides it is the skip button', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(90_000);
+    await enterHomeByTap(page, 'profile-a');
+    const deadline = Date.now() + 60_000;
+    let tapped = false;
+    let entryBacked = false;
+    for (;;) {
+      const scenes = await getActiveScenes(page);
+      if (scenes.some((s) => /^WorkshopL\d+Scene$/.test(s))) break;
+      const i = await hub(page);
+      if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'intro' && i.rects.skipBtn) {
+        const s = centre(i.rects.skipBtn);
+        await page.mouse.click(s.x, s.y);
+      } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'entry' && !entryBacked) {
+        entryBacked = true; // once: each Back consumes one spare history entry
+        await page.goBack(); // the entry slides: Back = skip
+      } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && !tapped && i.rects['world-workshop']) {
+        tapped = true;
+        const w = centre(i.rects['world-workshop']);
+        await page.mouse.click(w.x, w.y);
+      }
+      if (Date.now() > deadline) throw new Error(`no Workshop level opened; last info: ${JSON.stringify(i)}`);
+      await page.waitForTimeout(100);
+    }
+    await page.goBack();
+    await waitForScene(page, 'MysteryEggScene');
+    expect((await getActiveScenes(page)).some((s) => /^WorkshopL\d+Scene$/.test(s))).toBe(false);
+  });
+
   test('[AC-08] the workshop parent button overlaps neither the intro skip button nor the home button, the door or any world', async ({ page }) => {
     await enterHomeByTap(page, 'profile-a');
     const intro = await waitHub(page, (i) => i.ready && i.phase === 'intro' && !!i.rects.skipBtn, 'the intro never started');

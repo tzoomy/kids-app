@@ -233,12 +233,14 @@ def memory_lines(existing: list[dict]) -> list[dict]:
     by_text = {(l["lang"], l["text"]): l["path"] for l in existing}
     used_paths = {l["path"] for l in existing}
     out: list[dict] = []
+    # Ids already listed in game-lines.json (which now carries the Memory lines) are not added twice.
     seen_ids: set[str] = set()
+    listed = {l["id"] for l in existing}
     for pair in data.get("pairs") or []:
         for face in pair.get("faces") or []:
             item_id = face.get("id")
             text = (face.get("fr") or "").strip()
-            if not item_id or not text or item_id in seen_ids:
+            if not item_id or not text or item_id in seen_ids or f"memory.{item_id}.fr" in listed:
                 continue
             seen_ids.add(item_id)
             line_id = f"memory.{item_id}.fr"
@@ -257,18 +259,6 @@ def memory_lines(existing: list[dict]) -> list[dict]:
                 "path": path,
                 "game": "memory-game",
             })
-        # Related-pair sentence (relationFr), spoken when the pair is found: memory.{pairId}.relation.fr
-        rel = (pair.get("relationFr") or "").strip()
-        if pair.get("id") and rel:
-            line_id = f"memory.{pair['id']}.relation.fr"
-            path = by_text.get(("fr", rel))
-            if path is None:
-                path = f"audio/fr/{game_slug(line_id, 'fr')}.mp3"
-                if path in used_paths:
-                    raise RuntimeError(f"clip path collision for {line_id}: {path}")
-                by_text[("fr", rel)] = path
-                used_paths.add(path)
-            out.append({"id": line_id, "lang": "fr", "text": rel, "path": path, "game": "memory-game"})
     return out
 
 

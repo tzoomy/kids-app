@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SpeechRequest } from '../../src/core/audio/types';
-import { homeGameHintId, homeGameHintLang, homeGameHintRequest } from '../../src/games/homeGameHint';
+import { gameHelpFr } from '../../src/content/gameHints';
+import { homeGameHintId, homeGameHintLang, homeGameHintRequest, resetHomeGameHintLadder } from '../../src/games/homeGameHint';
 
 const picnicFallback: SpeechRequest = {
   lineId: 'picnic.help.he',
@@ -9,50 +10,70 @@ const picnicFallback: SpeechRequest = {
 };
 
 describe('homeGameHintLang', () => {
-  it('maps a locked English or French profile to that language, and both to Hebrew', () => {
-    expect(homeGameHintLang('en')).toBe('en');
+  it('is French for every setting (French-first, French only)', () => {
+    expect(homeGameHintLang('en')).toBe('fr');
     expect(homeGameHintLang('fr')).toBe('fr');
-    expect(homeGameHintLang('both')).toBe('he');
+    expect(homeGameHintLang('both')).toBe('fr');
   });
 });
 
-describe('homeGameHintRequest', () => {
-  it('chooses the Puck hint clip when that vo id is in the voice manifest', () => {
-    const req = homeGameHintRequest('picnic', 'he', picnicFallback);
-    expect(req.lineId).toBe('vo-he-game-picnic-hint');
+/** The ladder's three steps for a game: French 1, French 2, then Hebrew. */
+function steps(game: Parameters<typeof homeGameHintRequest>[0], fallback: SpeechRequest): SpeechRequest[] {
+  resetHomeGameHintLadder();
+  return [1, 2, 3].map(() => homeGameHintRequest(game, 'fr', fallback));
+}
+
+describe('homeGameHintRequest ladder', () => {
+  beforeEach(() => resetHomeGameHintLadder());
+
+  it('tap 1 and 2 are French help (vo-fr-game-<slug>-hint, then -hint-2) with the catalog text, tap 3 and later the Hebrew Puck clip', () => {
+    const [a, b, c] = steps('picnic', picnicFallback);
+    expect(a).toMatchObject({ lineId: 'vo-fr-game-picnic-hint', lang: 'fr', afterCurrent: true });
+    expect(b).toMatchObject({ lineId: 'vo-fr-game-picnic-hint-2', lang: 'fr', afterCurrent: true });
+    expect(a.text).toBe(gameHelpFr('picnic-train')[0]);
+    expect(b.text).toBe(gameHelpFr('picnic-train')[1]);
+    expect(c.lineId).toBe('vo-he-game-picnic-hint');
+    expect(c.lang).toBe('he');
+    expect(c.text.length).toBeGreaterThan(0);
+    expect(c.lineId).toBe(homeGameHintId('picnic', 'he'));
+    expect(c.afterCurrent).toBe(true);
+    expect(homeGameHintRequest('picnic', 'fr', picnicFallback).lineId).toBe('vo-he-game-picnic-hint');
+  });
+
+  it('a different game, or resetHomeGameHintLadder, starts over in French', () => {
+    homeGameHintRequest('picnic', 'fr', picnicFallback);
+    homeGameHintRequest('picnic', 'fr', picnicFallback);
+    expect(homeGameHintRequest('balloon', 'fr', picnicFallback).lineId).toBe('vo-fr-game-balloon-hint');
+    homeGameHintRequest('balloon', 'fr', picnicFallback);
+    homeGameHintRequest('balloon', 'fr', picnicFallback);
+    resetHomeGameHintLadder();
+    expect(homeGameHintRequest('balloon', 'fr', picnicFallback).lang).toBe('fr');
+  });
+
+  it('every hint slug has two different French lines, and the same Hebrew clip on tap 3', () => {
+    const slugs = [
+      'balloon', 'bubbles', 'colouring', 'habitat', 'hiding', 'letter-monster',
+      'magic-magnet', 'number-bridge', 'orchestra', 'picnic', 'potion-lab',
+      'restaurant', 'seed-flower', 'shadow-match', 'sink-float', 'sorting',
+      'stickers', 'travel-suitcase', 'wardrobe', 'word-train',
+    ] as const;
+    for (const game of slugs) {
+      const [a, b, c] = steps(game, { lineId: 'missing.help.he', lang: 'he', text: 'fallback' });
+      expect([a.lang, b.lang, c.lang], game).toEqual(['fr', 'fr', 'he']);
+      expect(a.text, game).not.toBe(b.text);
+      expect(a.lineId).toBe(`vo-fr-game-${game}-hint`);
+      expect(c.lineId, game).toBe(homeGameHintId(game, 'he'));
+    }
+  });
+});
+
+describe('homeGameHintRequest, Hebrew step', () => {
+  beforeEach(() => resetHomeGameHintLadder());
+
+  it('still chooses the Hebrew Puck hint on tap 3', () => {
+    const req = steps('balloon', { lineId: 'he.balloon.help', lang: 'he', text: 'x' })[2];
+    expect(req.lineId).toBe('vo-he-game-balloon-hint');
     expect(req.lang).toBe('he');
-    expect(req.text.length).toBeGreaterThan(0);
-    expect(req.lineId).toBe(homeGameHintId('picnic', 'he'));
-    expect(req.afterCurrent).toBe(true);
-  });
-
-  it('falls back to the existing help line when the hint clip is absent', () => {
-    const req = homeGameHintRequest('picnic', 'fr', picnicFallback);
-    expect(req).toEqual({ ...picnicFallback, afterCurrent: true });
-    expect(req.lineId).toBe('picnic.help.he');
-  });
-
-  it('gives a French or English profile the old help line, not the Hebrew Puck clip', () => {
-    const frFallback: SpeechRequest = { lineId: 'picnic.help.he', lang: 'he', text: picnicFallback.text };
-    const enFallback: SpeechRequest = { lineId: 'he.balloon.help', lang: 'en', text: 'Tap the balloon.' };
-    expect(homeGameHintRequest('picnic', homeGameHintLang('fr'), frFallback)).toEqual({ ...frFallback, afterCurrent: true });
-    expect(homeGameHintRequest('picnic', homeGameHintLang('fr'), frFallback).lineId).not.toBe('vo-he-game-picnic-hint');
-    expect(homeGameHintRequest('balloon', homeGameHintLang('en'), enFallback)).toEqual({ ...enFallback, afterCurrent: true });
-    expect(homeGameHintRequest('balloon', homeGameHintLang('en'), enFallback).lineId).not.toBe('vo-he-game-balloon-hint');
-  });
-
-  it('still chooses the Hebrew Puck hint for the default both setting', () => {
-    const req = homeGameHintRequest('picnic', homeGameHintLang('both'), picnicFallback);
-    expect(req.lineId).toBe('vo-he-game-picnic-hint');
-    expect(req.lang).toBe('he');
-    expect(homeGameHintRequest('balloon', 'he', { lineId: 'he.balloon.help', lang: 'he', text: 'x' }).lineId).toBe(
-      'vo-he-game-balloon-hint',
-    );
-  });
-
-  it('falls back when the requested language has no hint even if Hebrew does', () => {
-    const enFallback: SpeechRequest = { lineId: 'he.balloon.help', lang: 'en', text: 'Tap the balloon.' };
-    expect(homeGameHintRequest('balloon', 'en', enFallback)).toEqual({ ...enFallback, afterCurrent: true });
   });
 
   it('resolves every shipped Hebrew Puck hint slug in the voice manifest', () => {
@@ -64,7 +85,7 @@ describe('homeGameHintRequest', () => {
     ] as const;
     const fallback = { lineId: 'missing.help.he', lang: 'he' as const, text: 'fallback' };
     for (const game of slugs) {
-      const req = homeGameHintRequest(game, 'he', fallback);
+      const req = steps(game, fallback)[2];
       expect(req.lineId, game).toBe(homeGameHintId(game, 'he'));
       expect(req.lang).toBe('he');
       expect(req.text.length, game).toBeGreaterThan(0);
@@ -74,12 +95,15 @@ describe('homeGameHintRequest', () => {
 });
 
 describe('homeGameHintRequest with a missing manifest entry (mocked)', () => {
-  it('returns the fallback when the Hebrew hint id is not in the manifest', async () => {
+  it('on tap 3 returns the fallback when the Hebrew hint id is not in the manifest', async () => {
     vi.resetModules();
     vi.doMock('../../src/games/mysteryEgg/assets', () => ({
       allAssetsManifest: () => ({}),
     }));
-    const { homeGameHintRequest: isolated } = await import('../../src/games/homeGameHint');
+    const { homeGameHintRequest: isolated, resetHomeGameHintLadder: reset } = await import('../../src/games/homeGameHint');
+    reset();
+    isolated('hiding', 'he', picnicFallback);
+    isolated('hiding', 'he', picnicFallback);
     expect(isolated('hiding', 'he', picnicFallback)).toEqual({ ...picnicFallback, afterCurrent: true });
     vi.doUnmock('../../src/games/mysteryEgg/assets');
     vi.resetModules();

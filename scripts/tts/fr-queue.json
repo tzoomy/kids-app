@@ -1,59 +1,14 @@
 {
   "_comment": "Prioritized French TTS queue for the French-first work. Lists FR lines whose text is already on main but have no current clip. Resume with: python scripts/tts/generate_voice.py --lang fr --max-requests 8 (requires GEMINI_API_KEY; stops on 429; never use a paid key). Rebuild with --refresh-queue after new texts land on main. See scripts/tts/README.md.",
-  "updated": "2026-12-06T13:28:42+0200",
+  "updated": "2026-12-07T12:58:30+0200",
   "totals": {
-    "pending": 576,
+    "pending": 572,
     "byGroup": {
-      "memory-names": 4,
       "other": 308,
       "combo-rest": 264
     }
   },
   "lines": [
-    {
-      "id": "memory.ball.fr",
-      "lang": "fr",
-      "text": "le ballon",
-      "path": "audio/fr/memory-ball.mp3",
-      "game": "memory-game",
-      "priority": 30,
-      "group": "memory-names",
-      "combo": false,
-      "status": "pending"
-    },
-    {
-      "id": "memory.balloon.fr",
-      "lang": "fr",
-      "text": "le ballon gonflable",
-      "path": "audio/fr/memory-balloon.mp3",
-      "game": "memory-game",
-      "priority": 30,
-      "group": "memory-names",
-      "combo": false,
-      "status": "pending"
-    },
-    {
-      "id": "memory.rocket.fr",
-      "lang": "fr",
-      "text": "le vaisseau spatial",
-      "path": "audio/fr/memory-rocket.mp3",
-      "game": "memory-game",
-      "priority": 30,
-      "group": "memory-names",
-      "combo": false,
-      "status": "pending"
-    },
-    {
-      "id": "memory.superhero.fr",
-      "lang": "fr",
-      "text": "le super-héros",
-      "path": "audio/fr/memory-superhero.mp3",
-      "game": "memory-game",
-      "priority": 30,
-      "group": "memory-names",
-      "combo": false,
-      "status": "pending"
-    },
     {
       "id": "balloon.earned.fr",
       "lang": "fr",

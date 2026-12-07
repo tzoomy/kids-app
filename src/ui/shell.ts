@@ -25,6 +25,7 @@ import { StickerBoardHud, type StickerBoardChromeOptions } from './stickerBoardC
 import { renderGamePicker, type GamePickerOptions } from './picker/gamePicker';
 import { WardrobeHud, showWardrobeUnlockToast, type WardrobeChromeOptions } from './wardrobeChrome';
 import type { AppState } from '../core/storage/schema';
+import { BackSlots, ROOT_BACK, type BackEntry } from '../game/backNav';
 
 /**
  * Owns the Hebrew RTL DOM overlay. Phaser canvas handles game shapes/animation only;
@@ -41,6 +42,8 @@ export class AppShell {
   private colouringHud?: ColouringHud;
   private stickerBoardHud?: StickerBoardHud;
   private wardrobeHud?: WardrobeHud;
+  /** System Back registry (src/game/backNav.ts): each screen registers the same callback as its visible back button. */
+  readonly back = new BackSlots();
 
   constructor(private readonly root: HTMLElement) {
     this.overlayRoot = el('div', 'shell-overlay');
@@ -53,9 +56,21 @@ export class AppShell {
     keepPressesFromPhaser(this.root);
   }
 
+  /**
+   * A HUD builder wipes the chrome root (so any help card with it) and, when it draws a back button, registers that button's
+   * callback for system Back. With no back button (the chrome kit draws it, and the kit scene owns the slot) only a stale
+   * shell-registered entry of the previous screen is dropped; a scene-owned entry is kept, since kit scenes rebuild the HUD on refresh.
+   */
+  private registerHudBack(onBack: (() => void) | null): void {
+    this.back.clear('help');
+    if (onBack) this.back.set('scene', { id: 'hud-back', run: onBack });
+    else if (this.back.get('scene')?.owner === undefined) this.back.clear('scene');
+  }
+
   /** Wardrobe chrome (back button and item buttons). Replaces any other chrome. */
   setWardrobeChrome(opts: WardrobeChromeOptions): WardrobeHud {
     this.clearOverlay();
+    this.registerHudBack(opts.onBack);
     this.restaurantHud = undefined;
     this.bubblesHud = undefined;
     this.colouringHud = undefined;
@@ -77,18 +92,28 @@ export class AppShell {
   /** Opens the Language House game picker over the map. Replaces any picker already open. */
   showGamePicker(opts: GamePickerOptions): void {
     this.pickerRoot.replaceChildren(renderGamePicker(opts));
+    this.back.set('picker', { id: 'game-picker', run: opts.onClose });
   }
 
   hideGamePicker(): void {
     this.pickerRoot.replaceChildren();
+    this.back.clear('picker');
   }
 
   clearOverlay(): void {
     this.overlayRoot.replaceChildren();
+    this.back.clear('overlay');
+  }
+
+  /** Registers the overlay screen's back action (the same callback as its visible back / cancel button). */
+  private setOverlayBack(entry: BackEntry): void {
+    this.back.set('overlay', entry);
   }
 
   clearChrome(): void {
     this.hideGamePicker();
+    this.back.clear('help');
+    this.back.clear('scene');
     this.restaurantHud = undefined;
     this.bubblesHud = undefined;
     this.colouringHud = undefined;
@@ -104,21 +129,25 @@ export class AppShell {
   ): void {
     this.clearChrome();
     renderProfileSelect(this.overlayRoot, entries, onPick, onParent);
+    this.setOverlayBack(ROOT_BACK);
   }
 
   showParentGate(onSuccess: () => void, onCancel: () => void): void {
     this.clearChrome();
     renderParentGate(this.overlayRoot, onSuccess, onCancel);
+    this.setOverlayBack({ id: 'parent-gate', run: onCancel });
   }
 
   showCredits(items: readonly CreditItem[], onBack: () => void): void {
     this.clearChrome();
     renderCredits(this.overlayRoot, items, onBack);
+    this.setOverlayBack({ id: 'credits', run: onBack });
   }
 
   showParentSettings(state: AppState, callbacks: ParentSettingsCallbacks, view?: ParentSettingsView): void {
     this.clearChrome();
-    renderParentSettings(this.overlayRoot, state, callbacks, view);
+    // The main page registers save-and-close (owner decision Q2), a child's profile page registers its own back (to the main page).
+    renderParentSettings(this.overlayRoot, state, callbacks, view, (id, run) => this.setOverlayBack({ id, run }));
   }
 
   setMapChrome(opts: MapChromeOptions): void {
@@ -129,6 +158,9 @@ export class AppShell {
     this.wardrobeHud = undefined;
     this.clearOverlay();
     renderMapChrome(this.chromeRoot, opts);
+    this.back.clear('help');
+    // The games room's egg button (back to the workshop).
+    if (opts.onMysteryEgg) this.back.set('scene', { id: 'games-room', run: opts.onMysteryEgg });
   }
 
   setHomeChrome(opts: HomeChromeOptions): void {
@@ -139,6 +171,7 @@ export class AppShell {
     this.wardrobeHud = undefined;
     this.clearOverlay();
     renderHomeChrome(this.chromeRoot, opts);
+    this.back.clear('help');
   }
 
   /**
@@ -153,6 +186,7 @@ export class AppShell {
     this.clearOverlay();
     this.bubblesHud = undefined;
     this.restaurantHud = new RestaurantHud(this.chromeRoot, opts);
+    this.registerHudBack(opts.backButton === false ? null : opts.onBack);
   }
 
   /** In-place HUD update; only changed values touch the DOM, so the help card survives. */
@@ -176,13 +210,23 @@ export class AppShell {
   }
 
   showHelp(text: string, onClose: () => void, avoid?: HelpOverlayAvoid): void {
-    showHelpOverlay(this.chromeRoot, text, onClose, avoid);
+    const close = showHelpOverlay(
+      this.chromeRoot,
+      text,
+      () => {
+        this.back.clear('help');
+        onClose();
+      },
+      avoid,
+    );
+    this.back.set('help', { id: 'help-card', run: close });
   }
 
   setBubblesChrome(opts: BubblesChromeOptions): void {
     this.clearOverlay();
     this.restaurantHud = undefined;
     this.bubblesHud = new BubblesHud(this.chromeRoot, opts);
+    this.registerHudBack(opts.onBack);
   }
 
   updateBubblesChrome(values: Pick<BubblesChromeOptions, 'balanceSec' | 'low'>): void {
@@ -191,6 +235,7 @@ export class AppShell {
 
   showBubblesEndScreen(onRestaurant: () => void, onHome: () => void): void {
     renderBubblesEndScreen(this.overlayRoot, onRestaurant, onHome);
+    this.setOverlayBack({ id: 'end-screen', run: onHome });
   }
 
   /** Colouring Time chrome (top bar, tools, palette, page overlay). Replaces any other chrome. */
@@ -199,6 +244,7 @@ export class AppShell {
     this.restaurantHud = undefined;
     this.bubblesHud = undefined;
     this.colouringHud = new ColouringHud(this.chromeRoot, opts);
+    this.registerHudBack(opts.onBack);
     return this.colouringHud;
   }
 
@@ -210,6 +256,7 @@ export class AppShell {
 
   showColouringEndScreen(onHome: () => void): void {
     renderColouringEndScreen(this.overlayRoot, onHome);
+    this.setOverlayBack({ id: 'end-screen', run: onHome });
   }
 
   /** Sticker Board chrome (top bar, board overlay, tray, backgrounds, crayons, tools, album). */
@@ -220,6 +267,7 @@ export class AppShell {
     this.colouringHud = undefined;
     this.wardrobeHud = undefined;
     this.stickerBoardHud = new StickerBoardHud(this.chromeRoot, opts);
+    this.registerHudBack(opts.onBack);
     return this.stickerBoardHud;
   }
 
