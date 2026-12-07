@@ -1600,7 +1600,44 @@ export const SeedToFlowerContentSchema = z
 export type SeedToFlowerContent = z.infer<typeof SeedToFlowerContentSchema>;
 
 /** Potion Lab (docs/specs/potion-lab.md): no-fail color mixing game in Science World. */
-export const POTION_COLOR_IDS = ['red', 'yellow', 'blue', 'orange', 'green', 'purple'] as const;
+export const POTION_COLOR_IDS = [
+  'red',
+  'yellow',
+  'blue',
+  'orange',
+  'green',
+  'purple',
+  'white',
+  'black',
+  'grey',
+  'brown',
+  'pink',
+  'peach',
+  'lightyellow',
+  'lightblue',
+  'lightgreen',
+  'lilac',
+  'darkred',
+  'olive',
+  'darkblue',
+  'darkgreen',
+  'darkpurple',
+] as const;
+
+const POTION_POT_IDS = ['red', 'yellow', 'blue', 'white', 'black'] as const;
+const POTION_TARGET_IDS = [
+  'orange',
+  'green',
+  'purple',
+  'pink',
+  'lightblue',
+  'lightgreen',
+  'lilac',
+  'grey',
+  'brown',
+  'darkblue',
+  'darkgreen',
+] as const;
 
 export const PotionColorEntrySchema = z.object({
   hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
@@ -1625,6 +1662,21 @@ export const PotionLabContentSchema = z
       orange: PotionColorEntrySchema,
       green: PotionColorEntrySchema,
       purple: PotionColorEntrySchema,
+      white: PotionColorEntrySchema,
+      black: PotionColorEntrySchema,
+      grey: PotionColorEntrySchema,
+      brown: PotionColorEntrySchema,
+      pink: PotionColorEntrySchema,
+      peach: PotionColorEntrySchema,
+      lightyellow: PotionColorEntrySchema,
+      lightblue: PotionColorEntrySchema,
+      lightgreen: PotionColorEntrySchema,
+      lilac: PotionColorEntrySchema,
+      darkred: PotionColorEntrySchema,
+      olive: PotionColorEntrySchema,
+      darkblue: PotionColorEntrySchema,
+      darkgreen: PotionColorEntrySchema,
+      darkpurple: PotionColorEntrySchema,
     }),
     helpTextHe: nonBlankString,
     helpTextFr: nonBlankString,
@@ -1653,6 +1705,26 @@ export const PotionLabContentSchema = z
       const hintPulse = level.extra?.hintPulse;
       if (hintPulse !== undefined && typeof hintPulse !== 'boolean') {
         issue('extra.hintPulse must be a boolean');
+      }
+      const pots = level.extra?.pots;
+      if (pots !== undefined) {
+        const potList = typeof pots === 'string' ? pots.split(',') : [];
+        const valid = potList.every((p) => (POTION_POT_IDS as readonly string[]).includes(p));
+        if (potList.length < 2 || !valid || new Set(potList).size !== potList.length) {
+          issue('extra.pots must be a comma list of >=2 distinct ids from red,yellow,blue,white,black');
+        }
+      }
+      const ingredients = level.extra?.ingredients;
+      if (ingredients !== undefined && ingredients !== 2 && ingredients !== 3) {
+        issue('extra.ingredients must be 2 or 3');
+      }
+      const targets = level.extra?.targets;
+      if (targets !== undefined) {
+        const targetList = typeof targets === 'string' ? targets.split(',') : [];
+        const valid = targetList.every((t) => (POTION_TARGET_IDS as readonly string[]).includes(t));
+        if (targetList.length < 1 || !valid || new Set(targetList).size !== targetList.length) {
+          issue('extra.targets must be a comma list of distinct requestable color ids');
+        }
       }
       if (level.support !== 'picture-audio' && level.support !== 'audio-only') {
         issue('potion-lab supports support "picture-audio" or "audio-only"');
