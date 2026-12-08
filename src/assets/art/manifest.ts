@@ -219,8 +219,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   // Number Garden / Sorting Beds
   { key: 'garden-bed-back', url: 'art/props/garden-bed-back.webp', width: 884, height: 442 },
   { key: 'garden-bed-front', url: 'art/props/garden-bed-front.webp', width: 884, height: 442 },
-  { key: 'rule-sign-post', url: 'art/props/rule-sign-post.svg', width: 280, height: 360 },
-  { key: 'rule-sign-plaque', url: 'art/props/rule-sign-plaque.svg', width: 280, height: 360 },
+  { key: 'rule-sign-post', url: 'art/props/rule-sign-post.webp', width: 504, height: 648 },
+  { key: 'rule-sign-plaque', url: 'art/props/rule-sign-plaque.webp', width: 504, height: 648 },
   { key: 'rule-icon-color-red', url: 'art/props/rule-icon-color-red.webp', width: 264, height: 264 },
   { key: 'rule-icon-color-yellow', url: 'art/props/rule-icon-color-yellow.webp', width: 264, height: 264 },
   { key: 'rule-icon-color-blue', url: 'art/props/rule-icon-color-blue.webp', width: 264, height: 264 },
@@ -281,8 +281,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'flower-basket-back', url: 'art/props/flower-basket-back.webp', width: 500, height: 384 },
   { key: 'flower-basket-front', url: 'art/props/flower-basket-front.webp', width: 500, height: 384 },
   // Letter Monster (Language House)
-  { key: 'prop-monster-closed', url: 'art/props/monster-closed.svg', width: 300, height: 300 },
-  { key: 'prop-monster-open', url: 'art/props/monster-open.svg', width: 300, height: 300 },
+  { key: 'prop-monster-closed', url: 'art/props/monster-closed.webp', width: 540, height: 540 },
+  { key: 'prop-monster-open', url: 'art/props/monster-open.webp', width: 540, height: 540 },
   // Language House Game Picker
   { key: 'picker-card-animal-restaurant', url: 'art/ui/picker/card-animal-restaurant.webp', width: 640, height: 800 },
   { key: 'picker-card-kitchen-orchestra', url: 'art/ui/picker/card-kitchen-orchestra.webp', width: 640, height: 800 },
@@ -293,8 +293,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'word-train-sun', url: 'art/word-train/sun.webp', width: 256, height: 256 },
   { key: 'word-train-cup', url: 'art/word-train/cup.webp', width: 256, height: 256 },
   // Number Garden — Number Bridge (docs/specs/number-bridge.md)
-  { key: 'prop-bridge-stone', url: 'art/props/bridge-stone.svg', width: 200, height: 140 },
-  { key: 'prop-stone-pile', url: 'art/props/stone-pile.svg', width: 220, height: 160 },
+  { key: 'prop-bridge-stone', url: 'art/props/bridge-stone.webp', width: 320, height: 224 },
+  { key: 'prop-stone-pile', url: 'art/props/stone-pile.webp', width: 420, height: 304 },
   // Map buildings (SVG art; drawWorldBuilding falls back to procedural art). 270 = 1.5 x the 180 map size.
   { key: 'building-science-world', url: 'art/buildings/science-world.svg', width: 270, height: 270 },
   // Science World — Magic Magnet (docs/specs/magic-magnet.md)
@@ -312,7 +312,7 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   // Science World — Potion Lab (docs/specs/potion-lab.md)
   { key: 'prop-mixing-bowl', url: 'art/props/mixing-bowl.webp', width: 320, height: 240 },
   // Science World — Sink or Float (docs/specs/sink-or-float.md)
-  { key: 'prop-water-tank', url: 'art/props/water-tank.svg', width: 320, height: 320 },
+  { key: 'prop-water-tank', url: 'art/props/water-tank.webp', width: 640, height: 640 },
   { key: 'prop-float-ball', url: 'art/props/float-ball.webp', width: 160, height: 160 },
   { key: 'prop-float-leaf', url: 'art/props/float-leaf.webp', width: 160, height: 160 },
   { key: 'prop-float-apple', url: 'art/props/float-apple.webp', width: 160, height: 160 },

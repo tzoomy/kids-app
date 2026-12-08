@@ -186,8 +186,8 @@ describe('affected e2e selection', () => {
     const expected = ['tests/e2e/number-bridge.journey.spec.ts'];
     expect(selectAffectedE2e(['src/games/numberBridge/NumberBridgeScene.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/content/games/number-bridge.json'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/props/bridge-stone.svg'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/props/stone-pile.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/bridge-stone.webp'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/stone-pile.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/number-bridge.machine.test.ts'])).toEqual(expected);
     const picker = selectAffectedE2e(['src/ui/picker/pickerModel.ts']);
     expect(picker).toContain('tests/e2e/number-bridge.journey.spec.ts');
@@ -319,7 +319,7 @@ describe('affected e2e selection', () => {
     const expected = ['tests/e2e/science-world.map.spec.ts', 'tests/e2e/sink-or-float.journey.spec.ts'];
     expect(selectAffectedE2e(['src/games/sinkFloat/SinkFloatScene.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/content/games/sink-or-float.json'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/props/water-tank.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/water-tank.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['public/art/props/float-apple.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/sink-or-float.machine.test.ts'])).toEqual(expected);
   });
@@ -337,7 +337,7 @@ describe('affected e2e selection', () => {
     const expected = ['tests/e2e/letter-monster.journey.spec.ts'];
     expect(selectAffectedE2e(['src/games/letterMonster/LetterMonsterScene.ts'])).toEqual(expected);
     expect(selectAffectedE2e(['src/content/games/letter-monster.json'])).toEqual(expected);
-    expect(selectAffectedE2e(['public/art/props/monster-closed.svg'])).toEqual(expected);
+    expect(selectAffectedE2e(['public/art/props/monster-closed.webp'])).toEqual(expected);
     expect(selectAffectedE2e(['tests/unit/letter-monster.machine.test.ts'])).toEqual(expected);
   });
 

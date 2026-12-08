@@ -163,7 +163,7 @@ export const WORLD_PATHS = [
     game: 'letterMonster',
     content: 'letter-monster',
     specPrefix: 'letter-monster',
-    extraMatch: [/^public\/art\/props\/monster-[a-z]+\.svg$/, /^tests\/unit\/letter-monster[^/]*$/],
+    extraMatch: [/^public\/art\/props\/monster-[a-z]+\.(svg|webp)$/, /^tests\/unit\/letter-monster[^/]*$/],
   },
   {
     id: 'seed-to-flower',
@@ -310,7 +310,7 @@ export const WORLD_PATHS = [
     content: 'number-bridge',
     specPrefix: 'number-bridge',
     extraMatch: [
-      /^public\/art\/props\/(bridge-stone|stone-pile)\.svg$/,
+      /^public\/art\/props\/(bridge-stone|stone-pile)\.(svg|webp)$/,
       /^tests\/unit\/number-bridge[^/]*$/,
     ],
   },
