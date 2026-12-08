@@ -17,6 +17,43 @@ const PREVIEW_PORT = process.env.PW_PORT ?? '4173';
 // screen follows each test's viewport, as on a fullscreen tablet.
 const { screen: _presetScreen, ...desktopChrome } = devices['Desktop Chrome'] as (typeof devices)[string] & { screen?: unknown };
 
+// Galaxy Z Fold screens (docs/TEAM-RULES.md, "Process rules"). These projects run only the layout/smoke tests below:
+// the listed specs, narrowed by title. @single-orientation tests skip themselves outside landscape-1280x800.
+const FOLD_LAYOUT_SPECS = [
+  'balloon-pop.journey',
+  'game-shell.nits',
+  'home-workshop.journey',
+  'hud',
+  'leisure-colouring.platform',
+  'letter-monster.journey',
+  'magic-magnet.journey',
+  'number-bridge.journey',
+  'picnic-train.journey',
+  'picnic-train.picker',
+  'potion-lab.journey',
+  'science-world.map',
+  'shadow-match.journey',
+  'sink-or-float.journey',
+  'sorting-beds.journey',
+  'station-trail',
+  'sticker-board.journey',
+  'travel-suitcase.journey',
+  'wardrobe.journey',
+  'who-is-hiding.journey',
+  'who-lives-here.journey',
+  'word-train.journey',
+].map((name) => `**/${name}.spec.ts`);
+const FOLD_LAYOUT_TITLES =
+  /smoke:|64 ?(CSS )?px|64x64|64px|inside the (viewport|screen)|overlaps neither|with no overlap|playable in both orientations|canvas fills/;
+
+// The Fold inner screen, near-square (about 1.1), touch. As on the device, `screen` is stale and wide (about 1867x800)
+// while the window is near-square.
+const foldInner = (width: number, height: number) => ({
+  testMatch: FOLD_LAYOUT_SPECS,
+  grep: FOLD_LAYOUT_TITLES,
+  use: { ...desktopChrome, viewport: { width, height }, screen: { width: 1867, height: 800 }, isMobile: true, hasTouch: true },
+});
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 30_000,
@@ -37,11 +74,20 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI && !process.env.PW_PORT,
     timeout: 120_000,
   },
-  // Landscape only: held upright the game shows a rotate cover (game-shell AC-33).
+  // The game is landscape only: held upright it shows a rotate cover (game-shell AC-33), so the Fold cover (portrait phone)
+  // project checks that cover and nothing else. CI runs the fold-* projects in their own job (.github/workflows/ci.yml).
   projects: [
     {
       name: 'landscape-1280x800',
       use: { ...desktopChrome, viewport: { width: 1280, height: 800 } },
+    },
+    { name: 'fold-inner-832', ...foldInner(832, 750) },
+    { name: 'fold-inner-1024', ...foldInner(1024, 923) },
+    {
+      name: 'fold-cover',
+      testMatch: ['**/game-shell.nits.spec.ts'],
+      grep: /held upright the rotate cover/,
+      use: { ...desktopChrome, viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true },
     },
   ],
 });

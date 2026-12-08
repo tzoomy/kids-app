@@ -16,6 +16,7 @@ import {
   waitForScene,
   waitForWordTrainReady,
   type WordTrainInfo,
+  failsUntilViewportFix,
 } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
@@ -238,6 +239,7 @@ test.describe('word train', () => {
   });
 
   test('[AC-09] object, block and wagon targets are at least 64 CSS px and on screen in both orientations and modes', async ({ page }) => {
+    failsUntilViewportFix('fold-inner-832');
     test.setTimeout(60_000);
     const vp = page.viewportSize()!;
     const checkRect = (rect: { x: number; y: number; width: number; height: number }, label: string) => {
@@ -364,6 +366,7 @@ test.describe('word train', () => {
   });
 
   test('[AC-14] L8 (5-6 letters, 2 distractors, audio-only) and L7 blocks are at least 64 CSS px, on screen and not overlapping, in both orientations', async ({ page }) => {
+    failsUntilViewportFix('fold-inner-832');
     test.setTimeout(90_000);
     const vp = page.viewportSize()!;
     for (const level of [7, 8]) {

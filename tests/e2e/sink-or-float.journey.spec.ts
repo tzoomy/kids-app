@@ -18,6 +18,7 @@ import {
   waitForSpokenLine,
   type PageRect,
   type SinkFloatInfo,
+  failsUntilViewportFix,
 } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
@@ -389,6 +390,7 @@ test.describe('sink or float', () => {
   test('[AC-08] object and prediction-button tap targets and the tank layout area are at least 64 CSS px in both orientations', async ({
     page,
   }) => {
+    failsUntilViewportFix('fold-inner-832');
     const info = await enterSinkFloat(page, 'profile-b', 3);
     const vp = page.viewportSize()!;
     const targets = [

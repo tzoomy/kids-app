@@ -7,6 +7,7 @@ import {
   tapGamesDoor,
   waitForColouringReady,
   waitForScene,
+  failsUntilViewportFix,
 } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
@@ -43,6 +44,7 @@ test.describe('leisure-colouring platform', () => {
   });
 
   test('[AC-11] chrome buttons are >= 64 CSS px and no background decoration overlaps any of them', async ({ page }) => {
+    failsUntilViewportFix('fold-inner-1024');
     test.setTimeout(90_000);
     await enterColouring(page);
     const info = await waitForColouringReady(page);

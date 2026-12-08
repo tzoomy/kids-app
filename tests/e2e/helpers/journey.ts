@@ -1,7 +1,7 @@
 // Shared Playwright helpers for real-tap journeys (docs/PROCESS.md section 4).
 // Not a test file: Playwright only runs *.spec.ts / *.test.ts, so this folder is never collected.
 // Hooks are used only to READ state (hit rectangles, round info, speech log) or to seed it.
-import type { Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import type { SortingInfo } from '../../../src/games/sorting/types';
 import type { WordTrainInfo } from '../../../src/games/wordTrain/wordTrainTypes';
 import type { ShadowInfo } from '../../../src/games/hiding/shadowTypes';
@@ -15,6 +15,15 @@ import type { NumberBridgeInfo } from '../../../src/games/numberBridge/numberBri
 import type { SeedFlowerInfo } from '../../../src/games/seedFlower/seedFlowerTypes';
 import type { HabitatInfo } from '../../../src/games/habitat/types';
 import type { WardrobeInfo, WardrobeSeed } from '../../../src/games/wardrobe/wardrobeTypes';
+
+/**
+ * Marks the running test expected-fail in the given Fold projects: expected until the screen-vs-viewport layout fix PR merges
+ * (the game is sized from the Fold's stale `window.screen`). Once it merges these tests pass, which Playwright reports as a
+ * failure: delete this helper and every call.
+ */
+export function failsUntilViewportFix(...projects: string[]): void {
+  test.fail(projects.includes(test.info().project.name), 'expected until the screen-vs-viewport layout fix PR merges');
+}
 
 export type { SortingInfo, WordTrainInfo, ShadowInfo, PotionInfo, SinkFloatInfo, MagnetInfo, LetterMonsterInfo, BalloonInfo, NumberBridgeInfo, SeedFlowerInfo, HabitatInfo, SuitcaseInfo, WardrobeInfo, WardrobeSeed };
 

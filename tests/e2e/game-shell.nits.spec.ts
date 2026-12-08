@@ -3,7 +3,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { MysteryEggInfo } from '../../src/games/mysteryEgg/types';
 import { NEST, WORLDS } from '../../src/games/mysteryEgg/worlds';
-import { enterMapByTap, getGameSize, tapTestId, waitForScene } from './helpers/journey';
+import { enterMapByTap, failsUntilViewportFix, getGameSize, tapTestId, waitForScene } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
 const MIN_TAP_PX = 96;
@@ -49,10 +49,13 @@ function boardToPage(i: MysteryEggInfo, p: { x: number; y: number }): { x: numbe
   return { x: r.x + r.width / 2 + (p.x - ws.hit.x) * k, y: r.y + r.height / 2 + (p.y - ws.hit.y) * k };
 }
 
-const TABLETS = [
-  { width: 1280, height: 800 },
-  { width: 1334, height: 800 },
-  { width: 1280, height: 853 },
+// Each screen runs in one project; `game` is the expected game size where it differs from the screen (below 1280x800).
+const TABLETS: { width: number; height: number; project: string; game?: { width: number; height: number } }[] = [
+  { width: 1280, height: 800, project: LANDSCAPE },
+  { width: 1334, height: 800, project: LANDSCAPE },
+  { width: 1280, height: 853, project: LANDSCAPE },
+  { width: 832, height: 750, project: 'fold-inner-832', game: { width: 1280, height: 1154 } },
+  { width: 1024, height: 923, project: 'fold-inner-1024', game: { width: 1280, height: 1154 } },
 ];
 
 test.describe('game-shell review nits', () => {
@@ -137,14 +140,16 @@ test.describe('game-shell review nits', () => {
     expect(after?.map?.nestTaps).toBe(1);
   });
 
-  for (const size of TABLETS) {
+  for (const { project, game, ...size } of TABLETS) {
     const label = `${size.width}x${size.height}`;
     test(`[AC-33] @single-orientation at ${label} the game has the screen's size, the canvas fills it with no bands, and the map's back button and the Workshop tile are on screen`, async ({ page }, testInfo) => {
-      if (testInfo.project.name !== LANDSCAPE) test.skip();
+      if (testInfo.project.name !== project) test.skip();
       test.setTimeout(90_000);
-      await page.setViewportSize(size);
+      // A Fold project keeps its own viewport: setViewportSize would also reset its stale `screen`.
+      if (project === LANDSCAPE) await page.setViewportSize(size);
+      else failsUntilViewportFix('fold-inner-832', 'fold-inner-1024');
       await openMapByTap(page);
-      expect(await getGameSize(page), 'game size').toEqual(size);
+      expect(await getGameSize(page), 'game size').toEqual(game ?? size);
       await expect
         .poll(async () => {
           const box = await page.locator('#game-root canvas').boundingBox();
@@ -163,8 +168,9 @@ test.describe('game-shell review nits', () => {
   }
 
   test('[AC-33] @single-orientation held upright the rotate cover is shown over a landscape game', async ({ page }, testInfo) => {
-    if (testInfo.project.name !== LANDSCAPE) test.skip();
-    await page.setViewportSize({ width: 800, height: 1280 });
+    // fold-cover keeps its own portrait phone viewport.
+    if (testInfo.project.name === LANDSCAPE) await page.setViewportSize({ width: 800, height: 1280 });
+    else if (testInfo.project.name !== 'fold-cover') test.skip();
     await page.goto('./');
     const cover = await page.evaluate(() => {
       const s = getComputedStyle(document.body, '::after');

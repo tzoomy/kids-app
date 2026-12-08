@@ -7,7 +7,8 @@ name: CI
 #   - safe defaults: an unusable diff base runs the full unit suite (scripts/unit-tests-mode.mjs) and the
 #     full e2e suite, each with a ::warning::; an unmapped changed path also selects the full e2e suite.
 #   - draft PRs: test-and-build only; e2e is skipped (the `e2e` check is green) until ready_for_review.
-#   - e2e runs as 4 shards (e2e-shard) plus one `e2e` job that merges their reports and is the single
+#   - e2e runs as 4 shards (e2e-shard, project landscape-1280x800) and one Fold-devices job (e2e-fold,
+#     the fold-* projects), plus one `e2e` job that merges their reports and is the single
 #     check to require (green when nothing is selected). Playwright retries once in CI and the merged
 #     report lists flaky tests.
 #   - push to main: deploy follows build + related unit tests; e2e runs in separate jobs that
@@ -106,7 +107,7 @@ jobs:
           path: dist/
           retention-days: 14
 
-  # e2e is select -> e2e-shard (x4) -> e2e, all separate from test-and-build, so a push to main deploys
+  # e2e is select -> e2e-shard (x4) + e2e-fold -> e2e, all separate from test-and-build, so a push to main deploys
   # without waiting for (or being blocked by) e2e.
   select:
     runs-on: ubuntu-latest
@@ -198,7 +199,7 @@ jobs:
           # A shard that gets zero tests of a small selection exits 0 (no --pass-with-no-tests, so a
           # selection with no tests at all still fails).
           # shellcheck disable=SC2086
-          npx playwright test $E2E_SPECS --shard="$SHARD/4"
+          npx playwright test $E2E_SPECS --project=landscape-1280x800 --shard="$SHARD/4"
 
       - name: Upload blob report
         if: always()
@@ -218,11 +219,63 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # The Galaxy Z Fold projects (playwright.config.ts): their fixed layout/smoke set runs on every e2e run, whatever specs the
+  # change selected, so a world-only change cannot skip them.
+  e2e-fold:
+    name: e2e Fold devices
+    needs: select
+    if: needs.select.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read Playwright version
+        id: pw
+        run: echo "version=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/@playwright/test/package.json','utf8')).version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.pw.outputs.version }}
+
+      - name: Install Playwright browsers and OS deps
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Playwright OS deps (browsers restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Layout and smoke tests on the Fold screens (builds + previews internally)
+        env:
+          PW_SHARDED: '1'
+        # No failure limit: the set is small and fixed, so every broken screen is listed.
+        run: npx playwright test --project='fold-*' --max-failures=0
+
+      - name: Upload blob report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-fold
+          path: blob-report/
+          retention-days: 3
+          if-no-files-found: ignore
+
   # The single e2e check to require. Green when e2e was not needed (draft PR or no affected specs);
   # otherwise merges the shard reports (even after a failure) and fails unless every shard passed.
   e2e:
     name: e2e
-    needs: [select, e2e-shard]
+    needs: [select, e2e-shard, e2e-fold]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -282,10 +335,10 @@ jobs:
         # Reports flaky tests (passed only on retry) as warnings and in the job summary; never fails.
         run: node scripts/e2e-flaky-summary.mjs playwright-report/results.json
 
-      - name: Fail unless every shard passed
-        if: always() && needs.select.outputs.run == 'true' && needs.e2e-shard.result != 'success'
+      - name: Fail unless every shard and the Fold job passed
+        if: always() && needs.select.outputs.run == 'true' && (needs.e2e-shard.result != 'success' || needs.e2e-fold.result != 'success')
         run: |
-          echo "::error::e2e shards result: ${{ needs.e2e-shard.result }}."
+          echo "::error::e2e shards result: ${{ needs.e2e-shard.result }}, Fold devices: ${{ needs.e2e-fold.result }}."
           exit 1
 
   # Prepared for later: publishes dist/ to GitHub Pages after a push to main.

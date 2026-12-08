@@ -11,6 +11,7 @@ import {
   readStarCount,
   waitForScene,
   waitForSpokenLine,
+  failsUntilViewportFix,
 } from './helpers/journey';
 import {
   enterPicnic,
@@ -62,6 +63,7 @@ test.describe('picnic train: map journey', () => {
   });
 
   test('[AC-11] smoke: playable at the current viewport, with tap targets of at least 64 CSS px inside the screen', async ({ page }) => {
+    failsUntilViewportFix('fold-inner-832', 'fold-inner-1024');
     test.setTimeout(90_000);
     await enterPicnic(page, 'profile-a');
     const info = await waitForPicnicReady(page);

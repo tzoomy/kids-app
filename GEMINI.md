@@ -4,6 +4,17 @@ Guidelines for Gemini (Antigravity CLI, `agy`) in this repository. `AGENTS.md` a
 
 **Parallel lanes:** follow the contract-first parallelism rule in [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md#parallelism-2026-12-07).
 
+## Process rules (2026-12-08 retro)
+
+1. Every UI PR review includes one screenshot per device: `fold-inner-832`, `fold-inner-1024`, `fold-cover` and desktop (`landscape-1280x800`).
+2. One layout rule: the background covers the whole screen, content stays inside a safe area, buttons are anchored to the real screen edges.
+3. Contract-first on shared files: when parallel features touch shared files, first merge a small contract PR reserving names, ids, assets, levels and file ownership; lanes touch only their own files.
+4. The author posts a self-check checklist in the PR body; at most one blocking review round.
+5. No nit or polish follow-up PRs; nits go to the backlog.
+6. No placeholder or code-drawn art on main.
+7. New screens use the shared button, card and picker kit.
+8. After each merge, verify the live site and re-run failed deploys.
+
 ## Language and in-session token rules
 
 See `AGENTS.md`.
