@@ -142,7 +142,8 @@ test.describe('balloon pop: popping', () => {
     const lines0 = await getSpokenLineCount(page);
 
     await tapBalloon(page, wrongItemId(before));
-    await waitForSpokenLine(page, (l) => /^balloon\.retry\.[01]\.fr$/.test(l.lineId), 8_000, lines0);
+    // The retry waits for the recorded intro clip (about 9.5 s) to end, so the window covers it.
+    await waitForSpokenLine(page, (l) => /^balloon\.retry\.[01]\.fr$/.test(l.lineId), INTRO_CLIP_WINDOW_MS, lines0);
     await waitForSpokenLine(page, (l) => l.lineId === `balloon.${before.targetItemId}.fr`, 10_000, lines0);
 
     const after = await getBalloonInfo(page);
@@ -304,6 +305,8 @@ async function closeHelpCard(page: Page): Promise<void> {
 }
 
 /** The French help line (or its recorded hint clip, once one ships). */
+/** Window for a line queued behind the recorded intro clip (balloon-intro.mp3 is about 9.5 s). */
+const INTRO_CLIP_WINDOW_MS = 16_000;
 // First hud-help tap of the French-first ladder speaks vo-fr-game-balloon-hint (tap 2: -hint-2, tap 3+: Hebrew).
 const isHelpLine = (l: SpokenLine): boolean => l.lineId === 'vo-fr-game-balloon-hint';
 const isRetry = (l: SpokenLine): boolean => /^balloon\.retry\.[01]\.fr$/.test(l.lineId);
@@ -369,7 +372,8 @@ test.describe('balloon pop: hints and help (review fixes)', () => {
     const intro = await waitForSpokenLine(page, (l) => l.lineId === 'balloon.intro.fr', 8_000);
     await page.locator('[data-testid="hud-help"]').click();
     await expect(page.locator('[data-testid="help-card"]')).toBeVisible();
-    await waitForSpokenLine(page, isHelpLine, 8_000, intro.index + 1);
+    // hud-help is queued behind the recorded intro clip (about 9.5 s), so the window covers it.
+    await waitForSpokenLine(page, isHelpLine, INTRO_CLIP_WINDOW_MS, intro.index + 1);
     await closeHelpCard(page);
     const again = await waitForSpokenLine(page, (l) => l.lineId === 'balloon.intro.fr', 10_000, intro.index + 1);
     await waitForSpokenLine(page, (l) => l.lineId === `balloon.${info.targetItemId}.fr`, 10_000, again.index + 1);
