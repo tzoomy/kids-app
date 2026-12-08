@@ -76,6 +76,23 @@ describe('memory-game layout', () => {
     }
   });
 
+  it('[AC-09] 4:3 tablet 1024x768 (game 1280x960, canvas scale 0.8): the top row starts after the DOM star pill', () => {
+    // Measured on the d204911 build at 1024x768 (time economy off): the DOM star pill ends at 163.1 CSS px from the canvas
+    // edge, i.e. 163.1 / 0.8 = 203.9 game px; the fixed 192 game px reservation let the "4" chip start at 196 and overlap it.
+    const cssScale = 1024 / 1280;
+    const starPillRightGame = 163.1 / cssScale;
+    const kit = kitPlacement({ gameWidth: 1280, gameHeight: 960 });
+    const before = computePickerChrome(1280, 960, kit, false);
+    const firstLeft = (c: typeof before): number => Math.min(...c.counts.map((x) => x.x - x.size / 2));
+    expect(firstLeft(before)).toBeLessThan(starPillRightGame);
+    const fixed = computePickerChrome(1280, 960, kit, false, cssScale);
+    expect(firstLeft(fixed)).toBeGreaterThanOrEqual(starPillRightGame);
+    for (const c of fixed.counts) expect(c.y).toBe(kit.back.y);
+    // Scale 1 and above keep the old layout.
+    expect(computePickerChrome(1280, 960, kit, false, 1)).toEqual(before);
+    expect(computePickerChrome(1280, 960, kit, false, 1.35)).toEqual(before);
+  });
+
   it('[AC-09] the picker takes its column count from the width, so cells stay about the same size', () => {
     const cols = (width: number): number => computePickerSlots(30, { x: 0, y: 0, width, height: 500 }).cols;
     expect(cols(1232)).toBe(5);

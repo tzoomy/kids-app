@@ -1,6 +1,6 @@
 // Pure layout of the Memory Game: the play grid of 8 to 32 square cards, and the pair-picker chrome, in the landscape game
 // sizes (game-shell AC-33) around the chrome kit's back button (top-left) and Bip (bottom-right). No Phaser.
-import type { KitPlacement } from '../../ui/chromeKit';
+import { KIT_BUTTON_PX, KIT_MARGIN_PX, type KitPlacement } from '../../ui/chromeKit';
 import { MEMORY_PAIR_COUNTS, type MemoryPairCount } from './deck';
 
 export { MEMORY_PAIR_COUNTS };
@@ -86,9 +86,21 @@ export const PICKER_HUD_RIGHT = { stars: 192, time: 420 } as const;
  * area and the two action buttons. When the time chips leave no room, the counts drop to a second row with the prompt beside
  * them. Only the action row has to keep out of Bip's corner.
  */
-export function computePickerChrome(width: number, height: number, kit: KitPlacement, timeChips = false): PickerChrome {
+export function computePickerChrome(
+  width: number,
+  height: number,
+  kit: KitPlacement,
+  timeChips = false,
+  /** CSS px per game px of the FIT-scaled canvas (`canvas box width / game width`, as in chromeKitOverlay). */
+  cssScale = 1,
+): PickerChrome {
   const right = width - SIDE;
-  const rowLeft = Math.max(kit.back.x + kit.back.size / 2 + KIT_GAP, timeChips ? PICKER_HUD_RIGHT.time : PICKER_HUD_RIGHT.stars);
+  // The DOM bar starts after the kit back button (game px, scales with the canvas) plus a 12 CSS px gap and the CSS-sized
+  // pills, so below scale 1 only the part past the back button grows, by 1 / cssScale.
+  const scale = cssScale > 0 ? Math.min(cssScale, 1) : 1;
+  const backReach = KIT_MARGIN_PX + KIT_BUTTON_PX;
+  const hudRight = backReach + ((timeChips ? PICKER_HUD_RIGHT.time : PICKER_HUD_RIGHT.stars) - backReach) / scale;
+  const rowLeft = Math.max(kit.back.x + kit.back.size / 2 + KIT_GAP, hudRight);
   const rowY = kit.back.y;
 
   const countSize = 64;

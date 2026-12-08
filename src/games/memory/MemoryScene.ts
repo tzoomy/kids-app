@@ -306,7 +306,10 @@ export class MemoryScene extends Phaser.Scene {
 
   private layoutPicker(): void {
     this.clearPicker();
-    const chrome = computePickerChrome(this.scale.width, this.scale.height, sceneKitPlacement(this), this.context.isTimeEarningEnabled());
+    // Canvas CSS scale, computed like the kit overlay's --kit-back-reach (chromeKitOverlay syncCanvasInset).
+    const box = this.game.canvas.getBoundingClientRect();
+    const cssScale = box.width > 0 && this.scale.width > 0 ? box.width / this.scale.width : 1;
+    const chrome = computePickerChrome(this.scale.width, this.scale.height, sceneKitPlacement(this), this.context.isTimeEarningEnabled(), cssScale);
     this.pickerChrome = chrome;
     const layer = this.add.container(0, 0).setDepth(DEPTH.ui);
     this.pickerLayer = layer;
