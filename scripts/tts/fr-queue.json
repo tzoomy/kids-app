@@ -1,44 +1,14 @@
 {
   "_comment": "Prioritized French TTS queue for the French-first work. Lists FR lines whose text is already on main but have no current clip. Resume with: python scripts/tts/generate_voice.py --lang fr --max-requests 8 (requires GEMINI_API_KEY; stops on 429; never use a paid key). Rebuild with --refresh-queue after new texts land on main. See scripts/tts/README.md.",
-  "updated": "2026-12-08T16:17:55+0200",
+  "updated": "2026-12-08T17:36:50+0200",
   "totals": {
-    "pending": 636,
+    "pending": 634,
     "byGroup": {
-      "other": 372,
+      "other": 370,
       "combo-rest": 264
     }
   },
   "lines": [
-    {
-      "id": "balloon.earned.fr",
-      "lang": "fr",
-      "text": "Tu as gagné encore du temps pour t'amuser !",
-      "path": "audio/fr/nature-leisure-earned.mp3",
-      "game": "balloon-pop",
-      "priority": 80,
-      "group": "other",
-      "combo": false,
-      "status": "pending",
-      "sharedIds": [
-        "balloon.earned.fr",
-        "nature.leisureEarned.fr"
-      ]
-    },
-    {
-      "id": "balloon.retry.0.fr",
-      "lang": "fr",
-      "text": "Presque ! Écoutons encore.",
-      "path": "audio/fr/nature-retry-0.mp3",
-      "game": "balloon-pop",
-      "priority": 80,
-      "group": "other",
-      "combo": false,
-      "status": "pending",
-      "sharedIds": [
-        "balloon.retry.0.fr",
-        "nature.retry.0.fr"
-      ]
-    },
     {
       "id": "habitat.ask.fr",
       "lang": "fr",
