@@ -7,8 +7,11 @@ import { SinkOrFloatContentSchema } from '@/content/schema';
 import sinkFloatJson from '@/content/games/sink-or-float.json';
 import {
   FLOAT_OBJECT_IDS,
+  FLOAT_OBJECTS,
   OBJECT_FLOATS,
   createSinkFloat,
+  offerFor,
+  outcomeFor,
   tapObject,
   tapPrediction,
   type FloatObjectId,
@@ -19,6 +22,7 @@ import {
   letsSeeLine,
   namingLine,
   planForLevel,
+  questionLine,
   resultLearningLine,
   trialForDrop,
   trialForPrediction,
@@ -74,6 +78,15 @@ function playPrediction(
   session.record(lang, trialForPrediction(event, hinted));
 }
 
+function playPick(session: SkillSession, lang: 'en' | 'fr', rng: () => number = () => 0.3): void {
+  const offered = offerFor(FLOAT_OBJECTS, null, rng);
+  const state = createSinkFloat({ mode: 'odd', offered });
+  const qualifying = offered.find((id) => outcomeFor(id) === state.target)!;
+  const { event } = tapObject(state, qualifying);
+  if (event.kind !== 'revealed') throw new Error('Expected revealed event');
+  session.record(lang, trialForPrediction(event, false));
+}
+
 describe('Sink or Float: levels, adaptive trials, voice lines and content', () => {
   it('[AC-04] free mode naming produces the French result phrase for every object; guidance is French', () => {
     expect(introLine(content, 'free')).toMatchObject({ lineId: 'sinkFloat.intro.free.fr', lang: 'fr' });
@@ -98,7 +111,7 @@ describe('Sink or Float: levels, adaptive trials, voice lines and content', () =
     expect(['en', 'fr']).toContain(nextRoundLanguage(null, true, 'both', () => 0.8));
   });
 
-  it('[AC-05] predict mode helpers: intro, ask, letsSee lines and L1..L3 level plans match the spec', () => {
+  it('[AC-05] predict mode helpers: intro, ask, letsSee lines and the 6 level plans match the spec', () => {
     expect(introLine(content, 'predict')).toMatchObject({ lineId: 'sinkFloat.intro.predict.fr', lang: 'fr' });
     expect(visitStartLines(content, { includeIntro: true, mode: 'predict' })).toEqual([introLine(content, 'predict')]);
     expect(visitStartLines(content, { includeIntro: false, mode: 'predict' })).toEqual([]);
@@ -109,24 +122,66 @@ describe('Sink or Float: levels, adaptive trials, voice lines and content', () =
       text: content.linesFr.letsSee,
     });
 
-    expect(planForLevel(content.adaptive.levels[0])).toEqual({
-      mode: 'free',
-      dropsPerStar: 3,
-      audioOnly: false,
-      hintPulse: true,
+    const expectedPlans = [
+      { mode: 'free', dropsPerStar: 3, audioOnly: false, hintPulse: true },
+      { mode: 'odd', dropsPerStar: 3, audioOnly: false, hintPulse: true },
+      { mode: 'predict', dropsPerStar: 3, audioOnly: false, hintPulse: true },
+      { mode: 'find', dropsPerStar: 3, audioOnly: false, hintPulse: false },
+      { mode: 'predict', dropsPerStar: 3, audioOnly: true, hintPulse: false },
+      { mode: 'odd', dropsPerStar: 3, audioOnly: true, hintPulse: false },
+    ];
+    expect(content.adaptive.levels).toHaveLength(6);
+    expect(content.adaptive.levels.map((level) => planForLevel(level))).toEqual(expectedPlans);
+  });
+
+  it('[AC-10] [AC-11] pick mode lines: intro and question ids and texts, en present, visit start lines', () => {
+    expect(introLine(content, 'odd')).toMatchObject({
+      lineId: 'sinkFloat.intro.odd.fr',
+      lang: 'fr',
+      text: "Un seul objet n'est pas comme les autres. Trouve-le !",
     });
-    expect(planForLevel(content.adaptive.levels[1])).toEqual({
-      mode: 'predict',
-      dropsPerStar: 3,
-      audioOnly: false,
-      hintPulse: true,
+    expect(introLine(content, 'find')).toMatchObject({
+      lineId: 'sinkFloat.intro.find.fr',
+      lang: 'fr',
+      text: 'Écoute bien, et trouve le bon objet !',
     });
-    expect(planForLevel(content.adaptive.levels[2])).toEqual({
-      mode: 'predict',
-      dropsPerStar: 3,
-      audioOnly: true,
-      hintPulse: false,
+
+    expect(questionLine('odd', 'floats')).toEqual({
+      lineId: 'sinkFloat.odd.floats.fr',
+      lang: 'fr',
+      text: 'Un seul objet va flotter. Lequel ?',
     });
+    expect(questionLine('odd', 'sinks')).toEqual({
+      lineId: 'sinkFloat.odd.sinks.fr',
+      lang: 'fr',
+      text: 'Un seul objet va couler. Lequel ?',
+    });
+    expect(questionLine('find', 'floats')).toEqual({
+      lineId: 'sinkFloat.find.floats.fr',
+      lang: 'fr',
+      text: 'Trouve un objet qui flotte !',
+    });
+    expect(questionLine('find', 'sinks')).toEqual({
+      lineId: 'sinkFloat.find.sinks.fr',
+      lang: 'fr',
+      text: 'Trouve un objet qui coule !',
+    });
+
+    expect(introLine(content, 'odd', 'en').text.length).toBeGreaterThan(0);
+    expect(introLine(content, 'find', 'en').text.length).toBeGreaterThan(0);
+    for (const mode of ['odd', 'find'] as const) {
+      for (const target of ['floats', 'sinks'] as const) {
+        expect(questionLine(mode, target, 'en').text.length).toBeGreaterThan(0);
+      }
+    }
+
+    expect(visitStartLines(content, { includeIntro: true, mode: 'odd', target: 'floats' })).toEqual([
+      introLine(content, 'odd'),
+      questionLine('odd', 'floats'),
+    ]);
+    expect(visitStartLines(content, { includeIntro: false, mode: 'odd', target: 'floats' })).toEqual([
+      questionLine('odd', 'floats'),
+    ]);
   });
 
   it('[AC-06] trialForDrop is always clean; trialForPrediction is clean only on a right unhinted prediction', () => {
@@ -180,23 +235,49 @@ describe('Sink or Float: levels, adaptive trials, voice lines and content', () =
     const age5 = makeSession('age5');
     expect(age5.level('en')).toBe(2);
 
-    // 3 clean right predictions raise L2 -> L3 (audio-only)
+    // 2 clean right predictions raise L2 -> L3 (predict)
     playPrediction(age5, 'en', 'ball', true);
     playPrediction(age5, 'en', 'leaf', true);
-    playPrediction(age5, 'en', 'apple', true);
     expect(age5.level('en')).toBe(3);
-    expect(planForLevel(content.adaptive.levels[age5.level('en') - 1]).audioOnly).toBe(true);
+    expect(planForLevel(content.adaptive.levels[age5.level('en') - 1]).mode).toBe('predict');
 
-    // 2 wrong predictions drop L3 -> L2
+    // 2 wrong predictions drop L3 -> L2 (odd)
     playPrediction(age5, 'en', 'ball', false);
     playPrediction(age5, 'en', 'leaf', false);
     expect(age5.level('en')).toBe(2);
+    expect(planForLevel(content.adaptive.levels[age5.level('en') - 1]).mode).toBe('odd');
 
     // 2 more wrong predictions drop L2 -> L1 (free)
     playPrediction(age5, 'en', 'apple', false);
     playPrediction(age5, 'en', 'stone', false);
     expect(age5.level('en')).toBe(1);
     expect(planForLevel(content.adaptive.levels[age5.level('en') - 1]).mode).toBe('free');
+  });
+
+  it('[AC-12] ladder: 6 levels, age 2 stays at L1, age 5 starts at L2 (odd) and climbs to L6 without exceeding it', () => {
+    expect(content.adaptive.levels).toHaveLength(6);
+    expect(meta.rules.upCleanStreak).toBe(2);
+    expect(content.adaptive.tracks.age2).toEqual({ start: 1, min: 1, max: 1 });
+    expect(content.adaptive.tracks.age5).toEqual({ start: 2, min: 1, max: 6 });
+
+    const age2 = makeSession('age2');
+    for (let i = 0; i < 12; i++) playFreeDrop(age2, 'fr');
+    expect(age2.level('fr')).toBe(1);
+
+    const age5 = makeSession('age5');
+    expect(age5.level('fr')).toBe(2);
+    expect(planForLevel(content.adaptive.levels[1]).mode).toBe('odd');
+    playPick(age5, 'fr');
+    playPick(age5, 'fr');
+    expect(age5.level('fr')).toBe(3);
+
+    let max = age5.level('fr');
+    for (let i = 0; i < 20; i++) {
+      playPick(age5, 'fr');
+      max = Math.max(max, age5.level('fr'));
+    }
+    expect(max).toBe(6);
+    expect(age5.level('fr')).toBeLessThanOrEqual(6);
   });
 
   it('[AC-07] content validates; every object has non-empty he, en, fr names and expected floats flag; rejects invalid content', () => {
