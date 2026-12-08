@@ -64,12 +64,12 @@ async function doorRectAfterIntro(page: Page): Promise<PageRect> {
   return i.rects.gamesDoor!;
 }
 
-// QA AC-02 (2026-12-02): the tablet portrait window 820x1180 gave 0.576 CSS px per board px and an 88.7 px door. Measure at the QA windows too.
+// QA AC-02: measure the door at the landscape tablet windows (the game is landscape-only, game-shell AC-33).
 for (const vp of [
-  { width: 800, height: 1280 },
-  { width: 820, height: 1180 },
+  { width: 1334, height: 800 },
+  { width: 1280, height: 853 },
   { width: 1180, height: 820 },
-  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
 ]) {
   test.describe(`home-workshop door size at ${vp.width}x${vp.height}`, () => {
     test.use({ viewport: vp });

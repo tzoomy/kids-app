@@ -41,10 +41,25 @@ body {
   height: 100%;
 }
 
-/* Edge to edge (viewport-fit=cover): the canvas and its chrome stay inside the display cutouts. */
+/* Edge to edge (viewport-fit=cover): the canvas fills the screen; only the DOM chrome pads for the display cutouts. */
 #game-root {
   position: absolute;
-  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  inset: 0;
+}
+
+/* The game is landscape-only: held upright, a cover asks to turn the tablet (a glyph, no words to read). */
+@media (orientation: portrait) {
+  body::after {
+    content: '\1F504';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40vmin;
+    background: #fde9d9;
+  }
 }
 
 /* A full-screen shell screen used to hide the canvas with its opaque gradient; it is a light veil over the backdrop now. */
@@ -172,9 +187,14 @@ body {
 }
 
 .shell-top-bar.is-kit {
-  /* The chrome kit's back button (96 CSS px, 22 px from the CANVAS edge) owns the top-left corner: the bar starts to its right.
-     --kit-canvas-left is the letterboxed canvas's left offset in the page, kept by the kit overlay (chromeKitOverlay.ts). */
-  left: calc(max(var(--kit-canvas-left, 0px) + 22px, env(safe-area-inset-left)) + 96px + 12px);
+  /* The chrome kit's back button owns the top-left corner: the bar starts to its right and only takes the room its chips need.
+     Both variables are kept by the kit overlay (chromeKitOverlay.ts): the canvas's left offset and the button's reach from it. */
+  left: calc(max(var(--kit-canvas-left, 0px), env(safe-area-inset-left)) + var(--kit-back-reach, 88px) + 12px);
+  right: auto;
+}
+
+.shell-top-bar.is-kit .shell-progress {
+  width: 120px;
 }
 
 .shell-top-bar.is-centered {

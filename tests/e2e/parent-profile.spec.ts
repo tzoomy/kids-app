@@ -232,8 +232,8 @@ test.describe('parent profile page', () => {
   });
 });
 
-test('[AC-14] the profile page fits a phone-sized viewport and its tap targets are at least 44px', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
+test('[AC-14] the profile page fits a phone-sized landscape viewport and its tap targets are at least 44px', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 360 });
   await openSettingsFromProfileSelect(page);
   await openProfilePage(page, 'b');
   for (const t of ['parent-profile-back', 'parent-profile-reset-progress', 'parent-profile-reset-balance', 'plus-five-b']) {
@@ -243,13 +243,13 @@ test('[AC-14] the profile page fits a phone-sized viewport and its tap targets a
     expect(box.height, t).toBeGreaterThanOrEqual(44);
     expect(box.width, t).toBeGreaterThanOrEqual(44);
     expect(box.x, t).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width, t).toBeLessThanOrEqual(360);
+    expect(box.x + box.width, t).toBeLessThanOrEqual(800);
   }
   await page.locator(id('parent-profile-reset-progress')).click();
   for (const t of ['parent-profile-reset-progress-confirm', 'parent-profile-reset-progress-cancel']) {
     const box = (await page.locator(id(t)).boundingBox())!;
     expect(box.height, t).toBeGreaterThanOrEqual(44);
-    expect(box.x + box.width, t).toBeLessThanOrEqual(360);
+    expect(box.x + box.width, t).toBeLessThanOrEqual(800);
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);

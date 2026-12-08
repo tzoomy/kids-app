@@ -1,12 +1,11 @@
-// Mystery Egg scenes follow the window's orientation (docs/specs/game-shell.md AC-33). The game boots at the size of the
-// window's orientation (createGame); without this a portrait boot that is later rotated kept its 800x1280 canvas, FIT-letterboxed
-// in a landscape window (and the reverse). Same idea as Colouring and Stickers (`syncOrientation`), shared by the two scenes.
+// Mystery Egg scenes keep the canvas at the device's game size (docs/specs/game-shell.md AC-33). The game is landscape-only,
+// so a rotate does not change the size; the sync only matters when the screen itself changes (another display).
 import Phaser from 'phaser';
-import { baseSizeFor } from '../../game/baseSize';
+import { currentBaseSize } from '../../game/baseSize';
 
-/** Resizes the game canvas to the window's orientation when it differs; the scale manager then emits `resize` for the scene to re-fit. */
+/** Resizes the game canvas to the device's game size when it differs; the scale manager then emits `resize` for the scene to re-fit. */
 export function syncGameOrientation(scene: Phaser.Scene): void {
-  const want = baseSizeFor(window.innerWidth, window.innerHeight);
+  const want = currentBaseSize();
   if (scene.scale.width === want.width && scene.scale.height === want.height) return;
   scene.scale.setGameSize(want.width, want.height);
   scene.scale.refresh();

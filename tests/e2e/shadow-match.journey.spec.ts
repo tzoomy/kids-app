@@ -312,7 +312,8 @@ test.describe('shadow match: hints and help', () => {
     await enter(page, 'profile-a');
     const info = await waitForShadowKit(page, 20_000);
     for (const id of ['hud-help', 'help-card', 'help-card-close', 'hud-back']) await expect(page.locator(`[data-testid="${id}"]`)).toHaveCount(0);
-    expect(info.kit.bip.width).toBeGreaterThanOrEqual(95);
-    expect(info.kit.back.width).toBeGreaterThanOrEqual(95);
+    // 72 game px (home-h2 AC-01): 72 CSS px on a 1280x800 screen.
+    expect(info.kit.bip.width).toBeCloseTo(72, 0);
+    expect(info.kit.back.width).toBeCloseTo(72, 0);
   });
 });

@@ -3,61 +3,23 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { baseSizeFor } from '../../src/game/baseSize';
 import { gameHintLineId, isGameHintDelivered } from '../../src/content/gameHints';
 import type { SpeechRequest } from '../../src/core/audio/types';
-import { KIT_BUTTON_CSS_PX, KIT_MARGIN_CSS_PX, Wiggler, bipHelp, createHelpLadder, createHintFloor, kitPlacement, type BipHelpDeps } from '../../src/ui/chromeKit';
+import { KIT_BUTTON_PX, KIT_MARGIN_PX, Wiggler, bipHelp, createHelpLadder, createHintFloor, kitPlacement, type BipHelpDeps } from '../../src/ui/chromeKit';
 
-const VIEWPORTS: ReadonlyArray<[number, number]> = [
+const SCREENS: ReadonlyArray<[number, number]> = [
   [1280, 800],
-  [800, 1280],
-  [1180, 820],
-  [820, 1180],
-  [768, 1024],
+  [1334, 800],
+  [1280, 853],
+  [1920, 1200],
+  [1024, 768],
 ];
 
-/** The canvas CSS width Phaser's FIT mode gives a window. */
-function canvasCssWidth(vw: number, vh: number): { gameWidth: number; gameHeight: number; canvasCssWidth: number } {
-  const g = baseSizeFor(vw, vh);
-  const k = Math.min(vw / g.width, vh / g.height);
-  return { gameWidth: g.width, gameHeight: g.height, canvasCssWidth: g.width * k };
-}
-
 describe('[AC-01] kitPlacement', () => {
-  for (const [vw, vh] of VIEWPORTS) test(`[AC-01] ${vw}x${vh}: back top-left, Bip bottom-right, both >= 96 CSS px, inside, apart`, () => {
-    const view = canvasCssWidth(vw, vh);
-    const css = view.canvasCssWidth / view.gameWidth; // CSS px per game px
-    const { back, bip } = kitPlacement(view);
-    for (const b of [back, bip]) {
-      expect(b.size * css).toBeGreaterThanOrEqual(KIT_BUTTON_CSS_PX - 0.01);
-      expect(b.x - b.size / 2).toBeGreaterThanOrEqual(0);
-      expect(b.y - b.size / 2).toBeGreaterThanOrEqual(0);
-      expect(b.x + b.size / 2).toBeLessThanOrEqual(view.gameWidth + 0.01);
-      expect(b.y + b.size / 2).toBeLessThanOrEqual(view.gameHeight + 0.01);
-    }
-    // 22 CSS px from the edges: back top-left, Bip bottom-right.
-    expect((back.x - back.size / 2) * css).toBeCloseTo(KIT_MARGIN_CSS_PX, 1);
-    expect((back.y - back.size / 2) * css).toBeCloseTo(KIT_MARGIN_CSS_PX, 1);
-    expect((view.gameWidth - (bip.x + bip.size / 2)) * css).toBeCloseTo(KIT_MARGIN_CSS_PX, 1);
-    expect((view.gameHeight - (bip.y + bip.size / 2)) * css).toBeCloseTo(KIT_MARGIN_CSS_PX, 1);
-    expect(back.x).toBeLessThan(view.gameWidth / 2);
-    expect(bip.x).toBeGreaterThan(view.gameWidth / 2);
-    expect(bip.y).toBeGreaterThan(view.gameHeight / 2);
-    // no overlap
-    const apart = Math.abs(back.x - bip.x) >= (back.size + bip.size) / 2 || Math.abs(back.y - bip.y) >= (back.size + bip.size) / 2;
-    expect(apart).toBe(true);
-  });
-});
-
-describe('[AC-01] kitPlacement on a window wider than the 1280 board', () => {
-  test('[AC-01] at 1920x1200 (1.5 CSS px per game px) both targets are still >= 96 CSS px and inside the canvas', () => {
-    const view = canvasCssWidth(1920, 1200);
-    const css = view.canvasCssWidth / view.gameWidth;
-    expect(css).toBeGreaterThan(1);
-    const { back, bip } = kitPlacement(view);
-    for (const b of [back, bip]) {
-      expect(b.size * css).toBeGreaterThanOrEqual(KIT_BUTTON_CSS_PX);
-      expect(b.x - b.size / 2).toBeGreaterThanOrEqual(0);
-      expect(b.x + b.size / 2).toBeLessThanOrEqual(view.gameWidth);
-      expect(b.y + b.size / 2).toBeLessThanOrEqual(view.gameHeight);
-    }
+  for (const [vw, vh] of SCREENS) test(`[AC-01] ${vw}x${vh}: back top-left, Bip bottom-right, a fixed 72 game px with a 16 px margin whatever the canvas scale`, () => {
+    const g = baseSizeFor(vw, vh);
+    const { back, bip } = kitPlacement({ gameWidth: g.width, gameHeight: g.height });
+    expect([KIT_BUTTON_PX, KIT_MARGIN_PX]).toEqual([72, 16]);
+    expect(back).toEqual({ x: 52, y: 52, size: 72 });
+    expect(bip).toEqual({ x: g.width - 52, y: g.height - 52, size: 72 });
   });
 });
 
