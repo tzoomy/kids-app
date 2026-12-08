@@ -120,6 +120,7 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'prop-bush-tall-front', url: 'art/props/bush-tall-front.webp', width: 490, height: 630 },
   { key: 'hiding-bg-landscape', url: 'art/scenes/hiding/bg-landscape.webp', width: 1600, height: 1000 },
   { key: 'hiding-bg-portrait', url: 'art/scenes/hiding/bg-portrait.webp', width: 1000, height: 1600 },
+  { key: 'bg-games-room-island', url: 'art/scenes/games-room/island.webp', width: 1280, height: 800 },
 
   // Kitchen Orchestra (Creative Studio) — chef, instruments, kitchen scenes
   { key: 'character-chef-body', url: 'art/characters/chef/body.svg', width: 240, height: 240 },
