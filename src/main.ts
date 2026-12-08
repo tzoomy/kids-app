@@ -15,7 +15,9 @@ import { createGame, installEarlyTimeEarningHook, isE2e } from './game/createGam
 import { LAUNCH_STOP_SCENES, launchPlan } from './game/launchScenes';
 import { bootScene, parentReturnScene } from './game/homeRoutes';
 import type { PreloadScene } from './anim/PreloadScene';
-import { WORKSHOP_LEVEL_SCENES, hashRoute, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
+import { WORKSHOP_LEVEL_SCENES, hashRoute, launchNavigation, launchProfileId, parsePreviewRoute, resolveLaunchUrl } from './game/previewRoute';
+import { installBackNav } from './game/backNav';
+import { setPendingWorldReturn } from './worlds/pendingWorldReturn';
 import { initPwa, setAppScreen, setPersistBeforePwaUpdate } from './pwa';
 import { loadWorlds, loadAnimalRestaurant, loadKitchenOrchestra, loadSortingBeds, loadPicnicTrain, loadWhosHiding, loadWhoLivesHere, loadLeisureColouring, loadStickerBoard, loadShadowMatch, loadBalloonPop, loadLetterMonster, loadTravelSuitcase, loadWordTrain, loadNumberBridge, loadSeedToFlower, loadPotionLab, loadSinkOrFloat, loadMagicMagnet, loadMemoryGame, loadHeStrings, loadAudioManifest } from './content/loadContent';
 import { heLine } from './content/voiceLines';
@@ -24,6 +26,8 @@ import { collectParentLevelGames } from './ui/parentLevels';
 import { buildSkillMetaIndex } from './core/adaptive';
 import { applyProfileEdit, commitProfileEdit, resetProfileProgress } from './ui/parentProfileEdits';
 import { applyE2eTimeEconomyOverride } from './config/features';
+import { installFullscreenOnTap } from './ui/fullscreen';
+import { mountSceneBackdrop } from './ui/sceneBackdrop';
 
 applyE2eTimeEconomyOverride(window.location.search); // e2e-only ?timeEconomy=1; must run before the Store/AppContext
 
@@ -80,6 +84,9 @@ document.addEventListener('visibilitychange', () => {
 setPersistBeforePwaUpdate(() => store.persist());
 setAppScreen('profile');
 initPwa();
+// Edge to edge (docs/specs/game-shell.md AC-35): the scene backdrop fills the letterbox; the first tap hides the system bars.
+mountSceneBackdrop();
+installFullscreenOnTap(document, window, navigator);
 
 function openParentGate(onDone: () => void): void {
   setAppScreen('parent');
@@ -186,6 +193,8 @@ function showProfileSelectScreen(): void {
 }
 
 function returnToProfileSelect(): void {
+  // Leaving the games-room flow for the profile select: no trail or leisure picker may reopen on the next games room visit.
+  setPendingWorldReturn(null);
   store.persist();
   audioManager.stopAll();
   game?.scene.stop('RestaurantScene');
@@ -237,6 +246,8 @@ function returnFromParent(): void {
 }
 
 function pickProfile(profileId: string, startScene?: string): void {
+  // A profile pick or a launch route enters the workshop afresh: a trail return left by an earlier game launch is stale.
+  setPendingWorldReturn(null);
   setAppScreen('loading');
   context.currentProfileId = profileId;
   audioManager.stopAll();
@@ -269,6 +280,9 @@ function pickProfile(profileId: string, startScene?: string): void {
   }
 }
 
+// System Back (src/game/backNav.ts): stamps the base history entry before the first screen; the pool refills only on trusted taps.
+installBackNav({ win: window, history: window.history, nav: navigator, slots: shell.back });
+
 // Preview route (`?level=N` / `#/workshop/N`): straight into Workshop level N with the age-5 profile (else the first), no profile screen,
 // intro or map. Without it the app starts on the profile select exactly as before.
 const previewRoute = parsePreviewRoute(window.location.search, window.location.hash);
@@ -276,14 +290,15 @@ const previewProfile = launchProfileId(null, store.getState().profiles);
 if (previewRoute && previewProfile) pickProfile(previewProfile, previewRoute.scene);
 else showProfileSelectScreen();
 
-// A hash-only change (`#/workshop/2`; the launchQueue consumer below navigates to such a URL without reloading the page) opens the
+// A hash-only change (`#/workshop/2`; the launchQueue consumer below routes such a URL in place through `openHashRoute`) opens the
 // level in the running app. Any other hash is ignored.
-window.addEventListener('hashchange', () => {
+function openHashRoute(): void {
   const route = hashRoute(window.location.hash);
   // The profile that is already selected keeps playing; only the profile screen falls back to the preview profile.
   const profile = launchProfileId(context.currentProfileId, store.getState().profiles);
   if (route && profile) pickProfile(profile, route.scene);
-});
+}
+window.addEventListener('hashchange', openHashRoute);
 
 // Launch queue (manifest `launch_handler` focus-existing): an icon tap only focuses the open app; a shortcut or link that asks for a
 // level (`?level=2`) is delivered here and navigates the open window to it. A plain start_url launch does nothing. Feature-detected.
@@ -293,7 +308,15 @@ try {
   launchQueue?.setConsumer((params) => {
     // Resolved against the page's own URL once: the URL that is checked is the URL that is opened.
     const url = resolveLaunchUrl(params.targetURL, window.location.href);
-    if (url) window.location.assign(url);
+    if (!url) return;
+    // No new history entry without a user activation (it would mark the back pool skippable; docs/specs/home-workshop.md AC-22):
+    // a hash-only target replaces the URL in place and routes in the running app, any other URL replaces the page.
+    if (launchNavigation(url, window.location.href).kind === 'hash') {
+      window.history.replaceState(window.history.state, '', url);
+      openHashRoute();
+    } else {
+      window.location.replace(url);
+    }
   });
 } catch (err) {
   console.warn('launchQueue.setConsumer failed', err);

@@ -231,15 +231,16 @@ describe('suitcaseRound', () => {
     expect(nextRoundLanguage('en', true, 'both', () => 0.2)).toBe('en');
     expect(nextRoundLanguage('en', true, 'both', () => 0.8)).toBe('fr');
 
+    // French-first (2026-12-05): the intro and the closing line are French narrator lines.
     expect(introLine(content)).toEqual({
-      lineId: 'suitcase.intro.he',
-      lang: 'he',
-      text: content.linesHe.intro,
+      lineId: 'suitcase.intro.fr',
+      lang: 'fr',
+      text: 'Faisons la valise pour le voyage !',
     });
     expect(closedLine(content)).toEqual({
-      lineId: 'suitcase.closed.he',
-      lang: 'he',
-      text: content.linesHe.closed,
+      lineId: 'suitcase.closed.fr',
+      lang: 'fr',
+      text: 'La valise est prête ! En route pour le voyage !',
     });
 
     // Noun

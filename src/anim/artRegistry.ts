@@ -57,7 +57,13 @@ export function animalPartKey(kind: string, partKey: string): string | undefined
 }
 
 export function foodArtKey(foodId: string): string | undefined {
-  return keyForUrl(`art/foods/${foodId}.svg`);
+  // The shared foods are image-model WebPs; the SVG lookup stays for foods that still ship vector art.
+  // Ending foods with French file names (miel, ananas, mais, brocoli) resolve by their `food-<id>` key.
+  return keyForUrl(`art/foods/${foodId}.webp`) ?? keyForUrl(`art/foods/${foodId}.svg`) ?? keyForKey(`food-${foodId}`);
+}
+
+function keyForKey(key: string): string | undefined {
+  return manifest.some((m) => m.key === key) ? key : undefined;
 }
 
 /** Props migrate to image-model WebPs one game at a time; the SVG lookup stays for props that still ship vector art. */
@@ -65,28 +71,33 @@ export function propArtKey(name: string): string | undefined {
   return keyForUrl(`art/props/${name}.webp`) ?? keyForUrl(`art/props/${name}.svg`);
 }
 
+/** Scene backgrounds are image-model WebPs; the SVG lookup stays for scenes that still ship vector art. */
 export function sceneArtKey(scene: string, name: string): string | undefined {
-  return keyForUrl(`art/scenes/${scene}/${name}.svg`);
+  return keyForUrl(`art/scenes/${scene}/${name}.webp`) ?? keyForUrl(`art/scenes/${scene}/${name}.svg`);
 }
 
+/** FX particles are image-model WebPs (2x-4x the 64px FX box); the SVG lookup stays for fx that still ship vector art. */
 export function fxArtKey(name: string): string | undefined {
-  return keyForUrl(`art/fx/${name}.svg`);
+  return keyForUrl(`art/fx/${name}.webp`) ?? keyForUrl(`art/fx/${name}.svg`);
 }
 
+/** Kitchen instruments are image-model WebPs; the SVG lookup stays as a fallback. */
 export function instrumentArtKey(name: string): string | undefined {
-  return keyForUrl(`art/instruments/${name}.svg`);
+  return keyForUrl(`art/instruments/${name}.webp`) ?? keyForUrl(`art/instruments/${name}.svg`);
 }
 
 export function homeArtKey(name: string): string | undefined {
-  return keyForUrl(`art/homes/${name}.svg`);
+  return keyForUrl(`art/homes/${name}.webp`);
 }
 
+/** Train pieces are image-model WebPs; the scaffold outlines (seat, item) are still SVG. */
 export function trainArtKey(name: string): string | undefined {
-  return keyForUrl(`art/train/${name}.svg`);
+  return keyForUrl(`art/train/${name}.webp`) ?? keyForUrl(`art/train/${name}.svg`);
 }
 
+/** Flower stems and blooms are image-model WebPs; the SVG lookup stays as a fallback. */
 export function flowerArtKey(name: string): string | undefined {
-  return keyForUrl(`art/flowers/${name}.svg`);
+  return keyForUrl(`art/flowers/${name}.webp`) ?? keyForUrl(`art/flowers/${name}.svg`);
 }
 
 /** Map building art (`art/buildings/<world-id>.svg`); the procedural building is the fallback. */

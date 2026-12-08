@@ -8,12 +8,11 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, LetterMonsterContent, LetterMonsterFood } from '../../content/schema';
 import { loadLetterMonster } from '../../content/loadContent';
-import { Juice, fxTextureKey } from '../../anim/juice';
+import { Juice, addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { bounce, flyArc, popIn, pressSquash, squashStretch, wait, wobble } from '../../anim/tweens';
 import { foodArtKey, propArtKey } from '../../anim/artRegistry';
-import { drawFoodIcon } from '../../assets/vectorArt';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
@@ -37,7 +36,8 @@ import {
   type MonsterPlan,
 } from './monsterRound';
 import type { LetterMonsterInfo } from './letterMonsterTypes';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
+import { FRENCH_ONLY, fr } from '../languageHouse/frenchLines';
 
 let cachedContent: LetterMonsterContent | null = null;
 function content(): LetterMonsterContent {
@@ -404,7 +404,14 @@ export class LetterMonsterScene extends Phaser.Scene {
     if (key && this.textures.exists(key)) {
       return this.add.image(0, 0, key).setDisplaySize(FOOD_IMG_SIZE, FOOD_IMG_SIZE);
     }
-    return drawFoodIcon(this, food.id, food.color, FOOD_IMG_SIZE * 0.52);
+    // Every food has image-model art; until a texture loads, a plain rounded card in the food colour (no drawing).
+    const s = FOOD_IMG_SIZE * 0.8;
+    const card = this.add.graphics();
+    card.fillStyle(hexToNumber(content().colors[food.color]?.hex ?? '#FFF6E8'), 1);
+    card.lineStyle(4, OUTLINE_COLOR, 1);
+    card.fillRoundedRect(-s / 2, -s / 2, s, s, s * 0.2);
+    card.strokeRoundedRect(-s / 2, -s / 2, s, s, s * 0.2);
+    return card;
   }
 
   private renderOfferedFoods(): Promise<void[]> {
@@ -473,8 +480,8 @@ export class LetterMonsterScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('letter-monster', homeGameHintLang(this.context.languageSetting()), { lineId: 'monster.help.he', lang: 'he', text: content().helpTextHe }));
-    this.context.shell.showHelp(content().helpTextHe, () => {
+    void this.speak(homeGameHintRequest('letter-monster', FRENCH_ONLY, fr('monster.help')));
+    this.context.shell.showHelp(fr('monster.help').text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       this.context.audio.stopAll();
@@ -505,7 +512,7 @@ export class LetterMonsterScene extends Phaser.Scene {
 
   private refreshRoundPlan(): void {
     const c = content();
-    this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), this.context.languageSetting());
+    this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), FRENCH_ONLY);
     this.levelNo = this.skills.level(this.lang);
     this.plan = planForLevel(c.adaptive.levels[this.levelNo - 1]);
   }
@@ -663,7 +670,7 @@ export class LetterMonsterScene extends Phaser.Scene {
       finish();
       return;
     }
-    const star = this.add.image(fromX, fromY, fxTextureKey(this, 'star')).setDepth(DEPTH.flying).setScale(0.9);
+    const star = addFxImage(this, fromX, fromY, 'star', 0.9).setDepth(DEPTH.flying);
     this.activeTransients.add(star);
     void flyArc(this, star, target.x, target.y, { duration: 650, height: 120, endScale: 0.55, spin: 180 }).then(() => {
       this.destroyObject(star);

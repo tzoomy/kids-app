@@ -7,20 +7,20 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig } from '../../content/schema';
 import { Character } from '../../anim/Character';
-import { Juice, fxTextureKey } from '../../anim/juice';
+import { Juice, addFxImage } from '../../anim/juice';
 import { ANIM_PROFILE } from '../../anim/profiles';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, invitePulse, popIn, popOut, pressSquash, wait, wobble } from '../../anim/tweens';
 import { computeRestaurantLayout, type RestaurantLayout } from './restaurantLayout';
-import { heLine, heVariant } from '../../content/voiceLines';
+import { FRENCH_ONLY, fr, frVariant } from '../languageHouse/frenchLines';
 import type { SpeechRequest } from '../../core/audio/types';
-import { crossedWholeMinute, shouldPraise, shouldSayRetry } from './voiceRules';
+import { crossedWholeMinute, isRestaurantIntroLine, shouldPraise, shouldSayRetry } from './voiceRules';
 import { DEPTH, addCounterFront, buildPlate, detachFood, paintBackground, type PlateView } from './restaurantArt';
 import { setAppScreen } from '../../pwa';
 import { loadOutfitArt } from '../../core/wardrobe/outfitArt';
 import { currentOutfitItems, dressCharacter, wearsOutfit } from '../../core/wardrobe/dress';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
 import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
@@ -88,7 +88,7 @@ const SECOND_PLATE_REPLAY_MS = 700;
 const THANKS_MAX_WAIT_MS = 2600;
 /** When a praise line follows, give the thanks line this long to finish so they never overlap. */
 const THANKS_BEFORE_PRAISE_MAX_MS = 5000;
-/** Cap for the short Hebrew follow-up lines (praise, leisure.earned) before the animal leaves. */
+/** Cap for the short French follow-up lines (praise, leisure.earned) before the animal leaves. */
 const NARRATOR_MAX_WAIT_MS = 3500;
 
 export class RestaurantScene extends Phaser.Scene {
@@ -114,7 +114,7 @@ export class RestaurantScene extends Phaser.Scene {
   private lastKind = '';
   private helpOpen = false;
   private replayButton?: ReplayButtonHandle;
-  /** True while the Hebrew intro line plays, so the auto-hint does not cut it off. */
+  /** True while the French intro line plays, so the auto-hint does not cut it off. */
   private introPlaying = false;
   private introPending = true;
   private correctCount = 0;
@@ -254,10 +254,10 @@ export class RestaurantScene extends Phaser.Scene {
     const seq = ++this.speakSeq;
     this.introPlaying = false;
     this.session.reportListening(true);
-    void this.context.audio.play(homeGameHintRequest('restaurant', homeGameHintLang(this.context.languageSetting()), heLine('restaurant.help'))).finally(() => {
+    void this.context.audio.play(homeGameHintRequest('restaurant', FRENCH_ONLY, fr('restaurant.help'))).finally(() => {
       if (seq === this.speakSeq) this.session.reportListening(false);
     });
-    this.context.shell.showHelp(this.context.content.restaurant.helpTextHe, () => {
+    this.context.shell.showHelp(fr('restaurant.help').text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       // Closing the card cuts the help line and repeats the food request.
@@ -322,7 +322,7 @@ export class RestaurantScene extends Phaser.Scene {
     this.roundLang = nextRoundLanguage(
       this.roundLang,
       this.roundLang === null || this.skills.atRoundBoundary(this.roundLang),
-      this.context.languageSetting(),
+      FRENCH_ONLY,
     );
     const language = this.roundLang;
     const adaptive = content.adaptive;
@@ -364,7 +364,7 @@ export class RestaurantScene extends Phaser.Scene {
     void character.enter(a.enterFromX).then(() => {
       if (token !== this.roundToken || !this.round || this.round.done) return;
       // The intro plays once per visit, before the very first food request.
-      const intro = this.introPending ? heLine('restaurant.intro') : undefined;
+      const intro = this.introPending ? fr('restaurant.intro') : undefined;
       this.introPending = false;
       void this.speakPrompt(intro);
     });
@@ -389,7 +389,7 @@ export class RestaurantScene extends Phaser.Scene {
   }
 
   /**
-   * Speaks the food request, optionally preceded by one Hebrew narrator line. Narrator lines
+   * Speaks the food request, optionally preceded by one French narrator line. Narrator lines
    * are awaited (never overlapped) and do not animate the animal; only the food request does.
    * A newer call (tap on the animal, hint, help) supersedes an older one.
    */
@@ -400,7 +400,7 @@ export class RestaurantScene extends Phaser.Scene {
     const round = this.round;
     this.session.reportListening(true);
     if (before) {
-      this.introPlaying = before.lineId === 'he.restaurant.intro';
+      this.introPlaying = isRestaurantIntroLine(before.lineId);
       try {
         await this.context.audio.play(before);
       } finally {
@@ -515,7 +515,7 @@ export class RestaurantScene extends Phaser.Scene {
     void wobble(this, view.body);
     void this.character?.hmm();
     const token = this.roundToken;
-    const retry = shouldSayRetry(this.round.tries) ? heVariant('retry') : undefined;
+    const retry = shouldSayRetry(this.round.tries) ? frVariant('retry') : undefined;
     const later = (fn: () => void) => {
       this.retryTimer?.remove();
       this.retryTimer = this.time.delayedCall(HINT_AFTER_HMM_MS, () => {
@@ -630,7 +630,7 @@ export class RestaurantScene extends Phaser.Scene {
   }
 
   /**
-   * Optional Hebrew follow-ups after the thanks line: a praise variant on every 3rd correct
+   * Optional French follow-ups after the thanks line: a praise variant on every 3rd correct
    * answer, otherwise (at this calm moment) the leisure-earned line if a minute was gained.
    * Each line is awaited so nothing overlaps; the animal does not "talk" for them.
    */
@@ -640,7 +640,7 @@ export class RestaurantScene extends Phaser.Scene {
     // Let the thanks line finish first (bounded), so the follow-up never cuts it off.
     await Promise.race([thanks, wait(this, THANKS_BEFORE_PRAISE_MAX_MS)]);
     if (!alive() || this.helpOpen) return;
-    const line = praise ? heVariant('praise') : heLine('leisure.earned');
+    const line = praise ? frVariant('praise') : fr('lh.leisure.earned');
     if (!praise) this.earnedPending = false;
     await Promise.race([this.context.audio.play(line), wait(this, NARRATOR_MAX_WAIT_MS)]);
   }
@@ -657,7 +657,7 @@ export class RestaurantScene extends Phaser.Scene {
       finish();
       return;
     }
-    const star = this.add.image(fromX, fromY, fxTextureKey(this, 'star')).setDepth(DEPTH.flyingFood + 1).setScale(0.9);
+    const star = addFxImage(this, fromX, fromY, 'star', 0.9).setDepth(DEPTH.flyingFood + 1);
     void flyArc(this, star, target.x, target.y, { duration: 650, height: 120, endScale: 0.55, spin: 180 }).then(() => {
       if (star.scene) star.destroy();
       finish();

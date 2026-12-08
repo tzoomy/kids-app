@@ -1,4 +1,5 @@
-// Voice catalogue of the three Language House games that speak through device TTS today:
+// Voice catalogue of the three Language House games that speak through device TTS today (French only since
+// French-first, 2026-12-05; the English frames stay in the content files but are no longer requested):
 // Travel Suitcase, Letter Monster and Word Train. It enumerates every playable
 // `{ id, lang, text }` using the same frames and helpers the games use, so unit tests can prove that every
 // line a game can emit is catalogued. tests/helpers/gameVoiceLines.ts maps this catalogue into the single
@@ -9,7 +10,7 @@ import {
   loadTravelSuitcase,
   loadWordTrain,
 } from './loadContent';
-import { LETTER_MONSTER_COLOR_IDS } from './schema';
+import { LETTER_MONSTER_COLOR_IDS, endingEligibleFoods } from './schema';
 import {
   askColorLine,
   askEndingLine,
@@ -49,6 +50,7 @@ import {
   wordLine as trainWordLine,
 } from '../games/wordTrain/wordTrainRound';
 import type { SpeechRequest } from '../core/audio/types';
+import { fr } from '../games/languageHouse/frenchLines';
 
 export type VoiceCatalogGame = 'travel-suitcase' | 'letter-monster' | 'word-train';
 
@@ -59,7 +61,7 @@ export interface VoiceCatalogLine {
   game: VoiceCatalogGame;
 }
 
-const LANGS = ['en', 'fr'] as const;
+const LANGS = ['fr'] as const;
 
 function suitcaseLines(): VoiceCatalogLine[] {
   const content = loadTravelSuitcase();
@@ -69,7 +71,7 @@ function suitcaseLines(): VoiceCatalogLine[] {
 
   add(suitcaseIntroLine(content));
   add(closedLine(content));
-  add({ lineId: 'suitcase.help.he', lang: 'he', text: content.helpTextHe });
+  add(fr('suitcase.help'));
 
   const choiceIds: string[] = [];
   for (const item of content.items) {
@@ -149,13 +151,13 @@ function monsterLines(): VoiceCatalogLine[] {
   add(askEndingLine(content));
   add(askWordLine(content));
   add(notThisLine(content));
-  add({ lineId: 'monster.help.he', lang: 'he', text: content.helpTextHe });
+  add(fr('monster.help'));
   for (const color of LETTER_MONSTER_COLOR_IDS) add(askColorLine(content, color));
 
   for (const lang of LANGS) {
     for (const color of LETTER_MONSTER_COLOR_IDS) add(colorWordLine(content, color, lang));
     const initials = new Set(content.foods.map((f) => f.initial[lang]));
-    const endings = new Set(content.foods.map((f) => f.ending[lang]));
+    const endings = new Set(endingEligibleFoods(content.foods, lang).map((f) => f.ending[lang]));
     for (const letter of [...initials].sort()) add(letterModelLine(content, letter, lang));
     for (const letter of [...endings].sort()) add(endingModelLine(content, letter, lang));
     for (const food of content.foods) {
@@ -173,15 +175,15 @@ function wordTrainLines(): VoiceCatalogLine[] {
     out.push({ id: r.lineId, lang: r.lang, text: r.text, game: 'word-train' });
 
   add(trainIntroLine(content, 'load'));
-  add(trainIntroLine(content, 'spell', 'en'));
-  add(trainIntroLine(content, 'spell', 'fr'));
-  add({ lineId: 'wordtrain.help.he', lang: 'he', text: content.helpTextHe });
+  add(trainIntroLine(content, 'spell'));
+  add(fr('wordtrain.help'));
   for (const obj of content.objects) {
     add(loadLine(content, obj.id));
     add(trainNameLine(content, obj.id));
     add(trainOtherLine(content, obj.id));
   }
-  for (const w of content.words) {
+  // French words only: the English spelling words stay in the content but are no longer played.
+  for (const w of content.words.filter((x) => x.lang === 'fr')) {
     add(spellLine(content, w.id));
     add(trainWordLine(content, w.id));
   }

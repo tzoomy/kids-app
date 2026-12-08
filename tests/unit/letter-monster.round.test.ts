@@ -68,11 +68,11 @@ function playOneRound(
 }
 
 describe('Letter Monster: levels, adaptive trials, voice lines and content', () => {
-  it('[AC-04] age 2 color levels: request names the color in Hebrew and the learning language; feeding names the food in the learning language', () => {
+  it('[AC-04] age 2 color levels: request names the color in French and the French color word; feeding names the food in French', () => {
     expect(introLine(content)).toEqual({
-      lineId: 'monster.intro.he',
-      lang: 'he',
-      text: content.linesHe.intro,
+      lineId: 'monster.intro.fr',
+      lang: 'fr',
+      text: 'Le monstre a faim ! Donnons-lui à manger.',
     });
 
     expect(planForLevel(content.adaptive.levels[0])).toEqual({
@@ -90,11 +90,12 @@ describe('Letter Monster: levels, adaptive trials, voice lines and content', () 
 
     for (const color of ['red', 'yellow', 'orange', 'purple', 'green', 'brown', 'white', 'blue'] as const) {
       const heReq = askColorLine(content, color);
-      expect(heReq.lineId).toBe(`monster.askColor.${color}.he`);
-      expect(heReq.lang).toBe('he');
-      expect(heReq.text).toContain(content.colors[color].he);
+      expect(heReq.lineId).toBe(`monster.askColor.${color}.fr`);
+      expect(heReq.lang).toBe('fr');
+      expect(heReq.text).toContain(content.colors[color].fr.toLowerCase());
+      expect(heReq.text).toMatch(/^Le monstre veut quelque chose d(e |')/);
 
-      for (const lang of ['en', 'fr'] as const) {
+      for (const lang of ['fr'] as const) {
         const learnReq = colorWordLine(content, color, lang);
         expect(learnReq.lineId).toBe(`monster.color.${color}.${lang}`);
         expect(learnReq.lang).toBe(lang);
@@ -104,7 +105,7 @@ describe('Letter Monster: levels, adaptive trials, voice lines and content', () 
     }
 
     for (const food of content.foods) {
-      for (const lang of ['en', 'fr'] as const) {
+      for (const lang of ['fr'] as const) {
         const line = foodLine(content, food.id, lang);
         expect(line).toEqual({
           lineId: `monster.food.${food.id}.${lang}`,
@@ -113,13 +114,13 @@ describe('Letter Monster: levels, adaptive trials, voice lines and content', () 
         });
         expect(fedLines(content, food.id, lang)).toEqual([
           line,
-          expect.objectContaining({ lineId: 'he.praise.0', lang: 'he' }),
+          expect.objectContaining({ lineId: 'lh.praise.0.fr', lang: 'fr' }),
         ]);
       }
     }
   });
 
-  it('[AC-05] age 5 letter levels: plan sets 3 choices and audio-only at L4; request speaks Hebrew lead + letter model; wrong tap speaks notThis', () => {
+  it('[AC-05] age 5 letter levels: plan sets 3 choices and audio-only at L4; request speaks the French lead + letter model; wrong tap speaks notThis', () => {
     expect(planForLevel(content.adaptive.levels[2])).toEqual({
       requestKind: 'letter',
       choices: 3,
@@ -133,28 +134,28 @@ describe('Letter Monster: levels, adaptive trials, voice lines and content', () 
       hintWiggle: false,
     });
 
-    // The standalone Hebrew clip is a complete sentence: one shared id, no letter embedded, no trailing "ב...".
-    expect(content.linesHe.askLetter).toBe('המפלצת רוצה משהו שמתחיל באות הזו.');
-    expect(content.linesHe.askLetter).not.toContain('...');
-    expect(content.linesHe.askEnding).toBe('המפלצת רוצה משהו שמסתיים באות הזו.');
-    expect(content.linesHe.askEnding).not.toContain('...');
-    expect(askEndingLine(content)).toEqual({
-      lineId: 'monster.askEnding.he',
-      lang: 'he',
-      text: content.linesHe.askEnding,
+    // The standalone French lead is a complete sentence: one shared id, no letter embedded, no trailing "...".
+    const askLetter = askLetterLine(content);
+    const askEnding = askEndingLine(content);
+    expect(askLetter).toEqual({
+      lineId: 'monster.askLetter.fr',
+      lang: 'fr',
+      text: 'Le monstre veut quelque chose qui commence par cette lettre.',
     });
-    expect(askLetterLine(content)).toEqual({
-      lineId: 'monster.askLetter.he',
-      lang: 'he',
-      text: content.linesHe.askLetter,
+    expect(askEnding).toEqual({
+      lineId: 'monster.askEnding.fr',
+      lang: 'fr',
+      text: 'Le monstre veut quelque chose qui finit par cette lettre.',
     });
+    expect(askLetter.text).not.toContain('...');
+    expect(askEnding.text).not.toContain('...');
     expect(notThisLine(content)).toEqual({
-      lineId: 'monster.notThis.he',
-      lang: 'he',
-      text: content.linesHe.notThis,
+      lineId: 'monster.notThis.fr',
+      lang: 'fr',
+      text: 'Hmm, pas celui-là. On réessaie ?',
     });
 
-    for (const lang of ['en', 'fr'] as const) {
+    for (const lang of ['fr'] as const) {
       const letters = new Set(content.foods.map((f) => f.initial[lang].toUpperCase()));
       for (const letter of letters) {
         const modelWord = modelWordForLetter(content, letter, lang);
@@ -229,7 +230,7 @@ describe('Letter Monster: levels, adaptive trials, voice lines and content', () 
     expect(content.earnsLeisure).toBe(true);
     expect(content.languages).toEqual(['en', 'fr']);
     expect(loadWorlds().worlds.find((w) => w.id === 'language-house')?.status).toBe('open');
-    expect(content.foods).toHaveLength(12);
+    expect(content.foods).toHaveLength(17);
 
     expect(normalizeInitialLetter('œuf')).toBe('O');
     for (const food of content.foods) {
@@ -250,6 +251,5 @@ describe('Letter Monster: levels, adaptive trials, voice lines and content', () 
     const withBadColorFrame = structuredClone(letterMonsterJson);
     withBadColorFrame.linesHe.askColorFrame = 'המפלצת רוצה אוכל';
     expect(() => LetterMonsterContentSchema.parse(withBadColorFrame)).toThrow();
-
   });
 });

@@ -15,19 +15,41 @@
     "blue": { "hex": "#4D96FF", "he": "כחול", "en": "Blue", "fr": "Bleu" },
     "orange": { "hex": "#FF9F43", "he": "כתום", "en": "Orange", "fr": "Orange" },
     "green": { "hex": "#6BCB77", "he": "ירוק", "en": "Green", "fr": "Vert" },
-    "purple": { "hex": "#9B5DE5", "he": "סגול", "en": "Purple", "fr": "Violet" }
+    "purple": { "hex": "#9B5DE5", "he": "סגול", "en": "Purple", "fr": "Violet" },
+    "white": { "hex": "#F7F4EE", "he": "לבן", "en": "White", "fr": "Blanc" },
+    "black": { "hex": "#2E2A2B", "he": "שחור", "en": "Black", "fr": "Noir" },
+    "grey": { "hex": "#9A9A9A", "he": "אפור", "en": "Grey", "fr": "Gris" },
+    "brown": { "hex": "#8B5A2B", "he": "חום", "en": "Brown", "fr": "Marron" },
+    "pink": { "hex": "#FF8FB8", "he": "ורוד", "en": "Pink", "fr": "Rose" },
+    "peach": { "hex": "#FFC49B", "he": "אפרסק", "en": "Peach", "fr": "Pêche" },
+    "lightyellow": { "hex": "#FFF1A8", "he": "צהוב בהיר", "en": "Light yellow", "fr": "Jaune clair" },
+    "lightblue": { "hex": "#A8D8FF", "he": "תכלת", "en": "Light blue", "fr": "Bleu clair" },
+    "lightgreen": { "hex": "#B5E8A0", "he": "ירוק בהיר", "en": "Light green", "fr": "Vert clair" },
+    "lilac": { "hex": "#C9A8F0", "he": "סגול בהיר", "en": "Lilac", "fr": "Mauve" },
+    "darkred": { "hex": "#9E2A2B", "he": "אדום כהה", "en": "Dark red", "fr": "Rouge foncé" },
+    "olive": { "hex": "#8A8A2E", "he": "זית", "en": "Olive", "fr": "Kaki" },
+    "darkblue": { "hex": "#1F3F8F", "he": "כחול כהה", "en": "Dark blue", "fr": "Bleu foncé" },
+    "darkgreen": { "hex": "#2E7D32", "he": "ירוק כהה", "en": "Dark green", "fr": "Vert foncé" },
+    "darkpurple": { "hex": "#5B2A86", "he": "סגול כהה", "en": "Dark purple", "fr": "Violet foncé" }
   },
   "helpTextHe": "בחרי שני צבעים כדי לערבב אותם בקערה ולגלות צבע חדש. בגן של הגדולות מכינים את הצבע שמבקשים.",
+  "helpTextFr": "Choisis deux couleurs pour les mélanger dans le bol et découvrir une nouvelle couleur !",
+  "helpTextFr2": "Touche une première couleur, puis une deuxième. Regarde ce qui se passe dans le bol.",
   "adaptive": {
     "tracks": {
-      "age2": { "start": 1, "min": 1, "max": 1 },
-      "age5": { "start": 2, "min": 1, "max": 4 }
+      "age2": { "start": 1, "min": 1, "max": 2 },
+      "age5": { "start": 3, "min": 1, "max": 8 }
     },
+    "rules": { "upCleanStreak": 2 },
     "levels": [
-      { "support": "picture-audio", "extra": { "mode": "free", "mixesPerStar": 3, "naming": "learning", "hintPulse": true } },
-      { "support": "picture-audio", "extra": { "mode": "request", "naming": "learning", "hintPulse": true } },
-      { "support": "picture-audio", "extra": { "mode": "request", "naming": "learning", "hintPulse": false } },
-      { "support": "audio-only", "extra": { "mode": "request", "naming": "learning", "hintPulse": false } }
+      { "support": "picture-audio", "extra": { "mode": "free", "mixesPerStar": 3, "naming": "learning", "hintPulse": true, "pots": "red,yellow,blue", "ingredients": 2 } },
+      { "support": "picture-audio", "extra": { "mode": "free", "mixesPerStar": 3, "naming": "learning", "hintPulse": true, "pots": "red,yellow,blue,white", "ingredients": 2 } },
+      { "support": "picture-audio", "extra": { "mode": "request", "naming": "learning", "hintPulse": true, "pots": "red,yellow,blue", "ingredients": 2, "targets": "orange,green,purple" } },
+      { "support": "picture-audio", "extra": { "mode": "request", "naming": "learning", "hintPulse": true, "pots": "red,yellow,blue,white", "ingredients": 2, "targets": "orange,green,purple,pink,lightblue" } },
+      { "support": "picture-audio", "extra": { "mode": "request", "naming": "learning", "hintPulse": false, "pots": "red,yellow,blue,white,black", "ingredients": 2, "targets": "pink,lightblue,grey,darkblue,purple" } },
+      { "support": "picture-audio", "extra": { "mode": "request", "naming": "learning", "hintPulse": true, "pots": "red,yellow,blue,white", "ingredients": 3, "targets": "brown,lightgreen,lilac,orange" } },
+      { "support": "picture-audio", "extra": { "mode": "request", "naming": "learning", "hintPulse": false, "pots": "red,yellow,blue,white,black", "ingredients": 3, "targets": "brown,lightgreen,lilac,darkgreen,grey,darkblue" } },
+      { "support": "audio-only", "extra": { "mode": "request", "naming": "learning", "hintPulse": false, "pots": "red,yellow,blue,white,black", "ingredients": 3, "targets": "brown,lightgreen,lilac,pink,lightblue,grey,darkblue,darkgreen" } }
     ]
   }
 }

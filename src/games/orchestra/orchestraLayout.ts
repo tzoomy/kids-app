@@ -29,7 +29,18 @@ export const PORTRAIT_COUNTER_TOP = 856 / 1280;
 
 /** Instruments sit a little below the counter lip, on the wooden surface. */
 const PORTRAIT_INSTRUMENT_Y = 0.68;
-const LANDSCAPE_INSTRUMENT_Y = 0.72;
+
+/**
+ * Landscape: `bg-landscape.svg` has the counter top (the wooden surface) from y=536 to the front lip at y=598 of
+ * 800; the cabinet doors start under the lip. Instruments stand on the surface, their art bottom 12 px behind the lip.
+ */
+const LANDSCAPE_COUNTER_LIP = 598 / 800;
+const LANDSCAPE_BASE_GAP = 12;
+/**
+ * The instrument WebPs (352 px square) end 0.87-0.93 of the way down their box (pot 324, glasses 326, pan 306),
+ * so the visible base sits about 0.43 of the box size below the centre.
+ */
+const INSTRUMENT_BASE_BELOW_CENTRE = 0.43;
 
 /**
  * Smallest instrument side (game px) a refitted row may use: 144 game px is 64.8 CSS px at the 0.45 scale of a
@@ -60,7 +71,6 @@ function fitRow(left: number, right: number, count: number, cap: number): { size
 export function computeOrchestraLayout(width: number, height: number, choiceCount: number): OrchestraLayout {
   const portrait = height > width;
   let size = portrait ? Math.min(168, Math.floor(width / (choiceCount + 0.6))) : Math.min(176, Math.floor((width * 0.62) / choiceCount));
-  const rowY = portrait ? height * PORTRAIT_INSTRUMENT_Y : height * LANDSCAPE_INSTRUMENT_Y;
   const rowWidth = size * choiceCount + size * 0.25 * (choiceCount - 1);
   let startX = portrait ? (width - rowWidth) / 2 + size / 2 : width * 0.42 + size / 2;
   let step = size * 1.25;
@@ -74,6 +84,9 @@ export function computeOrchestraLayout(width: number, height: number, choiceCoun
       : fitRow(width * LANDSCAPE_REFIT_LEFT, width - ROW_MARGIN * 2, choiceCount, 176);
     ({ size, step, startX } = fitted);
   }
+  const rowY = portrait
+    ? height * PORTRAIT_INSTRUMENT_Y
+    : height * LANDSCAPE_COUNTER_LIP - LANDSCAPE_BASE_GAP - size * INSTRUMENT_BASE_BELOW_CENTRE;
   const instruments: InstrumentSlot[] = [];
   for (let i = 0; i < choiceCount; i++) {
     instruments.push({ x: startX + i * step, y: rowY, size });

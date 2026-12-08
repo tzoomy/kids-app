@@ -5,7 +5,9 @@ import {
   loadAnimalRestaurant,
   loadBalloonPop,
   loadKitchenOrchestra,
+  loadWordTrain,
   loadMagicMagnet,
+  loadMemoryGame,
   loadNumberBridge,
   loadPotionLab,
   loadSeedToFlower,
@@ -19,12 +21,14 @@ import type { SpeechRequest } from '@/core/audio/types';
 import { buildBalloonRound, balloonLevel, eligibleItemIds } from '@/games/balloon/balloonRound';
 import { allBalloonFrenchLines } from '@/games/balloon/balloonVoice';
 import { restaurantStretchVoiceLines } from '@/games/restaurant/restaurantVoice';
+import { allFrenchNarratorLines } from '@/games/languageHouse/frenchLines';
 import { COLOURING_VOICE } from '@/games/colouring/voice';
 import { HABITAT_FR_TEXT, clueLine, correctLines, helpLine, mysteryLine, nameLine as habitatNameLine } from '@/games/habitat/habitatVoice';
 import { HIDING_HELP_FR, HIDING_INTRO_FR, MISSING_INTRO_FR_ID, buildHidingRound, missingLines } from '@/games/hiding/hidingRound';
 import { leisureEarnedFr, praiseFr, retryFr } from '@/games/natureScience/frLines';
 import { SHADOW_HELP_FR, buildShadowRound } from '@/games/hiding/shadowRound';
 import * as magnet from '@/games/magicMagnet/magnetRound';
+import { nameLines as memoryNameLines, relationLine as memoryRelationLine } from '@/games/memory/deck';
 import * as bridge from '@/games/numberBridge/bridgeRound';
 import { PICNIC_LINE_TEXT } from '@/games/picnic/picnicVoice';
 import * as potion from '@/games/potionLab/potionRound';
@@ -47,6 +51,8 @@ export interface GameVoiceLine {
 }
 
 const LANGS = ['en', 'fr'] as const;
+// French-first (2026-12-05): the Language House games (restaurant, orchestra, monster, suitcase, word train) speak French only.
+const FR_ONLY = ['fr'] as const;
 const fixed = () => 0;
 
 export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: Record<string, string[]> } {
@@ -58,7 +64,7 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
 
   // Animal Restaurant: two-step pair requests (food/attr/not/thanks are rendered from the restaurant JSON directly).
   const rest = loadAnimalRestaurant();
-  for (const lang of LANGS)
+  for (const lang of FR_ONLY)
     for (const a of rest.items)
       for (const b of rest.items)
         if (a.id !== b.id)
@@ -68,29 +74,31 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
             text: rest.twoStepFrames[lang].replace('{a}', a.phrase[lang]).replace('{b}', b.phrase[lang]),
           }, true);
   // Animal Restaurant age-5 stretch (L10-L12): ordered pairs (combinatorial) and colour + count requests.
-  for (const r of restaurantStretchVoiceLines(rest)) add('animal-restaurant', r, r.lineId.startsWith('seq.'));
+  // French only: the English stretch lines stay buildable but are no longer requested.
+  for (const r of restaurantStretchVoiceLines(rest)) if (r.lang === 'fr') add('animal-restaurant', r, r.lineId.startsWith('seq.'));
 
   // Kitchen Orchestra.
   const orch = loadKitchenOrchestra();
-  add('kitchen-orchestra', { lineId: 'orchestra.help.he', lang: 'he', text: orch.helpTextHe });
   // Age-5 reverse echo (L10).
   if (orch.reverse) {
-    add('kitchen-orchestra', { lineId: 'orchestra.reverse.he', lang: 'he', text: orch.reverse.introHe });
-    for (const lang of LANGS) {
+    for (const lang of FR_ONLY) {
       add('kitchen-orchestra', { lineId: `orchestra.reverse.listen.${lang}`, lang, text: orch.reverse.listenPrompt[lang] });
       add('kitchen-orchestra', { lineId: `orchestra.reverse.yourturn.${lang}`, lang, text: orch.reverse.yourTurnPrompt[lang] });
     }
   }
-  for (const lang of LANGS) {
+  for (const lang of FR_ONLY) {
     add('kitchen-orchestra', { lineId: `orchestra.listen.${lang}`, lang, text: orch.listenPrompt[lang] });
     add('kitchen-orchestra', { lineId: `orchestra.yourturn.${lang}`, lang, text: orch.yourTurnPrompt[lang] });
     add('kitchen-orchestra', { lineId: `orchestra.retry.${lang}`, lang, text: orch.retryPrompt[lang] });
     orch.thanks[lang].forEach((t, i) => add('kitchen-orchestra', { lineId: `orchestra.thanks.${lang}.${i}`, lang, text: t }));
     for (const inst of orch.instruments) {
       if (inst.id === 'pan' && lang === 'fr') continue; // orchestra.play.pan.fr is rendered by generate_voice.py (POELE_LINE)
-      add('kitchen-orchestra', { lineId: `orchestra.play.${inst.id}.${lang}`, lang, text: inst.prompts[lang] ?? `Play the ${inst.id}!` });
+      add('kitchen-orchestra', { lineId: `orchestra.play.${inst.id}.${lang}`, lang, text: inst.prompts[lang] ?? `Joue sur ${inst.id} !` });
     }
   }
+
+  // French narrator lines of the five Language House games (intros, asks, retry / praise, help).
+  for (const r of allFrenchNarratorLines()) add('language-house', r);
 
   // Who's Hiding?
   const hiding = loadWhosHiding();
@@ -211,15 +219,17 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
     add('sink-or-float', sink.askLine(sf, lang));
   }
 
-  // Magic Magnet.
+  // Magic Magnet (base 8 objects & free/predict lines in scripts/tts/game-lines.json; book/teddy and odd/collect intros play on device fr-FR TTS pending lane J).
   const mm = loadMagicMagnet();
+  const BASE_MAGNET_OBJECTS = new Set(['paperclip', 'nail', 'screw', 'bottle-cap', 'ball', 'leaf', 'feather', 'apple']);
+  const mmBaseObjects = mm.objects.filter((o) => BASE_MAGNET_OBJECTS.has(o.id));
   add('magic-magnet', magnet.introLine(mm, 'free'));
   add('magic-magnet', magnet.introLine(mm, 'predict'));
   add('magic-magnet', magnet.testLine(mm));
   add('magic-magnet', magnet.rightLine(mm));
   add('magic-magnet', magnet.surpriseLine(mm));
   add('magic-magnet', { lineId: magnet.MAGNET_HELP_FR.lineId, lang: 'fr', text: magnet.MAGNET_HELP_FR.text });
-  for (const o of mm.objects)
+  for (const o of mmBaseObjects)
     for (const lang of LANGS) {
       for (const l of magnet.reactionLines(mm, o.id, lang)) add('magic-magnet', l);
       for (const l of magnet.askLines(mm, o.id, lang)) add('magic-magnet', l);
@@ -229,7 +239,7 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
     add('magic-magnet', magnet.introLine(mm, 'free', lang));
     add('magic-magnet', magnet.introLine(mm, 'predict', lang));
     add('magic-magnet', magnet.testLine(mm, lang));
-    for (const o of mm.objects) add('magic-magnet', magnet.askTaskLine(mm, o.id, lang));
+    for (const o of mmBaseObjects) add('magic-magnet', magnet.askTaskLine(mm, o.id, lang));
   }
 
   // Seed to Flower.
@@ -240,6 +250,15 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
     add('seed-to-flower', seed.seedTaskLine(sd, 'intro.free', lang));
     add('seed-to-flower', seed.seedTaskLine(sd, 'intro.ordered', lang));
   }
+
+  // Memory Game: every card's name in French then Hebrew, the related-pair sentences and the end praise.
+  const memory = loadMemoryGame();
+  for (const pair of memory.pairs) {
+    for (const item of pair.faces) for (const l of memoryNameLines(item)) add('memory-game', l);
+    const relation = memoryRelationLine(pair);
+    if (relation) add('memory-game', relation);
+  }
+  add('memory-game', { lineId: 'memory.praise.fr', lang: 'fr', text: 'Bravo !' });
 
   // De-duplicate ids; an id that maps to more than one text cannot have a single clip.
   const byId = new Map<string, GameVoiceLine>();
@@ -255,3 +274,31 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
 }
 
 export type { SpeechRequest };
+
+/**
+ * English game lines retired by French-first (2026-12-05): the games no longer request them, but their recorded clips
+ * stay in public/audio and in audio-manifest.json, so the clip-coverage tests still need their text.
+ * Only Kitchen Orchestra and Word Train have English clips; they are rebuilt from the content file's English strings.
+ */
+export function retiredEnglishGameLines(): { id: string; lang: 'en'; text: string }[] {
+  const out: { id: string; lang: 'en'; text: string }[] = [];
+  const add = (id: string, text: string) => out.push({ id, lang: 'en', text });
+  const orch = loadKitchenOrchestra();
+  add('orchestra.listen.en', orch.listenPrompt.en);
+  add('orchestra.yourturn.en', orch.yourTurnPrompt.en);
+  add('orchestra.retry.en', orch.retryPrompt.en);
+  orch.thanks.en.forEach((t, i) => add(`orchestra.thanks.en.${i}`, t));
+  for (const inst of orch.instruments) add(`orchestra.play.${inst.id}.en`, inst.prompts.en);
+  const wt = loadWordTrain();
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+  for (const o of wt.objects) {
+    add(`wordtrain.load.${o.id}.en`, wt.linesEn.loadFrame.replace('{word}', o.en));
+    add(`wordtrain.name.${o.id}.en`, wt.linesEn.nameFrame.replace('{Word}', cap(o.en)));
+    add(`wordtrain.other.${o.id}.en`, wt.linesEn.otherFrame.replace('{word}', o.en));
+  }
+  for (const w of wt.words.filter((x) => x.lang === 'en')) {
+    add(`wordtrain.spell.${w.id}.en`, wt.linesEn.spellFrame.replace('{word}', w.word));
+    add(`wordtrain.word.${w.id}.en`, wt.linesEn.wordFrame.replace('{letters}', w.word.split('').join(', ')).replace('{word}', w.word));
+  }
+  return out;
+}

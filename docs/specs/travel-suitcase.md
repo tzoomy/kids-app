@@ -5,20 +5,24 @@ Pass in progress: **1**
 
 > Written by the Gemini expert under the team lead's continuous-development mode (2026-11-14): build without stopping, take reversible defaults, and list them as pending owner decisions. The idea is in `docs/WORLDS.md` (Language House, 2. Travel Suitcase, stage P1). This spec and every default below still need Maor's approval; see [Open decisions for the owner](#open-decisions-for-the-owner) and `docs/PENDING-DECISIONS.md`.
 
+> **French-first (2026-12-05, Maor via the team lead; supersedes every English / Hebrew statement below).** All kid-facing speech and on-screen text is French, for both age tracks. English is dropped for now: the round language is always `fr` (the scene passes `FRENCH_ONLY` to `nextRoundLanguage`; the parent language setting is no longer read), the skill key is `language-house.travel-suitcase.fr`, and the English item names and frames stay in `travel-suitcase.json` unused. The Hebrew narrator lines became French lines from `src/games/languageHouse/frenchLines.ts`, with no clip yet (device `fr-FR` TTS): intro `suitcase.intro.fr`, closing `suitcase.closed.fr`, help-card text `suitcase.help.fr`, praise `lh.praise.0.fr`. The `linesHe` block of the content file is no longer played. The parent area and the menus stay Hebrew and are outside this spec. Read `suitcase.intro.he`, `suitcase.closed.he`, `suitcase.help.he` and `he.praise.0` below as those French ids.
+>
+> Bip help ladder (#183): help tap 1 speaks `vo-fr-game-travel-suitcase-hint` (catalog `helpTextFr`), tap 2 `vo-fr-game-travel-suitcase-hint-2` (`helpTextFr2`), tap 3 and later the Hebrew clip `vo-he-game-travel-suitcase-hint`; `suitcase.help.fr` is the help-card text and is spoken only if that Hebrew clip is missing.
+
 ## Summary
 
-An open suitcase waits in the Language House, with travel items laid out next to it. A voice asks in the learning language, English or French ("Put the hat in the suitcase!" / "Mets le chapeau dans la valise !"). The child taps (or, at age 5, drags) the item, and it flies into the case. When the case is full it hops shut with a celebration, and a new trip starts. There is **no failure state**: another item is named, wiggles, stays out, and the request is repeated.
+An open suitcase waits in the Language House, with travel items laid out next to it. A voice asks in French ("Mets le chapeau dans la valise !"). The child taps (or, at age 5, drags) the item, and it flies into the case. When the case is full it hops shut with a celebration, and a new trip starts. There is **no failure state**: another item is named, wiggles, stays out, and the request is repeated.
 
 ## Learning goals
 
-- **Age 2:** clothes and object words in English or French, and understanding "put the…".
-- **Age 5:** two items in one request, colour descriptions ("the blue hat") and negation ("a hat, but not the red one"), as `docs/WORLDS.md` suggests for the advanced stage. From 2026-11-23 the ceiling is a kindergarten-plus **packing list**: three items in one spoken request (with colours, then with one negation), on a shelf of 6 and then 8, and finally audio-only. From 2026-12-06 (T-79) age 5 also **counts**: "Mets trois serviettes dans la valise !" (2–5 copies of one item, always in French), then quantity packing lists with one spare copy, so stopping at the right number is tested. Age 2 is untouched.
+- **Age 2:** clothes and object words in French, and understanding "put the…".
+- **Age 5:** two items in one request, colour descriptions ("the blue hat") and negation ("a hat, but not the red one"), as `docs/WORLDS.md` suggests for the advanced stage. From 2026-11-23 the ceiling is a kindergarten-plus **packing list**: three items in one spoken request (with colours, then with one negation), on a shelf of 6 and then 8, and finally audio-only. From 2026-12-06 (T-79) age 5 also **counts**: "Mets trois serviettes dans la valise !" (2–5 copies of one item), then quantity packing lists with one spare copy, so stopping at the right number is tested. Age 2 is untouched.
 
 ## World and why
 
 - **World:** Language House (`language-house`), the world `docs/WORLDS.md` names. It is reached through the Language House game picker as a third card, after Animal Restaurant and Kitchen Orchestra.
-- **Why:** Language House is for understanding words and requests in English and French (`docs/WORLDS.md`, Language House, 2. Travel Suitcase).
-- **Language:** each round follows the parent's language setting (English, French, or both alternating per round), like Animal Restaurant. Hebrew is used for the navigation shell, the intro and praise.
+- **Why:** Language House is for understanding words and requests in French (English dropped, 2026-12-05) (`docs/WORLDS.md`, Language House, 2. Travel Suitcase).
+- **Language:** French only (French-first, 2026-12-05); the intro, praise and help are French too. Hebrew is used only for the navigation shell and menus.
 
 ## Mechanic
 
@@ -41,7 +45,7 @@ An open suitcase waits in the Language House, with travel items laid out next to
 - **Quantity requests (age 5 only, T-79).** Copies of one item are separate choices with ids `<itemId>~<k>` (`towel~3`), drawn as a **pile** in one shelf cell; a tap (or, at age 5, a drag) anywhere on the cell takes the top copy. The machine has per-group `counts` (copies to pack, 1 for every other slot; `needed` is their sum).
   - `count` (L5): "Mets trois serviettes dans la valise !" The shelf shows a pile of exactly *q* copies (2–3, `extra.countMin` / `extra.countMax`) plus three single items. Each copy that lands says its French number: the recorded Picnic Train clip `picnic.number.<n>.fr`, or `suitcase.num.une.fr` ("une") for the first copy of a feminine unit (serviette, robe, paire…). The last copy also says the done line ("Trois serviettes !"). The request completes at *q*, so over-packing is impossible.
   - `list` (L7 with 2 slots, L10 and L12 with 3): "Mets trois serviettes et le chapeau dans la valise !" One counted slot plus plain items, from 12 curated `lists` (each with a disjoint partner, the same rule as `sets`). With `extra.spare` each pile holds *q* + 1 copies; a tap on the full pile gives **`enough`**: the copy hops back, the voice says "Ça suffit ! On en a assez." and repeats the request. The try is counted (not clean), nothing is lost.
-  - Pair items say "deux paires de chaussettes" in every quantity line. Quantity lines are always French, whatever the round language.
+  - Pair items say "deux paires de chaussettes" in every quantity line.
   - Packed copies **stack** in one pack slot (one slot per distinct item, each copy offset by +12, −8 case units, up to 5); counted piles take the bottom-row slots first. The busiest case packs 6 distinct items, so the 6 slots are enough.
 
 **State machine** (pure, `src/games/travelSuitcase/suitcaseMachine.ts`, no Phaser): phases `asking` and `closing`. **There is no failure phase.** `pick(choiceId)`:
@@ -59,7 +63,7 @@ An open suitcase waits in the Language House, with travel items laid out next to
 
 **Idle hint.** After the track's `hintDelayMs` without input: on `picture-audio` levels a right item (the top copy of a pile) pulses and the request is repeated; on `audio-only` levels only the request is repeated.
 
-**Help.** The hud-help pill keeps going through `homeGameHintRequest('travel-suitcase', …)`, so the FR, FR, HE help ladder (#183) applies to quantity levels with no game change. A help text that mentions counting is deferred to a follow-up (PR-B) because the `helpTextFr` fields exist only on #183.
+**Help.** The hud-help pill keeps going through `homeGameHintRequest('travel-suitcase', …)`, so the FR, FR, HE help ladder (#183) applies to quantity levels with no game change. A help text that mentions counting is deferred to a follow-up (PR-B).
 
 **Layout (AC-25).** One shelf safe zone per orientation and one grid fitter (`src/games/travelSuitcase/suitcaseLayout.ts`): cells of 150 game px, up to 3 columns and 3 rows, each row centred. Landscape zone x 615–1100, y 200–760 (right of the case, below the HUD, left of the plant and lamp, above the bottom-right Bip corner); portrait zone y 640–1150 under the case. The keep-out rectangles (`SUITCASE_KEEP_OUT`) cover the plant and lamp of both today's SVG background and the coming WebP background, plus the Bip corner. Piles keep quantity from adding cells, so the busiest shelf is 8 cells.
 
@@ -110,13 +114,13 @@ Profile → tap the Language House building → picker (Travel Suitcase card) �
 | AC-04 | Attribute and negation: only the named colour is right for an attribute request; any other colour of the item is right for a negation request | 1 | unit | @single-orientation | |
 | AC-05 | No failure state: only `asking` and `closing`; every pick sequence keeps the case completable and never removes a packed item or a star; a full case gives one star | 1 | unit, e2e+seed | @single-orientation | `getSuitcaseInfo` |
 | AC-06 | Adaptive steps: a request is clean only with no other pick and no hint; age 2 stays within L1–L2, age 5 starts at L3 | 1 | unit | @single-orientation | |
-| AC-07 | Language: requests and names follow the round's learning language (EN or FR); the intro is Hebrew | 1 | unit, e2e+seed | @single-orientation | `seedLanguageSetting`, `getSpokenLines` |
+| AC-07 | Language: requests, names, intro, closing line and help are French (French-first); English is dropped | 1 | unit, e2e+seed | @single-orientation | `seedLanguageSetting`, `getSpokenLines` |
 | AC-08 | Content validates: every item has art, and Hebrew, English and French names; every colour variant has art and EN/FR phrases; every level is satisfiable | 1 | unit | @single-orientation | |
 | AC-09 | Dragging an item onto the case packs it (age 5) | 1 | e2e+seed | @single-orientation | `getSuitcaseInfo` |
 | AC-10 | Item and case targets are at least 64 CSS px and on screen in both orientations (L1 and L6) | 1 | e2e | both | `getSuitcaseInfo` |
 | AC-11 | Device check: touch, rotation mid-game, audible device-TTS voice, visuals | 1 | device | both | |
 | AC-12 | Ceiling curve: set levels at L8, L9, L11 (were L6–L8), `tracks.age2` pinned to `{1,1,2}`, `tracks.age5` start 3 / max 12, set levels may use 6 and 8 choices while single attribute / negation stay at 4 | 1 | unit | @single-orientation | |
-| AC-13 | L8 attribute set: three requested items (at least one with its colour) in any order, near-colour distractor on a 6-item shelf, spoken in EN and FR | 1 | unit | @single-orientation | |
+| AC-13 | L8 attribute set: three requested items (at least one with its colour) in any order, near-colour distractor on a 6-item shelf, spoken in FR | 1 | unit | @single-orientation | |
 | AC-14 | L9/L11 negation set: one negation slot accepts either other colour, the excluded colour is on the shelf and stays out, sibling colour is `busy`, L11 has 8 choices and is audio-only; a 2-request case packs 6 different items | 1 | unit | @single-orientation | |
 | AC-15 | L8 journey with real taps: wrong item stays out, three items in reverse order, second request, one star per case | 1 | e2e+seed | @single-orientation | `seedSuitcaseLevel`, `getSuitcaseInfo`, `getSpokenLines` |
 | AC-16 | L9 journey: the excluded colour does not pack; either other colour does | 1 | e2e+seed | @single-orientation | `seedSuitcaseLevel`, `getSuitcaseInfo` |
@@ -142,20 +146,20 @@ Profile → tap the Language House building → picker (Travel Suitcase card) �
 
 | lineId | lang | Text | Trigger |
 |---|---|---|---|
-| `suitcase.intro.he` | he | בואי נארוז את המזוודה לטיול! | First request of a visit |
-| `suitcase.req.<kind>.<id>.<lang>` | en / fr | Put the hat in the suitcase! / Mets le chapeau dans la valise ! | Each request, hint |
-| `suitcase.req.set.<setId>-attr.<lang>` | en / fr | Put the red hat, the sunglasses and the bottle in the suitcase! / Mets le chapeau rouge, les lunettes de soleil et la bouteille dans la valise ! | L6 request, hint |
-| `suitcase.req.set.<setId>-not.<lang>` | en / fr | Put the sunglasses, the bottle and a hat in the suitcase, but not the red one! / Mets les lunettes de soleil, la bouteille et un chapeau dans la valise, mais pas le rouge ! | L7–L8 request, hint |
-| `suitcase.help.he` | he | הקשיבי מה צריך לארוז ולחצי על החפץ המתאים כדי להכניס אותו למזוודה. | Help pill |
-| `suitcase.name.<id>.<lang>` | en / fr | The hat! / Le chapeau ! | `packed` |
-| `suitcase.other.<id>.<lang>` | en / fr | Oh, the ball! / Oh, le ballon ! | `other` (then the request again) |
+| `suitcase.intro.fr` | fr | Faisons la valise pour le voyage ! | First request of a visit |
+| `suitcase.req.<kind>.<id>.fr` | fr | Mets le chapeau dans la valise ! | Each request, hint |
+| `suitcase.req.set.<setId>-attr.fr` | fr | Mets le chapeau rouge, les lunettes de soleil et la bouteille dans la valise ! | L8 request, hint |
+| `suitcase.req.set.<setId>-not.fr` | fr | Mets les lunettes de soleil, la bouteille et un chapeau dans la valise, mais pas le rouge ! | L9, L11 request, hint |
+| `suitcase.help.fr` | fr | Écoute ce qu'il faut ranger, puis touche le bon objet pour le mettre dans la valise. | Help pill |
+| `suitcase.name.<id>.fr` | fr | Le chapeau ! | `packed` |
+| `suitcase.other.<id>.fr` | fr | Oh, le ballon ! | `other` (then the request again) |
 | `suitcase.req.count.<item>.<n>.fr` | fr | Mets trois serviettes dans la valise ! | L5 request, hint |
 | `suitcase.req.list.<listId>.fr` | fr | Mets trois serviettes et le chapeau dans la valise ! | L7, L10, L12 request, hint |
 | `picnic.number.<n>.fr` (shared, recorded) / `suitcase.num.une.fr` | fr | un, deux… / une | Each packed copy |
 | `suitcase.count.<item>.<n>.fr` | fr | Trois serviettes ! / Deux paires de chaussettes ! | Last copy of a counted slot |
 | `suitcase.enough.fr` | fr | Ça suffit ! On en a assez. | `enough` (then the request again) |
-| `suitcase.closed.he` | he | המזוודה מוכנה! יוצאים לטיול! | Full case |
-| `he.praise.0` | he | existing clip | Full case (star) |
+| `suitcase.closed.fr` | fr | La valise est prête ! En route pour le voyage ! | Full case |
+| `lh.praise.0.fr` | fr | Bravo ! | Full case (star) |
 
 Every line id above is enumerated by `src/content/voiceCatalog.ts` (also read by `scripts/tts/generate_voice.py` `collect_lines()`); the `picnic.number.*.fr` ids stay catalogued under Picnic Train and play their recorded clips. No clip exists for the other lines yet, so device fr-FR TTS speaks them (a slight voice mismatch between "une" and the recorded numbers until a later free-quota render).
 
@@ -180,6 +184,9 @@ Only after Maor approves Pass 1: a packing character from the existing cast, a c
 ## Changelog
 
 - `2026-12-06` — T-79 PR-A (Maor's answers D1–D6): 12 new items and their WebP art (`public/art/language-house/items/`, manifest `item-*`, precache glob); `fr.many` / `fr.g` / `pair` on the 20 countable items. Age-5 quantity: request kinds `count` and `list`, content `framesFr` and 12 curated `lists`, levels L5/L7/L10/L12 inserted (old L5–L8 move to L6, L8, L9, L11; no saved-level migration), `tracks.age5.max` 8 → 12, age 2 unchanged. Machine: per-group `counts`, copy ids `<item>~k`, event `enough`, `packed` gains `groupIndex` / `nth` / `groupDone`. Scene: piles (one cell per distinct item), stacked packed copies, spoken FR number per copy and the done line. Layout: one safe zone per orientation plus one grid fitter (`suitcaseLayout.ts`) replacing the per-count cases, clear of the plant, lamp and Bip corner. Info fields: `request` `count` / `list`, `lastEvent` `enough`, `choices[].pile` (minor, no new hooks). New ACs AC-20 to AC-26; AC-10 and AC-12 to AC-18 re-seeded to the new level numbers. Deferred to PR-B: a counting help text (`helpTextFr2`), the help-ladder check on a quantity level, and the French-only catalogue cleanup after #187. — substantive
+- `2026-12-08` — merged with French-first (#187): the French-only catalogue cleanup is done. No English or Hebrew Travel Suitcase lines are catalogued or requested; the quantity levels use the French closing line `suitcase.closed.fr` and praise `lh.praise.0.fr`. Items, piles, levels and French lines are unchanged. — minor
 
 - `2026-11-23` — Elli ceilings (approved by Maor via the team lead): L6–L8 appended (3-item attribute set at 6 items, negation set at 6, negation set audio-only at 8), `tracks.age5.max` 5 → 8 with `start` kept at 3, `tracks.age2` pinned `{1,1,2}` (unchanged). New content: `sets` (8 curated packing lists), frames `set` / `setNot` (EN/FR), `extra.setSize`. Machine: `groups` per request, kind `set`, `remainingTargets()`. `getSuitcaseInfo().request` can now be `set`; `rightIds` lists only unfilled slots. Shelf: landscape 7–8 items use four tighter columns; two extra packed-item slots. New ACs AC-12 to AC-19. No new hooks. — substantive
 - `2026-11-14` — created (draft, Pass 1 built under continuous-development mode) — substantive
+- 2026-12-05 — scene backgrounds replaced by image-model WebPs (approved by the owner, T-75): `language-house/bg-{landscape,portrait}.webp`; manifest keys unchanged, display code scales the art to the canvas — minor
+- 2026-12-06 — landscape background framed from its bottom-left corner with a small zoom, so the potted plant at the right edge of `language-house/bg-landscape.webp` sits off-screen and never sits under the right-hand column of the 6- and 8-item grids (T-75 screenshot check); item positions unchanged — minor

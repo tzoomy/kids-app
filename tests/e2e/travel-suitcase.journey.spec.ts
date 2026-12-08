@@ -230,10 +230,10 @@ test.describe('travel suitcase', () => {
     await expect.poll(() => readStarCount(page), { timeout: 15_000 }).toBe(starsBefore + 1);
   });
 
-  test('[AC-07] @single-orientation French setting speaks suitcase.req line in French and intro in Hebrew', async ({ page }, testInfo) => {
+  test('[AC-07] @single-orientation French-first: even with the English setting the suitcase.req line and the intro are French', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await enterWorldByTap(page, 'profile-a', 'language-house', 'travel-suitcase', {
-      beforeEnter: () => seedLanguageSetting(page, 'fr'),
+      beforeEnter: () => seedLanguageSetting(page, 'en'),
     });
     const info = await waitForSuitcaseReady(page);
     expect(info.language).toBe('fr');
@@ -244,7 +244,7 @@ test.describe('travel suitcase', () => {
         async () => {
           const lines = await getSpokenLines(page);
           return (
-            lines.some((l) => l.lineId === 'suitcase.intro.he' && l.lang === 'he') &&
+            lines.some((l) => l.lineId === 'suitcase.intro.fr' && l.lang === 'fr') &&
             lines.some((l) => l.lineId.startsWith('suitcase.req.') && l.lang === 'fr')
           );
         },

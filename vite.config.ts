@@ -33,15 +33,27 @@ export default defineConfig({
         // Shadow Match and Picnic Train are in the same bundle.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // art/ui/*.webp: parent icons, games-room replay faces (AC-34), and in-game ui-* button faces.
-        // art/memory/*.webp: Memory Match cards. art/items + art/props *.webp: object art that replaced
-        // precached SVGs (Travel Suitcase and others); art/language-house/items: the 12 newer Travel
-        // Suitcase items. Other world webp stay on the runtime cache.
+        // art/memory/*.webp: Memory Match cards. art/items, art/props and art/homes *.webp: object art that replaced
+        // precached SVGs (Travel Suitcase, Who Lives Here? homes, Who's Hiding, Seed to Flower and others); fx, stickers,
+        // wardrobe, Word Train and picker *.webp likewise; art/{foods,train,instruments,palette}/*.webp: the shared foods,
+        // Picnic Train, Kitchen Orchestra and Potion Lab. art/flowers/*.webp: stems and blooms (Seed to Flower, Sorting
+        // Beds). art/scenes/**/*.webp: scene backgrounds. art/language-house/items: the 12 newer Travel Suitcase items.
+        // Other world webp stay on the runtime cache.
         globPatterns: [
           '**/*.{js,css,html,woff,woff2,json,svg,png,webmanifest,ico,mp3}',
           'art/ui/*.webp',
           'art/memory/*.webp',
           'art/items/*.webp',
           'art/props/*.webp',
+          'art/flowers/*.webp',
+          'art/fx/*.webp',
+          'art/stickers/*.webp',
+          'art/wardrobe/*.webp',
+          'art/word-train/*.webp',
+          'art/ui/picker/*.webp',
+          'art/homes/*.webp',
+          'art/{foods,train,instruments,palette}/*.webp',
+          'art/scenes/**/*.webp',
           'art/language-house/items/*.webp',
         ],
         runtimeCaching: [

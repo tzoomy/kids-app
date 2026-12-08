@@ -25,15 +25,21 @@
     "letsSee": "Voyons..."
   },
   "helpTextHe": "בחרי חפץ והפילי אותו למים כדי לגלות אם הוא צף או שוקע. בגן של הגדולות מנחשים קודם אם החפץ יצוף או ישקע.",
+  "helpTextFr": "Choisis un objet et touche-le pour voir s'il flotte ou s'il coule !",
+  "helpTextFr2": "Touche un objet. Devine s'il flotte ou s'il coule, puis regarde-le tomber dans l'eau.",
   "adaptive": {
     "tracks": {
       "age2": { "start": 1, "min": 1, "max": 1 },
-      "age5": { "start": 2, "min": 1, "max": 3 }
+      "age5": { "start": 2, "min": 1, "max": 6 }
     },
+    "rules": { "upCleanStreak": 2 },
     "levels": [
       { "support": "picture-audio", "extra": { "mode": "free", "dropsPerStar": 3, "naming": "learning", "hintPulse": true } },
+      { "support": "picture-audio", "extra": { "mode": "odd", "dropsPerStar": 3, "naming": "learning", "hintPulse": true } },
       { "support": "picture-audio", "extra": { "mode": "predict", "dropsPerStar": 3, "naming": "learning", "hintPulse": true } },
-      { "support": "audio-only", "extra": { "mode": "predict", "dropsPerStar": 3, "naming": "learning", "hintPulse": false } }
+      { "support": "picture-audio", "extra": { "mode": "find", "dropsPerStar": 3, "naming": "learning", "hintPulse": false } },
+      { "support": "audio-only", "extra": { "mode": "predict", "dropsPerStar": 3, "naming": "learning", "hintPulse": false } },
+      { "support": "audio-only", "extra": { "mode": "odd", "dropsPerStar": 3, "naming": "learning", "hintPulse": false } }
     ]
   }
 }

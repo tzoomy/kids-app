@@ -40,14 +40,16 @@ describe('picnic-train: portrait cargo shelf (H4 regression)', () => {
     }
   });
 
-  it('[AC-11] portrait cargo slots do not overlap each other, the basket or the go flag, and stay inside the screen below the train', () => {
+  it('[AC-11] portrait cargo slots do not overlap each other, the basket or the go flag, and stay inside the screen above the passengers', () => {
     const layout = computePicnicLayout(PORTRAIT.width, PORTRAIT.height, { seatCount: 6, focusSeat: 0 });
     const slots = layout.shelf.slots;
     expect(slots).toEqual(shelfSlotRects(PORTRAIT.width, PORTRAIT.height));
-    const { below } = trainBand(PORTRAIT.width, PORTRAIT.height);
+    const { itemsTop, itemsBottom } = trainBand(PORTRAIT.width, PORTRAIT.height);
     for (let i = 0; i < slots.length; i++) {
       expect(inside(slots[i], PORTRAIT.width, PORTRAIT.height), `slot ${i} ${JSON.stringify(slots[i])}`).toBe(true);
-      expect(slots[i].y, `slot ${i} below the train`).toBeGreaterThanOrEqual(below);
+      expect(slots[i].y, `slot ${i} below the HUD`).toBeGreaterThanOrEqual(itemsTop);
+      expect(slots[i].y + slots[i].height, `slot ${i} above the passengers`).toBeLessThanOrEqual(itemsBottom);
+      for (const seat of layout.seats) expect(overlaps(slots[i], seat.hit), `slot ${i} vs seat ${seat.index}`).toBe(false);
       expect(overlaps(slots[i], layout.basket.hit), `slot ${i} vs basket`).toBe(false);
       expect(overlaps(slots[i], layout.go.hit), `slot ${i} vs go`).toBe(false);
       for (let j = i + 1; j < slots.length; j++) expect(overlaps(slots[i], slots[j]), `slot ${i} vs ${j}`).toBe(false);
@@ -68,9 +70,9 @@ describe('picnic-train: portrait cargo shelf (H4 regression)', () => {
     for (let i = 0; i < 5; i++) expect(slots[i + 5].x).toBe(slots[i].x);
   });
 
-  it('the landscape cargo shelf is unchanged: one row of ten 76 px slots, 6 px apart, centred below the train', () => {
-    const { below } = trainBand(LANDSCAPE.width, LANDSCAPE.height);
-    const expected = Array.from({ length: MAX_LOAD }, (_, i) => ({ x: 233 + i * 82, y: below, width: 76, height: 76 }));
+  it('the landscape cargo shelf keeps one row of ten 76 px slots, 6 px apart, centred above the passengers', () => {
+    const { itemsBottom } = trainBand(LANDSCAPE.width, LANDSCAPE.height);
+    const expected = Array.from({ length: MAX_LOAD }, (_, i) => ({ x: 233 + i * 82, y: itemsBottom - 76, width: 76, height: 76 }));
     expect(shelfSlotRects(LANDSCAPE.width, LANDSCAPE.height)).toEqual(expected);
     expect(computePicnicLayout(LANDSCAPE.width, LANDSCAPE.height, { seatCount: 6, focusSeat: 0 }).shelf.slots).toEqual(expected);
   });

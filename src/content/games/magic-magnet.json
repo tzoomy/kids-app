@@ -73,6 +73,22 @@
       "he": "תפוח",
       "en": "apple",
       "fr": "pomme"
+    },
+    {
+      "id": "book",
+      "metal": false,
+      "art": "item-book",
+      "he": "ספר",
+      "en": "book",
+      "fr": "livre"
+    },
+    {
+      "id": "teddy",
+      "metal": false,
+      "art": "item-teddy",
+      "he": "דובי",
+      "en": "teddy bear",
+      "fr": "nounours"
     }
   ],
   "resultWords": {
@@ -86,15 +102,28 @@
     "buttonNotSticks": "Ça ne colle pas"
   },
   "helpTextHe": "גררי את המגנט אל החפצים שעל השולחן כדי לגלות מה נדבק, ובגן של הגדולות ננחש קודם ואז נבדוק.",
+  "helpTextFr": "Devine si l'objet va coller à l'aimant, puis fais glisser l'aimant pour vérifier !",
+  "helpTextFr2": "Prends l'aimant avec ton doigt et amène-le tout près d'un objet. Est-ce que ça colle ?",
   "adaptive": {
     "tracks": {
       "age2": { "start": 1, "min": 1, "max": 1 },
-      "age5": { "start": 2, "min": 1, "max": 4 }
+      "age5": { "start": 2, "min": 1, "max": 6 }
+    },
+    "rules": {
+      "upCleanStreak": 2,
+      "downMisses": 2,
+      "downWindow": 3,
+      "trialsPerRound": 3,
+      "maxChangesPerRound": 1,
+      "retryAfterTrials": 2,
+      "masteredBox": 3
     },
     "levels": [
       { "support": "picture-audio", "extra": { "mode": "free", "objectCount": 4, "naming": "learning", "hintPulse": true } },
       { "support": "picture-audio", "extra": { "mode": "predict", "objectCount": 4, "naming": "learning", "hintPulse": true } },
+      { "support": "picture-audio", "extra": { "mode": "odd", "objectCount": 4, "naming": "learning" } },
       { "support": "picture-audio", "extra": { "mode": "predict", "objectCount": 5, "naming": "learning", "hintPulse": false } },
+      { "support": "picture-audio", "extra": { "mode": "collect", "objectCount": 6, "naming": "learning" } },
       { "support": "audio-only", "extra": { "mode": "predict", "objectCount": 5, "naming": "learning", "hintPulse": false } }
     ]
   }

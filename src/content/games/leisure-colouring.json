@@ -1,6 +1,8 @@
 {
   "id": "leisure-colouring",
   "world": "leisure-corner",
+  "helpTextFr": "Choisis une couleur, puis touche une partie du dessin pour la colorier.",
+  "helpTextFr2": "D'abord, touche une couleur. Ensuite, touche le dessin : il se colorie tout seul !",
   "earnsLeisure": false,
   "defaultColor": "red",
   "pages": [

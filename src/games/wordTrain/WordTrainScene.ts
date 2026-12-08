@@ -1,4 +1,4 @@
-// Word Train (docs/specs/word-train.md), Pass 1: English-only load & spelling train game in Language House.
+// Word Train (docs/specs/word-train.md), Pass 1: French-first load & spelling train game in Language House.
 // Pure rules live in ./wordTrainMachine.ts (state machine) and ./wordTrainRound.ts (levels, selection, trials, lines).
 // Test handles: `getWordTrainInfo()` / `seedWordTrainLevel(level)` under ?e2e=1 (src/game/createGame.ts),
 // and the shared HUD test ids (hud-back, hud-help, help-card, star-count, leisure-balance).
@@ -8,16 +8,14 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, WordTrainContent, WordTrainObject, WordTrainWord } from '../../content/schema';
 import { loadWordTrain } from '../../content/loadContent';
-import { Juice, fxTextureKey } from '../../anim/juice';
+import { Juice, addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, tweenAsync, wait, wobble } from '../../anim/tweens';
-import { heLine } from '../../content/voiceLines';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
-import { nextRoundLanguage } from '../restaurant/trialTracker';
 import {
   arriveLoad,
   arriveSpell,
@@ -39,7 +37,6 @@ import {
   pickLoadRound,
   pickWord,
   planForLevel,
-  resolveRoundLanguages,
   spellLine,
   trialForLoad,
   trialForWord,
@@ -48,7 +45,8 @@ import {
   type WordTrainPlan,
 } from './wordTrainRound';
 import type { WordTrainInfo } from './wordTrainTypes';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
+import { FRENCH_ONLY, fr } from '../languageHouse/frenchLines';
 
 let cachedContent: WordTrainContent | null = null;
 function content(): WordTrainContent {
@@ -203,10 +201,10 @@ export class WordTrainScene extends Phaser.Scene {
   private state!: WordTrainState;
   private layout!: Layout;
   private levelNo = 1;
-  /** Language spoken this round: English for load mode, the parent setting for spell mode. */
-  private roundLang: Lang = 'en';
+  /** Language spoken this round: always French (French-first, 2026-12-05). */
+  private roundLang: Lang = FRENCH_ONLY;
   /** Language whose adaptive skill key holds this round's level and records its trial. */
-  private skillLang: Lang = 'en';
+  private skillLang: Lang = FRENCH_ONLY;
   private spellIntroLangs = new Set<Lang>();
   private loadProgress = 0;
   private lastLoadTarget: string | null = null;
@@ -251,8 +249,8 @@ export class WordTrainScene extends Phaser.Scene {
     this.helpOpen = false;
     this.introPendingMode = null;
     this.spellIntroLangs = new Set();
-    this.roundLang = 'en';
-    this.skillLang = 'en';
+    this.roundLang = FRENCH_ONLY;
+    this.skillLang = FRENCH_ONLY;
     this.lastEvent = null;
     this.loadProgress = 0;
     this.lastLoadTarget = null;
@@ -338,7 +336,8 @@ export class WordTrainScene extends Phaser.Scene {
 
   private createEngineView(x: number, y: number): Phaser.GameObjects.GameObject {
     if (this.textures.exists('train-engine')) {
-      return this.add.image(x, y, 'train-engine');
+      // The engine is a WebP (image-model art, 630x455): show it at the 360x260 box the layout was built for.
+      return this.add.image(x, y, 'train-engine').setDisplaySize(360, 260);
     }
     const g = this.add.graphics({ x, y });
     g.fillStyle(0xee6c62, 1);
@@ -358,7 +357,7 @@ export class WordTrainScene extends Phaser.Scene {
 
   private createWagonGraphic(x: number, y: number): Phaser.GameObjects.GameObject {
     if (this.textures.exists('word-train-wagon')) {
-      return this.add.image(x, y, 'word-train-wagon');
+      return this.add.image(x, y, 'word-train-wagon').setDisplaySize(WAGON_W, WAGON_H);
     }
     const g = this.add.graphics({ x, y });
     g.fillStyle(0xffd166, 1);
@@ -716,8 +715,8 @@ export class WordTrainScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('word-train', homeGameHintLang(this.context.languageSetting()), { lineId: 'wordtrain.help.he', lang: 'he', text: content().helpTextHe }));
-    this.context.shell.showHelp(content().helpTextHe, () => {
+    void this.speak(homeGameHintRequest('word-train', FRENCH_ONLY, fr('wordtrain.help')));
+    this.context.shell.showHelp(fr('wordtrain.help').text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       this.context.audio.stopAll();
@@ -782,18 +781,10 @@ export class WordTrainScene extends Phaser.Scene {
 
   private refreshRoundPlan(): void {
     const c = content();
-    const planAt = (lang: Lang) => planForLevel(c.adaptive.levels[this.skills.level(lang) - 1]);
-    const setting = this.context.languageSetting();
-    const settingLang = nextRoundLanguage(null, true, setting);
-    // Only touch the setting language's skill key when the English level is already a spell level, so
-    // load-only players (age 2) never gain a French skill entry.
-    const planEn = planAt('en');
-    const planSetting = planEn.mode === 'load' || settingLang === 'en' ? planEn : planAt(settingLang);
-    const resolved = resolveRoundLanguages({ settingLang, planEn, planSetting });
-    this.roundLang = resolved.roundLang;
-    this.skillLang = resolved.skillLang;
-    this.plan = resolved.plan;
-    this.levelNo = this.skills.level(resolved.skillLang);
+    this.roundLang = FRENCH_ONLY;
+    this.skillLang = FRENCH_ONLY;
+    this.levelNo = this.skills.level(FRENCH_ONLY);
+    this.plan = planForLevel(c.adaptive.levels[this.levelNo - 1]);
   }
 
   private startRound(token: number, fromCreate = false): void {
@@ -864,7 +855,7 @@ export class WordTrainScene extends Phaser.Scene {
       if (!this.spellIntroLangs.has(this.roundLang)) {
         this.spellIntroLangs.add(this.roundLang);
         this.introPendingMode = 'spell';
-        lines.push(introLine(c, 'spell', this.roundLang));
+        lines.push(introLine(c, 'spell'));
       }
       lines.push(spellLine(c, wordObj.id));
     }
@@ -1019,7 +1010,7 @@ export class WordTrainScene extends Phaser.Scene {
       this.loadProgress = 0;
       this.context.sfx.yay();
       this.awardStar(wagonCenterX, wagonCenterY - 24);
-      lines.push(heLine('praise.0'));
+      lines.push(fr('lh.praise.0'));
     }
 
     await this.speakSequence(lines, token);
@@ -1102,7 +1093,7 @@ export class WordTrainScene extends Phaser.Scene {
     this.context.sfx.toot();
     this.awardStar(fxX, fxY - 24);
 
-    const lines = wordObj ? [wordLine(c, wordObj.id), heLine('praise.0')] : [heLine('praise.0')];
+    const lines = wordObj ? [wordLine(c, wordObj.id), fr('lh.praise.0')] : [fr('lh.praise.0')];
     await this.speakSequence(lines, token);
     if (!alive()) return;
     await wait(this, isReducedMotion() ? 120 : ROUND_HOLD_MS);
@@ -1181,7 +1172,7 @@ export class WordTrainScene extends Phaser.Scene {
       return;
     }
     const star = this.trackTransient(
-      this.add.image(fromX, fromY, fxTextureKey(this, 'star')).setDepth(DEPTH.flying).setScale(0.9),
+      addFxImage(this, fromX, fromY, 'star', 0.9).setDepth(DEPTH.flying),
     );
     void flyArc(this, star, target.x, target.y, { duration: 650, height: 120, endScale: 0.55, spin: 180 }).then(() => {
       this.destroyObject(star);

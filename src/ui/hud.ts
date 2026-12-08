@@ -204,7 +204,8 @@ export interface HelpOverlayAvoid {
   height: number;
 }
 
-export function showHelpOverlay(root: HTMLElement, text: string, onClose: () => void, avoid?: HelpOverlayAvoid): void {
+/** Returns `close()`: the same as a tap outside the card (removes it, then `onClose`); used by system Back. */
+export function showHelpOverlay(root: HTMLElement, text: string, onClose: () => void, avoid?: HelpOverlayAvoid): () => void {
   const overlay = el('div', 'shell-help-overlay');
   // The overlay (outside the card) is the close target, so it carries the close test id.
   overlay.dataset.testid = 'help-card-close';
@@ -216,14 +217,22 @@ export function showHelpOverlay(root: HTMLElement, text: string, onClose: () => 
   }
   const card = el('div', 'shell-card', text);
   card.dataset.testid = 'help-card';
+  // The card sets its own direction from the text: French help must not inherit rtl/he from #shell-root.
+  card.dir = /[\u0590-\u05ff]/.test(text) ? 'rtl' : 'ltr';
+  card.lang = card.dir === 'rtl' ? 'he' : 'fr';
   // "Tap anywhere outside the card closes"; a tap on the card itself must not close it.
   card.addEventListener('click', (event) => event.stopPropagation());
   overlay.appendChild(card);
-  overlay.addEventListener('click', () => {
+  let closed = false;
+  const close = (): void => {
+    if (closed) return;
+    closed = true;
     overlay.remove();
     onClose();
-  });
+  };
+  overlay.addEventListener('click', close);
   root.appendChild(overlay);
+  return close;
 }
 
 export interface BubblesChromeOptions {

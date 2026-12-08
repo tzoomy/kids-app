@@ -10,14 +10,14 @@
     "age5": { "hintMode": "demonstrate", "hintDelayMs": 9000 }
   },
   "objects": [
-    { "id": "apple", "art": "food-apple", "en": "apple", "he": "תפוח" },
-    { "id": "banana", "art": "food-banana", "en": "banana", "he": "בננה" },
-    { "id": "carrot", "art": "food-carrot", "en": "carrot", "he": "גזר" },
-    { "id": "ball", "art": "item-ball", "en": "ball", "he": "כדור" },
-    { "id": "hat", "art": "item-hat", "en": "hat", "he": "כובע" },
-    { "id": "book", "art": "item-book", "en": "book", "he": "ספר" },
-    { "id": "egg", "art": "food-egg", "en": "egg", "he": "ביצה" },
-    { "id": "fish", "art": "food-fish", "en": "fish", "he": "דג" }
+    { "id": "apple", "art": "food-apple", "en": "apple", "fr": "la pomme", "he": "תפוח" },
+    { "id": "banana", "art": "food-banana", "en": "banana", "fr": "la banane", "he": "בננה" },
+    { "id": "carrot", "art": "food-carrot", "en": "carrot", "fr": "la carotte", "he": "גזר" },
+    { "id": "ball", "art": "item-ball", "en": "ball", "fr": "la balle", "he": "כדור" },
+    { "id": "hat", "art": "item-hat", "en": "hat", "fr": "le chapeau", "he": "כובע" },
+    { "id": "book", "art": "item-book", "en": "book", "fr": "le livre", "he": "ספר" },
+    { "id": "egg", "art": "food-egg", "en": "egg", "fr": "l'œuf", "he": "ביצה" },
+    { "id": "fish", "art": "food-fish", "en": "fish", "fr": "le poisson", "he": "דג" }
   ],
   "words": [
     { "id": "hat", "word": "hat", "lang": "en", "art": "item-hat", "he": "כובע" },
@@ -98,6 +98,8 @@
     "introSpellFr": "בואי נבנה מילה בצרפתית!"
   },
   "helpTextHe": "שמעי את המילה באנגלית והעמיסי את החפץ לרכבת. בגן של הגדולות נבנה מילים באותיות, באנגלית או בצרפתית.",
+  "helpTextFr": "Écoute le mot, et mets dans chaque wagon la bonne lettre pour le construire.",
+  "helpTextFr2": "Écoute encore le mot. Touche l'objet pour le charger dans le train, ou pose les lettres dans les wagons.",
   "adaptive": {
     "tracks": {
       "age2": { "start": 1, "min": 1, "max": 2 },

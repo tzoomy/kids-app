@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { AudioManager } from '../../src/core/audio';
 import type { AudioProvider, SpeechRequest } from '../../src/core/audio/types';
-import { homeGameHintLang, homeGameHintRequest } from '../../src/games/homeGameHint';
+import { homeGameHintRequest as ladderRequest, resetHomeGameHintLadder } from '../../src/games/homeGameHint';
 
 const flush = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
@@ -59,16 +59,26 @@ function controlled() {
   };
 }
 
+/** The 3rd help tap of a game, i.e. the Hebrew step of the ladder (taps 1 and 2 are French). */
+function homeGameHintRequest(game: Parameters<typeof ladderRequest>[0], lang: SpeechRequest['lang'], fallback: SpeechRequest): SpeechRequest {
+  resetHomeGameHintLadder();
+  ladderRequest(game, lang, fallback);
+  ladderRequest(game, lang, fallback);
+  return ladderRequest(game, lang, fallback);
+}
+
 const intro: SpeechRequest = { lineId: 'shadow.intro', lang: 'en', text: 'intro' };
 const shadowFallback: SpeechRequest = { lineId: 'he.shadow.help', lang: 'he', text: 'help' };
 
 describe('homeGameHintRequest marks hud-help as afterCurrent', () => {
-  it('marks the Puck hint and the fallback help line, and leaves the rest of the request alone', () => {
-    const hint = homeGameHintRequest('shadow-match', 'he', shadowFallback);
+  it('marks every ladder step (French 1, French 2, Hebrew hint), and leaves the rest of the request alone', () => {
+    resetHomeGameHintLadder();
+    const fr1 = ladderRequest('shadow-match', 'fr', shadowFallback);
+    const fr2 = ladderRequest('shadow-match', 'fr', shadowFallback);
+    const hint = ladderRequest('shadow-match', 'fr', shadowFallback);
+    expect([fr1.lang, fr2.lang, hint.lang]).toEqual(['fr', 'fr', 'he']);
     expect(hint.lineId).toBe('vo-he-game-shadow-match-hint');
-    expect(hint.afterCurrent).toBe(true);
-    const fallback = homeGameHintRequest('shadow-match', homeGameHintLang('fr'), shadowFallback);
-    expect(fallback).toEqual({ ...shadowFallback, afterCurrent: true });
+    for (const r of [fr1, fr2, hint]) expect(r.afterCurrent).toBe(true);
   });
 });
 
@@ -95,11 +105,12 @@ describe('AudioManager: hud-help during in-game VO', () => {
     expect(t.log).toEqual(['start vo-he-game-balloon-hint']);
   });
 
-  it('generic: the fallback help line queues the same way, and two queued help taps still never play at once', async () => {
+  it('generic: the French help line queues the same way, and two queued help taps still never play at once', async () => {
     const t = controlled();
     void t.manager.play(intro);
     await flush();
-    const fallbackHelp = homeGameHintRequest('shadow-match', 'en', shadowFallback);
+    resetHomeGameHintLadder();
+    const fallbackHelp = ladderRequest('shadow-match', 'fr', shadowFallback);
     void t.manager.play(fallbackHelp);
     void t.manager.play(fallbackHelp);
     await flush();
@@ -111,7 +122,7 @@ describe('AudioManager: hud-help during in-game VO', () => {
     t.finish();
     await flush();
     expect(t.maxActive).toBe(1);
-    expect(t.log.filter((l) => l === 'start he.shadow.help').length).toBeGreaterThanOrEqual(1);
+    expect(t.log.filter((l) => l === 'start vo-fr-game-shadow-match-hint').length).toBeGreaterThanOrEqual(1);
   });
 
   it('closing the card (stopAll) drops a help clip that is still waiting, and it never starts after the interrupted line would have ended', async () => {

@@ -16,15 +16,40 @@ body {
   background: linear-gradient(160deg, #ffecd2, #fcb69f 60%, #a1c4fd);
 }
 
+/* Shared scene backdrop (docs/specs/game-shell.md AC-35): the current scene's art, blurred, fills the letterbox around the canvas.
+   The body gradient above is only the fallback (default art still loading, no 2D context).
+   The blur is baked into the canvas pixels (src/ui/sceneBackdrop.ts): a CSS filter here would be recomputed on every game frame. */
+#scene-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Only where the 2D context has no `filter` (set by sceneBackdrop.ts). */
+#scene-backdrop.css-blur {
+  filter: blur(14px) saturate(1.05);
+  transform: scale(1.06);
+}
+
 #app {
   position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
 }
 
+/* Edge to edge (viewport-fit=cover): the canvas and its chrome stay inside the display cutouts. */
 #game-root {
   position: absolute;
-  inset: 0;
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+/* A full-screen shell screen used to hide the canvas with its opaque gradient; it is a light veil over the backdrop now. */
+#app:has(.shell-fullscreen) #game-root {
+  visibility: hidden;
 }
 
 #game-root canvas {
@@ -47,7 +72,7 @@ body {
   justify-content: center;
   gap: 2vmin;
   padding: 2vmin;
-  background: linear-gradient(160deg, #ffecd2, #fcb69f 60%, #a1c4fd);
+  background: rgba(255, 244, 230, 0.55);
 }
 
 .shell-title {

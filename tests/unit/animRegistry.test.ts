@@ -19,7 +19,7 @@ import {
   sceneArtKey,
 } from '../../src/anim/artRegistry';
 import { fallbackAnchors, fallbackRigFor, planCharacterArt, FALLBACK_SIZE } from '../../src/anim/fallbackRig';
-import { assetUrl, isRasterArtUrl } from '../../src/anim/assetLoader';
+import { assetUrl, isRasterArtUrl, queueArtManifest } from '../../src/anim/assetLoader';
 import type { AnimalRig } from '../../src/anim/rigTypes';
 
 function part(key: string, extra: Partial<AnimalRig['parts'][string]> = {}) {
@@ -62,14 +62,20 @@ describe('art registry fallbacks', () => {
 
   it('resolves keys by path, whatever key naming the manifest uses', () => {
     registerArtManifest([
-      { key: 'foodApple', url: './art/foods/apple.svg', width: 256, height: 256 },
-      { key: 'plate', url: '/art/props/plate.svg', width: 320, height: 140 },
+      { key: 'foodApple', url: './art/foods/apple.webp', width: 256, height: 256 },
+      { key: 'plate', url: '/art/props/plate.webp', width: 320, height: 140 },
       { key: 'fx-star', url: 'art/fx/star.svg', width: 64, height: 64 },
+      { key: 'restaurant-bg-landscape', url: 'art/scenes/restaurant/bg-landscape.webp', width: 1600, height: 1000 },
+      { key: 'puppet-stage-bg-landscape', url: 'art/scenes/puppet-stage/bg-landscape.svg', width: 1280, height: 800 },
     ]);
+    // Scene backgrounds resolve whether they ship as a WebP or (not yet replaced) as an SVG.
+    expect(sceneArtKey('restaurant', 'bg-landscape')).toBe('restaurant-bg-landscape');
+    expect(sceneArtKey('puppet-stage', 'bg-landscape')).toBe('puppet-stage-bg-landscape');
     expect(foodArtKey('apple')).toBe('foodApple');
     expect(propArtKey('plate')).toBe('plate');
     expect(fxArtKey('star')).toBe('fx-star');
     expect(keyForUrl('art/foods/banana.svg')).toBeUndefined();
+    expect(keyForUrl('art/foods/apple.svg')).toBeUndefined();
   });
 
   it('re-registering a key replaces the entry instead of duplicating it', () => {
@@ -88,7 +94,7 @@ describe('art registry fallbacks', () => {
   it('resolves character parts and instruments by path', () => {
     registerArtManifest([
       { key: 'character.chef.head', url: 'art/characters/chef/head.svg', width: 236, height: 196 },
-      { key: 'instrument-pot', url: 'art/instruments/pot.svg', width: 256, height: 256 },
+      { key: 'instrument-pot', url: 'art/instruments/pot.webp', width: 256, height: 256 },
     ]);
     expect(animalPartKey('chef', 'head')).toBe('character.chef.head');
     expect(instrumentArtKey('pot')).toBe('instrument-pot');
@@ -152,13 +158,37 @@ describe('assetUrl', () => {
     expect(isRasterArtUrl('art/x.PNG')).toBe(true);
     expect(isRasterArtUrl('art/x.jpg')).toBe(true);
     expect(isRasterArtUrl('art/items/hat.svg')).toBe(false);
+    expect(isRasterArtUrl('art/scenes/hiding/bg-landscape.webp')).toBe(true);
+    expect(isRasterArtUrl('art/scenes/puppet-stage/bg-landscape.svg')).toBe(false);
+  });
+
+  it('queues SVGs at the manifest size and WebPs as plain images', () => {
+    const calls: string[] = [];
+    const scene = {
+      textures: { exists: () => false },
+      scale: { width: 1280, height: 800 },
+      load: {
+        svg: (key: string, url: string, size: { width: number; height: number }) => calls.push(`svg ${key} ${url} ${size.width}x${size.height}`),
+        image: (key: string, url: string) => calls.push(`image ${key} ${url}`),
+      },
+    } as unknown as Parameters<typeof queueArtManifest>[0];
+    const queued = queueArtManifest(
+      scene,
+      [
+        { key: 'prop-plate', url: 'art/props/plate.svg', width: 256, height: 256 },
+        { key: 'prop-sun', url: 'art/props/sun.webp', width: 384, height: 384 },
+      ],
+      '/',
+    );
+    expect(queued).toBe(2);
+    expect(calls).toEqual(['svg prop-plate /art/props/plate.svg 256x256', 'image prop-sun /art/props/sun.webp']);
   });
 });
 
 describe('home and train lookups', () => {
   it('resolves homes and train parts by path', () => {
     registerArtManifest([
-      { key: 'home-nest-back', url: 'art/homes/nest-back.svg', width: 360, height: 280 },
+      { key: 'home-nest-back', url: 'art/homes/nest-back.webp', width: 360, height: 280 },
       { key: 'train-engine', url: 'art/train/engine.svg', width: 360, height: 260 },
       { key: 'prop-clue', url: 'art/props/clue-card-back.svg', width: 280, height: 360 },
     ]);
@@ -183,5 +213,15 @@ describe('flower and item lookups', () => {
     expect(itemArtKey('sock')).toBe('item-sock');
     expect(propArtKey('garden-bed-back')).toBe('prop-bed');
     expect(propArtKey('suitcase-back')).toBe('prop-case');
+  });
+
+  it('resolves WebP flowers and props by path, preferring the WebP over an SVG', () => {
+    registerArtManifest([
+      { key: 'flower-bloom-daisy-red', url: 'art/flowers/bloom-daisy-red.webp', width: 340, height: 340 },
+      { key: 'prop-bush-svg', url: 'art/props/bush-round-back.svg', width: 360, height: 280 },
+      { key: 'prop-bush-webp', url: 'art/props/bush-round-back.webp', width: 630, height: 490 },
+    ]);
+    expect(flowerArtKey('bloom-daisy-red')).toBe('flower-bloom-daisy-red');
+    expect(propArtKey('bush-round-back')).toBe('prop-bush-webp');
   });
 });

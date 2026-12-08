@@ -1,6 +1,6 @@
 // Pure immutable state machine and round builder for Letter Monster (docs/specs/letter-monster.md).
 // No Phaser, no DOM, so unit tests import this module directly.
-import type { LetterMonsterColorId, LetterMonsterFood } from '../../content/schema';
+import { endingEligibleFoods, type LetterMonsterColorId, type LetterMonsterFood } from '../../content/schema';
 import type { Lang } from '../templates/choiceServe';
 
 export type MonsterPhase = 'asking' | 'eating';
@@ -128,6 +128,27 @@ export function buildRound(
     };
   }
 
+  // French "ends with" rounds offer only foods whose final written letter is pronounced (no pomme / raisin / biscuit).
+  if (requestKind === 'ending') {
+    const eligibleFoods = endingEligibleFoods(foods, language);
+    if (eligibleFoods.length < foods.length) {
+      if (eligibleFoods.length < choices) {
+        throw new Error(`Not enough ${language} foods with a pronounced final letter (${eligibleFoods.length}) for ${choices} choices`);
+      }
+      return buildLetterRound(eligibleFoods, requestKind, language, choices, previousRequest, rng);
+    }
+  }
+  return buildLetterRound(foods, requestKind, language, choices, previousRequest, rng);
+}
+
+function buildLetterRound(
+  foods: readonly LetterMonsterFood[],
+  requestKind: MonsterRequestKind,
+  language: Lang,
+  choices: number,
+  previousRequest: MonsterRequest | null,
+  rng: () => number,
+): MonsterRound {
   const letterOf = (f: LetterMonsterFood): string =>
     requestKind === 'ending' ? f.ending[language].toUpperCase() : f.initial[language].toUpperCase();
   const letterKind: 'letter' | 'ending' = requestKind === 'ending' ? 'ending' : 'letter';

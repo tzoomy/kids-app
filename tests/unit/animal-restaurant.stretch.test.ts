@@ -169,8 +169,10 @@ describe('[AC-47] stretch voice lines and layout', () => {
     expect(conflicts).toEqual({});
     const ids = new Map(lines.map((l) => [l.id, l]));
     for (const l of voice.values()) {
-      expect(ids.get(l.lineId)?.text).toBe(l.text);
       expect(l.text).not.toMatch(/[{}]/);
+      // French-first (2026-12-05): only the French lines are registered; the English ones stay buildable but unused.
+      if (l.lang === 'fr') expect(ids.get(l.lineId)?.text).toBe(l.text);
+      else expect(ids.has(l.lineId)).toBe(false);
     }
     const n = items.length;
     expect([...voice.keys()].filter((id) => id.startsWith('seq.'))).toHaveLength(n * (n - 1) * 2);

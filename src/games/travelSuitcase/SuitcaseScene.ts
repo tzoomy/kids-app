@@ -1,4 +1,4 @@
-// Travel Suitcase (docs/specs/travel-suitcase.md), Pass 1: EN/FR packing game in Language House,
+// Travel Suitcase (docs/specs/travel-suitcase.md), Pass 1: French packing game in Language House,
 // with age-5 quantity requests (piles of copies) and a data-driven shelf zone (./suitcaseLayout.ts).
 // Pure rules live in ./suitcaseMachine.ts (state machine) and ./suitcaseRound.ts (levels, selection, trials, lines).
 // Test handles: `getSuitcaseInfo()` / `seedSuitcaseLevel(level)` under ?e2e=1 (src/game/createGame.ts),
@@ -9,12 +9,11 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, TravelSuitcaseContent } from '../../content/schema';
 import { loadTravelSuitcase } from '../../content/loadContent';
-import { Juice, fxTextureKey } from '../../anim/juice';
+import { Juice, addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { packAndBounce } from '../../anim/sortPackMotion';
 import { transitionTo } from '../../anim/transitions';
 import { bounce, flyArc, hintPulse, killTweensOfProps, popIn, popOut, squashStretch, tweenAsync, wait, wobble } from '../../anim/tweens';
-import { heLine } from '../../content/voiceLines';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import type { SpeechRequest } from '../../core/audio/types';
@@ -47,7 +46,8 @@ import {
 } from './suitcaseRound';
 import type { SuitcaseInfo } from './suitcaseTypes';
 import { computeSuitcaseLayout, pileOffsets, stackOffset, type SuitcaseLayout } from './suitcaseLayout';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
+import { FRENCH_ONLY, fr } from '../languageHouse/frenchLines';
 
 let cachedContent: TravelSuitcaseContent | null = null;
 function content(): TravelSuitcaseContent {
@@ -69,6 +69,10 @@ const OBJECT_SIZE = 150;
 const PACKED_WORLD_SCALE = 0.6;
 const OUTLINE_COLOR = 0x3b2a22;
 const LINE_MAX_MS = 2400;
+/** Left edge of the potted plant in the landscape Language House art, as a fraction of the art width (x≈1445 of 1600). */
+const BG_PLANT_LEFT = 1445 / 1600;
+/** Game px the plant's left edge is pushed past the right screen edge. */
+const BG_PLANT_CLEARANCE = 16;
 const REQUEST_PAUSE_MS = 380;
 const CASE_CLOSE_HOLD_MS = 420;
 
@@ -258,9 +262,16 @@ export class SuitcaseScene extends Phaser.Scene {
     const h = this.scale.height;
     const bgKey = w >= h ? 'language-house-bg-landscape' : 'language-house-bg-portrait';
     if (this.textures.exists(bgKey)) {
+      if (w >= h) {
+        // Landscape: frame the art from its bottom-left corner, zoomed just enough that the potted plant at the right
+        // edge of the WebP sits off-screen, so the right-hand column of the 6- and 8-item grids never lands on it.
+        const img = this.add.image(0, h, bgKey).setOrigin(0, 1).setDepth(DEPTH.background);
+        const cover = Math.max(w / img.width, h / img.height);
+        img.setScale(Math.max(cover, (w + BG_PLANT_CLEARANCE) / (BG_PLANT_LEFT * img.width)));
+        return;
+      }
       const img = this.add.image(w / 2, h / 2, bgKey).setDepth(DEPTH.background);
-      const scale = Math.max(w / img.width, h / img.height);
-      img.setScale(scale);
+      img.setScale(Math.max(w / img.width, h / img.height));
       return;
     }
 
@@ -540,8 +551,8 @@ export class SuitcaseScene extends Phaser.Scene {
     this.helpOpen = true;
     this.hintTimer?.remove();
     this.speechBatch++;
-    void this.speak(homeGameHintRequest('travel-suitcase', homeGameHintLang(this.context.languageSetting()), { lineId: 'suitcase.help.he', lang: 'he', text: content().helpTextHe }));
-    this.context.shell.showHelp(content().helpTextHe, () => {
+    void this.speak(homeGameHintRequest('travel-suitcase', FRENCH_ONLY, fr('suitcase.help')));
+    this.context.shell.showHelp(fr('suitcase.help').text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       this.context.audio.stopAll();
@@ -598,8 +609,7 @@ export class SuitcaseScene extends Phaser.Scene {
 
   private refreshLanguageAndPlan(atBoundary: boolean): Lang {
     const c = content();
-    const setting = this.context.languageSetting();
-    const lang = nextRoundLanguage(this.roundLang, atBoundary, setting);
+    const lang = nextRoundLanguage(this.roundLang, atBoundary, FRENCH_ONLY);
     this.roundLang = lang;
     if (atBoundary) {
       this.levelNo = this.skills.level(lang);
@@ -731,7 +741,7 @@ export class SuitcaseScene extends Phaser.Scene {
     this.stepHinted = true;
     this.context.sfx.hint();
     const c = content();
-    const lang = this.roundLang ?? 'en';
+    const lang = this.roundLang ?? FRENCH_ONLY;
 
     if (this.plan.hintPulse) {
       const remaining = remainingTargets(this.state);
@@ -755,7 +765,7 @@ export class SuitcaseScene extends Phaser.Scene {
     const token = this.visitToken;
     const alive = () => token === this.visitToken && this.sys.isActive();
     const c = content();
-    const lang = this.roundLang ?? 'en';
+    const lang = this.roundLang ?? FRENCH_ONLY;
 
     const { state, event } = pick(this.state, choiceId);
     this.lastEvent = event.kind;
@@ -880,7 +890,7 @@ export class SuitcaseScene extends Phaser.Scene {
 
     await Promise.all([
       hopPromise,
-      this.speakSequence([...said, closedLine(c), heLine('praise.0')], token),
+      this.speakSequence([...said, closedLine(c), fr('lh.praise.0')], token),
     ]);
     if (!alive()) return;
 
@@ -923,7 +933,7 @@ export class SuitcaseScene extends Phaser.Scene {
       return;
     }
     const star = this.trackTransient(
-      this.add.image(fromX, fromY, fxTextureKey(this, 'star')).setDepth(DEPTH.flying).setScale(0.9),
+      addFxImage(this, fromX, fromY, 'star', 0.9).setDepth(DEPTH.flying),
     );
     void flyArc(this, star, target.x, target.y, { duration: 650, height: 120, endScale: 0.55, spin: 180 }).then(() => {
       this.destroyObject(star);

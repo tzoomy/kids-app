@@ -32,14 +32,18 @@ describe('wardrobe accessory art', () => {
     }
   });
 
-  it('every accessory file exists as a clean SVG under 15 KB whose size matches the manifest', () => {
+  it('every accessory file exists as an image-model WebP (<= 60 KB) at 2x the manifest size', () => {
     for (const item of WARDROBE_ITEMS) {
       const file = path.join(PUBLIC_DIR, item.url);
       expect(fs.existsSync(file), item.url).toBe(true);
-      const svg = fs.readFileSync(file, 'utf8');
-      expect(Buffer.byteLength(svg), item.url).toBeLessThan(15 * 1024);
-      expect(svg, item.url).not.toMatch(/<text|<image|<script|<filter|Gradient|href=|url\(|data:/i);
-      expect(svg, item.url).toContain(`viewBox="0 0 ${item.width} ${item.height}"`);
+      const buf = fs.readFileSync(file);
+      expect(buf.byteLength, item.url).toBeLessThanOrEqual(60 * 1024);
+      expect(buf.toString('ascii', 0, 4), item.url).toBe('RIFF');
+      expect(buf.toString('ascii', 8, 12), item.url).toBe('WEBP');
+      // VP8X header: 24-bit canvas width-1 / height-1 at bytes 24 and 27.
+      expect(buf.toString('ascii', 12, 16), `${item.url} has alpha (VP8X)`).toBe('VP8X');
+      expect(buf.readUIntLE(24, 3) + 1, `${item.url} width`).toBe(item.width * 2);
+      expect(buf.readUIntLE(27, 3) + 1, `${item.url} height`).toBe(item.height * 2);
     }
   });
 
@@ -77,7 +81,7 @@ describe('wardrobe accessory art', () => {
   it('items conform to additive contract: valid id, url matches id, ages, starter, and active slot', () => {
     for (const item of WARDROBE_ITEMS) {
       expect(item.id).toMatch(/^[a-z0-9-]+$/);
-      expect(item.url).toBe(`art/wardrobe/${item.id}.svg`);
+      expect(item.url).toBe(`art/wardrobe/${item.id}.webp`);
       expect(item.ages.length).toBeGreaterThan(0);
       for (const age of item.ages) {
         expect([2, 5]).toContain(age);

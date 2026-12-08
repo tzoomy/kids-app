@@ -127,6 +127,51 @@
       "phrase": { "en": "Some fish!", "fr": "Du poisson !" },
       "initial": { "en": "F", "fr": "P" },
       "ending": { "en": "H", "fr": "N" }
+    },
+    {
+      "id": "pizza",
+      "he": "פיצה",
+      "color": "red",
+      "word": { "en": "pizza", "fr": "pizza" },
+      "phrase": { "en": "A pizza!", "fr": "Une pizza !" },
+      "initial": { "en": "P", "fr": "P" },
+      "ending": { "en": "A", "fr": "A" }
+    },
+    {
+      "id": "kiwi",
+      "he": "קיווי",
+      "color": "green",
+      "word": { "en": "kiwi", "fr": "kiwi" },
+      "phrase": { "en": "A kiwi!", "fr": "Un kiwi !" },
+      "initial": { "en": "K", "fr": "K" },
+      "ending": { "en": "I", "fr": "I" }
+    },
+    {
+      "id": "honey",
+      "he": "דבש",
+      "color": "orange",
+      "word": { "en": "honey", "fr": "miel" },
+      "phrase": { "en": "Some honey!", "fr": "Du miel !" },
+      "initial": { "en": "H", "fr": "M" },
+      "ending": { "en": "Y", "fr": "L" }
+    },
+    {
+      "id": "pineapple",
+      "he": "אננס",
+      "color": "yellow",
+      "word": { "en": "pineapple", "fr": "ananas" },
+      "phrase": { "en": "A pineapple!", "fr": "Un ananas !" },
+      "initial": { "en": "P", "fr": "A" },
+      "ending": { "en": "E", "fr": "S" }
+    },
+    {
+      "id": "corn",
+      "he": "תירס",
+      "color": "yellow",
+      "word": { "en": "corn", "fr": "maïs" },
+      "phrase": { "en": "Some corn!", "fr": "Du maïs !" },
+      "initial": { "en": "C", "fr": "M" },
+      "ending": { "en": "N", "fr": "S" }
     }
   ],
   "linesHe": {
@@ -146,6 +191,8 @@
     "fr": "{letter}... à la fin de {word} !"
   },
   "helpTextHe": "המפלצת מבקשת אוכל לפי צבע, אות ראשונה, אות אחרונה או מילה כתובה. הקשיבי ובחרי את האוכל המתאים. אפשר ללחוץ על המפלצת כדי לשמוע שוב.",
+  "helpTextFr": "Le monstre a faim ! Écoute ce qu'il veut, et donne-lui la bonne nourriture.",
+  "helpTextFr2": "Touche le monstre pour réentendre ce qu'il veut. Puis touche la nourriture qu'il demande.",
   "adaptive": {
     "tracks": {
       "age2": { "start": 1, "min": 1, "max": 2 },

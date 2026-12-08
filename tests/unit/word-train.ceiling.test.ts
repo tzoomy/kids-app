@@ -12,7 +12,6 @@ import {
   loadLine,
   pickWord,
   planForLevel,
-  resolveRoundLanguages,
   spellLine,
   wordLine,
   wordsForLang,
@@ -161,7 +160,7 @@ describe('word-train ceilings (L6-L8, French spelling track)', () => {
     }
   });
 
-  it('[AC-13] French voice: spell/word frames, standard French letter names, Hebrew feminine French intro', () => {
+  it('[AC-13] French voice: spell/word frames, standard French letter names, French intro and load lines', () => {
     const pomme = content.words.find((w) => w.lang === 'fr' && w.word === 'pomme')!;
     expect(spellLine(content, pomme.id)).toEqual({
       lineId: `wordtrain.spell.${pomme.id}.fr`,
@@ -179,39 +178,16 @@ describe('word-train ceilings (L6-L8, French spelling track)', () => {
     expect(letterLine('y', 'fr').text).toBe('i grec');
     expect(letterLine('z', 'fr').text).toBe('zède');
     expect(letterLine('b')).toEqual({ lineId: 'wordtrain.letter.b.en', lang: 'en', text: 'b' });
-    expect(introLine(content, 'spell', 'fr')).toEqual({
-      lineId: 'wordtrain.intro.spell.fr.he',
-      lang: 'he',
-      text: 'בואי נבנה מילה בצרפתית!',
+    expect(introLine(content, 'spell')).toEqual({
+      lineId: 'wordtrain.introSpell.fr',
+      lang: 'fr',
+      text: 'Construisons un mot !',
     });
-    expect(introLine(content, 'spell').text).toBe('בואי נבנה מילה באנגלית!');
-    expect(introLine(content, 'spell', 'en').lineId).toBe('wordtrain.intro.spell.he');
-    // Load mode is English only: the load frame has no French line.
-    expect(loadLine(content, 'apple')).toEqual({ lineId: 'wordtrain.load.apple.en', lang: 'en', text: 'Load the apple!' });
-    for (const text of [content.helpTextHe, content.linesHe.introSpellFr]) {
-      expect(text).not.toMatch(/\b(בואו|הקשיבו|לחצו|נסו)\b/);
-    }
+    // French-first: load mode speaks French too (English dropped, no Hebrew lead).
+    expect(loadLine(content, 'apple')).toEqual({ lineId: 'wordtrain.load.apple.fr', lang: 'fr', text: 'Charge la pomme !' });
   });
 
-  it('[AC-13] round language: load mode stays English whatever the setting; spell mode follows the setting and keys by that language', () => {
-    const loadPlan = planForLevel(levels[0]);
-    const spellPlan = planForLevel(levels[2]);
-    expect(resolveRoundLanguages({ settingLang: 'fr', planEn: loadPlan, planSetting: loadPlan })).toEqual({
-      roundLang: 'en', skillLang: 'en', plan: loadPlan,
-    });
-    expect(resolveRoundLanguages({ settingLang: 'en', planEn: loadPlan, planSetting: loadPlan })).toMatchObject({
-      roundLang: 'en', skillLang: 'en',
-    });
-    expect(resolveRoundLanguages({ settingLang: 'fr', planEn: spellPlan, planSetting: spellPlan })).toEqual({
-      roundLang: 'fr', skillLang: 'fr', plan: spellPlan,
-    });
-    // A French level that dropped to a load level still plays English load, recorded on the French key.
-    expect(resolveRoundLanguages({ settingLang: 'fr', planEn: spellPlan, planSetting: loadPlan })).toEqual({
-      roundLang: 'en', skillLang: 'fr', plan: loadPlan,
-    });
-  });
-
-  it('[AC-13] adaptive keys: a French spell round persists under .fr, a load round under .en without creating .fr', () => {
+  it('[AC-13] adaptive keys: French-first, load and spell rounds both persist under .fr and never create .en', () => {
     const map = new Map<string, string>();
     const driver: StorageDriver = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) };
     const store = new AdaptiveStore(driver);
@@ -223,11 +199,11 @@ describe('word-train ceilings (L6-L8, French spelling track)', () => {
     expect(skillKey(content.world, content.id, 'fr')).toBe('language-house.word-train.fr');
 
     const shai = make('shai', 'age2');
-    expect(shai.level('en')).toBe(1);
-    shai.record('en', trialForLoad({ kind: 'loaded', id: 'apple', tries: 1 }));
+    expect(shai.level('fr')).toBe(1);
+    shai.record('fr', trialForLoad({ kind: 'loaded', id: 'apple', tries: 1 }));
     store.persist('shai');
-    expect(new AdaptiveStore(driver).getProfile('shai').skills['language-house.word-train.en']).toBeDefined();
-    expect(new AdaptiveStore(driver).getProfile('shai').skills['language-house.word-train.fr']).toBeUndefined();
+    expect(new AdaptiveStore(driver).getProfile('shai').skills['language-house.word-train.fr']).toBeDefined();
+    expect(new AdaptiveStore(driver).getProfile('shai').skills['language-house.word-train.en']).toBeUndefined();
 
     const elli = make('elli', 'age5');
     expect(elli.level('fr')).toBe(3);

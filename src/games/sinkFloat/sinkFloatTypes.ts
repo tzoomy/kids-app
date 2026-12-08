@@ -14,6 +14,8 @@ export interface SinkFloatInfo {
   selected: FloatObjectId | null;
   lastOutcome: FloatOutcome | null;
   lastCorrect: boolean | null;
+  /** Pick-mode target outcome (odd/find); null in free and predict. */
+  target: FloatOutcome | null;
   stars: number;
   /** True while taps for the current phase are accepted (not watching/animating, help card closed). */
   ready: boolean;

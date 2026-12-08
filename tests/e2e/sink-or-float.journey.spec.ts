@@ -147,8 +147,8 @@ test.describe('sink or float', () => {
     page,
   }, testInfo) => {
     skipIfNotLandscape(testInfo);
-    const info = await enterSinkFloat(page, 'profile-b', 2);
-    expect(info.level).toBe(2);
+    const info = await enterSinkFloat(page, 'profile-b', 3);
+    expect(info.level).toBe(3);
     expect(info.mode).toBe('predict');
     expect(info.phase).toBe('choosing');
 
@@ -199,8 +199,8 @@ test.describe('sink or float', () => {
   }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
-    const info = await enterSinkFloat(page, 'profile-b', 2);
-    expect(info.level).toBe(2);
+    const info = await enterSinkFloat(page, 'profile-b', 3);
+    expect(info.level).toBe(3);
     expect(info.mode).toBe('predict');
 
     const starsBefore = await readStarCount(page);
@@ -282,12 +282,52 @@ test.describe('sink or float', () => {
       .toBe(true);
   });
 
+  test('[AC-10] @single-orientation odd one out (age 5, L2): speaks the question for the minority outcome, and tapping the qualifying object is correct and names the outcome', async ({
+    page,
+  }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.setTimeout(60_000);
+    const info = await enterSinkFloat(page, 'profile-b', 2);
+    expect(info.level).toBe(2);
+    expect(info.mode).toBe('odd');
+    expect(info.phase).toBe('choosing');
+    const target = info.target;
+    expect(['floats', 'sinks']).toContain(target);
+
+    const qualifying = info.offered.filter((id) => (OBJECT_FLOATS[id] ? 'floats' : 'sinks') === target);
+    expect(qualifying).toHaveLength(1);
+
+    await waitForSpokenLine(page, (l) => l.lineId === `sinkFloat.odd.${target}.fr` && l.lang === 'fr');
+    const starsBefore = await readStarCount(page);
+    const spokenBefore = (await getSpokenLines(page)).length;
+
+    await tapRect(page, info.objects[qualifying[0]]!);
+
+    await waitForSinkFloat(
+      page,
+      (i) => i.ready && i.phase === 'choosing' && i.lastCorrect === true && i.lastOutcome === target,
+      'odd pick did not reveal and settle',
+      15_000,
+    );
+
+    await expect
+      .poll(
+        async () => {
+          const lines = await getSpokenLines(page, spokenBefore);
+          return lines.some((l) => l.lineId === `sinkFloat.result.${target}.fr`);
+        },
+        { timeout: 10_000 },
+      )
+      .toBe(true);
+    expect(await readStarCount(page)).toBeGreaterThanOrEqual(starsBefore);
+  });
+
   test('[AC-05] @single-orientation regression: taps before the pop-in finishes are ignored', async ({
     page,
   }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await enterWorldByTap(page, 'profile-b', 'science-world', 'sink-or-float', {
-      beforeEnter: () => seedSinkFloatLevel(page, 2),
+      beforeEnter: () => seedSinkFloatLevel(page, 3),
     });
 
     // Wait briefly so object 0 has scaled above 0 (so an unguarded tap would hit it) while
@@ -322,7 +362,7 @@ test.describe('sink or float', () => {
     page,
   }, testInfo) => {
     skipIfNotLandscape(testInfo);
-    const info = await enterSinkFloat(page, 'profile-b', 2);
+    const info = await enterSinkFloat(page, 'profile-b', 3);
     const targetId = info.offered[0];
     const guess = OBJECT_FLOATS[targetId] ? 'floats' : 'sinks';
     const objRect = info.objects[targetId]!;
@@ -349,7 +389,7 @@ test.describe('sink or float', () => {
   test('[AC-08] object and prediction-button tap targets and the tank layout area are at least 64 CSS px in both orientations', async ({
     page,
   }) => {
-    const info = await enterSinkFloat(page, 'profile-b', 2);
+    const info = await enterSinkFloat(page, 'profile-b', 3);
     const vp = page.viewportSize()!;
     const targets = [
       info.tank,
