@@ -52,6 +52,11 @@ function playIn(scene: Phaser.Scene, style: TransitionStyle, ox: number, oy: num
   scene.tweens.add({ targets: panel, x: -w / 2, duration: dur, ease: 'Cubic.easeIn', onComplete: () => panel.destroy() });
 }
 
+/** True while `scene` is running its leave transition: restarting it now would drop the navigation it is about to make. */
+export function isLeaving(scene: Phaser.Scene): boolean {
+  return leaving.has(scene);
+}
+
 /**
  * Leaves `from` and starts scene `key` with a short soft transition. Repeated calls while
  * a transition is running are ignored (no double navigation from double taps).

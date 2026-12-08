@@ -1,3 +1,4 @@
+import { isLeaving } from '../anim/transitions';
 import { currentBaseSize } from './baseSize';
 import Phaser from 'phaser';
 import { MapScene } from '../worlds/MapScene';
@@ -223,6 +224,58 @@ function seedWardrobeStateForProfile(profileId: string, seed: WardrobeSeed): voi
   saveWardrobeState(window.localStorage, profileId, applyWardrobeSeed(seed));
 }
 
+const VIEWPORT_DEBOUNCE_MS = 200;
+/** Ignore a window change that moves the aspect less than this (browser bars, a toast): the FIT canvas just letterboxes it. */
+const MIN_ASPECT_CHANGE = 0.03;
+const OVERLAY_RETRY_MS = 300;
+
+/** Scenes a viewport change must not restart: they re-fit on the scale manager's own `resize` event (restarting would only lose a round), or are loading. */
+const REFITS_ITSELF: ReadonlySet<string> = new Set([
+  'PreloadScene', 'MysteryEggScene', 'WorkshopFinishedScene', 'MemoryScene', 'ColouringScene', 'StickerBoardScene',
+  ...Object.values(WORKSHOP_LEVEL_SCENES),
+]);
+
+/** A shell DOM screen (a game picker, the Bubbles end screen) sits over the active scene; restarting the scene would wipe it. */
+function shellOverlayOpen(): boolean {
+  return document.querySelector('.shell-overlay > *, .shell-picker-root > *') !== null;
+}
+
+/**
+ * Keeps the game size following the window (game-shell AC-33): after the resize settles it re-sizes the game to the viewport's
+ * base size (when the aspect really changed) and restarts the active scenes that lay themselves out once in `create`.
+ * Kept out of the restart: scenes in REFITS_ITSELF (the workshop levels refit the board on `resize`, so a round survives),
+ * a scene that is leaving (its next scene is created at the new size; a restart would drop the launch and its pending map
+ * return), the parent screens (`returnFromParent` restarts on exit), and, until it closes, a DOM overlay over the scene.
+ */
+function followViewport(game: Phaser.Game): void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let retry: ReturnType<typeof setTimeout> | null = null;
+  const restartActive = (): void => {
+    if (retry !== null) clearTimeout(retry);
+    retry = null;
+    if (getAppScreen() === 'parent') return;
+    if (shellOverlayOpen()) {
+      retry = setTimeout(restartActive, OVERLAY_RETRY_MS);
+      return;
+    }
+    for (const scene of game.scene.getScenes(true)) {
+      if (!REFITS_ITSELF.has(scene.scene.key) && !isLeaving(scene)) scene.scene.restart();
+    }
+  };
+  window.addEventListener('resize', () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      const want = currentBaseSize();
+      const { width, height } = game.scale;
+      if (width === want.width && height === want.height) return;
+      if (Math.abs(want.width / want.height / (width / height) - 1) < MIN_ASPECT_CHANGE) return;
+      game.scale.setGameSize(want.width, want.height);
+      restartActive();
+    }, VIEWPORT_DEBOUNCE_MS);
+  });
+}
+
 /** `startScene` boots straight into a scene after preload (the `?level=N` preview route); the default is the workshop home (PR-H1). */
 export function createGame(parent: HTMLElement, context: AppContext, startScene?: string): Phaser.Game {
   const { width, height } = currentBaseSize();
@@ -272,6 +325,7 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
   for (const [level, key] of Object.entries(WORKSHOP_LEVEL_SCENES)) game.scene.add(key, new WorkshopLevelScene(Number(level)), false);
   game.scene.add('WorkshopFinishedScene', WorkshopFinishedScene, false);
   installSceneBackdropHook(game);
+  followViewport(game);
 
   game.registry.set('appContext', context);
   installWorkshopLearningClock(game, context, getAppScreen);
