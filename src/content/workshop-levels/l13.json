@@ -1,0 +1,387 @@
+{
+  "id": 13,
+  "title": {
+    "fr": "Le zigzag à l’envers"
+  },
+  "markerBand": "advanced",
+  "theme": "moustache",
+  "world": {
+    "width": 1280,
+    "height": 800
+  },
+  "run": {
+    "settleSteps": 0,
+    "restSteps": 60,
+    "restSpeed": 0.05,
+    "restAngular": 0.005,
+    "restGraceSteps": 60,
+    "timeoutSteps": 900,
+    "jitterDefault": 0,
+    "endOnGoal": true,
+    "endEvents": false
+  },
+  "build": [
+    {
+      "fixture": {
+        "kind": "floor",
+        "y": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "chute",
+        "x": 640,
+        "top": 20,
+        "bottom": 110
+      }
+    },
+    {
+      "part": {
+        "kind": "basket",
+        "id": "pot",
+        "params": {
+          "x0": 900,
+          "x1": 1010,
+          "top": 630,
+          "bottom": 700
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-fixed",
+        "params": {
+          "x": 600,
+          "y": 560,
+          "flip": true
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-A",
+        "params": {
+          "x": 640,
+          "y": 220
+        },
+        "socket": "A"
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-B",
+        "params": {
+          "x": 430,
+          "y": 430
+        },
+        "socket": "B"
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-free-a",
+        "params": {
+          "x": 640,
+          "y": 220
+        },
+        "socket": "ramp-a"
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-free-b",
+        "params": {
+          "x": 430,
+          "y": 430
+        },
+        "socket": "ramp-b"
+      }
+    }
+  ],
+  "start": {
+    "part": {
+      "kind": "ball",
+      "id": "std",
+      "params": {
+        "x": 640,
+        "y": 65
+      }
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "sensors": [
+    {
+      "id": "bell",
+      "at": {
+        "x": 504,
+        "y": 550
+      },
+      "r": 44,
+      "minSpeed": 0.2,
+      "minAngular": 0.01
+    }
+  ],
+  "goal": {
+    "id": "goal:bell",
+    "when": "bell:bell:*",
+    "requires": []
+  },
+  "winWhen": {
+    "all": [
+      "goal:bell"
+    ],
+    "order": []
+  },
+  "failReasons": [
+    {
+      "reason": "pot",
+      "if": "basket:pot:*"
+    },
+    {
+      "reason": "no-goal"
+    }
+  ],
+  "placement": {
+    "mode": "free",
+    "sockets": [
+      {
+        "id": "A",
+        "type": "ramp",
+        "at": {
+          "x": 640,
+          "y": 220
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 120
+      },
+      {
+        "id": "B",
+        "type": "ramp",
+        "at": {
+          "x": 430,
+          "y": 430
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 120
+      },
+      {
+        "id": "ramp-a",
+        "type": "free",
+        "at": {
+          "x": 640,
+          "y": 220
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 120
+      },
+      {
+        "id": "ramp-b",
+        "type": "free",
+        "at": {
+          "x": 430,
+          "y": 430
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 120
+      }
+    ]
+  },
+  "tray": [
+    {
+      "part": "ramp",
+      "count": 2,
+      "variants": [
+        "down-right",
+        "down-left"
+      ],
+      "flip": "tap"
+    }
+  ],
+  "solutions": [
+    {
+      "A": {
+        "part": "ramp",
+        "variant": "down-left"
+      },
+      "B": {
+        "part": "ramp",
+        "variant": "down-right"
+      }
+    }
+  ],
+  "wrongRows": [
+    {
+      "name": "empty",
+      "placement": {}
+    },
+    {
+      "name": "A - B ↘",
+      "placement": {
+        "B": {
+          "part": "ramp",
+          "variant": "down-right"
+        }
+      }
+    },
+    {
+      "name": "A - B ↙",
+      "placement": {
+        "B": {
+          "part": "ramp",
+          "variant": "down-left"
+        }
+      }
+    },
+    {
+      "name": "A ↘ B -",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-right"
+        }
+      }
+    },
+    {
+      "name": "A ↘ B ↘",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-right"
+        },
+        "B": {
+          "part": "ramp",
+          "variant": "down-right"
+        }
+      }
+    },
+    {
+      "name": "A ↘ B ↙",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-right"
+        },
+        "B": {
+          "part": "ramp",
+          "variant": "down-left"
+        }
+      }
+    },
+    {
+      "name": "A ↙ B -",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-left"
+        }
+      }
+    },
+    {
+      "name": "A ↙ B ↙",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-left"
+        },
+        "B": {
+          "part": "ramp",
+          "variant": "down-left"
+        }
+      }
+    }
+  ],
+  "timeBudget": {
+    "p95Factor": 1.5,
+    "roundTo": 0.5,
+    "maxSec": 3.5
+  },
+  "hints": {
+    "ladder": "full-6",
+    "glowOrder": [
+      "A",
+      "B"
+    ]
+  },
+  "vo": {
+    "intro": [],
+    "help": [
+      "l1-help",
+      "l2-help"
+    ],
+    "ear": "hint-goal",
+    "win": [
+      "win-bravo"
+    ],
+    "failByReason": {}
+  },
+  "art": {
+    "bg": [
+      "bg-moustache-sky",
+      "bg-moustache-back",
+      "bg-moustache-mid"
+    ],
+    "extras": [
+      "char-moustache-asleep",
+      "char-moustache-stir",
+      "char-moustache-awake",
+      "prop-paint-pot"
+    ]
+  },
+  "decor": {
+    "scene": {
+      "sleeper": {
+        "who": "moustache",
+        "x": 1130,
+        "y": 640,
+        "scale": 0.5
+      },
+      "tray": [
+        {
+          "id": "ramp1",
+          "kind": "ramp",
+          "art": "part-ramp",
+          "home": {
+            "x": 410,
+            "y": 752
+          },
+          "trayScale": 0.5,
+          "minHit": 80,
+          "startFlipped": false
+        },
+        {
+          "id": "ramp2",
+          "kind": "ramp",
+          "art": "part-ramp",
+          "home": {
+            "x": 600,
+            "y": 752
+          },
+          "trayScale": 0.5,
+          "minHit": 80,
+          "startFlipped": true
+        }
+      ],
+      "startArt": "part-ball",
+      "releaseSfx": "sfx-ball-roll"
+    }
+  },
+  "hooks": {
+    "failPlan": "full6-fail-plan"
+  }
+}

@@ -151,3 +151,4 @@ Only after Maor approves Pass 1: polished bridge art and stream, the picker card
 - `2026-11-14` — created (draft, Pass 1 built under continuous-development mode) — substantive
 - `2026-11-23` — age-5 stretch: equation levels L6–L8, age-5 max 8, number words 11–20, operator and intro lines (AC-10–AC-14), approved by Maor — substantive
 - `2026-12-05` — French-first (Maor): every kid-facing Number Bridge line is French on both age tracks (intros, wrong-stone, crossed, praise, help, counting and operator words), the round language is always `fr`, English is dropped (legacy EN/HE content stays), hud-help speaks `bridge.help.fr`; `introLine`, `notThisLine` and `crossedLine` no longer take the content argument; layout and tap sizes untouched — substantive
+- 2026-12-05 — scene backgrounds replaced by image-model WebPs (approved by the owner, T-75): `number-garden/bg-{landscape,portrait}.webp`; manifest keys unchanged, display code scales the art to the canvas — minor

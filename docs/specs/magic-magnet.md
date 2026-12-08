@@ -45,23 +45,27 @@ A big red horseshoe magnet hangs above a lab table with a row of everyday object
 | leaf | no | עלה | leaf | feuille | reused `clue-icon-leaf` |
 | feather | no | נוצה | feather | plume | reused `clue-icon-feather` |
 | apple | no | תפוח | apple | pomme | reused `food-apple` |
+| book | no | ספר | book | livre | reused `item-book` |
+| teddy | no | דובי | teddy bear | nounours | reused `item-teddy` |
 
-Each round lays out `extra.objectCount` objects (4 or 5) with at least one metal and one non-metal object, never the same set twice in a row.
+Each round lays out `extra.objectCount` objects (4, 5, or 6) with at least one metal and one non-metal object, never the same set twice in a row.
 
 **State machine** (pure, `src/games/magicMagnet/magnetMachine.ts`, no Phaser):
 
-- Phases: `exploring` (free mode: the magnet is live), `predicting` (predict mode: the target object is asked about, the magnet waits), `testing` (predict mode: the prediction is made, the magnet is live for the target) and `done` (the round is complete). **There is no failure phase.**
+- Phases: `exploring` (free, odd, and collect modes: the magnet is live), `predicting` (predict mode: the target object is asked about, the magnet waits), `testing` (predict mode: the prediction is made, the magnet is live for the target) and `done` (the round is complete). **There is no failure phase.**
 - **Free mode.** `touch(id)` on a metal object that is not stuck yet: `stuck` (it jumps to the magnet and follows it). On a non-metal object: `wiggled` (it wiggles and stays). On an object already stuck: `busy`. When every metal object in the round is stuck: the `stuck` event carries `roundComplete: true` and the phase becomes `done`.
+- **Odd-one-out mode (`odd`).** Each round lays out `objectCount` (`>= 3`) objects where exactly one differs in metalness from all the others (either 1 metal among non-metals, or 1 non-metal among metals; polarity chosen randomly via `rng`, never the same id set twice in a row). The intro asks the child to find the only object that sticks (`magnet.intro.odd.sticks.fr`) or the only object that does not stick (`magnet.intro.odd.notSticks.fr`). Touching objects behaves physically as in free mode (metal sticks, non-metal wiggles) with no failure state. Touching a non-odd object gives the normal reaction and no penalty; touching the odd object completes the round (`roundComplete: true`, `phase: 'done'`).
+- **Collect mode (`collect`).** Each round lays out `objectCount` (`>= 4`) objects with at least 3 metal objects and at least 1 non-metal object, with a goal intro (`magnet.intro.collect.fr`). Touching works as in free mode (metal objects jump and stay stacked on the magnet until round end; non-metal objects wiggle); the round finishes when every metal object is stuck.
 - **Predict mode.** The round walks through its objects in order. `predict(sticks: boolean)` in `predicting`: `predicted` (phase `testing`). `touch(id)` in `testing`: on the target, `revealed` with `sticks` (the truth) and `correct` (prediction = truth); the next object becomes the target (phase `predicting`), or the phase becomes `done` after the last one. Touching another object while testing: `busy` (only the asked-about object reacts during a test). A wrong prediction is praised and named the same way ("wow, a surprise!"); nothing is lost.
 - `predict` outside `predicting` and `touch` outside `exploring`/`testing` return `busy` and leave the state unchanged.
 
 **Touching.** The scene calls `touch` when the magnet's pole tips come within reach of an object's centre (a drag), or when the child taps an object (the magnet glides there, then touches). A non-metal object reacts again only after the magnet has left it.
 
-**Stars.** One star when a round is `done` (free: every metal object found; predict: every object tested). Then the stuck objects drop back, and a new round lays out a new set.
+**Stars & celebration.** One star when a round is `done` (`free`/`collect`: every metal object found; `odd`: the odd object touched; `predict`: every object tested). `src/games/magicMagnet/magnetFx.ts` plays a procedural celebration (pull sparkle streaks from objects to the magnet tips, unified bounce of stuck objects on the magnet, confetti, hearts, and star bursts, with reduced-motion support) alongside the star flight to the counter. Then the stuck objects drop back, and a new round lays out a new set.
 
-**Adaptive trials.** Free mode: each touched object is one trial (`itemId` = object id), always clean (exposure). Predict mode: each test is one trial (`itemId` = object id, `firstTryCorrect` = the prediction was right, `hinted` = the idle hint fired).
+**Adaptive trials.** Free mode: each touched object is one trial (`itemId` = object id), always clean (exposure). Odd mode: one trial per round (`trialForOdd`), clean only if the first touched object was the odd one and the idle hint did not fire. Collect mode: one trial per touch (`trialForCollect`), clean only for metal touches (non-metal is not-clean, still no penalty or lost star). Predict mode: each test is one trial (`itemId` = object id, `firstTryCorrect` = the prediction was right, `hinted` = the idle hint fired).
 
-**Idle hint.** After the track's `hintDelayMs` without a tap or drag: free mode pulses one metal object that is not stuck yet; predict mode in `predicting` repeats the question and pulses both buttons; in `testing` it pulses the target (on `audio-only` levels it only repeats the object name).
+**Idle hint.** After the track's `hintDelayMs` without a tap or drag: `free` and `collect` modes pulse one metal object that is not stuck yet; `odd` mode pulses the odd object; `predict` mode in `predicting` repeats the question and pulses both buttons (when `hintPulse` is true), and in `testing` pulses the target (on `audio-only` levels it only repeats the object name).
 
 **Naming** (`extra.naming: "learning"`, French only since 2026-12-05; the older Hebrew-plus-learning-language description that follows is superseded by the French-first section above): (superseded text:) the Hebrew reaction line with the object name ("המסמר נדבק!" / "הנוצה לא נדבקת."), then the object word and the result in the round's learning language ("Nail. It sticks!" / "Clou. Ça colle !"). Pending decision: Hebrew plus the active learning language, not all three.
 
@@ -71,14 +75,16 @@ Each round lays out `extra.objectCount` objects (4 or 5) with at least one metal
 
 | L | mode | objects | support |
 |---|---|---|---|
-| 1 | free | 4 | picture-audio |
+| 1 | free | 4 | picture-audio (`hintPulse: true`) |
 | 2 | predict | 4 | picture-audio (the target object glows; the hint pulses both buttons) |
-| 3 | predict | 5 | picture-audio (the target glows, no button pulse) |
-| 4 | predict | 5 | audio-only (the target is only named in the learning language, no glow) |
+| 3 | odd | 4 | picture-audio (find the one metal or one non-metal odd object) |
+| 4 | predict | 5 | picture-audio (the target glows, no button pulse) |
+| 5 | collect | 6 | picture-audio (collect at least 3 metal objects) |
+| 6 | predict | 5 | audio-only (the target is only named in French, no glow) |
 
 - **Age 2:** start L1, max L1 (free exploring only).
-- **Age 5:** start L2, min 1, max 4.
-- **Adaptive rules:** engine defaults.
+- **Age 5:** start L2, min 1, max 6.
+- **Adaptive rules:** `upCleanStreak: 2` (other fields use engine defaults: `downMisses: 2`, `downWindow: 3`, `trialsPerRound: 3`, `maxChangesPerRound: 1`, `retryAfterTrials: 2`, `masteredBox: 3`).
 
 ## Leisure
 
@@ -106,6 +112,9 @@ Profile → tap the Science World building → Science World picker (Magic Magne
 | AC-08 | Tapping an object glides the magnet there and touches it (tap works as well as drag) | 1 | e2e | @single-orientation | `getMagnetInfo` |
 | AC-09 | Magnet, object and prediction-button targets are at least 64 CSS px and on screen in both orientations | 1 | e2e | both | `getMagnetInfo` |
 | AC-10 | Device check: touch drag, rotation mid-game, audible device-TTS voice, visuals | 1 | device | both | |
+| AC-11 | Odd-one-out mode (`odd`): picks 1 metal or 1 non-metal odd object without repeating sets, plays the matching sticks/notSticks goal line, keeps non-odd touches penalty-free, completes when the odd object is touched, and records one adaptive trial per round clean only on an unhinted first-touch hit | 1 | unit, e2e+seed | @single-orientation | `seedMagnetLevel`, `getMagnetInfo` |
+| AC-12 | Collect mode (`collect`): picks at least 3 metal objects and 1 non-metal without repeating sets, plays the collect goal line, keeps metal objects stacked on the magnet until all metals are collected, and records metal touches as clean and non-metal touches as non-clean without penalty | 1 | unit, e2e+seed | @single-orientation | `seedMagnetLevel`, `getMagnetInfo` |
+| AC-13 | 10-object set (`book`, `teddy`), 6-level ladder (`age2` max L1, `age5` start L2 max L6, `upCleanStreak: 2`), schema rejection of invalid `odd`/`collect` levels, and 6-object layout with every target on screen in both orientations | 1 | unit, e2e+seed | both | `seedMagnetLevel`, `getMagnetInfo` |
 
 ## Art, animation, and audio
 
@@ -153,3 +162,4 @@ Only after Maor approves Pass 1: a lab background, polished objects, magnetic sp
 - `2026-11-14` — fix: intro and first predict question now play (first-round speech deferred until the scene is RUNNING); intro e2e regressions, L3 AC-09 case, hint rescheduled on busy touches
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) intro, predict question and test prompt (`magnet.intro.*`, `magnet.ask.<id>.*`, `magnet.test.*` `.en/.fr`; one sentence, no word line) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; reaction, feedback and help lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
 - 2026-12-05 — French-first (lane H): all lines French only; `extra.naming` is `learning`; `reactHe`/`askHe` removed, `linesHe` becomes `linesFr` — substantive
+- 2026-12-07 — Magic Magnet variety (lane G4): added `book` and `teddy` (10 objects total), `odd` and `collect` round modes, 6-level ladder (`age5` max L6, `upCleanStreak: 2`), procedural celebration FX in `magnetFx.ts`, and AC-11..AC-13 — substantive

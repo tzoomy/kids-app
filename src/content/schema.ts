@@ -1600,7 +1600,44 @@ export const SeedToFlowerContentSchema = z
 export type SeedToFlowerContent = z.infer<typeof SeedToFlowerContentSchema>;
 
 /** Potion Lab (docs/specs/potion-lab.md): no-fail color mixing game in Science World. */
-export const POTION_COLOR_IDS = ['red', 'yellow', 'blue', 'orange', 'green', 'purple'] as const;
+export const POTION_COLOR_IDS = [
+  'red',
+  'yellow',
+  'blue',
+  'orange',
+  'green',
+  'purple',
+  'white',
+  'black',
+  'grey',
+  'brown',
+  'pink',
+  'peach',
+  'lightyellow',
+  'lightblue',
+  'lightgreen',
+  'lilac',
+  'darkred',
+  'olive',
+  'darkblue',
+  'darkgreen',
+  'darkpurple',
+] as const;
+
+const POTION_POT_IDS = ['red', 'yellow', 'blue', 'white', 'black'] as const;
+const POTION_TARGET_IDS = [
+  'orange',
+  'green',
+  'purple',
+  'pink',
+  'lightblue',
+  'lightgreen',
+  'lilac',
+  'grey',
+  'brown',
+  'darkblue',
+  'darkgreen',
+] as const;
 
 export const PotionColorEntrySchema = z.object({
   hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
@@ -1625,6 +1662,21 @@ export const PotionLabContentSchema = z
       orange: PotionColorEntrySchema,
       green: PotionColorEntrySchema,
       purple: PotionColorEntrySchema,
+      white: PotionColorEntrySchema,
+      black: PotionColorEntrySchema,
+      grey: PotionColorEntrySchema,
+      brown: PotionColorEntrySchema,
+      pink: PotionColorEntrySchema,
+      peach: PotionColorEntrySchema,
+      lightyellow: PotionColorEntrySchema,
+      lightblue: PotionColorEntrySchema,
+      lightgreen: PotionColorEntrySchema,
+      lilac: PotionColorEntrySchema,
+      darkred: PotionColorEntrySchema,
+      olive: PotionColorEntrySchema,
+      darkblue: PotionColorEntrySchema,
+      darkgreen: PotionColorEntrySchema,
+      darkpurple: PotionColorEntrySchema,
     }),
     helpTextHe: nonBlankString,
     helpTextFr: nonBlankString,
@@ -1653,6 +1705,26 @@ export const PotionLabContentSchema = z
       const hintPulse = level.extra?.hintPulse;
       if (hintPulse !== undefined && typeof hintPulse !== 'boolean') {
         issue('extra.hintPulse must be a boolean');
+      }
+      const pots = level.extra?.pots;
+      if (pots !== undefined) {
+        const potList = typeof pots === 'string' ? pots.split(',') : [];
+        const valid = potList.every((p) => (POTION_POT_IDS as readonly string[]).includes(p));
+        if (potList.length < 2 || !valid || new Set(potList).size !== potList.length) {
+          issue('extra.pots must be a comma list of >=2 distinct ids from red,yellow,blue,white,black');
+        }
+      }
+      const ingredients = level.extra?.ingredients;
+      if (ingredients !== undefined && ingredients !== 2 && ingredients !== 3) {
+        issue('extra.ingredients must be 2 or 3');
+      }
+      const targets = level.extra?.targets;
+      if (targets !== undefined) {
+        const targetList = typeof targets === 'string' ? targets.split(',') : [];
+        const valid = targetList.every((t) => (POTION_TARGET_IDS as readonly string[]).includes(t));
+        if (targetList.length < 1 || !valid || new Set(targetList).size !== targetList.length) {
+          issue('extra.targets must be a comma list of distinct requestable color ids');
+        }
       }
       if (level.support !== 'picture-audio' && level.support !== 'audio-only') {
         issue('potion-lab supports support "picture-audio" or "audio-only"');
@@ -1732,8 +1804,8 @@ export const SinkOrFloatContentSchema = z
       const issue = (message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['adaptive', 'levels', i], message });
       const mode = level.extra?.mode;
-      if (mode !== 'free' && mode !== 'predict') {
-        issue('extra.mode must be "free" or "predict"');
+      if (mode !== 'free' && mode !== 'predict' && mode !== 'odd' && mode !== 'find') {
+        issue('extra.mode must be "free", "predict", "odd" or "find"');
       }
       const dropsPerStar = level.extra?.dropsPerStar;
       if (
@@ -1753,8 +1825,8 @@ export const SinkOrFloatContentSchema = z
       if (level.support !== 'picture-audio' && level.support !== 'audio-only') {
         issue('sink-or-float supports support "picture-audio" or "audio-only"');
       }
-      if (level.support === 'audio-only' && mode !== 'predict') {
-        issue('audio-only sink-or-float levels must use extra.mode "predict"');
+      if (level.support === 'audio-only' && mode === 'free') {
+        issue('audio-only sink-or-float levels must not use extra.mode "free"');
       }
     });
   });
@@ -1833,8 +1905,8 @@ export const MagicMagnetContentSchema = z
       const issue = (message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['adaptive', 'levels', i], message });
       const mode = level.extra?.mode;
-      if (mode !== 'free' && mode !== 'predict') {
-        issue('extra.mode must be "free" or "predict"');
+      if (mode !== 'free' && mode !== 'predict' && mode !== 'odd' && mode !== 'collect') {
+        issue('extra.mode must be "free", "predict", "odd", or "collect"');
       }
       const objectCount = level.extra?.objectCount;
       if (
@@ -1844,6 +1916,21 @@ export const MagicMagnetContentSchema = z
         objectCount > value.objects.length
       ) {
         issue(`extra.objectCount must be an integer between 2 and ${value.objects.length}`);
+      } else {
+        if (mode === 'odd') {
+          if (objectCount < 3) {
+            issue('odd magic-magnet levels require extra.objectCount >= 3');
+          } else if (Math.max(metalCount, nonMetalCount) < objectCount - 1) {
+            issue(`odd magic-magnet levels with ${objectCount} objects require at least ${objectCount - 1} metal or non-metal objects`);
+          }
+        }
+        if (mode === 'collect') {
+          if (objectCount < 4) {
+            issue('collect magic-magnet levels require extra.objectCount >= 4');
+          } else if (metalCount < 3) {
+            issue('collect magic-magnet levels require at least 3 metal objects');
+          }
+        }
       }
       const naming = level.extra?.naming;
       if (naming !== undefined && naming !== 'learning') {

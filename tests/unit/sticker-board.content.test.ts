@@ -28,7 +28,7 @@ describe('sticker-board content, art and leisure', () => {
     expect(def?.age2 && def?.age5).toBe(true);
   });
 
-  it('[AC-14] every sticker and background has a manifest key and a clean SVG under 15 KB (or an image-model WebP up to 60 KB)', () => {
+  it('[AC-14] every sticker has a manifest key and a clean SVG under 15 KB (or an image-model WebP up to 60 KB); every background a WebP under 60 KB', () => {
     const keys = new Set(STICKER_BOARD_ART_MANIFEST.map((e) => e.key));
     for (const s of content.stickers) expect(keys.has(s.artKey), s.artKey).toBe(true);
     for (const bg of content.backgrounds) {
@@ -38,6 +38,13 @@ describe('sticker-board content, art and leisure', () => {
     for (const entry of STICKER_BOARD_ART_MANIFEST) {
       const file = path.join(root, 'public', entry.url);
       expect(fs.existsSync(file), entry.url).toBe(true);
+      if (entry.key.startsWith('sticker-board-bg-')) {
+        const buf = fs.readFileSync(file);
+        expect(entry.url, entry.key).toMatch(/\.webp$/);
+        expect(buf.byteLength, entry.url).toBeLessThanOrEqual(60 * 1024);
+        expect(buf.toString('ascii', 0, 4) + buf.toString('ascii', 8, 12), entry.url).toBe('RIFFWEBP');
+        continue;
+      }
       if (entry.url.endsWith('.webp')) {
         expect(fs.statSync(file).size, entry.url).toBeLessThanOrEqual(60 * 1024);
         continue;

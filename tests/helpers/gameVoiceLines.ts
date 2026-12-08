@@ -219,15 +219,17 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
     add('sink-or-float', sink.askLine(sf, lang));
   }
 
-  // Magic Magnet.
+  // Magic Magnet (base 8 objects & free/predict lines in scripts/tts/game-lines.json; book/teddy and odd/collect intros play on device fr-FR TTS pending lane J).
   const mm = loadMagicMagnet();
+  const BASE_MAGNET_OBJECTS = new Set(['paperclip', 'nail', 'screw', 'bottle-cap', 'ball', 'leaf', 'feather', 'apple']);
+  const mmBaseObjects = mm.objects.filter((o) => BASE_MAGNET_OBJECTS.has(o.id));
   add('magic-magnet', magnet.introLine(mm, 'free'));
   add('magic-magnet', magnet.introLine(mm, 'predict'));
   add('magic-magnet', magnet.testLine(mm));
   add('magic-magnet', magnet.rightLine(mm));
   add('magic-magnet', magnet.surpriseLine(mm));
   add('magic-magnet', { lineId: magnet.MAGNET_HELP_FR.lineId, lang: 'fr', text: magnet.MAGNET_HELP_FR.text });
-  for (const o of mm.objects)
+  for (const o of mmBaseObjects)
     for (const lang of LANGS) {
       for (const l of magnet.reactionLines(mm, o.id, lang)) add('magic-magnet', l);
       for (const l of magnet.askLines(mm, o.id, lang)) add('magic-magnet', l);
@@ -237,7 +239,7 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
     add('magic-magnet', magnet.introLine(mm, 'free', lang));
     add('magic-magnet', magnet.introLine(mm, 'predict', lang));
     add('magic-magnet', magnet.testLine(mm, lang));
-    for (const o of mm.objects) add('magic-magnet', magnet.askTaskLine(mm, o.id, lang));
+    for (const o of mmBaseObjects) add('magic-magnet', magnet.askTaskLine(mm, o.id, lang));
   }
 
   // Seed to Flower.
