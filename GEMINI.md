@@ -2,6 +2,8 @@
 
 Guidelines for Gemini (Antigravity CLI, `agy`) in this repository. `AGENTS.md` and `docs/PROCESS.md` also apply.
 
+**Parallel lanes:** follow the contract-first parallelism rule in [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md#parallelism-2026-12-07).
+
 ## Language and in-session token rules
 
 See `AGENTS.md`.

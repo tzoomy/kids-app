@@ -18,8 +18,7 @@ Standing rules only, as of 2026-12-07.
 ## Parallelism (2026-12-07)
 
 - Lanes run in parallel only when they touch no shared hot files: `ART_MANIFEST` in `src/assets/art/manifest.ts`, precache/Vite globs in `vite.config.ts`, `voiceCatalog`, `game-lines.json`, `worlds.ts`, shared scenes.
-- Otherwise work is sequential: one PR is merged before the next starts or is pushed.
-- Contract-first parallelism: when several independent features would touch the same shared files, never build them one at a time. First merge one small contract PR that reserves all names, ids, params, art and asset entries, level numbers and per-lane file ownership in the shared files. Then build each feature in parallel, in its own session, touching only the files it owns. If a lane needs a shared file outside the contract, it stops and asks the lead.
+- When several independent features touch the same shared files, don't serialize them. First merge a small contract PR that reserves names, ids, params, art and asset entries, level numbers and per-lane file ownership in the shared files, then build each feature in parallel in its own session and files. A lane that needs a shared file outside its contract stops and asks the lead. Reviewers block any PR that edits a shared file outside its contract. Work runs sequentially only when it can't be split by a contract (same feature, same lines).
 
 ## Failures (2026-12-07)
 
