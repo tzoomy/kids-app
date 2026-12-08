@@ -52,6 +52,7 @@ export default defineConfig({
           'art/word-train/*.webp',
           'art/ui/picker/*.webp',
           'art/homes/*.webp',
+          'art/buildings/*.webp',
           'art/{foods,train,instruments,palette}/*.webp',
           'art/scenes/**/*.webp',
           'art/language-house/items/*.webp',
