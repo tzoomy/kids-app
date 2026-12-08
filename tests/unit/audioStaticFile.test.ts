@@ -8,6 +8,7 @@ import { loadAudioManifest, loadAnimalRestaurant } from '@/content/loadContent';
 import { heLine, heVariant } from '@/content/voiceLines';
 import heLines from '@/content/voice-lines-he.json';
 import gameLines from '../../scripts/tts/game-lines.json';
+import voiceOverrides from '../../scripts/tts/voice-overrides.json';
 import { retiredEnglishGameLines } from '../helpers/gameVoiceLines';
 import memoryPairsJson from '@/content/memory-pairs.json';
 
@@ -203,7 +204,12 @@ describe('voice clip coverage', () => {
 
   it('every clip was rendered from the current text (re-run scripts/tts/generate_voice.py after copy edits)', () => {
     // Must match text_hash() in scripts/tts/generate_voice.py.
-    const prefix = 'gemini-3.8-flash-tts|Leda|warm, cheerful, slow and clear, speaking to a 2 to 5 year old|';
+    const defaultPrefix = 'gemini-3.8-flash-tts|Leda|warm, cheerful, slow and clear, speaking to a 2 to 5 year old|';
+    // scripts/tts/voice-overrides.json: per-id or id-prefix model/voice/style (same lookup as hash_prefix()).
+    const prefixFor = (id: string) => {
+      const o = voiceOverrides.overrides.find((x) => (x.ids ?? []).includes(id) || (x.idPrefixes ?? []).some((p) => id.startsWith(p)));
+      return o ? `${o.model}|${o.voice}|${o.style ?? ''}|` : defaultPrefix;
+    };
     const content = loadAnimalRestaurant();
     const texts: Record<string, string> = {};
     for (const item of content.items) {
@@ -234,7 +240,7 @@ describe('voice clip coverage', () => {
     }
     const hashes = textHashes as Record<string, string>;
     const stale = Object.keys(manifest).filter((id) => {
-      const h = crypto.createHash('sha1').update(prefix + texts[id], 'utf8').digest('hex').slice(0, 12);
+      const h = crypto.createHash('sha1').update(prefixFor(id) + texts[id], 'utf8').digest('hex').slice(0, 12);
       return hashes[id] !== h;
     });
     expect(stale).toEqual([]);

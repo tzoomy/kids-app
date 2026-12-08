@@ -1,0 +1,30 @@
+{
+  "_comment": "Per-speaker TTS overrides for the hash in scripts/tts/generate_voice.py text_hash() and tests/unit/audioStaticFile.test.ts. An id matching 'ids' or 'idPrefixes' is hashed as sha1(model|voice|style|text) with these values instead of the flash/Leda default. Add an id here only in the PR that records its clip.",
+  "overrides": [
+    {
+      "speaker": "animal",
+      "model": "gemini-2.5-pro-preview-tts",
+      "voice": "Laomedeia",
+      "style": "",
+      "idPrefixes": [
+        "seq."
+      ],
+      "ids": [
+        "pair.apple.egg.fr",
+        "pair.apple.pear.fr"
+      ]
+    },
+    {
+      "speaker": "chef",
+      "model": "gemini-2.5-pro-preview-tts",
+      "voice": "Gacrux",
+      "style": "",
+      "ids": [
+        "orchestra.play.pan.fr",
+        "orchestra.reverse.yourturn.fr",
+        "orchestra.yourturn.fr",
+        "orchestra.thanks.fr.1"
+      ]
+    }
+  ]
+}
