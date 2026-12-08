@@ -15,7 +15,6 @@ import {
   waitForNumberBridgeReady,
   waitForScene,
   type NumberBridgeInfo,
-  failsUntilViewportFix,
 } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
@@ -204,7 +203,6 @@ test.describe('number bridge', () => {
   });
 
   test('[AC-08] pile, gaps and choice stones meet the 64 CSS px tap target floor inside the viewport in both orientations', async ({ page }) => {
-    failsUntilViewportFix('fold-inner-832', 'fold-inner-1024');
     test.setTimeout(60_000);
     const vp = page.viewportSize()!;
 
@@ -263,7 +261,6 @@ test.describe('number bridge: age-5 stretch (equation bridges L6-L8)', () => {
   });
 
   test('[AC-14] L8 equation stones (numbers up to 20) and the gap meet the 64 CSS px floor inside the viewport in both orientations', async ({ page }) => {
-    failsUntilViewportFix('fold-inner-832', 'fold-inner-1024');
     test.setTimeout(60_000);
     const vp = page.viewportSize()!;
     const info = await enterNumberBridge(page, 'profile-b', 8);

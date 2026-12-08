@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import type { MysteryEggInfo } from '../../src/games/mysteryEgg/types';
 import { baseSizeFor } from '../../src/game/baseSize';
 import { NEST, WORLDS } from '../../src/games/mysteryEgg/worlds';
-import { enterMapByTap, failsUntilViewportFix, getGameSize, tapTestId, waitForScene } from './helpers/journey';
+import { enterMapByTap, getGameSize, tapTestId, waitForScene } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
 const MIN_TAP_PX = 96;
@@ -148,7 +148,6 @@ test.describe('game-shell review nits', () => {
       test.setTimeout(90_000);
       // A Fold project keeps its own viewport: setViewportSize would also reset its stale `screen`.
       if (project === LANDSCAPE) await page.setViewportSize(size);
-      else failsUntilViewportFix('fold-inner-832', 'fold-inner-1024');
       await openMapByTap(page);
       expect(await getGameSize(page), 'game size').toEqual(game ?? size);
       await expect

@@ -14,7 +14,6 @@ import {
   waitForSpokenLine,
   type PageRect,
   type SpokenLine,
-  failsUntilViewportFix,
 } from './helpers/journey';
 
 /** Device-TTS mock duration (ms). Kept short enough to poll, long enough not to miss isListening. */
@@ -271,7 +270,6 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
   });
 
   test('[AC-39] help card and speaker do not overlap in either orientation; hit targets are at least 64px; tapping the card does not close it, the dimmer does, and the speaker stays tappable', async ({ page }) => {
-    failsUntilViewportFix('fold-inner-1024');
     await enterWorldByTap(page, 'profile-a', 'nature-lab');
     await waitForRoundReady(page);
     await waitForSpokenLine(page, isIntro, 15_000);

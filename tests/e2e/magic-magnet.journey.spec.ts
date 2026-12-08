@@ -18,7 +18,6 @@ import {
   waitForSpokenLine,
   type MagnetInfo,
   type PageRect,
-  failsUntilViewportFix,
 } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
@@ -297,7 +296,6 @@ test.describe('magic magnet', () => {
   });
 
   test('[AC-09] magnet, object and prediction-button targets are at least 64 CSS px and on screen in both orientations', async ({ page }) => {
-    failsUntilViewportFix('fold-inner-832');
     const info = await enterMagicMagnet(page, 'profile-b', 2);
     expect(info.phase).toBe('predicting');
     expect(info.buttons).not.toBeNull();
@@ -305,7 +303,6 @@ test.describe('magic magnet', () => {
   });
 
   test('[AC-09] level 4 (5 objects): magnet, object and prediction-button targets are at least 64 CSS px and on screen in both orientations', async ({ page }) => {
-    failsUntilViewportFix('fold-inner-832');
     const info = await enterMagicMagnet(page, 'profile-b', 4);
     expect(info.level).toBe(4);
     expect(info.phase).toBe('predicting');
