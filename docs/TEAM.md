@@ -2,7 +2,7 @@
 
 Status: **approved** (team model approved by Maor on 2026-11-11). The tools (Claude Code and Antigravity/Gemini on the work machine, `gh` connected to the `tzoomy/kids-app` repository) are available. Maor approves direction and specs, decides product questions, new games, force-push, and disagreements, uses the build with the girls at home, does the functional tablet check, and reports feedback.
 
-The development cycle, the roles table, and branch rules are in `docs/PROCESS.md`. Merge, force-push, and precedence rules are in [`AGENTS.md`](../AGENTS.md#cross-review-and-merge). Each game has a spec in `docs/specs/` (template: `docs/specs/TEMPLATE.md`).
+The development cycle, the roles table, and branch rules are in `docs/PROCESS.md`. Merge, force-push, and precedence rules are in [`docs/TEAM-RULES.md`](TEAM-RULES.md). Each game has a spec in `docs/specs/` (template: `docs/specs/TEMPLATE.md`).
 
 The repository is public. Do not upload secrets, keys, the girls' real names, or usage data.
 
@@ -25,12 +25,12 @@ See the roles table in [`docs/PROCESS.md` §1](PROCESS.md#1-team-roles-and-branc
 1. **One issue per task.** In the title and body: the goal, what is in scope and what is not, a completion criterion, and a link to the relevant document. A large task (for example the move to Phaser) is split into several issues.
 2. **One branch per task.** Names: `docs/…`, `feat/…`, `fix/…`, `chore/…`. Do not work directly on `main`.
 3. **Pull request.** The description is in English. The PR links to the issue, explains how to test, and states whether the change will affect the live site after merge.
-4. **Review.** Cross-review per [`AGENTS.md`](../AGENTS.md#cross-review-and-merge): a full review against the spec (the Gemini expert reviews Claude's PRs via `agy -p` with a read-only prompt in English; Claude reviews the Gemini expert's PRs with Claude Code). The verdict, APPROVE or blocking issues, is posted as a PR comment; a copy under `docs/reviews/` is optional. Fix what is convincing; unclear points and disagreements go to Maor via the team lead.
+4. **Review.** Cross-review per [`docs/TEAM-RULES.md`](TEAM-RULES.md#merge-2026-12-07): a full review against the spec (the Gemini expert reviews Claude's PRs via `agy -p` with a read-only prompt in English; Claude reviews the Gemini expert's PRs with Claude Code). The verdict, APPROVE or blocking issues, is posted as a PR comment; a copy under `docs/reviews/` is optional. Fix what is convincing; unclear points and disagreements go to Maor via the team lead.
 5. **CI.** Must be green. Scope: affected tests only — a world path runs that world's e2e specs, core or unmapped paths run the full e2e suite; full suite also via `workflow_dispatch`. Docs-only changes skip CI. The full ready-for-merge gate is in `docs/PROCESS.md` §5.
-6. **Merge.** See [`AGENTS.md`](../AGENTS.md#cross-review-and-merge).
+6. **Merge.** See [`docs/TEAM-RULES.md`](TEAM-RULES.md#merge-2026-12-07).
 7. **Publish.** A merge to `main` triggers a build and publish to GitHub Pages.
 
-Do not rewrite `main`. Force-push rules: see [`AGENTS.md`](../AGENTS.md#cross-review-and-merge).
+Do not rewrite `main`. Force-push rules: see [`docs/TEAM-RULES.md`](TEAM-RULES.md#merge-2026-12-07).
 
 ---
 
@@ -52,9 +52,9 @@ Both tools work without a UI, and GitHub authentication is the same `gh` login. 
 ## Convention files at the repository root
 
 - `AGENTS.md` — working rules for every agent: live site, privacy, branches, language, and the approved development process.
-- `CLAUDE.md` — notes for Claude as lead developer (tests-first work and UI e2e).
+- `CLAUDE.md` — notes for Claude as lead developer (tests and UI e2e).
 - `GEMINI.md` — notes for Gemini as implementer of art, animation, voice, and visual code, and as reviewer.
-- `docs/PROCESS.md` — the approved spec-driven and test-driven cycle.
+- `docs/PROCESS.md` — the approved spec-driven cycle.
 - `docs/specs/TEMPLATE.md` — template for each game spec; filled specs live in `docs/specs/<game-id>.md`.
 
 If a rule appears in `AGENTS.md`, there is no need to repeat it at length; the dedicated files only add the role.
@@ -64,8 +64,7 @@ If a rule appears in `AGENTS.md`, there is no need to repeat it at length; the d
 ## What is expected in every PR
 
 - A change in one clear place, with no free-ranging refactor outside the scope.
-- For a game or feature: an approved spec in `docs/specs/`, tests titled `[AC-xx] …` written first from its acceptance criteria, and a review against that spec (see `docs/PROCESS.md`).
-- New or updated tests when there is logic (especially the leisure engine), and a regression test for every fixed bug.
+- For a game or feature: an approved spec in `docs/specs/`, tests titled `[AC-xx] …` from its acceptance criteria, and a review against that spec (see `docs/PROCESS.md`).
 - Inspected in-game screenshots in both orientations when there is a visual change (ready-for-merge gate).
 - A cross-review verdict (APPROVE or blocking issues) posted as a PR comment by the agent who is not the author; a copy in `docs/reviews/` is optional.
 - A short English description for Maor: what changed, how to test on the tablet, and what remains open.

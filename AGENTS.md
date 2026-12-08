@@ -2,7 +2,7 @@
 
 Rules for every agent (Claude Code, Gemini/Antigravity, Grok Bot, and others) in the `tzoomy/kids-app` repository.
 
-Precedence: `AGENTS.md` > `docs/PROCESS.md` > `docs/TEAM.md` > `CLAUDE.md`/`GEMINI.md`; Maor's decisions override all. Merge, force-push, and precedence rules live only in this file; other files link here.
+[`docs/TEAM-RULES.md`](docs/TEAM-RULES.md) is the single source of team rules and wins over this file and every other rules file; Maor's decisions override all.
 
 ## What this product is
 
@@ -36,12 +36,10 @@ The full cycle is in `docs/PROCESS.md`. In short:
 
 - **Spec first.** No game or feature code until Maor has approved `docs/specs/<game-id>.md`. Existing games (Animal Restaurant, Kitchen Orchestra, Who's Hiding?) get a retroactive spec before their next fix or feature PR. Changes update the spec first; substantive ones go back to Maor.
 - **Two passes.** Pass 1 is a working game (device TTS, basic animation); Pass 2 is polish (art, animation, Gemini voice). Each is gated only against its own criteria.
-- **Tests first.** Acceptance criteria have stable ids (`AC-01`, …) and become failing tests titled `[AC-xx] …` before implementation. CI fails if an automated criterion has no tagged test (`npm run check:ac`).
 - **Real UI e2e.** Real taps through the actual screens, entering every game through its map building. `?e2e=1` hooks only seed or read state. `goToScreen` is for screenshot scripts only. Parent-gate tests run without `?e2e=1`. In-game screenshots are produced via `tools/art-preview` (`node tools/art-preview/shoot-in-game.mjs` for the journey frames in `docs/screenshots/`) and are never taken in committed test specs.
 - **Parallel work.** Gemini starts art, animation, and voice right after spec approval, to the paths, ids, and contract frozen in the spec. Shared registries merge additively.
 - **Ready-for-merge gate.** CI green (including the spec's Playwright journeys and the AC coverage check), inspected in-game screenshots in both orientations for visual changes, and an APPROVE from the cross-review (below).
 - **Before each task**, send the team lead a short plan: model, effort, tools (web app vs `agy`/CLI), and tests.
-- **Bugs.** Every fixed bug gets a regression test.
 - **After merge.** Maor runs a functional tablet check (touch, rotation, audible voice, visuals). Failures and feedback update the spec first, then a fix PR. No enjoyment metrics or observational playtests.
 
 ## In-session token rules
@@ -52,7 +50,7 @@ The full cycle is in `docs/PROCESS.md`. In short:
 
 ## Cross-review and merge
 
-- **Cross-review replaces Maor's PR approval.** The Gemini expert reviews Claude's PRs with `agy` (`gemini-4-hydrogen-medium` by default); Claude reviews the Gemini expert's PRs with Claude Code. It is a full review of the diff against the spec, not a partial one. The author is never the sole reviewer.
+- **Cross-review replaces Maor's PR approval.** The Gemini expert reviews Claude's PRs with `agy` (`gemini-4-neon-high` by default); Claude reviews the Gemini expert's PRs with Claude Code. It is a full review of the diff against the spec, not a partial one. The author is never the sole reviewer.
 - The reviewer posts the verdict as a PR comment: **APPROVE**, or a list of blocking issues. The comment is the record; saving a copy in `docs/reviews/` is optional. Remove the review worktree after the review.
 - **Merge.** The team lead merges after the cross-review posts APPROVE on the PR and CI is green; Maor decides product questions, new games, force-push and disagreements.
 - **Force-push.** No force-push (including `--force-with-lease`) without Maor's approval; merge `main` into your branch instead. Never force-push `main`.
