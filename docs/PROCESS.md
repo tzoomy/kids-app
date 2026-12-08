@@ -2,7 +2,7 @@
 
 Status: **approved** (v2, with the owner's decisions of 2026-11-12). Every agent follows this cycle for every new game or feature and for every fix to a game. The spec is the source of truth.
 
-Direction for worlds and architecture stays in `docs/WORLDS.md` and `docs/ARCHITECTURE.md`; tools and how to run the agents are in `docs/TEAM.md`. Precedence between these files, and the merge and force-push rules, are in [`AGENTS.md`](../AGENTS.md#cross-review-and-merge). The game spec template is `docs/specs/TEMPLATE.md`.
+Direction for worlds and architecture stays in `docs/WORLDS.md` and `docs/ARCHITECTURE.md`; tools and how to run the agents are in `docs/TEAM.md`. Precedence between these files, and the merge and force-push rules, are in [`docs/TEAM-RULES.md`](TEAM-RULES.md). The game spec template is `docs/specs/TEMPLATE.md`.
 
 ## Approval labels
 
@@ -23,8 +23,8 @@ Approved by Maor on 2026-11-11.
 
 | Who | Role |
 |---|---|
-| Grok Bot | Team lead: writes specs with Claude or Gemini, derives plans and tasks, opens issues, assigns work, summarizes reviews, updates Maor, and merges per [`AGENTS.md`](../AGENTS.md#cross-review-and-merge). |
-| Claude (`claude`) | Logic, wiring, test handles and hooks, and tests-first work (Vitest and Playwright) on a dedicated branch; may launch sub-agents within the task. Cross-reviews the Gemini expert's PRs with Claude Code (full review). |
+| Grok Bot | Team lead: writes specs with Claude or Gemini, derives plans and tasks, opens issues, assigns work, summarizes reviews, updates Maor, and merges per [`docs/TEAM-RULES.md`](TEAM-RULES.md#merge-2026-12-07). |
+| Claude (`claude`) | Logic, wiring, test handles and hooks, and tests (Vitest and Playwright) on a dedicated branch; may launch sub-agents within the task. Cross-reviews the Gemini expert's PRs with Claude Code (full review). |
 | Gemini expert (`agy`) | Art, SVG, animation, voice line design, and visual code. Cross-reviews Claude's PRs and the screenshots with `agy` (full review) against the spec and the visual bar in `GEMINI.md`. |
 | GitHub Actions | CI on PRs: affected tests only — a world path runs that world's e2e specs, core or unmapped paths run the full e2e suite, docs-only changes skip CI; e2e in 4 shards behind one `e2e` check, skipped on draft PRs; full suite also via `workflow_dispatch` and nightly. Unit tests, AC coverage check, build, Playwright journeys (one retry in CI, flaky tests reported), merged Playwright report and screenshots as artifacts. |
 | Maor | Approves specs, decides product questions, new games, force-push, and disagreements, runs the functional tablet check, reports feedback from use at home, and sets the conversion ratio, caps, and world order. |
@@ -35,7 +35,7 @@ Branch rules:
 - Two agents must not write the same files on the same branch without coordination.
 - Shared registries are merged **additively**: keep every game's entries, knobs, helpers, and tests. This covers `src/assets/art/manifest.ts`, `src/assets/art/rigs.ts`, `src/anim/profiles.ts`, `src/anim/artRegistry.ts`, `src/anim/registerArt.ts`, `src/anim/index.ts`, `src/anim/worldMotion.ts`, `tests/unit/artAssets.test.ts`, `src/content/schema.ts`, `src/content/loadContent.ts`, `src/content/worlds.json`, and `src/pwa/updatePolicy.ts`.
 - The author of a PR is never its sole reviewer.
-- Merge and force-push rules: see [`AGENTS.md`](../AGENTS.md#cross-review-and-merge).
+- Merge and force-push rules: see [`docs/TEAM-RULES.md`](TEAM-RULES.md#merge-2026-12-07).
 
 ## 2. Spec first
 
@@ -60,18 +60,18 @@ Each spec is split into:
 **Decided by the owner (2026-11-13):** by default, a new game or a big change is built first with basic animation and basic voice (device TTS or existing recorded clips only). Polished animation and new recorded clips come only after the change is done and Maor approves it. This saves time and tokens. An explicit owner decision in a spec can override the default for a specific item. For example, Maor put the Animal Restaurant `attr.*`/`not.*` clips (#32 AC-41) and the Who's Hiding intro and help clips (#33 AC-34) in Pass 1 on 2026-11-13. Record such an override as a `**Decided by the owner (YYYY-MM-DD):**` item in the spec. In practice:
 
 - **Spec approval (§2):** unless Maor has explicitly decided otherwise for an item, the approved spec lists polished animation and new clips under Pass 2 (or Out of scope), not under Pass 1, and a Pass-1 acceptance criterion does not require polished animation or a new recording.
-- **Tests first and `Pass in progress` (§4):** `Pass in progress: 1` gates only the basic Pass-1 criteria. Pass-2 criteria (for example, "recorded clips exist for every line") get tests, and `Pass in progress` moves to `2`, only after Maor approves Pass 1 and the Pass-2 work starts.
+- **`Pass in progress` (§4):** `Pass in progress: 1` gates only the basic Pass-1 criteria. Pass-2 criteria (for example, "recorded clips exist for every line") get tests, and `Pass in progress` moves to `2`, only after Maor approves Pass 1 and the Pass-2 work starts.
 - **Asset requests to the art and audio agent (Gemini):** in Pass 1, request new art or audio only when it is strictly needed for the game to function (for example, a prop the child must tap, or a background so the scene reads). Otherwise use placeholders: existing art, simple shapes, procedural fallbacks, or device TTS. Polished art, rig animation, and new Leda clips are requested only for Pass 2.
 - **Big changes to an existing game** follow the same two steps: a basic working version first, polish after approval.
 
 Each acceptance criterion names its pass. Each pass is gated only against its own criteria. The spec's `Pass in progress` line (`none`, `1`, or `2`) tells the AC coverage check which criteria must already have tests.
 
-## 4. Plan, tests first, and parallel work
+## 4. Plan and parallel work
 
 After approval the team lead splits tasks. Then, in parallel:
 
-- **Claude** writes failing tests from the acceptance criteria, then implements logic until they pass, in vertical slices (one or a few ACs per commit).
-- **Gemini** starts art, animation, and voice work right away, to the frozen paths, ids, and contract in the spec. Gemini does not wait for Claude's tests.
+- **Claude** implements logic from the acceptance criteria in vertical slices (one or a few ACs per commit).
+- **Gemini** starts art, animation, and voice work right away, to the frozen paths, ids, and contract in the spec. Gemini does not wait for Claude's code.
 
 Prefer an existing game template and JSON content. Keep the leisure engine, storage, and audio in `src/core` without unnecessary Phaser dependence.
 
@@ -144,7 +144,7 @@ CI (`.github/workflows/ci.yml`) runs only what the change affects. PRs that touc
 
 ## 6. Merge
 
-See [`AGENTS.md`](../AGENTS.md#cross-review-and-merge).
+See [`docs/TEAM-RULES.md`](TEAM-RULES.md#merge-2026-12-07).
 
 ## 7. Functional tablet check and feedback
 

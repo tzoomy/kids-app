@@ -13,8 +13,8 @@ job in `.github/workflows/ci.yml` is prepared but has no visible effect.
 
 See `docs/ARCHITECTURE.md`, `docs/WORLDS.md`, and `docs/TEAM.md` for the
 product and technical direction, `docs/PROCESS.md` for the approved
-spec-driven and test-driven cycle, and `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` for the rules
-every agent working in this repository follows.
+spec-driven cycle, `docs/TEAM-RULES.md` for the canonical team rules, and `AGENTS.md` /
+`CLAUDE.md` / `GEMINI.md` for the notes every agent working in this repository follows.
 
 ## Getting started
 

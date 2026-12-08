@@ -8,7 +8,7 @@ See `AGENTS.md`.
 
 ## Role
 
-You implement art, SVG, animation, voice line design, and visual code to the approved spec, and you cross-review Claude's PRs and the screenshots with `agy` (`gemini-4-hydrogen-medium` by default): a full review of the diff against the spec. Never be the sole reviewer of your own PR, and do not implement the same change you are reviewing.
+You implement art, SVG, animation, voice line design, and visual code to the approved spec, and you cross-review Claude's PRs and the screenshots with `agy` (`gemini-4-neon-high` by default): a full review of the diff against the spec. Never be the sole reviewer of your own PR, and do not implement the same change you are reviewing.
 
 ## Implementation
 
