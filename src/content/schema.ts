@@ -1732,8 +1732,8 @@ export const SinkOrFloatContentSchema = z
       const issue = (message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['adaptive', 'levels', i], message });
       const mode = level.extra?.mode;
-      if (mode !== 'free' && mode !== 'predict') {
-        issue('extra.mode must be "free" or "predict"');
+      if (mode !== 'free' && mode !== 'predict' && mode !== 'odd' && mode !== 'find') {
+        issue('extra.mode must be "free", "predict", "odd" or "find"');
       }
       const dropsPerStar = level.extra?.dropsPerStar;
       if (
@@ -1753,8 +1753,8 @@ export const SinkOrFloatContentSchema = z
       if (level.support !== 'picture-audio' && level.support !== 'audio-only') {
         issue('sink-or-float supports support "picture-audio" or "audio-only"');
       }
-      if (level.support === 'audio-only' && mode !== 'predict') {
-        issue('audio-only sink-or-float levels must use extra.mode "predict"');
+      if (level.support === 'audio-only' && mode === 'free') {
+        issue('audio-only sink-or-float levels must not use extra.mode "free"');
       }
     });
   });
