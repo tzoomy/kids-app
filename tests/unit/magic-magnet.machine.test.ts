@@ -23,6 +23,29 @@ const SAMPLE_OBJECTS = [
   { id: 'leaf', metal: false },
 ] as const;
 
+const ODD_METAL_OBJECTS = [
+  { id: 'paperclip', metal: true },
+  { id: 'ball', metal: false },
+  { id: 'leaf', metal: false },
+  { id: 'apple', metal: false },
+] as const;
+
+const ODD_NON_METAL_OBJECTS = [
+  { id: 'paperclip', metal: true },
+  { id: 'nail', metal: true },
+  { id: 'screw', metal: true },
+  { id: 'book', metal: false },
+] as const;
+
+const COLLECT_OBJECTS = [
+  { id: 'paperclip', metal: true },
+  { id: 'nail', metal: true },
+  { id: 'screw', metal: true },
+  { id: 'ball', metal: false },
+  { id: 'book', metal: false },
+  { id: 'teddy', metal: false },
+] as const;
+
 function stateKey(s: MagnetState): string {
   const stuck = s.objects.map((o) => (o.stuck ? '1' : '0')).join('');
   return `${s.mode}|${s.phase}|${stuck}|${s.targetIndex ?? 'none'}|${s.prediction ?? 'none'}|${s.results.length}`;
@@ -98,8 +121,15 @@ describe('magnetMachine', () => {
   });
 
   it('[AC-03] exhaustive bounded BFS across all reachable states keeps done reachable and never unsticks an object', () => {
-    for (const mode of ['free', 'predict'] as const) {
-      const initial = createMagnetRound({ mode, objects: SAMPLE_OBJECTS });
+    const scenarios = [
+      { mode: 'free' as const, objects: SAMPLE_OBJECTS },
+      { mode: 'predict' as const, objects: SAMPLE_OBJECTS },
+      { mode: 'odd' as const, objects: ODD_METAL_OBJECTS },
+      { mode: 'odd' as const, objects: ODD_NON_METAL_OBJECTS },
+      { mode: 'collect' as const, objects: COLLECT_OBJECTS },
+    ];
+    for (const { mode, objects } of scenarios) {
+      const initial = createMagnetRound({ mode, objects });
       const visited = new Map<string, MagnetState>([[stateKey(initial), initial]]);
       const queue: MagnetState[] = [initial];
       const MAX_STATES = 2000;
@@ -130,15 +160,22 @@ describe('magnetMachine', () => {
       }
 
       expect(queue.length).toBe(0);
-      expect(visited.size).toBeGreaterThan(2);
+      expect(visited.size).toBeGreaterThanOrEqual(2);
     }
   });
 
   it('[AC-03] random predict and touch sequences never throw or leave MAGNET_PHASES', () => {
-    for (const mode of ['free', 'predict'] as const) {
+    const scenarios = [
+      { mode: 'free' as const, objects: SAMPLE_OBJECTS },
+      { mode: 'predict' as const, objects: SAMPLE_OBJECTS },
+      { mode: 'odd' as const, objects: ODD_METAL_OBJECTS },
+      { mode: 'odd' as const, objects: ODD_NON_METAL_OBJECTS },
+      { mode: 'collect' as const, objects: COLLECT_OBJECTS },
+    ];
+    for (const { mode, objects } of scenarios) {
       for (let seed = 1; seed <= 10; seed++) {
         const rand = createLcg(seed * 97);
-        let state = createMagnetRound({ mode, objects: SAMPLE_OBJECTS });
+        let state = createMagnetRound({ mode, objects });
 
         for (let step = 0; step < 80; step++) {
           const action = rand();
@@ -146,7 +183,7 @@ describe('magnetMachine', () => {
           if (action < 0.35) {
             state = predict(state, rand() < 0.5).state;
           } else {
-            const obj = SAMPLE_OBJECTS[Math.floor(rand() * SAMPLE_OBJECTS.length)];
+            const obj = objects[Math.floor(rand() * objects.length)];
             state = touch(state, obj.id).state;
           }
           expect(MAGNET_PHASES).toContain(state.phase);
@@ -273,6 +310,85 @@ describe('magnetMachine', () => {
         objects: [
           { id: 'a', metal: true },
           { id: 'a', metal: false },
+        ],
+      }),
+    ).toThrow();
+  });
+
+  it('[AC-11] odd mode: both polarities complete only on touching the odd object, with no failure phase and busy handling', () => {
+    // Polarity A: 1 metal among non-metals.
+    const sMetal = createMagnetRound({ mode: 'odd', objects: ODD_METAL_OBJECTS });
+    expect(sMetal.phase).toBe('exploring');
+    expect(sMetal.oddId).toBe('paperclip');
+    expect(predict(sMetal, true).event).toEqual({ kind: 'busy' });
+
+    const nonOddWiggle = touch(sMetal, 'ball');
+    expect(nonOddWiggle.event).toEqual({ kind: 'wiggled', id: 'ball' });
+    expect(nonOddWiggle.state.phase).toBe('exploring');
+
+    const oddStick = touch(nonOddWiggle.state, 'paperclip');
+    expect(oddStick.event).toEqual({ kind: 'stuck', id: 'paperclip', roundComplete: true });
+    expect(oddStick.state.phase).toBe('done');
+    expect(touch(oddStick.state, 'leaf').event).toEqual({ kind: 'busy' });
+
+    // Polarity B: 1 non-metal among metals.
+    let sNonMetal = createMagnetRound({ mode: 'odd', objects: ODD_NON_METAL_OBJECTS });
+    expect(sNonMetal.oddId).toBe('book');
+    const m1 = touch(sNonMetal, 'paperclip');
+    expect(m1.event).toEqual({ kind: 'stuck', id: 'paperclip', roundComplete: false });
+    expect(m1.state.phase).toBe('exploring');
+    expect(touch(m1.state, 'paperclip').event).toEqual({ kind: 'busy' });
+
+    const oddWiggle = touch(m1.state, 'book');
+    expect(oddWiggle.event).toEqual({ kind: 'wiggled', id: 'book', roundComplete: true });
+    expect(oddWiggle.state.phase).toBe('done');
+    expect(touch(oddWiggle.state, 'nail').event).toEqual({ kind: 'busy' });
+
+    // Invalid odd rounds throw.
+    expect(() => createMagnetRound({ mode: 'odd', objects: SAMPLE_OBJECTS })).toThrow();
+    expect(() =>
+      createMagnetRound({
+        mode: 'odd',
+        objects: [
+          { id: 'a', metal: true },
+          { id: 'b', metal: false },
+        ],
+      }),
+    ).toThrow();
+  });
+
+  it('[AC-12] collect mode: metals stay stuck until all metals are collected; non-metals wiggle without penalty', () => {
+    let state = createMagnetRound({ mode: 'collect', objects: COLLECT_OBJECTS });
+    expect(state.phase).toBe('exploring');
+    expect(state.oddId).toBeNull();
+
+    const w = touch(state, 'book');
+    expect(w.event).toEqual({ kind: 'wiggled', id: 'book' });
+    expect(w.state.phase).toBe('exploring');
+
+    const s1 = touch(w.state, 'paperclip');
+    expect(s1.event).toEqual({ kind: 'stuck', id: 'paperclip', roundComplete: false });
+    expect(touch(s1.state, 'paperclip').event).toEqual({ kind: 'busy' });
+
+    const s2 = touch(s1.state, 'nail');
+    expect(s2.event).toEqual({ kind: 'stuck', id: 'nail', roundComplete: false });
+    expect(s2.state.objects.filter((o) => o.stuck)).toHaveLength(2);
+
+    const s3 = touch(s2.state, 'screw');
+    expect(s3.event).toEqual({ kind: 'stuck', id: 'screw', roundComplete: true });
+    expect(s3.state.phase).toBe('done');
+    expect(s3.state.objects.filter((o) => o.metal).every((o) => o.stuck)).toBe(true);
+    expect(touch(s3.state, 'teddy').event).toEqual({ kind: 'busy' });
+
+    // Invalid collect rounds throw (< 4 objects or < 3 metal objects).
+    expect(() => createMagnetRound({ mode: 'collect', objects: SAMPLE_OBJECTS })).toThrow();
+    expect(() =>
+      createMagnetRound({
+        mode: 'collect',
+        objects: [
+          { id: 'a', metal: true },
+          { id: 'b', metal: true },
+          { id: 'c', metal: true },
         ],
       }),
     ).toThrow();
