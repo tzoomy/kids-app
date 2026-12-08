@@ -125,7 +125,7 @@ test.describe('game-shell', () => {
     await tap(page, 'slideTap');
     await waitForScene(page, 'WorkshopL1Scene');
     const level = await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && i.ready && i.phase === 'build', 'the Workshop L1 never showed');
-    expect(level.rects.playBtn).toBeDefined();
+    await waitInfo(page, (i) => Boolean(i.rects.playBtn), 'Play button rect never appeared');
     expect(await getActiveScenes(page)).toContain('WorkshopL1Scene');
 
     // The Workshop game (the L1 level config): drag the ramp into S1, play, win.
