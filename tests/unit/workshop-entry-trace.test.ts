@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatEntryDebug, lastWorkshopEntry, lastWorkshopWin, recordWorkshopEntry, recordWorkshopWin, resetEntryTrace } from '../../src/games/mysteryEgg/entryTrace';
 import { applyLevelWin } from '../../src/games/mysteryEgg/workshop/levelWin';
+import { LEVEL_NUMBERS } from '../../src/games/mysteryEgg/workshop/levels';
 import { resumeLevel, workshopSceneFor } from '../../src/games/mysteryEgg/workshopLevels';
 import { loadProgress, repairProgress, saveProgress } from '../../src/games/mysteryEgg/progress';
 
@@ -13,21 +14,23 @@ function memory() {
   return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
 }
 
+const LAST = LEVEL_NUMBERS[LEVEL_NUMBERS.length - 1];
+
 describe('Workshop entry with a saved level (read path)', () => {
-  it('a saved workshopLevel=4 resumes at L4 and its scene, on a fresh load of the stored value', () => {
+  it('a saved workshopLevel of the last level resumes there and at its scene, on a fresh load of the stored value', () => {
     const storage = memory();
-    saveProgress(storage, 'p', repairProgress({ workshopLevel: 4 }));
+    saveProgress(storage, 'p', repairProgress({ workshopLevel: LAST }));
     const loaded = loadProgress(storage, 'p');
-    expect(resumeLevel(loaded)).toBe(4);
-    expect(workshopSceneFor(resumeLevel(loaded))).toBe('WorkshopL4Scene');
+    expect(resumeLevel(loaded)).toBe(LAST);
+    expect(workshopSceneFor(resumeLevel(loaded))).toBe(`WorkshopL${LAST}Scene`);
   });
 
-  it('winning a level other than the resume level (a ?level=2 preview) leaves the saved L4 and saves nothing', () => {
+  it('winning a level other than the resume level (a ?level=2 preview) leaves the saved last level and saves nothing', () => {
     const storage = memory();
-    saveProgress(storage, 'p', repairProgress({ workshopLevel: 4 }));
+    saveProgress(storage, 'p', repairProgress({ workshopLevel: LAST }));
     const won = applyLevelWin(storage, 'p', 2);
-    expect(won.progress.workshopLevel).toBe(4);
-    expect(workshopSceneFor(resumeLevel(loadProgress(storage, 'p')))).toBe('WorkshopL4Scene');
+    expect(won.progress.workshopLevel).toBe(LAST);
+    expect(workshopSceneFor(resumeLevel(loadProgress(storage, 'p')))).toBe(`WorkshopL${LAST}Scene`);
   });
 });
 
