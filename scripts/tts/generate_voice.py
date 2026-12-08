@@ -539,6 +539,23 @@ def batch_key(batch: list[dict]) -> str:
     return f"{batch[0]['lang']}-{h}"
 
 
+def legacy_batch_key(batch: list[dict]) -> str:
+    """Key of the old packed takes that --resplit-only re-cuts: always the flash/Leda constants, as on main.
+
+    It never looks at voice-overrides.json, so it cannot raise on a mixed or override batch.
+    """
+    h = hashlib.sha1(json.dumps([MODEL_ID, VOICE, STYLE, [render_text(l) for l in batch]], ensure_ascii=False).encode()).hexdigest()[:10]
+    return f"{batch[0]['lang']}-{h}"
+
+
+def reserved_ids() -> set[str]:
+    """Ids listed in voice-overrides.json, recorded (overrides) or not yet (pending): never touched by --resplit-only."""
+    if not OVERRIDES_FILE.exists():
+        return set()
+    data = json.loads(OVERRIDES_FILE.read_text(encoding="utf-8"))
+    return {i for o in data.get("overrides", []) + data.get("pending", []) for i in o.get("ids", [])}
+
+
 # ---------------------------------------------------------------- API
 
 def build_request(batch: list[dict]) -> tuple[str, dict, bool]:
@@ -1144,14 +1161,25 @@ def main() -> int:
     report = json.loads(REPORT.read_text()) if REPORT.exists() else {"requests": []}
     used = 0
     stopped_for_quota = False
-    batches = request_batches if not args.resplit_only else make_batches(lines)
+    if args.resplit_only:
+        # Legacy packed batches, as on main; a batch that holds a reserved id (pending or override) is left alone,
+        # because re-cutting its old Leda take would overwrite that speaker's clip.
+        reserved = reserved_ids()
+        batches = []
+        for b in make_batches(lines):
+            if any(l["id"] in reserved for l in b):
+                log(f"skip legacy batch {legacy_batch_key(b)}: holds a reserved id (voice-overrides.json)")
+                continue
+            batches.append(b)
+    else:
+        batches = request_batches
     # (batch, attempt): a doubtful fresh take is retried once, smaller: a batch
     # as single-line requests, a single line as one new request. A second
     # doubtful take leaves the line on device TTS.
     work = deque((b, 1) for b in batches)
     while work:
         b, attempt = work.popleft()
-        key = batch_key(b)
+        key = legacy_batch_key(b) if args.resplit_only else batch_key(b)
         raw = RAW_DIR / (f"{key}.wav" if attempt == 1 else f"{key}-r{attempt}.wav")
         if all(clip_is_current(l, hashes) for l in b) and not args.resplit_only:
             log(f"skip {key}: all clips exist and match their text")
