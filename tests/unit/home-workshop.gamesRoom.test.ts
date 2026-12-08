@@ -64,7 +64,10 @@ describe('games room chrome', () => {
   });
 });
 
-/** MapScene's building grid for the 7 worlds (src/worlds/MapScene.ts create), with the float, pop-in and label room. */
+/**
+ * MapScene's building grid for the 7 worlds (src/worlds/MapScene.ts create): each building's resting body (180 px plus
+ * the 8 px idle float) and its DOM label (pin at y + 88, about 36 px tall and up to 150 px wide).
+ */
 function buildingRects(w: number, h: number, n = 7): Array<{ x0: number; x1: number; y0: number; y1: number }> {
   const portrait = h > w;
   const cols = Math.min(!portrait && n > 6 ? 4 : 3, n);
@@ -73,12 +76,14 @@ function buildingRects(w: number, h: number, n = 7): Array<{ x0: number; x1: num
   const rows = Math.ceil(n / cols);
   const startX = w / 2 - ((cols - 1) * sx) / 2;
   const startY = h * 0.55 - ((rows - 1) * sy) / 2 + (portrait ? h * 0.04 : 0);
-  const half = (180 * 1.15) / 2;
   return Array.from({ length: n }, (_, i) => {
     const x = startX + (i % cols) * sx;
     const y = startY + Math.floor(i / cols) * sy;
-    return { x0: x - half, x1: x + half, y0: y - half - 8, y1: y + 88 + 50 };
-  });
+    return [
+      { x0: x - 90, x1: x + 90, y0: y - 98, y1: y + 98 },
+      { x0: x - 75, x1: x + 75, y0: y + 88, y1: y + 124 },
+    ];
+  }).flat();
 }
 
 describe('simple island blooms', () => {
@@ -119,6 +124,14 @@ describe('simple island blooms', () => {
     const keys = new Set(ART_MANIFEST.map((e) => e.key));
     expect(BLOOM_SPOTS).toHaveLength(12);
     for (const s of BLOOM_SPOTS) expect(s.key.startsWith('flower-bloom-') && keys.has(s.key)).toBe(true);
+  });
+  it('[AC-24] every spot is on the island grass band: x 440..830, y 640..725 (source px of the 1280x800 backdrop)', () => {
+    for (const s of BLOOM_SPOTS) {
+      expect(s.x).toBeGreaterThanOrEqual(440);
+      expect(s.x).toBeLessThanOrEqual(830);
+      expect(s.y).toBeGreaterThanOrEqual(640);
+      expect(s.y).toBeLessThanOrEqual(725);
+    }
   });
   it.each([
     [1280, 800],
