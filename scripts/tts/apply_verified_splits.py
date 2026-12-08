@@ -55,7 +55,7 @@ def main() -> int:
                 g.log(f"  REJECT {line_id}: dur={stats['duration']:.2f}s rms={stats['rms']:.0f}")
                 failed.append(line_id)
                 continue
-            hashes[line_id] = g.text_hash(line["text"])
+            hashes[line_id] = g.text_hash(line["text"], line_id)
     if not args.dry_run:
         g.propagate_shared(list(lines.values()), hashes)
         g.HASHES.write_text(json.dumps(dict(sorted(hashes.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
