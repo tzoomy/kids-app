@@ -1,10 +1,10 @@
 // Pure helpers for Letter Monster (docs/specs/letter-monster.md): level plan, adaptive trials, and voice lines.
 // No Phaser, no DOM, so unit tests import this module directly.
-import type { LetterMonsterColorId, LetterMonsterContent, LevelDescriptor } from '../../content/schema';
-import { heLine } from '../../content/voiceLines';
+import { endingEligibleFoods, type LetterMonsterColorId, type LetterMonsterContent, type LevelDescriptor } from '../../content/schema';
 import type { TrialResult } from '../../core/adaptive';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
+import { FR_TEXT, fr, frLine } from '../languageHouse/frenchLines';
 import type { MonsterEvent, MonsterRequest, MonsterRequestKind } from './monsterMachine';
 
 export interface MonsterPlan {
@@ -54,25 +54,18 @@ export function trialForRequest(
   };
 }
 
-/** Hebrew intro spoken on the first request of a visit. */
-export function introLine(content: LetterMonsterContent): SpeechRequest {
-  return {
-    lineId: 'monster.intro.he',
-    lang: 'he',
-    text: content.linesHe.intro,
-  };
+/** French intro spoken on the first request of a visit (French-first: every narrator line is French). */
+export function introLine(_content: LetterMonsterContent): SpeechRequest {
+  return fr('monster.intro');
 }
 
-/** Hebrew color request ("המפלצת רוצה משהו אדום."). */
+/** French color request ("Le monstre veut quelque chose de rouge."). */
 export function askColorLine(content: LetterMonsterContent, color: LetterMonsterColorId): SpeechRequest {
-  return {
-    lineId: `monster.askColor.${color}.he`,
-    lang: 'he',
-    text: content.linesHe.askColorFrame.replace('{color}', content.colors[color].he),
-  };
+  const text = FR_TEXT['monster.askColorFrame'].replace('{color}', content.colors[color].fr.toLowerCase());
+  return frLine(`monster.askColor.${color}.fr`, elideFrenchDe(text));
 }
 
-/** Learning-language color word after the Hebrew request ("Red!" / "Rouge !"). */
+/** French color word after the request ("Red!" / "Rouge !"). */
 export function colorWordLine(content: LetterMonsterContent, color: LetterMonsterColorId, lang: Lang): SpeechRequest {
   const suffix = lang === 'fr' ? ' !' : '!';
   return {
@@ -82,13 +75,9 @@ export function colorWordLine(content: LetterMonsterContent, color: LetterMonste
   };
 }
 
-/** Hebrew letter request ("המפלצת רוצה משהו שמתחיל באות הזו."; the letter itself follows in the next line). */
-export function askLetterLine(content: LetterMonsterContent): SpeechRequest {
-  return {
-    lineId: 'monster.askLetter.he',
-    lang: 'he',
-    text: content.linesHe.askLetter,
-  };
+/** French letter request ("Le monstre veut quelque chose qui commence par cette lettre."; the letter itself follows in the next line). */
+export function askLetterLine(_content: LetterMonsterContent): SpeechRequest {
+  return fr('monster.askLetter');
 }
 
 /** Canonical model word in `lang` for the given initial letter (first matching food in content). */
@@ -110,26 +99,32 @@ export function letterModelLine(content: LetterMonsterContent, letter: string, l
   };
 }
 
-/** Hebrew ending-letter request ("המפלצת רוצה משהו שמסתיים ב..."). */
-export function askEndingLine(content: LetterMonsterContent): SpeechRequest {
-  return { lineId: 'monster.askEnding.he', lang: 'he', text: content.linesHe.askEnding };
+/** French ending-letter request ("Le monstre veut quelque chose qui finit par cette lettre."). */
+export function askEndingLine(_content: LetterMonsterContent): SpeechRequest {
+  return fr('monster.askEnding');
 }
 
-/** Canonical model word in `lang` for the given ending letter (first matching food in content). */
+/** Canonical model word in `lang` for the given ending letter (first matching ending-eligible food in content). */
 export function modelWordForEnding(content: LetterMonsterContent, letter: string, lang: Lang): string {
   const upper = letter.toUpperCase();
-  const food = content.foods.find((f) => f.ending[lang].toUpperCase() === upper);
+  const food = endingEligibleFoods(content.foods, lang).find((f) => f.ending[lang].toUpperCase() === upper);
   if (!food) throw new Error(`No food in ${lang} ends with "${letter}"`);
   return food.word[lang];
 }
 
 
-/** French "de" + vowel, œ/æ, or mute h becomes "d'". Leaves "de biscuit" / "de pomme" alone. */
+/**
+ * French "de" + vowel, œ/æ, or mute h becomes "d'" ("d'ananas"). Leaves "de biscuit" / "de pomme" alone, and
+ * "de yoyo": a y before a vowel is a consonant sound, so it does not elide.
+ */
 export function elideFrenchDe(text: string): string {
-  return text.replace(/\bde ([aeiouyæœhàâäéèêëïîôùûüAEIOUYÆŒHÀÂÄÉÈÊËÏÎÔÙÛÜ])/gu, "d'$1");
+  return text.replace(
+    /\bde (?=[aeiouæœhàâäéèêëïîôùûüAEIOUÆŒHÀÂÄÉÈÊËÏÎÔÙÛÜ]|[yY](?![aeiouàâäéèêëïîôùûü]))/gu,
+    "d'",
+  );
 }
 
-/** Learning-language letter + model word ("T... at the end of carrot!" / "T... à la fin de biscuit !"). */
+/** Learning-language letter + model word ("T... at the end of carrot!" / "S... à la fin d'ananas !"). */
 export function endingModelLine(content: LetterMonsterContent, letter: string, lang: Lang): SpeechRequest {
   const upper = letter.toUpperCase();
   const word = modelWordForEnding(content, upper, lang);
@@ -142,9 +137,9 @@ export function endingModelLine(content: LetterMonsterContent, letter: string, l
   };
 }
 
-/** Hebrew word-reading request ("המפלצת רוצה את המילה..."). */
-export function askWordLine(content: LetterMonsterContent): SpeechRequest {
-  return { lineId: 'monster.askWord.he', lang: 'he', text: content.linesHe.askWord };
+/** French word-reading request ("Le monstre veut le mot..."). */
+export function askWordLine(_content: LetterMonsterContent): SpeechRequest {
+  return fr('monster.askWord');
 }
 
 /** Learning-language word that is also written on the sign ("apple!" / "pomme !"). */
@@ -158,7 +153,7 @@ export function wordLine(content: LetterMonsterContent, foodId: string, lang: La
   };
 }
 
-/** Full two-line request sequence (Hebrew prompt, then learning-language key word). */
+/** Full two-line request sequence (French prompt, then the French key word). */
 export function requestLines(
   content: LetterMonsterContent,
   request: MonsterRequest,
@@ -187,20 +182,16 @@ export function foodLine(content: LetterMonsterContent, foodId: string, lang: La
   };
 }
 
-/** Gentle Hebrew retry line when a non-matching food is tapped. */
-export function notThisLine(content: LetterMonsterContent): SpeechRequest {
-  return {
-    lineId: 'monster.notThis.he',
-    lang: 'he',
-    text: content.linesHe.notThis,
-  };
+/** Gentle French retry line when a non-matching food is tapped. */
+export function notThisLine(_content: LetterMonsterContent): SpeechRequest {
+  return fr('monster.notThis');
 }
 
-/** Celebration lines after the monster eats the matching food: food name in `lang`, then `he.praise.0`. */
+/** Celebration lines after the monster eats the matching food: food name in `lang`, then the French praise. */
 export function fedLines(
   content: LetterMonsterContent,
   foodId: string,
   lang: Lang,
 ): [SpeechRequest, SpeechRequest] {
-  return [foodLine(content, foodId, lang), heLine('praise.0')];
+  return [foodLine(content, foodId, lang), fr('lh.praise.0')];
 }

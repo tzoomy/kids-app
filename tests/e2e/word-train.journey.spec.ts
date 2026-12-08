@@ -102,8 +102,8 @@ test.describe('word train', () => {
         async () => {
           const lines = await getSpokenLines(page, spokenBeforeOther);
           return (
-            lines.some((l) => l.lineId === `wordtrain.other.${otherObj.id}.en` && l.lang === 'en') &&
-            lines.some((l) => l.lineId === `wordtrain.load.${targetId}.en` && l.lang === 'en')
+            lines.some((l) => l.lineId === `wordtrain.other.${otherObj.id}.fr` && l.lang === 'fr') &&
+            lines.some((l) => l.lineId === `wordtrain.load.${targetId}.fr` && l.lang === 'fr')
           );
         },
         { timeout: 10_000 },
@@ -126,7 +126,7 @@ test.describe('word train', () => {
       .poll(
         async () => {
           const lines = await getSpokenLines(page, spokenBeforeRight);
-          return lines.some((l) => l.lineId === `wordtrain.name.${targetId}.en` && l.lang === 'en');
+          return lines.some((l) => l.lineId === `wordtrain.name.${targetId}.fr` && l.lang === 'fr');
         },
         { timeout: 10_000 },
       )
@@ -207,23 +207,23 @@ test.describe('word train', () => {
     await expect.poll(() => readStarCount(page), { timeout: 10_000 }).toBe(starsBefore + 1);
   });
 
-  test('[AC-07] @single-orientation load mode (age 2) stays English only even when language setting is French or both; its skill key stays .en', async ({ page }, testInfo) => {
+  test('[AC-07] @single-orientation French-first: load mode (age 2) speaks only French whatever the language setting; its skill key is .fr', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
-    for (const lang of ['fr', 'both'] as const) {
+    for (const lang of ['en', 'fr', 'both'] as const) {
       await enterWorldByTap(page, 'profile-a', 'language-house', 'word-train', {
         beforeEnter: () => seedLanguageSetting(page, lang),
       });
       const loadInfo = await waitForWordTrainReady(page);
       expect(loadInfo.mode).toBe('load');
-      expect(loadInfo.language).toBe('en');
-      expect(loadInfo.skillKey.endsWith('.en')).toBe(true);
+      expect(loadInfo.language).toBe('fr');
+      expect(loadInfo.skillKey.endsWith('.fr')).toBe(true);
 
       await expect
         .poll(
           async () => {
             const lines = await getSpokenLines(page);
-            return lines.some((l) => l.lineId.startsWith('wordtrain.load.') && l.lang === 'en');
+            return lines.some((l) => l.lineId.startsWith('wordtrain.load.') && l.lang === 'fr');
           },
           { timeout: 10_000 },
         )
@@ -232,11 +232,7 @@ test.describe('word train', () => {
       const wordTrainLines = (await getSpokenLines(page)).filter((l) => l.lineId.startsWith('wordtrain.'));
       expect(wordTrainLines.length).toBeGreaterThan(0);
       for (const line of wordTrainLines) {
-        if (line.lineId.startsWith('wordtrain.intro.') || line.lineId.startsWith('wordtrain.praise.')) {
-          expect(line.lang, `${lang}: ${line.lineId}`).toBe('he');
-        } else {
-          expect(line.lang, `${lang}: ${line.lineId}`).toBe('en');
-        }
+        expect(line.lang, `${lang}: ${line.lineId}`).toBe('fr');
       }
     }
   });
@@ -279,14 +275,14 @@ test.describe('word train', () => {
     test.setTimeout(60_000);
     await enterWorldByTap(page, 'profile-b', 'language-house', 'word-train', {
       beforeEnter: async () => {
-        await seedLanguageSetting(page, 'en');
+        await seedLanguageSetting(page, 'en'); // English is dropped: the round is still French
         await seedWordTrainLevel(page, 6);
       },
     });
     let info = await waitForWordTrainReady(page);
     expect(info.level).toBe(6);
     expect(info.mode).toBe('spell');
-    expect(info.language).toBe('en');
+    expect(info.language).toBe('fr');
     expect(info.slots).toHaveLength(5);
     expect(info.tiles).toHaveLength(6);
     expect(info.word).toHaveLength(5);
@@ -306,7 +302,7 @@ test.describe('word train', () => {
     await expect.poll(() => readStarCount(page), { timeout: 12_000 }).toBe(starsBefore + 1);
   });
 
-  test('[AC-13] @single-orientation French setting at L7 speaks the French intro, spell line and French letter names; skill key is .fr', async ({ page }, testInfo) => {
+  test('[AC-13] @single-orientation L7 speaks the French intro, spell line and French letter names; skill key is .fr', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(60_000);
     await enterWorldByTap(page, 'profile-b', 'language-house', 'word-train', {
@@ -329,7 +325,7 @@ test.describe('word train', () => {
         async () => {
           const lines = await getSpokenLines(page);
           return (
-            lines.some((l) => l.lineId === 'wordtrain.intro.spell.fr.he' && l.lang === 'he') &&
+            lines.some((l) => l.lineId === 'wordtrain.introSpell.fr' && l.lang === 'fr') &&
             lines.some((l) => l.lineId === `wordtrain.spell.${wordId}.fr` && l.lang === 'fr')
           );
         },

@@ -1,10 +1,26 @@
-// Workshop levels L1-L4, data-driven (docs/specs/workshop-l2-l4.md AC-10..AC-14). Real taps and real pointer drags only; the ?e2e=1 hooks read state
+// Workshop levels, data-driven (docs/specs/workshop-l2-l4.md AC-10..AC-14). Real taps and real pointer drags only; the ?e2e=1 hooks read state
 // (getMysteryEggInfo, getSpokenLines, getActiveScenes) or seed the persisted resume level (seedMysteryEggProgress) before the hub is
 // entered again by taps. Every level is entered from the Workshop hub, never through goToScreen; ?level=N is only checked as a preview.
+import { readdirSync, readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { enterHomeByTap, getActiveScenes, getSpokenLines, waitForScene, type PageRect } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
+
+// Every registered level, read from the configs on disk (the e2e runner cannot evaluate Vite's import.meta.glob).
+interface LevelConfig {
+  id: number;
+  solutions: Array<Record<string, { part: string; variant?: string }>>;
+  decor: { scene: { tray: Array<{ id: string; kind: string; startFlipped?: boolean }> } };
+}
+const LEVELS_DIR = new URL('../../src/content/workshop-levels/', import.meta.url);
+const LEVEL_CONFIGS = readdirSync(LEVELS_DIR)
+  .filter((f) => /^l\d+\.json$/.test(f))
+  .map((f) => JSON.parse(readFileSync(new URL(f, LEVELS_DIR), 'utf8')) as LevelConfig)
+  .sort((a, b) => a.id - b.id);
+const LAST_LEVEL = LEVEL_CONFIGS[LEVEL_CONFIGS.length - 1].id;
+/** The levels after the hand-written L1-L4 steps of the journey: played from their own config. */
+const LATER_LEVELS = LEVEL_CONFIGS.filter((c) => c.id > 4);
 
 function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
   if (testInfo.project.name !== LANDSCAPE) test.skip();
@@ -67,7 +83,7 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
 /** Page px of a board point (the board is 1280x800, letterboxed in the canvas): from two socket rects of the snapshot. */
 async function boardToPage(page: Page, board: { x: number; y: number }): Promise<{ x: number; y: number }> {
   return page.evaluate(({ x, y }) => {
-    const canvas = document.querySelector('canvas') as HTMLCanvasElement;
+    const canvas = document.querySelector('#game-root canvas') as HTMLCanvasElement;
     const r = canvas.getBoundingClientRect();
     const s = Math.min(r.width / 1280, r.height / 800);
     return { x: r.left + (r.width - 1280 * s) / 2 + x * s, y: r.top + (r.height - 800 * s) / 2 + y * s };
@@ -79,6 +95,22 @@ async function dragPartToSocket(page: Page, partId: string, socketId: string): P
   const i = await waitInfo(page, (x) => x.phase === 'build' && Boolean(x.rects[`part-${partId}`]) && Boolean(x.rects[`socket-${socketId}`]), `part-${partId} / socket-${socketId} never appeared`);
   await drag(page, centre(i.rects[`part-${partId}`] as PageRect), centre(i.rects[`socket-${socketId}`] as PageRect));
   return waitInfo(page, (x) => x.parts?.find((p) => p.id === partId)?.socketId === socketId, `${partId} did not land in ${socketId}`);
+}
+
+/** Places a level's first official solution by drags, with a flip tap when the part arrives the other way. Socket placements only. */
+async function placeSolution(page: Page, level: LevelConfig): Promise<void> {
+  const used = new Set<string>();
+  for (const [socketId, want] of Object.entries(level.solutions[0])) {
+    const free = level.decor.scene.tray.filter((t) => t.kind === want.part && !used.has(t.id));
+    const part = free.find((t) => Boolean(t.startFlipped) === (want.variant === 'down-left')) ?? free[0];
+    expect(part, `L${String(level.id)}: no tray part for ${want.part} in ${socketId}`).toBeDefined();
+    used.add(part.id);
+    const placed = await dragPartToSocket(page, part.id, socketId);
+    if (want.variant && placed.placement?.[socketId]?.variant !== want.variant) {
+      await tap(page, `part-${part.id}`);
+      await waitInfo(page, (i) => i.placement?.[socketId]?.variant === want.variant, `the tap did not flip ${part.id}`);
+    }
+  }
 }
 
 async function hubReady(page: Page): Promise<Info> {
@@ -144,10 +176,10 @@ async function playAndFail(page: Page, failedRuns: number): Promise<Info> {
 
 const spoken = async (page: Page): Promise<string[]> => (await getSpokenLines(page)).map((l) => l.lineId);
 
-test.describe('workshop L2-L4 pack', () => {
-  test('[AC-10] @single-orientation journey by taps: L1 (ramp to S1) -> L2 (↘ ramp to S1) -> L3 (ramp to A, flipped by a tap) -> L4 (plank on P1) -> the end screen; each win moves the resume level and a reload resumes there', async ({ page }, testInfo) => {
+test.describe('workshop level pack', () => {
+  test('[AC-10] @single-orientation journey by taps: L1 (ramp to S1) -> L2 (↘ ramp to S1) -> L3 (ramp to A, flipped by a tap) -> L4 (plank on P1) -> every later level (its config solution) -> the end screen; each win moves the resume level and a reload resumes there', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
-    test.setTimeout(300_000);
+    test.setTimeout(300_000 + 60_000 * LATER_LEVELS.length);
     await enterHomeByTap(page, 'profile-a');
     expect((await hubReady(page)).map?.workshopLevel).toBe(1);
 
@@ -182,10 +214,17 @@ test.describe('workshop L2-L4 pack', () => {
     await playAndWin(page);
     await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-fr-ws-l04-colis');
 
-    // A win of the last level finishes the Workshop: the hub (also after a reload) opens the "you finished" end screen, never L4
-    // again; its home button goes back to the hub.
-    await resumeAfterWin(page, 4, 'WorkshopFinishedScene');
-    expect(await getActiveScenes(page)).not.toContain('WorkshopL4Scene');
+    // Any level registered after L4, in order.
+    for (const level of LATER_LEVELS) {
+      await resumeAfterWin(page, level.id, `WorkshopL${String(level.id)}Scene`);
+      await placeSolution(page, level);
+      await playAndWin(page);
+    }
+
+    // A win of the last level finishes the Workshop: the hub (also after a reload) opens the "you finished" end screen, never that
+    // level again; its home button goes back to the hub.
+    await resumeAfterWin(page, LAST_LEVEL, 'WorkshopFinishedScene');
+    expect(await getActiveScenes(page)).not.toContain(`WorkshopL${String(LAST_LEVEL)}Scene`);
     // The end screen keeps the HUD-sized home (58 CSS px, not a big top-centre disc) and shows a Play pill (>= 60 CSS px tall) to replay.
     const fin = await waitInfo(page, (i) => Boolean(i.rects.homeBtn && i.rects.playBtn), 'the end screen shows no home and Play');
     expect([Math.round(fin.rects.homeBtn?.width ?? 0), (fin.rects.playBtn?.height ?? 0) >= 59]).toEqual([58, true]);

@@ -8,7 +8,7 @@ import { Juice } from '../../anim/juice';
 import { transitionTo } from '../../anim/transitions';
 import { popIn, wait } from '../../anim/tweens';
 import { glowInstrument, pulseInstrumentGlow, tapInstrument } from '../../anim/worldMotion';
-import { instrumentArtKey, fxArtKey, sceneArtKey, keyForUrl } from '../../anim/artRegistry';
+import { instrumentArtKey, fxArtKey, sceneArtKey } from '../../anim/artRegistry';
 import { setAppScreen } from '../../pwa';
 import type { Lang } from '../templates/choiceServe';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
@@ -25,7 +25,8 @@ import {
 } from './orchestraGame';
 import { computeOrchestraLayout, computeReverseBadge, type OrchestraLayout } from './orchestraLayout';
 import { OrchestraSounds } from './orchestraSounds';
-import { homeGameHintLang, homeGameHintRequest } from '../homeGameHint';
+import { homeGameHintRequest } from '../homeGameHint';
+import { FRENCH_ONLY, fr } from '../languageHouse/frenchLines';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
 import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
 
@@ -95,7 +96,7 @@ export class OrchestraScene extends Phaser.Scene {
   private trialToken = 0;
   private hintTimer?: Phaser.Time.TimerEvent;
   private visibilityHandler?: () => void;
-  /** The Hebrew reverse-rule line plays before the first reverse pattern of a visit. */
+  /** The French reverse-rule line plays before the first reverse pattern of a visit. */
   private reverseIntroPending = true;
   /** Reverse levels: the "backwards" badge and its note dots. */
   private reverseBadge?: Phaser.GameObjects.Container;
@@ -165,9 +166,9 @@ export class OrchestraScene extends Phaser.Scene {
       litDots: this.litDots,
       expectedIndex: this.echoIndex,
       instrumentCenters: this.views.map((v) => ({ x: v.root.x, y: v.root.y, id: v.id })),
-      level: this.skills.level(this.roundLang ?? 'en'),
+      level: this.skills.level(this.roundLang ?? FRENCH_ONLY),
       support: this.trial.support,
-      language: this.roundLang ?? 'en',
+      language: this.roundLang ?? FRENCH_ONLY,
       ready: this.ready,
       phase: this.phase,
     };
@@ -229,11 +230,11 @@ export class OrchestraScene extends Phaser.Scene {
     const seq = ++this.speakSeq;
     this.session.reportListening(true);
     void this.context.audio
-      .play(homeGameHintRequest('orchestra', homeGameHintLang(this.context.languageSetting()), { lineId: 'orchestra.help.he', lang: 'he', text: this.content.helpTextHe }))
+      .play(homeGameHintRequest('orchestra', FRENCH_ONLY, fr('orchestra.help')))
       .finally(() => {
         if (seq === this.speakSeq) this.session.reportListening(false);
       });
-    this.context.shell.showHelp(this.content.helpTextHe, () => {
+    this.context.shell.showHelp(fr('orchestra.help').text, () => {
       this.helpOpen = false;
       this.session.reportInteraction();
       // Drop a hint still waiting behind in-game VO, or stop the help line if it already started.
@@ -250,7 +251,7 @@ export class OrchestraScene extends Phaser.Scene {
     this.echoIndex = 0;
     this.session.reportCelebrating(false);
 
-    const lang = nextRoundLanguage(this.roundLang, this.skills.atRoundBoundary(this.roundLang ?? 'en'), this.context.languageSetting());
+    const lang = nextRoundLanguage(this.roundLang, this.skills.atRoundBoundary(this.roundLang ?? FRENCH_ONLY), FRENCH_ONLY);
     this.roundLang = lang;
     const levelNumber = this.skills.level(lang);
     const trial = buildTrial(orchestraLevers(this.content.adaptive.levels[levelNumber - 1]));
@@ -284,7 +285,7 @@ export class OrchestraScene extends Phaser.Scene {
     this.litDots = 0;
 
     this.layout = computeOrchestraLayout(this.scale.width, this.scale.height, choiceCount);
-    const bgKey = keyForUrl(`art/scenes/kitchen/${this.layout.backgroundKey}.svg`) ?? sceneArtKey('kitchen', this.layout.backgroundKey);
+    const bgKey = sceneArtKey('kitchen', this.layout.backgroundKey);
     this.bg = this.add
       .image(this.scale.width / 2, this.scale.height / 2, bgKey ?? '')
       .setDisplaySize(this.scale.width, this.scale.height)
@@ -349,7 +350,7 @@ export class OrchestraScene extends Phaser.Scene {
   private async playPattern(token: number, speed: number, support: OrchestraSupport, announce = true): Promise<void> {
     const trial = this.trial;
     if (!trial) return;
-    const lang = this.roundLang ?? 'en';
+    const lang = this.roundLang ?? FRENCH_ONLY;
     this.phase = 'listen';
     this.ready = false;
     this.clearGlows();
@@ -363,9 +364,9 @@ export class OrchestraScene extends Phaser.Scene {
           ? { lineId: `orchestra.reverse.listen.${lang}`, lang, text: reverse.listenPrompt[lang] }
           : { lineId: `orchestra.listen.${lang}`, lang, text: this.content.listenPrompt[lang] };
       if (reverse && this.reverseIntroPending) {
-        // Before the first backwards pattern of a visit, a Hebrew line explains the new rule.
+        // Before the first backwards pattern of a visit, a French line explains the new rule.
         this.reverseIntroPending = false;
-        await this.context.audio.play({ lineId: 'orchestra.reverse.he', lang: 'he', text: reverse.introHe });
+        await this.context.audio.play(fr('orchestra.reverse'));
         if (token !== this.trialToken) return;
       }
       await this.context.audio.play(prompt);
@@ -435,7 +436,7 @@ export class OrchestraScene extends Phaser.Scene {
     const trial = this.trial;
     if (!trial || !canReplay({ hasRound: true, done: this.phase === 'celebrate', ready: this.ready && this.phase === 'echo', helpOpen: this.helpOpen })) return;
     this.session.reportInteraction();
-    const lang = this.roundLang ?? 'en';
+    const lang = this.roundLang ?? FRENCH_ONLY;
     const request =
       trial.sequence.length === 1
         ? this.promptFor(trial.sequence[0], lang)
@@ -457,7 +458,7 @@ export class OrchestraScene extends Phaser.Scene {
 
   private promptFor(id: OrchestraInstrumentId, lang: Lang) {
     const inst = this.content.instruments.find((i) => i.id === id);
-    const text = inst?.prompts[lang] ?? `Play the ${id}!`;
+    const text = inst?.prompts[lang] ?? `Joue sur ${id} !`;
     return { lineId: `orchestra.play.${id}.${lang}`, lang, text };
   }
 
@@ -501,7 +502,7 @@ export class OrchestraScene extends Phaser.Scene {
         }
       });
     }
-    const lang = this.roundLang ?? 'en';
+    const lang = this.roundLang ?? FRENCH_ONLY;
     void this.context.audio.play(this.promptFor(next, lang));
   }
 
@@ -527,7 +528,7 @@ export class OrchestraScene extends Phaser.Scene {
       });
     });
     this.context.shell.updateRestaurantChrome({ starCount: state.stars });
-    const lang = this.roundLang ?? 'en';
+    const lang = this.roundLang ?? FRENCH_ONLY;
     const lines = this.content.thanks[lang];
     const thanks = lines[Math.floor(Math.random() * lines.length)] ?? lines[0];
     const speech = this.context.audio.play({ lineId: `orchestra.thanks.${lang}.${lines.indexOf(thanks)}`, lang, text: thanks });
@@ -546,7 +547,7 @@ export class OrchestraScene extends Phaser.Scene {
     if (recorded && this.roundLang) this.skills.record(this.roundLang, recorded);
     void this.chef?.hmm();
     this.context.sfx.hint();
-    const lang = this.roundLang ?? 'en';
+    const lang = this.roundLang ?? FRENCH_ONLY;
     const text = this.content.retryPrompt[lang];
     const seq = ++this.speakSeq;
     this.session.reportListening(true);

@@ -11,8 +11,9 @@ Usage (from the repo root, with GEMINI_API_KEY in the environment):
   (Hebrew guidance), and the decided Kitchen Orchestra French pan line
   (orchestra.play.pan.fr = "Joue sur la poêle !"), plus every game line in
   scripts/tts/game-lines.json (generated from the games' own line builders by
-  tests/unit/gameVoiceLines.test.ts; lines with the same language and text share one clip),
-  plus Memory card names in French from src/content/memory-pairs.json (memory.{item}.fr).
+  tests/unit/gameVoiceLines.test.ts; lines with the same language and text share one clip).
+  Memory lines (memory.{item}.fr / .he and memory.{pairId}.relation.fr) come from there too:
+  game-lines.json is their single source, so each id is emitted exactly once.
 - French lines that still need a clip are ordered by scripts/tts/fr-queue.json
   (picnic asks, sorting, memory names, restaurant gaps, then the rest). Rebuild the
   queue with --refresh-queue. Use --lang fr to request only French clips.
@@ -71,7 +72,6 @@ HE_LINES = ROOT / "src/content/voice-lines-he.json"
 MANIFEST = ROOT / "src/content/audio-manifest.json"
 HASHES = ROOT / "src/content/audio-text-hashes.json"
 GAME_LINES = ROOT / "scripts/tts/game-lines.json"
-MEMORY_PAIRS = ROOT / "src/content/memory-pairs.json"
 QUEUE = ROOT / "scripts/tts/fr-queue.json"
 AUDIO_DIR = ROOT / "public/audio"
 RAW_DIR = Path(os.environ.get("VOICE_RAW_DIR", ROOT.parent / "voice-p1" / "raw"))
@@ -183,7 +183,6 @@ def collect_lines() -> list[dict]:
         lines.append({"id": f"he.{key}", "lang": "he", "text": text, "path": f"audio/he/{slug}.mp3"})
     lines.append(dict(POELE_LINE))
     lines.extend(game_lines(lines))
-    lines.extend(memory_lines(lines))
     return lines
 
 
@@ -217,48 +216,6 @@ def game_lines(existing: list[dict]) -> list[dict]:
             by_text[key] = path
             used_paths.add(path)
         out.append({"id": g["id"], "lang": g["lang"], "text": g["text"], "path": path, "game": g["game"], "combo": bool(g.get("combo"))})
-    return out
-
-
-def memory_lines(existing: list[dict]) -> list[dict]:
-    """French Memory card names from memory-pairs.json (texts already on main).
-
-    The game asks for memory.{itemId}.fr (and the Hebrew twin, which is not recorded
-    here). Lines with the same French text share one clip. Hebrew Memory names stay
-    on device TTS; Bip's Hebrew help is owned by other lanes.
-    """
-    if not MEMORY_PAIRS.exists():
-        return []
-    data = json.loads(MEMORY_PAIRS.read_text(encoding="utf-8"))
-    by_text = {(l["lang"], l["text"]): l["path"] for l in existing}
-    used_paths = {l["path"] for l in existing}
-    out: list[dict] = []
-    # Ids already listed in game-lines.json (which now carries the Memory lines) are not added twice.
-    seen_ids: set[str] = set()
-    listed = {l["id"] for l in existing}
-    for pair in data.get("pairs") or []:
-        for face in pair.get("faces") or []:
-            item_id = face.get("id")
-            text = (face.get("fr") or "").strip()
-            if not item_id or not text or item_id in seen_ids or f"memory.{item_id}.fr" in listed:
-                continue
-            seen_ids.add(item_id)
-            line_id = f"memory.{item_id}.fr"
-            key = ("fr", text)
-            path = by_text.get(key)
-            if path is None:
-                path = f"audio/fr/{game_slug(line_id, 'fr')}.mp3"
-                if path in used_paths:
-                    raise RuntimeError(f"clip path collision for {line_id}: {path}")
-                by_text[key] = path
-                used_paths.add(path)
-            out.append({
-                "id": line_id,
-                "lang": "fr",
-                "text": text,
-                "path": path,
-                "game": "memory-game",
-            })
     return out
 
 

@@ -1,26 +1,24 @@
-// Colouring Time background craft props: measures each `deco-*` group of a background SVG (viewBox units).
-// Desk planks, seams and grain carry no `deco-` id, so they are never reported. DOM-dependent; no Phaser.
+// Colouring Time background craft props: the box of each prop drawn in the background WebP, in game units of the
+// base canvas (1280x800 landscape, 800x1280 portrait; the art is 16:10 and stretched to the canvas). The wood planks
+// carry no prop, so they are never reported. Measured from public/art/scenes/leisure-colouring/bg-*.webp with a few
+// px of slack; re-measure when the art changes. Pure data, no Phaser and no DOM.
 import type { VuRect } from './pageGeometry';
 
-/** Half the thickest prop outline (4) plus 1 unit of slack: getBBox ignores strokes. */
-const STROKE_PAD = 3;
+export type DecorationList = ReadonlyArray<{ id: string; rect: VuRect }>;
 
-export function measureDecorations(svgText: string): Array<{ id: string; rect: VuRect }> {
-  const host = document.createElement('div');
-  host.style.cssText = 'position:absolute;left:-9999px;top:0;width:0;height:0;overflow:hidden;visibility:hidden';
-  host.innerHTML = svgText;
-  document.body.appendChild(host);
-  try {
-    const out: Array<{ id: string; rect: VuRect }> = [];
-    for (const node of host.querySelectorAll<SVGGraphicsElement>('g[id^="deco-"]')) {
-      const b = node.getBBox();
-      out.push({
-        id: node.id,
-        rect: { x: b.x - STROKE_PAD, y: b.y - STROKE_PAD, width: b.width + 2 * STROKE_PAD, height: b.height + 2 * STROKE_PAD },
-      });
-    }
-    return out;
-  } finally {
-    host.remove();
-  }
-}
+export const BACKGROUND_DECORATIONS: Readonly<Record<'leisure-colouring-bg-landscape' | 'leisure-colouring-bg-portrait', DecorationList>> = {
+  'leisure-colouring-bg-landscape': [
+    { id: 'deco-crayons', rect: { x: 90, y: 276, width: 144, height: 114 } },
+    { id: 'deco-eraser', rect: { x: 53, y: 416, width: 83, height: 67 } },
+    { id: 'deco-pencil-cup', rect: { x: 182, y: 408, width: 101, height: 139 } },
+    { id: 'deco-palette', rect: { x: 16, y: 549, width: 224, height: 248 } },
+    { id: 'deco-sparkle-1', rect: { x: 146, y: 211, width: 33, height: 45 } },
+    { id: 'deco-sparkle-2', rect: { x: 46, y: 520, width: 16, height: 18 } },
+  ],
+  'leisure-colouring-bg-portrait': [
+    { id: 'deco-crayons', rect: { x: 24, y: 898, width: 165, height: 108 } },
+    { id: 'deco-eraser', rect: { x: 600, y: 902, width: 46, height: 46 } },
+    { id: 'deco-palette', rect: { x: 590, y: 883, width: 197, height: 136 } },
+    { id: 'deco-sparkle-1', rect: { x: 760, y: 885, width: 19, height: 19 } },
+  ],
+};

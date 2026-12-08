@@ -1,10 +1,10 @@
 {
   "_comment": "Prioritized French TTS queue for the French-first work. Lists FR lines whose text is already on main but have no current clip. Resume with: python scripts/tts/generate_voice.py --lang fr --max-requests 8 (requires GEMINI_API_KEY; stops on 429; never use a paid key). Rebuild with --refresh-queue after new texts land on main. See scripts/tts/README.md.",
-  "updated": "2026-12-07T12:58:30+0200",
+  "updated": "2026-12-08T16:17:55+0200",
   "totals": {
-    "pending": 572,
+    "pending": 636,
     "byGroup": {
-      "other": 308,
+      "other": 372,
       "combo-rest": 264
     }
   },
@@ -128,6 +128,76 @@
       "status": "pending"
     },
     {
+      "id": "lh.leisure.earned.fr",
+      "lang": "fr",
+      "text": "Tu as gagné encore du temps pour jouer !",
+      "path": "audio/fr/lh-leisure-earned.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "lh.praise.1.fr",
+      "lang": "fr",
+      "text": "Quel beau travail !",
+      "path": "audio/fr/lh-praise-1.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "lh.praise.2.fr",
+      "lang": "fr",
+      "text": "Super ! Tu as très bien joué !",
+      "path": "audio/fr/lh-praise-2.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "lh.retry.0.fr",
+      "lang": "fr",
+      "text": "Presque ! On écoute encore.",
+      "path": "audio/fr/lh-retry-0.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "lh.retry.1.fr",
+      "lang": "fr",
+      "text": "Hmm, ce n'est pas ça. On réessaie ?",
+      "path": "audio/fr/lh-retry-1.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "lh.retry.2.fr",
+      "lang": "fr",
+      "text": "Ce n'est pas grave ! Écoute bien et essaie encore.",
+      "path": "audio/fr/lh-retry-2.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending",
+      "sharedIds": [
+        "lh.retry.2.fr",
+        "nature.retry.2.fr"
+      ]
+    },
+    {
       "id": "magnet.help.fr",
       "lang": "fr",
       "text": "Fais glisser l'aimant vers les objets sur la table pour découvrir ce qui colle. Dans le jardin des grands, on devine d'abord, puis on vérifie.",
@@ -177,6 +247,127 @@
       "text": "vis",
       "path": "audio/fr/magnet-word-screw.mp3",
       "game": "magic-magnet",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askColor.blue.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose de bleu.",
+      "path": "audio/fr/monster-ask-color-blue.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askColor.brown.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose de marron.",
+      "path": "audio/fr/monster-ask-color-brown.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askColor.green.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose de vert.",
+      "path": "audio/fr/monster-ask-color-green.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askColor.orange.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose d'orange.",
+      "path": "audio/fr/monster-ask-color-orange.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askColor.purple.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose de violet.",
+      "path": "audio/fr/monster-ask-color-purple.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askColor.red.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose de rouge.",
+      "path": "audio/fr/monster-ask-color-red.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askColor.white.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose de blanc.",
+      "path": "audio/fr/monster-ask-color-white.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askColor.yellow.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose de jaune.",
+      "path": "audio/fr/monster-ask-color-yellow.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askEnding.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose qui finit par cette lettre.",
+      "path": "audio/fr/monster-ask-ending.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askLetter.fr",
+      "lang": "fr",
+      "text": "Le monstre veut quelque chose qui commence par cette lettre.",
+      "path": "audio/fr/monster-ask-letter.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.askWord.fr",
+      "lang": "fr",
+      "text": "Le monstre veut le mot...",
+      "path": "audio/fr/monster-ask-word.mp3",
+      "game": "language-house",
       "priority": 80,
       "group": "other",
       "combo": false,
@@ -271,10 +462,10 @@
       "status": "pending"
     },
     {
-      "id": "monster.ending.E.fr",
+      "id": "monster.ending.A.fr",
       "lang": "fr",
-      "text": "E... à la fin de pomme !",
-      "path": "audio/fr/monster-ending-e.mp3",
+      "text": "A... à la fin de pizza !",
+      "path": "audio/fr/monster-ending-a.mp3",
       "game": "letter-monster",
       "priority": 80,
       "group": "other",
@@ -304,10 +495,10 @@
       "status": "pending"
     },
     {
-      "id": "monster.ending.N.fr",
+      "id": "monster.ending.L.fr",
       "lang": "fr",
-      "text": "N... à la fin de raisin !",
-      "path": "audio/fr/monster-ending-n.mp3",
+      "text": "L... à la fin de miel !",
+      "path": "audio/fr/monster-ending-l.mp3",
       "game": "letter-monster",
       "priority": 80,
       "group": "other",
@@ -315,10 +506,10 @@
       "status": "pending"
     },
     {
-      "id": "monster.ending.T.fr",
+      "id": "monster.ending.S.fr",
       "lang": "fr",
-      "text": "T... à la fin de biscuit !",
-      "path": "audio/fr/monster-ending-t.mp3",
+      "text": "S... à la fin d'ananas !",
+      "path": "audio/fr/monster-ending-s.mp3",
       "game": "letter-monster",
       "priority": 80,
       "group": "other",
@@ -392,6 +583,17 @@
       "status": "pending"
     },
     {
+      "id": "monster.food.corn.fr",
+      "lang": "fr",
+      "text": "Du maïs !",
+      "path": "audio/fr/monster-food-corn.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
       "id": "monster.food.egg.fr",
       "lang": "fr",
       "text": "Un œuf !",
@@ -425,6 +627,28 @@
       "status": "pending"
     },
     {
+      "id": "monster.food.honey.fr",
+      "lang": "fr",
+      "text": "Du miel !",
+      "path": "audio/fr/monster-food-honey.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.food.kiwi.fr",
+      "lang": "fr",
+      "text": "Un kiwi !",
+      "path": "audio/fr/monster-food-kiwi.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
       "id": "monster.food.orange.fr",
       "lang": "fr",
       "text": "Une orange !",
@@ -447,10 +671,65 @@
       "status": "pending"
     },
     {
+      "id": "monster.food.pineapple.fr",
+      "lang": "fr",
+      "text": "Un ananas !",
+      "path": "audio/fr/monster-food-pineapple.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.food.pizza.fr",
+      "lang": "fr",
+      "text": "Une pizza !",
+      "path": "audio/fr/monster-food-pizza.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
       "id": "monster.food.strawberry.fr",
       "lang": "fr",
       "text": "Une fraise !",
       "path": "audio/fr/monster-food-strawberry.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.help.fr",
+      "lang": "fr",
+      "text": "Le monstre demande à manger : une couleur, la première lettre, la dernière lettre ou un mot écrit. Écoute et choisis le bon aliment. Tu peux toucher le monstre pour réécouter.",
+      "path": "audio/fr/monster-help.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.intro.fr",
+      "lang": "fr",
+      "text": "Le monstre a faim ! Donnons-lui à manger.",
+      "path": "audio/fr/monster-intro.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.letter.A.fr",
+      "lang": "fr",
+      "text": "A... comme ananas !",
+      "path": "audio/fr/monster-letter-a.mp3",
       "game": "letter-monster",
       "priority": 80,
       "group": "other",
@@ -491,6 +770,28 @@
       "status": "pending"
     },
     {
+      "id": "monster.letter.K.fr",
+      "lang": "fr",
+      "text": "K... comme kiwi !",
+      "path": "audio/fr/monster-letter-k.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.letter.M.fr",
+      "lang": "fr",
+      "text": "M... comme miel !",
+      "path": "audio/fr/monster-letter-m.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
       "id": "monster.letter.O.fr",
       "lang": "fr",
       "text": "O... comme orange !",
@@ -524,6 +825,17 @@
       "status": "pending"
     },
     {
+      "id": "monster.notThis.fr",
+      "lang": "fr",
+      "text": "Hmm, pas celui-là. On réessaie ?",
+      "path": "audio/fr/monster-not-this.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
       "id": "monster.word.apple.fr",
       "lang": "fr",
       "text": "pomme !",
@@ -539,6 +851,17 @@
       "lang": "fr",
       "text": "banane !",
       "path": "audio/fr/monster-word-banana.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.word.corn.fr",
+      "lang": "fr",
+      "text": "maïs !",
+      "path": "audio/fr/monster-word-corn.mp3",
       "game": "letter-monster",
       "priority": 80,
       "group": "other",
@@ -568,6 +891,28 @@
       "status": "pending"
     },
     {
+      "id": "monster.word.honey.fr",
+      "lang": "fr",
+      "text": "miel !",
+      "path": "audio/fr/monster-word-honey.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.word.kiwi.fr",
+      "lang": "fr",
+      "text": "kiwi !",
+      "path": "audio/fr/monster-word-kiwi.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
       "id": "monster.word.orange.fr",
       "lang": "fr",
       "text": "orange !",
@@ -583,6 +928,28 @@
       "lang": "fr",
       "text": "poire !",
       "path": "audio/fr/monster-word-pear.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.word.pineapple.fr",
+      "lang": "fr",
+      "text": "ananas !",
+      "path": "audio/fr/monster-word-pineapple.mp3",
+      "game": "letter-monster",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "monster.word.pizza.fr",
+      "lang": "fr",
+      "text": "pizza !",
+      "path": "audio/fr/monster-word-pizza.mp3",
       "game": "letter-monster",
       "priority": 80,
       "group": "other",
@@ -634,11 +1001,22 @@
       "status": "pending"
     },
     {
-      "id": "nature.retry.2.fr",
+      "id": "orchestra.help.fr",
       "lang": "fr",
-      "text": "Ce n'est pas grave ! Écoute bien et essaie encore.",
-      "path": "audio/fr/nature-retry-2.mp3",
-      "game": "who-is-hiding",
+      "text": "Le chef joue une petite musique. Écoute, puis touche les instruments dans le même ordre. Tu peux aussi jouer comme tu veux : ce n'est pas grave si tu te trompes !",
+      "path": "audio/fr/orchestra-help.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "orchestra.reverse.fr",
+      "lang": "fr",
+      "text": "Maintenant, on joue à l'envers ! Écoute le chef, puis joue du dernier son jusqu'au premier.",
+      "path": "audio/fr/orchestra-reverse.mp3",
+      "game": "language-house",
       "priority": 80,
       "group": "other",
       "combo": false,
@@ -859,6 +1237,28 @@
       "text": "Bravo ! Maintenant, essayons de faire du violet.",
       "path": "audio/fr/potion-try-again-purple.mp3",
       "game": "potion-lab",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "restaurant.help.fr",
+      "lang": "fr",
+      "text": "L'animal demande à manger. Écoute, puis choisis la bonne assiette. Tu peux toucher l'animal pour réécouter.",
+      "path": "audio/fr/restaurant-help.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "restaurant.intro.fr",
+      "lang": "fr",
+      "text": "Bienvenue au restaurant des animaux ! Les animaux ont faim. Écoute ce qu'ils demandent, et choisis la bonne assiette.",
+      "path": "audio/fr/restaurant-intro.mp3",
+      "game": "language-house",
       "priority": 80,
       "group": "other",
       "combo": false,
@@ -1208,7 +1608,7 @@
     {
       "id": "sinkFloat.help.fr",
       "lang": "fr",
-      "text": "Choisis un objet et lâche-le dans l'eau pour découvrir s'il flotte ou s'il coule. Dans le jardin des grands, on devine d'abord s'il va flotter ou couler.",
+      "text": "Touche un objet. Devine s'il flotte ou s'il coule, puis regarde-le tomber dans l'eau.",
       "path": "audio/fr/sink-float-help.mp3",
       "game": "sink-or-float",
       "priority": 80,
@@ -1404,6 +1804,39 @@
       "status": "pending"
     },
     {
+      "id": "suitcase.closed.fr",
+      "lang": "fr",
+      "text": "La valise est prête ! En route pour le voyage !",
+      "path": "audio/fr/suitcase-closed.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "suitcase.help.fr",
+      "lang": "fr",
+      "text": "Écoute ce qu'il faut ranger, puis touche le bon objet pour le mettre dans la valise.",
+      "path": "audio/fr/suitcase-help.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "suitcase.intro.fr",
+      "lang": "fr",
+      "text": "Faisons la valise pour le voyage !",
+      "path": "audio/fr/suitcase-intro.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
       "id": "suitcase.name.ball-blue.fr",
       "lang": "fr",
       "text": "Le ballon bleu !",
@@ -1456,7 +1889,11 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "pending"
+      "status": "pending",
+      "sharedIds": [
+        "suitcase.name.book.fr",
+        "wordtrain.name.book.fr"
+      ]
     },
     {
       "id": "suitcase.name.bottle.fr",
@@ -1555,7 +1992,11 @@
       "priority": 80,
       "group": "other",
       "combo": false,
-      "status": "pending"
+      "status": "pending",
+      "sharedIds": [
+        "suitcase.name.hat.fr",
+        "wordtrain.name.hat.fr"
+      ]
     },
     {
       "id": "suitcase.name.shirt-blue.fr",
@@ -2636,6 +3077,39 @@
       "status": "pending"
     },
     {
+      "id": "wordtrain.help.fr",
+      "lang": "fr",
+      "text": "Écoute le mot, puis mets le bon objet dans le train. Avec les lettres, tu peux aussi construire des mots.",
+      "path": "audio/fr/wordtrain-help.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.introLoad.fr",
+      "lang": "fr",
+      "text": "Chargeons le train !",
+      "path": "audio/fr/wordtrain-intro-load.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.introSpell.fr",
+      "lang": "fr",
+      "text": "Construisons un mot !",
+      "path": "audio/fr/wordtrain-intro-spell.mp3",
+      "game": "language-house",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
       "id": "wordtrain.letter.a.fr",
       "lang": "fr",
       "text": "a",
@@ -2915,6 +3389,248 @@
       "lang": "fr",
       "text": "zède",
       "path": "audio/fr/wordtrain-letter-z.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.load.apple.fr",
+      "lang": "fr",
+      "text": "Charge la pomme !",
+      "path": "audio/fr/wordtrain-load-apple.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.load.ball.fr",
+      "lang": "fr",
+      "text": "Charge la balle !",
+      "path": "audio/fr/wordtrain-load-ball.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.load.banana.fr",
+      "lang": "fr",
+      "text": "Charge la banane !",
+      "path": "audio/fr/wordtrain-load-banana.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.load.book.fr",
+      "lang": "fr",
+      "text": "Charge le livre !",
+      "path": "audio/fr/wordtrain-load-book.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.load.carrot.fr",
+      "lang": "fr",
+      "text": "Charge la carotte !",
+      "path": "audio/fr/wordtrain-load-carrot.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.load.egg.fr",
+      "lang": "fr",
+      "text": "Charge l'œuf !",
+      "path": "audio/fr/wordtrain-load-egg.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.load.fish.fr",
+      "lang": "fr",
+      "text": "Charge le poisson !",
+      "path": "audio/fr/wordtrain-load-fish.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.load.hat.fr",
+      "lang": "fr",
+      "text": "Charge le chapeau !",
+      "path": "audio/fr/wordtrain-load-hat.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.name.apple.fr",
+      "lang": "fr",
+      "text": "La pomme !",
+      "path": "audio/fr/wordtrain-name-apple.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.name.ball.fr",
+      "lang": "fr",
+      "text": "La balle !",
+      "path": "audio/fr/wordtrain-name-ball.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.name.banana.fr",
+      "lang": "fr",
+      "text": "La banane !",
+      "path": "audio/fr/wordtrain-name-banana.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.name.carrot.fr",
+      "lang": "fr",
+      "text": "La carotte !",
+      "path": "audio/fr/wordtrain-name-carrot.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.name.egg.fr",
+      "lang": "fr",
+      "text": "L'œuf !",
+      "path": "audio/fr/wordtrain-name-egg.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.name.fish.fr",
+      "lang": "fr",
+      "text": "Le poisson !",
+      "path": "audio/fr/wordtrain-name-fish.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.other.apple.fr",
+      "lang": "fr",
+      "text": "C'est la pomme !",
+      "path": "audio/fr/wordtrain-other-apple.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.other.ball.fr",
+      "lang": "fr",
+      "text": "C'est la balle !",
+      "path": "audio/fr/wordtrain-other-ball.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.other.banana.fr",
+      "lang": "fr",
+      "text": "C'est la banane !",
+      "path": "audio/fr/wordtrain-other-banana.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.other.book.fr",
+      "lang": "fr",
+      "text": "C'est le livre !",
+      "path": "audio/fr/wordtrain-other-book.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.other.carrot.fr",
+      "lang": "fr",
+      "text": "C'est la carotte !",
+      "path": "audio/fr/wordtrain-other-carrot.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.other.egg.fr",
+      "lang": "fr",
+      "text": "C'est l'œuf !",
+      "path": "audio/fr/wordtrain-other-egg.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.other.fish.fr",
+      "lang": "fr",
+      "text": "C'est le poisson !",
+      "path": "audio/fr/wordtrain-other-fish.mp3",
+      "game": "word-train",
+      "priority": 80,
+      "group": "other",
+      "combo": false,
+      "status": "pending"
+    },
+    {
+      "id": "wordtrain.other.hat.fr",
+      "lang": "fr",
+      "text": "C'est le chapeau !",
+      "path": "audio/fr/wordtrain-other-hat.mp3",
       "game": "word-train",
       "priority": 80,
       "group": "other",

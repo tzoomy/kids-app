@@ -848,6 +848,8 @@ export const WordTrainObjectSchema = z.object({
   id: nonBlankString,
   art: nonBlankString,
   en: nonBlankString,
+  /** French name with its article ("la pomme", "l'œuf"): the load request, the name and the redirect are French-first. */
+  fr: nonBlankString,
   he: nonBlankString,
 });
 
@@ -1077,6 +1079,46 @@ export function normalizeFinalLetter(word: string): string {
     .toUpperCase();
 }
 
+/**
+ * Words whose final consonant is pronounced although the default rule below says silent (s, t, x, d, z, p, g),
+ * or whose final c / f / l / r is silent although CaReFuL says pronounced. Lower-case, accents kept.
+ */
+const FR_FINAL_PRONOUNCED = new Set(['maïs', 'ananas', 'bus', 'ours', 'cassis', 'couscous', 'os', 'fils', 'lys', 'as', 'hiver', 'fer', 'mer', 'ver', 'hamster', 'album', 'rhum']);
+const FR_FINAL_SILENT = new Set(['porc', 'estomac', 'tabac', 'clef', 'nerf', 'gentil', 'outil', 'fusil', 'persil', 'sourcil']);
+const FR_VOWELS = 'aeiouyàâäéèêëïîôöùûüœæ';
+/** Vowel digraphs whose last letter is not heard on its own (chou, gâteau, vrai, roi). */
+const FR_SILENT_VOWEL_ENDINGS = ['au', 'eu', 'ou', 'ai', 'ei', 'oi', 'ay', 'ey', 'oy', 'œu'];
+
+/**
+ * True when the final *written* letter of a French word is actually pronounced (Letter Monster "ends with" rounds,
+ * product default 2026-12-05: only such words are eligible in French). Keeps: final é (café), a final vowel letter
+ * after a consonant (brocoli, kiwi, pizza), c / f / l / r (sac, œuf, miel; "-er" only in short words like mer),
+ * plus the listed exceptions (maïs, ananas, bus, ours). Drops: silent e (pomme), nasal n / m (raisin, poisson),
+ * silent t / s / x / d / z / p / g (biscuit, jus, noix, riz), vowel digraphs (chou, gâteau, vrai).
+ */
+export function frenchFinalLetterIsPronounced(word: string): boolean {
+  const w = word.trim().toLowerCase();
+  if (!w) return false;
+  if (FR_FINAL_PRONOUNCED.has(w)) return true;
+  if (FR_FINAL_SILENT.has(w)) return false;
+  const last = w[w.length - 1];
+  const prev = w.length > 1 ? w[w.length - 2] : '';
+  if (last === 'é') return true;
+  if (last === 'e') return false;
+  if (FR_VOWELS.includes(last)) return prev !== '' && !FR_SILENT_VOWEL_ENDINGS.some((d) => w.endsWith(d));
+  if (last === 'n' || last === 'm') return !FR_VOWELS.includes(prev);
+  if (last === 'r') return !(w.endsWith('er') && w.length > 3);
+  return 'cfqlk'.includes(last);
+}
+
+/**
+ * Foods a Letter Monster "ends with" round may offer in `lang`: in French only words whose final written letter is
+ * pronounced (match, distractors, and the spoken model word); other languages keep every food.
+ */
+export function endingEligibleFoods<T extends { word: { en: string; fr: string } }>(foods: readonly T[], lang: 'en' | 'fr'): T[] {
+  return lang === 'fr' ? foods.filter((f) => frenchFinalLetterIsPronounced(f.word.fr)) : [...foods];
+}
+
 export const LETTER_MONSTER_REQUESTS = ['color', 'letter', 'ending', 'word'] as const;
 
 export const LetterMonsterColorEntrySchema = z.object({
@@ -1207,9 +1249,11 @@ export const LetterMonsterContentSchema = z
         for (const lang of languages) {
           const groups = new Map<string, number>();
           if (req === 'letter') for (const f of value.foods) groups.set(f.initial[lang], (groups.get(f.initial[lang]) ?? 0) + 1);
-          if (req === 'ending') for (const f of value.foods) groups.set(f.ending[lang], (groups.get(f.ending[lang]) ?? 0) + 1);
+          // French ending rounds use only foods whose final written letter is pronounced (endingEligibleFoods).
+          const pool = req === 'ending' ? endingEligibleFoods(value.foods, lang) : value.foods;
+          if (req === 'ending') for (const f of pool) groups.set(f.ending[lang], (groups.get(f.ending[lang]) ?? 0) + 1);
           if (req === 'letter' || req === 'ending') {
-            const ok = [...groups.values()].some((n) => value.foods.length - n >= choices - 1);
+            const ok = [...groups.values()].some((n) => pool.length - n >= choices - 1);
             if (!ok) issue(`${req} level with ${choices} choices cannot be built in ${lang}`);
           }
           if (req === 'word') {
@@ -1533,7 +1577,7 @@ export const SeedToFlowerContentSchema = z
     helpTextHe: z.string().min(1),
     helpTextFr: z.string().min(1),
     helpTextFr2: z.string().min(1),
-    /** Existing bloom art per plant, `art/flowers/bloom-<id>.svg`, used in turn. */
+    /** Existing bloom art per plant, `art/flowers/bloom-<id>.webp`, used in turn. */
     blooms: z.array(z.string().regex(/^[a-z]+-[a-z]+$/)).min(1),
     adaptive: GameAdaptiveSchema,
   })
@@ -1556,7 +1600,44 @@ export const SeedToFlowerContentSchema = z
 export type SeedToFlowerContent = z.infer<typeof SeedToFlowerContentSchema>;
 
 /** Potion Lab (docs/specs/potion-lab.md): no-fail color mixing game in Science World. */
-export const POTION_COLOR_IDS = ['red', 'yellow', 'blue', 'orange', 'green', 'purple'] as const;
+export const POTION_COLOR_IDS = [
+  'red',
+  'yellow',
+  'blue',
+  'orange',
+  'green',
+  'purple',
+  'white',
+  'black',
+  'grey',
+  'brown',
+  'pink',
+  'peach',
+  'lightyellow',
+  'lightblue',
+  'lightgreen',
+  'lilac',
+  'darkred',
+  'olive',
+  'darkblue',
+  'darkgreen',
+  'darkpurple',
+] as const;
+
+const POTION_POT_IDS = ['red', 'yellow', 'blue', 'white', 'black'] as const;
+const POTION_TARGET_IDS = [
+  'orange',
+  'green',
+  'purple',
+  'pink',
+  'lightblue',
+  'lightgreen',
+  'lilac',
+  'grey',
+  'brown',
+  'darkblue',
+  'darkgreen',
+] as const;
 
 export const PotionColorEntrySchema = z.object({
   hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
@@ -1581,6 +1662,21 @@ export const PotionLabContentSchema = z
       orange: PotionColorEntrySchema,
       green: PotionColorEntrySchema,
       purple: PotionColorEntrySchema,
+      white: PotionColorEntrySchema,
+      black: PotionColorEntrySchema,
+      grey: PotionColorEntrySchema,
+      brown: PotionColorEntrySchema,
+      pink: PotionColorEntrySchema,
+      peach: PotionColorEntrySchema,
+      lightyellow: PotionColorEntrySchema,
+      lightblue: PotionColorEntrySchema,
+      lightgreen: PotionColorEntrySchema,
+      lilac: PotionColorEntrySchema,
+      darkred: PotionColorEntrySchema,
+      olive: PotionColorEntrySchema,
+      darkblue: PotionColorEntrySchema,
+      darkgreen: PotionColorEntrySchema,
+      darkpurple: PotionColorEntrySchema,
     }),
     helpTextHe: nonBlankString,
     helpTextFr: nonBlankString,
@@ -1609,6 +1705,26 @@ export const PotionLabContentSchema = z
       const hintPulse = level.extra?.hintPulse;
       if (hintPulse !== undefined && typeof hintPulse !== 'boolean') {
         issue('extra.hintPulse must be a boolean');
+      }
+      const pots = level.extra?.pots;
+      if (pots !== undefined) {
+        const potList = typeof pots === 'string' ? pots.split(',') : [];
+        const valid = potList.every((p) => (POTION_POT_IDS as readonly string[]).includes(p));
+        if (potList.length < 2 || !valid || new Set(potList).size !== potList.length) {
+          issue('extra.pots must be a comma list of >=2 distinct ids from red,yellow,blue,white,black');
+        }
+      }
+      const ingredients = level.extra?.ingredients;
+      if (ingredients !== undefined && ingredients !== 2 && ingredients !== 3) {
+        issue('extra.ingredients must be 2 or 3');
+      }
+      const targets = level.extra?.targets;
+      if (targets !== undefined) {
+        const targetList = typeof targets === 'string' ? targets.split(',') : [];
+        const valid = targetList.every((t) => (POTION_TARGET_IDS as readonly string[]).includes(t));
+        if (targetList.length < 1 || !valid || new Set(targetList).size !== targetList.length) {
+          issue('extra.targets must be a comma list of distinct requestable color ids');
+        }
       }
       if (level.support !== 'picture-audio' && level.support !== 'audio-only') {
         issue('potion-lab supports support "picture-audio" or "audio-only"');
@@ -1688,8 +1804,8 @@ export const SinkOrFloatContentSchema = z
       const issue = (message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['adaptive', 'levels', i], message });
       const mode = level.extra?.mode;
-      if (mode !== 'free' && mode !== 'predict') {
-        issue('extra.mode must be "free" or "predict"');
+      if (mode !== 'free' && mode !== 'predict' && mode !== 'odd' && mode !== 'find') {
+        issue('extra.mode must be "free", "predict", "odd" or "find"');
       }
       const dropsPerStar = level.extra?.dropsPerStar;
       if (
@@ -1709,8 +1825,8 @@ export const SinkOrFloatContentSchema = z
       if (level.support !== 'picture-audio' && level.support !== 'audio-only') {
         issue('sink-or-float supports support "picture-audio" or "audio-only"');
       }
-      if (level.support === 'audio-only' && mode !== 'predict') {
-        issue('audio-only sink-or-float levels must use extra.mode "predict"');
+      if (level.support === 'audio-only' && mode === 'free') {
+        issue('audio-only sink-or-float levels must not use extra.mode "free"');
       }
     });
   });
@@ -1789,8 +1905,8 @@ export const MagicMagnetContentSchema = z
       const issue = (message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['adaptive', 'levels', i], message });
       const mode = level.extra?.mode;
-      if (mode !== 'free' && mode !== 'predict') {
-        issue('extra.mode must be "free" or "predict"');
+      if (mode !== 'free' && mode !== 'predict' && mode !== 'odd' && mode !== 'collect') {
+        issue('extra.mode must be "free", "predict", "odd", or "collect"');
       }
       const objectCount = level.extra?.objectCount;
       if (
@@ -1800,6 +1916,21 @@ export const MagicMagnetContentSchema = z
         objectCount > value.objects.length
       ) {
         issue(`extra.objectCount must be an integer between 2 and ${value.objects.length}`);
+      } else {
+        if (mode === 'odd') {
+          if (objectCount < 3) {
+            issue('odd magic-magnet levels require extra.objectCount >= 3');
+          } else if (Math.max(metalCount, nonMetalCount) < objectCount - 1) {
+            issue(`odd magic-magnet levels with ${objectCount} objects require at least ${objectCount - 1} metal or non-metal objects`);
+          }
+        }
+        if (mode === 'collect') {
+          if (objectCount < 4) {
+            issue('collect magic-magnet levels require extra.objectCount >= 4');
+          } else if (metalCount < 3) {
+            issue('collect magic-magnet levels require at least 3 metal objects');
+          }
+        }
       }
       const naming = level.extra?.naming;
       if (naming !== undefined && naming !== 'learning') {

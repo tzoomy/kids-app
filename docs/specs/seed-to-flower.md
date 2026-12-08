@@ -105,7 +105,7 @@ Profile → tap the Nature Lab building → **Nature Lab game picker** (new: Who
 ### Pass 1 — working game
 
 - **Reused art:** meadow background `scene-hiding-bg-landscape` / `scene-hiding-bg-portrait`; stems `flower-stem-small`, `flower-stem-large`; blooms `flower-bloom-daisy-yellow` (and the other existing blooms, picked per plant); `garden-bed-back` / `garden-bed-front` as the soil mound.
-- **New art** (strictly needed props, own drawings; no suitable CC0/CC-BY asset matched the SVG contract): `public/art/props/seed.svg` (`prop-seed`), `public/art/props/sprout.svg` (`prop-sprout`), `public/art/props/flower-bud.svg` (`prop-flower-bud`), `public/art/props/watering-can.svg` (`prop-watering-can`), `public/art/props/sun.svg` (`prop-sun`). Each scene element also has a procedural fallback, so the game works before the art loads.
+- **New art** (strictly needed props, own drawings; no suitable CC0/CC-BY asset matched the SVG contract): `public/art/props/seed.webp` (`prop-seed`), `public/art/props/sprout.webp` (`prop-sprout`), `public/art/props/flower-bud.webp` (`prop-flower-bud`), `public/art/props/watering-can.webp` (`prop-watering-can`), `public/art/props/sun.webp` (`prop-sun`). Each scene element also has a procedural fallback, so the game works before the art loads.
 - **SVG contract:** warm palette, dark-brown outline `#3B2A22` about 6 px, no gradients, filters, `<text>`, external references or rasters, under 15 KB each.
 - **No characters.** No new or existing character appears in Pass 1.
 - **RTL:** reuses the existing Hebrew RTL HUD (`setRestaurantChrome`). Learning tokens are spoken only.
@@ -148,3 +148,5 @@ Only after Maor approves the finished Pass 1: polished plant-stage art and growt
 - `2026-11-13` — review fixes (#65): the seed is named at plant start on naming levels; L1 trial count documented; bloom reports celebrating — minor
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) intro lines (`seed.intro.free.*` / `seed.intro.ordered.*` `.en/.fr`) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; needWater, needSun and help lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
 - 2026-12-05 — French-first (lane H): all lines French only; the Hebrew miss nudges (`linesHe`) are replaced by `linesFr` — substantive
+- 2026-12-05 — scene backgrounds replaced by image-model WebPs (approved by the owner, T-75): `hiding/bg-{landscape,portrait}.webp`; manifest keys unchanged, display code scales the art to the canvas — minor
+- `2026-12-05` — Objects phase 1 (batch b): plant stages, tools, garden beds, stems and blooms are image-model WebPs (same keys, same aspect and anchors); the old SVGs are deleted — minor
