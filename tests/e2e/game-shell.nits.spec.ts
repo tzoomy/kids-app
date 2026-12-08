@@ -2,6 +2,7 @@
 // read hook only; ?e2e=1 hooks read state or seed progress. Kept apart from game-shell.journey.spec.ts on purpose.
 import { test, expect, type Page } from '@playwright/test';
 import type { MysteryEggInfo } from '../../src/games/mysteryEgg/types';
+import { baseSizeFor } from '../../src/game/baseSize';
 import { NEST, WORLDS } from '../../src/games/mysteryEgg/worlds';
 import { enterMapByTap, getGameSize, tapTestId, waitForScene } from './helpers/journey';
 
@@ -161,6 +162,45 @@ test.describe('game-shell review nits', () => {
       }
     });
   }
+
+  // A foldable's inner display: the window is near-square but `screen` is stale and wide (about 1867x800).
+  for (const viewport of [{ width: 1024, height: 923 }, { width: 832, height: 750 }]) {
+    const label = `${viewport.width}x${viewport.height}`;
+    test.describe(`stale screen, window ${label}`, () => {
+      test.use({ viewport, screen: { width: 1867, height: 800 } });
+      test(`[AC-33] @single-orientation the game is sized from the ${label} window, not the wide screen, and the canvas fills the window`, async ({ page }, testInfo) => {
+        if (testInfo.project.name !== LANDSCAPE) test.skip();
+        test.setTimeout(90_000);
+        await enterMapByTap(page, 'profile-a');
+        expect(await getGameSize(page), 'game size').toEqual(baseSizeFor(viewport.width, viewport.height));
+        await expect
+          .poll(async () => {
+            const box = await page.locator('#game-root canvas').boundingBox();
+            return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null;
+          }, { message: 'the canvas box fills the window', timeout: 10_000 })
+          .toEqual([0, 0, viewport.width, viewport.height]);
+      });
+    });
+  }
+
+  test('[AC-33] @single-orientation a window resize re-sizes the game and restarts the games room at the new size', async ({ page }, testInfo) => {
+    if (testInfo.project.name !== LANDSCAPE) test.skip();
+    test.setTimeout(90_000);
+    await enterMapByTap(page, 'profile-a');
+    expect(await getGameSize(page), 'boot size').toEqual(baseSizeFor(1280, 800));
+    // MapScene.create() sets the flag again: it only turns true if the scene really restarted.
+    await page.evaluate(() => { (window as unknown as { __GAME_READY__: boolean }).__GAME_READY__ = false; });
+    await page.setViewportSize({ width: 1024, height: 923 });
+    await expect.poll(() => getGameSize(page), { message: 'the game follows the resize', timeout: 10_000 }).toEqual(baseSizeFor(1024, 923));
+    await page.waitForFunction(() => (window as unknown as { __GAME_READY__?: boolean }).__GAME_READY__ === true, undefined, { timeout: 10_000 });
+    await waitForScene(page, 'MapScene');
+    await expect
+      .poll(async () => {
+        const box = await page.locator('#game-root canvas').boundingBox();
+        return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null;
+      }, { message: 'the canvas box fills the resized window', timeout: 10_000 })
+      .toEqual([0, 0, 1024, 923]);
+  });
 
   test('[AC-33] @single-orientation held upright the rotate cover is shown over a landscape game', async ({ page }, testInfo) => {
     if (testInfo.project.name !== LANDSCAPE) test.skip();
