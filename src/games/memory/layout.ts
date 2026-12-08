@@ -93,13 +93,21 @@ export function computePickerChrome(
   timeChips = false,
   /** CSS px per game px of the FIT-scaled canvas (`canvas box width / game width`, as in chromeKitOverlay). */
   cssScale = 1,
+  /**
+   * Right edge of the DOM star pill (or the whole DOM top bar when the time chips show), in game px from the canvas's left
+   * edge, measured from the DOM. The pill grows with the star count, so when it is measurable the row starts after it plus
+   * KIT_GAP; otherwise the fixed PICKER_HUD_RIGHT estimate is used.
+   */
+  measuredHudRight?: number,
 ): PickerChrome {
   const right = width - SIDE;
   // The DOM bar starts after the kit back button (game px, scales with the canvas) plus a 12 CSS px gap and the CSS-sized
   // pills, so below scale 1 only the part past the back button grows, by 1 / cssScale.
   const scale = cssScale > 0 ? Math.min(cssScale, 1) : 1;
   const backReach = KIT_MARGIN_PX + KIT_BUTTON_PX;
-  const hudRight = backReach + ((timeChips ? PICKER_HUD_RIGHT.time : PICKER_HUD_RIGHT.stars) - backReach) / scale;
+  const estimate = backReach + ((timeChips ? PICKER_HUD_RIGHT.time : PICKER_HUD_RIGHT.stars) - backReach) / scale;
+  const measured = measuredHudRight !== undefined && Number.isFinite(measuredHudRight) && measuredHudRight > 0;
+  const hudRight = measured ? measuredHudRight + KIT_GAP : estimate;
   const rowLeft = Math.max(kit.back.x + kit.back.size / 2 + KIT_GAP, hudRight);
   const rowY = kit.back.y;
 
