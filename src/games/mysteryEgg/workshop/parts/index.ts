@@ -7,6 +7,7 @@ import { basketFactory } from './basket';
 import { bookFactory } from './book';
 import { catapultFactory } from './catapult';
 import { dominoRowFactory } from './dominoRow';
+import { fanFactory } from './fan';
 import { heavyBallFactory } from './heavyBall';
 import { leverFactory } from './lever';
 import { pulleyFactory } from './pulley';
@@ -42,6 +43,7 @@ export const PART_FACTORIES: Partial<Record<PartKind, AnyFactory>> = {
   pulley: pulleyFactory,
   tippingTray: tippingTrayFactory,
   peg: pegFactory,
+  fan: fanFactory,
 };
 
 export function partFactory(kind: PartKind): AnyFactory | undefined {

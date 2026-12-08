@@ -140,7 +140,7 @@ describe('[AC-08] anchor and scale defaults', () => {
 
 describe('[AC-08] the pinned manifests keep their exact id sets', () => {
   it('[AC-08] counts and the merged key set are exactly the six agreed lists, with no alias keys', () => {
-    expect(WORKSHOP_ASSET_IDS).toHaveLength(50);
+    expect(WORKSHOP_ASSET_IDS).toHaveLength(53);
     expect([...FREE_PLACEMENT_ASSET_IDS]).toEqual(['shadow-ramp-float', 'fx-reject-halo', 'fx-reject-puff', 'sfx-ws-nope']);
     expect([...WORKSHOP_FEATURE_ICON_IDS]).toEqual(['ui-rotate-handle', 'ui-flip-handle']);
     // The six agreed lists plus the merged library art and voice files (pinned key by key in fixtures/workshopMedia.ts).

@@ -26,6 +26,8 @@ export const partKind = z.enum([
   'ramp', 'ball', 'dominoRow', 'seesaw', 'heavyBall', 'rope', 'lever',
   // P1 batch B (notes-sim ports; no live level yet)
   'basket', 'zone', 'spring', 'balloon', 'catapult', 'plankAt', 'plankFoot', 'plankHinge', 'book', 'pulley', 'tippingTray', 'peg',
+  // Workshop parts plan (docs/specs/workshop-levels/parts-fan.md)
+  'fan',
 ]);
 
 export const fixture = z.discriminatedUnion('kind', [
