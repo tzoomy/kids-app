@@ -17,7 +17,7 @@ Standing rules only, as of 2026-12-07.
 
 ## Parallelism (2026-12-07)
 
-- Lanes run in parallel only when they touch no shared hot files: `ART_MANIFEST` in `src/assets/art/manifest.ts`, precache/Vite globs in `vite.config.ts`, `voiceCatalog`, `game-lines.json`, `worlds.ts`, shared scenes.
+- Lanes that touch no shared hot files run in parallel freely: `ART_MANIFEST` in `src/assets/art/manifest.ts`, precache/Vite globs in `vite.config.ts`, `voiceCatalog`, `game-lines.json`, `worlds.ts`, shared scenes.
 - When several independent features touch the same shared files, don't serialize them. First merge a small contract PR that reserves names, ids, params, art and asset entries, level numbers and per-lane file ownership in the shared files, then build each feature in parallel in its own session and files. A lane that needs a shared file outside its contract stops and asks the lead. Reviewers block any PR that edits a shared file outside its contract. Work runs sequentially only when it can't be split by a contract (same feature, same lines).
 
 ## Failures (2026-12-07)
@@ -109,7 +109,7 @@ Standing rules only, as of 2026-12-07.
 - Produces all new game art: image-model art only, style A (glossy plastic pastel).
 - Drop-ins keep the same file names, sizes and pivots.
 - Touches only in-scope assets.
-- Changes hot art files (`ART_MANIFEST`, art globs) one PR at a time.
+- hot art files (ART_MANIFEST, art globs) change through a contract PR that reserves the entries; lanes then add only their reserved entries.
 
 ### Testerit (QA)
 
