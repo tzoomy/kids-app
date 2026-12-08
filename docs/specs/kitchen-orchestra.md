@@ -205,7 +205,7 @@ Paths, keys, rigs, and line ids below reflect Pass 1 as implemented on `main` an
     - `public/art/instruments/glass-mid.svg` — `instrument-glass-mid` (`256 × 256`)
     - `public/art/instruments/glass-high.svg` — `instrument-glass-high` (`256 × 256`)
   - **FX (`public/art/fx/`):**
-    - `public/art/fx/instrument-glow.svg` — `fx-instrument-glow` (`256 × 256`); also reuses shared `fx-sparkle` (`public/art/fx/sparkle.svg`, `64 × 64`) and `fx-heart` (`public/art/fx/heart.svg`, `64 × 64`).
+    - `public/art/fx/instrument-glow.webp` — `fx-instrument-glow` (`256 × 256`); also reuses shared `fx-sparkle` (`public/art/fx/sparkle.svg`, `64 × 64`) and `fx-heart` (`public/art/fx/heart.svg`, `64 × 64`).
   - **Kitchen scene backgrounds (`public/art/scenes/kitchen/`, named for the scene `kitchen`, not the world id):**
     - `public/art/scenes/kitchen/bg-landscape.webp` — `kitchen-bg-landscape` (`1600 × 1000` WebP, stretched to `1280 × 800`)
     - `public/art/scenes/kitchen/bg-portrait.webp` — `kitchen-bg-portrait` (`1000 × 1600` WebP, stretched to `800 × 1280`)

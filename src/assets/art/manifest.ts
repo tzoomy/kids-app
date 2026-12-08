@@ -135,7 +135,7 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'instrument-glass-low', url: 'art/instruments/glass-low.webp', width: 256, height: 256 },
   { key: 'instrument-glass-mid', url: 'art/instruments/glass-mid.webp', width: 256, height: 256 },
   { key: 'instrument-glass-high', url: 'art/instruments/glass-high.webp', width: 256, height: 256 },
-  { key: 'fx-instrument-glow', url: 'art/fx/instrument-glow.svg', width: 256, height: 256 },
+  { key: 'fx-instrument-glow', url: 'art/fx/instrument-glow.webp', width: 256, height: 256 },
   { key: 'kitchen-bg-landscape', url: 'art/scenes/kitchen/bg-landscape.webp', width: 1600, height: 1000 },
   { key: 'kitchen-bg-portrait', url: 'art/scenes/kitchen/bg-portrait.webp', width: 1000, height: 1600 },
 
