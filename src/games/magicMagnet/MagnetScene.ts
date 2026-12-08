@@ -36,11 +36,14 @@ import {
   roundStartLines,
   surpriseLine,
   testLine,
+  trialForCollect,
+  trialForOdd,
   trialForReveal,
   trialForTouch,
   wordLine,
   type MagnetPlan,
 } from './magnetRound';
+import { celebrate } from './magnetFx';
 import type { MagnetInfo } from './magnetTypes';
 import { homeGameHintRequest } from '../homeGameHint';
 
@@ -86,7 +89,7 @@ interface Layout {
 
 function computeLayout(w: number, h: number, count: number): Layout {
   if (w >= h) {
-    const spacing = count >= 5 ? 210 : 230;
+    const spacing = count >= 6 ? 195 : count >= 5 ? 210 : 230;
     const startX = w / 2 - ((count - 1) * spacing) / 2;
     const objY = h * 0.6;
     const objectSpots = Array.from({ length: count }, (_, i) => ({ x: startX + i * spacing, y: objY }));
@@ -109,7 +112,7 @@ function computeLayout(w: number, h: number, count: number): Layout {
     const topCount = Math.ceil(count / 2);
     const botCount = count - topCount;
     const topSpacing = 210;
-    const botSpacing = 220;
+    const botSpacing = botCount >= 3 ? 210 : 220;
     const topStart = w / 2 - ((topCount - 1) * topSpacing) / 2;
     const botStart = w / 2 - ((botCount - 1) * botSpacing) / 2;
     objectSpots = [
@@ -161,6 +164,7 @@ export class MagnetScene extends Phaser.Scene {
   private ready = false;
   private gliding = false;
   private stepHinted = false;
+  private oddHadWrongTouch = false;
   private hintTimer?: Phaser.Time.TimerEvent;
   private helpOpen = false;
   private introPending = true;
@@ -189,6 +193,7 @@ export class MagnetScene extends Phaser.Scene {
     this.ready = false;
     this.gliding = false;
     this.stepHinted = false;
+    this.oddHadWrongTouch = false;
     this.helpOpen = false;
     this.introPending = true;
     this.lastEvent = null;
@@ -450,6 +455,16 @@ export class MagnetScene extends Phaser.Scene {
         g.fillStyle(0x81d4fa, 1).fillEllipse(0, 0, 42, 98);
         g.strokeEllipse(0, 0, 42, 98);
         break;
+      case 'book':
+        g.fillStyle(0x5c6bc0, 1).fillRoundedRect(-36, -42, 72, 84, 8);
+        g.strokeRoundedRect(-36, -42, 72, 84, 8);
+        break;
+      case 'teddy':
+        g.fillStyle(0xb67b4d, 1).fillCircle(0, 8, 36);
+        g.fillCircle(-24, -26, 14);
+        g.fillCircle(24, -26, 14);
+        g.strokeCircle(0, 8, 36);
+        break;
       default:
         g.fillStyle(0xef5350, 1).fillCircle(0, 6, 42);
         g.strokeCircle(0, 6, 42);
@@ -585,12 +600,13 @@ export class MagnetScene extends Phaser.Scene {
     this.refreshRoundPlan();
     this.clearRoundObjects();
 
-    const roundObjects = pickRoundObjects(c.objects, this.plan.objectCount, this.lastRoundIds);
+    const roundObjects = pickRoundObjects(c.objects, this.plan.objectCount, this.lastRoundIds, Math.random, this.plan.mode);
     this.lastRoundIds = roundObjects.map((o) => o.id);
     this.layout = computeLayout(this.scale.width, this.scale.height, roundObjects.length);
     this.magnet = createMagnetRound({ mode: this.plan.mode, objects: roundObjects });
 
     this.stepHinted = false;
+    this.oddHadWrongTouch = false;
     this.lastEvent = null;
     this.ready = false;
     this.gliding = false;
@@ -604,6 +620,7 @@ export class MagnetScene extends Phaser.Scene {
     this.objectViews = roundObjects.map((obj, idx) => this.createObjectView(obj, this.layout.objectSpots[idx], idx));
     const buttonsIn = this.updatePredictionUi(true);
 
+    const oddObj = this.magnet.oddId ? this.magnet.objects.find((o) => o.id === this.magnet.oddId) : undefined;
     const startSpeech = () => {
       if (token !== this.visitToken || !this.sys.isActive()) return;
       const includeIntro = this.introPending;
@@ -612,6 +629,7 @@ export class MagnetScene extends Phaser.Scene {
         includeIntro,
         mode: this.plan.mode,
         targetId: this.currentTarget()?.id,
+        oddMetal: oddObj ? oddObj.metal : null,
         lang: this.lang,
         audioOnly: this.plan.audioOnly,
       });
@@ -698,8 +716,11 @@ export class MagnetScene extends Phaser.Scene {
     const c = content();
 
     if (this.magnet.phase === 'exploring') {
-      const nextMetal = this.magnet.objects.find((o) => o.metal && !o.stuck);
-      const view = nextMetal ? this.objectViews.find((v) => v.id === nextMetal.id) : undefined;
+      const hintTarget =
+        this.magnet.mode === 'odd' && this.magnet.oddId
+          ? this.magnet.objects.find((o) => o.id === this.magnet.oddId)
+          : this.magnet.objects.find((o) => o.metal && !o.stuck);
+      const view = hintTarget ? this.objectViews.find((v) => v.id === hintTarget.id) : undefined;
       if (view) void hintPulse(this, view.container);
       return;
     }
@@ -829,6 +850,7 @@ export class MagnetScene extends Phaser.Scene {
       attached.map((entry) => {
         entry.slotIndex = null;
         entry.flying = false;
+        this.tweens.killTweensOf(entry.container);
         entry.container.setDepth(DEPTH.objects);
         return tweenAsync(this, {
           targets: entry.container,
@@ -880,8 +902,33 @@ export class MagnetScene extends Phaser.Scene {
     const juice = Juice.for(this);
 
     if (event.kind === 'wiggled') {
-      this.skills.record(lang, trialForTouch(id));
-      this.stepHinted = false;
+      if (this.magnet.mode === 'odd') {
+        if (event.roundComplete) {
+          this.skills.record(lang, trialForOdd(id, !this.oddHadWrongTouch, this.stepHinted));
+          this.stepHinted = false;
+          this.ready = false;
+          this.context.sfx.yay();
+          if (entry) void wobble(this, entry.container);
+          const fxOrigin = entry ? { x: entry.container.x, y: entry.container.y } : this.tipsPoint();
+          this.awardStar(fxOrigin.x, fxOrigin.y);
+          await this.speakSequence([...reactionLines(c, id, lang), praiseFr()], token);
+          if (!alive()) return;
+          await wait(this, ROUND_HOLD_MS);
+          if (!alive()) return;
+          await this.releaseStuckObjects(token);
+          if (!alive()) return;
+          this.session.reportCelebrating(false);
+          this.startRound(token);
+          return;
+        }
+        this.oddHadWrongTouch = true;
+      } else {
+        this.skills.record(
+          lang,
+          this.magnet.mode === 'collect' ? trialForCollect(id, false, this.stepHinted) : trialForTouch(id),
+        );
+        this.stepHinted = false;
+      }
       this.context.sfx.tap();
       if (entry) {
         void wobble(this, entry.container);
@@ -893,21 +940,38 @@ export class MagnetScene extends Phaser.Scene {
     }
 
     if (event.kind === 'stuck') {
-      this.skills.record(lang, trialForTouch(id));
-      this.stepHinted = false;
+      if (this.magnet.mode === 'odd') {
+        if (event.roundComplete) {
+          this.skills.record(lang, trialForOdd(id, !this.oddHadWrongTouch, this.stepHinted));
+          this.stepHinted = false;
+        } else {
+          this.oddHadWrongTouch = true;
+        }
+      } else {
+        this.skills.record(
+          lang,
+          this.magnet.mode === 'collect' ? trialForCollect(id, true, this.stepHinted) : trialForTouch(id),
+        );
+        this.stepHinted = false;
+      }
       this.context.sfx.yay();
-      if (entry) void this.attachToMagnet(entry, token);
-      const tips = this.tipsPoint();
-      juice.burst('sparkle', tips.x, tips.y, 8);
 
       if (!event.roundComplete) {
+        if (entry) void this.attachToMagnet(entry, token);
+        const tips = this.tipsPoint();
+        juice.burst('sparkle', tips.x, tips.y, 8);
         void this.speakSequence(reactionLines(c, id, lang), token);
         this.scheduleHint();
         return;
       }
 
-      // Free round complete: award one star, celebrate, drop stuck objects, start next round.
+      // Exploring round complete (free, collect, or odd metal): settle object, award star, celebrate, release, next round.
       this.ready = false;
+      if (entry) {
+        await this.attachToMagnet(entry, token);
+        if (!alive()) return;
+      }
+      const tips = this.tipsPoint();
       this.awardStar(tips.x, tips.y);
       await this.speakSequence([...reactionLines(c, id, lang), praiseFr()], token);
       if (!alive()) return;
@@ -977,14 +1041,26 @@ export class MagnetScene extends Phaser.Scene {
     const state = this.profileState();
     state.stars++;
     this.context.store.persist();
-    const juice = Juice.for(this);
-    juice.burst('confetti', fxX, fxY);
-    juice.burst('star', fxX, fxY);
+    const stuckViews = this.objectViews
+      .filter((v) => v.slotIndex !== null)
+      .map((v) => ({ container: v.container, from: v.rest }));
+    celebrate(
+      this,
+      {
+        x: fxX,
+        y: fxY,
+        tips: this.tipsPoint(),
+        stuckViews,
+        magnetView: this.magnetView,
+      },
+      (o) => this.trackTransient(o),
+    );
     this.flyStarToCounter(fxX, fxY);
   }
 
   private trackTransient<T extends Phaser.GameObjects.GameObject>(obj: T): T {
     this.activeTransients.add(obj);
+    obj.once(Phaser.GameObjects.Events.DESTROY, () => this.activeTransients.delete(obj));
     return obj;
   }
 

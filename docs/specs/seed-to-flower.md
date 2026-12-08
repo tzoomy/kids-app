@@ -148,4 +148,5 @@ Only after Maor approves the finished Pass 1: polished plant-stage art and growt
 - `2026-11-13` — review fixes (#65): the seed is named at plant start on naming levels; L1 trial count documented; bloom reports celebrating — minor
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) intro lines (`seed.intro.free.*` / `seed.intro.ordered.*` `.en/.fr`) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; needWater, needSun and help lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
 - 2026-12-05 — French-first (lane H): all lines French only; the Hebrew miss nudges (`linesHe`) are replaced by `linesFr` — substantive
+- 2026-12-05 — scene backgrounds replaced by image-model WebPs (approved by the owner, T-75): `hiding/bg-{landscape,portrait}.webp`; manifest keys unchanged, display code scales the art to the canvas — minor
 - `2026-12-05` — Objects phase 1 (batch b): plant stages, tools, garden beds, stems and blooms are image-model WebPs (same keys, same aspect and anchors); the old SVGs are deleted — minor

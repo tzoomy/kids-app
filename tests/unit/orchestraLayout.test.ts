@@ -5,7 +5,7 @@ describe('Kitchen Orchestra layout', () => {
   it('plants the chef on the counter in portrait, behind the instruments, not in the wall', () => {
     const layout = computeOrchestraLayout(800, 1280, 3);
     expect(layout.portrait).toBe(true);
-    // Counter top in public/art/scenes/kitchen/bg-portrait.svg is y=856.
+    // Counter top of the portrait kitchen art (bg-portrait.webp, 800x1280 game units) is y=856.
     expect(PORTRAIT_COUNTER_TOP).toBeCloseTo(856 / 1280);
     expect(layout.chef.feetY).toBeCloseTo(800 * 0 + 1280 * PORTRAIT_COUNTER_TOP);
     expect(layout.chef.feetY).toBeCloseTo(856);

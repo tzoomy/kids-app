@@ -8,10 +8,10 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, SinkOrFloatContent } from '../../content/schema';
 import { loadSinkOrFloat } from '../../content/loadContent';
-import { Juice, addFxImage } from '../../anim/juice';
+import { addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
-import { flyArc, hintPulse, popIn, pressSquash, squashStretch, tweenAsync, wait } from '../../anim/tweens';
+import { flyArc, hintPulse, popIn, pressSquash, tweenAsync, wait } from '../../anim/tweens';
 import { propArtKey } from '../../anim/artRegistry';
 import type { TaskTrack } from '../../core/audio/taskInstruction';
 import { FR_ONLY, frenchOnly, frGuidance, praiseFr } from '../natureScience/frLines';
@@ -22,7 +22,9 @@ import type { Lang } from '../templates/choiceServe';
 import type { SpeechRequest } from '../../core/audio/types';
 import {
   createSinkFloat,
+  isPickMode,
   offerFor,
+  outcomeFor,
   settle,
   tapObject,
   tapPrediction,
@@ -37,11 +39,13 @@ import {
   namingLine,
   SINK_FLOAT_HELP_FR,
   planForLevel,
+  questionLine,
   trialForDrop,
   trialForPrediction,
   visitStartLines,
   type SinkFloatPlan,
 } from './sinkFloatRound';
+import { celebrate, splash, type FxTrack } from './sinkFloatFx';
 import type { SinkFloatInfo } from './sinkFloatTypes';
 import { homeGameHintRequest } from '../homeGameHint';
 
@@ -135,6 +139,7 @@ export class SinkFloatScene extends Phaser.Scene {
   private sinkBtn?: Phaser.GameObjects.Container;
   private selectionRing?: Phaser.GameObjects.Arc;
   private activeTransients = new Set<Phaser.GameObjects.GameObject>();
+  private readonly fxTrack: FxTrack = <T extends Phaser.GameObjects.GameObject>(obj: T): T => this.trackTransient(obj);
   private ready = false;
   private stepHinted = false;
   private hintTimer?: Phaser.Time.TimerEvent;
@@ -491,7 +496,12 @@ export class SinkFloatScene extends Phaser.Scene {
       if (token !== this.visitToken || !this.sys.isActive()) return;
       const includeIntro = this.introPending;
       this.introPending = false;
-      const lines = visitStartLines(c, { includeIntro, mode: this.plan.mode, learningLang: this.lang });
+      const lines = visitStartLines(c, {
+        includeIntro,
+        mode: this.plan.mode,
+        learningLang: this.lang,
+        target: this.machine.target,
+      });
       if (lines.length > 0) void this.speakSequence(lines, token);
     };
     if (fromCreate) {
@@ -519,6 +529,17 @@ export class SinkFloatScene extends Phaser.Scene {
     if (!this.ready || this.helpOpen || this.machine.phase === 'watching') return;
     this.stepHinted = true;
     this.context.sfx.hint();
+    const mode = this.machine.mode;
+    const target = this.machine.target;
+    if (this.machine.phase === 'choosing' && isPickMode(mode) && target) {
+      if (this.plan.hintPulse) {
+        const correctId = this.machine.offered.find((id) => outcomeFor(id) === target);
+        const correctView = correctId ? this.objectViews.get(correctId) : undefined;
+        if (correctView) void hintPulse(this, correctView);
+      }
+      void this.speakSequence([questionLine(mode, target, this.lang!)], this.visitToken);
+      return;
+    }
     if (this.machine.phase === 'choosing') {
       const firstView = this.objectViews.get(this.machine.offered[0]);
       if (firstView) void hintPulse(this, firstView);
@@ -561,8 +582,9 @@ export class SinkFloatScene extends Phaser.Scene {
       return;
     }
 
-    if (event.kind === 'dropped') {
+    if (event.kind === 'dropped' || event.kind === 'revealed') {
       this.ready = false;
+      this.syncButtonVisibility();
       await this.playDropAndReveal(event, this.visitToken);
     }
   }
@@ -583,20 +605,6 @@ export class SinkFloatScene extends Phaser.Scene {
     this.syncButtonVisibility();
 
     await this.playDropAndReveal(event, this.visitToken);
-  }
-
-  private spawnSplashRipple(x: number, y: number): void {
-    const ripple = this.trackTransient(
-      this.add.ellipse(x, y, 40, 14, 0xffffff, 0).setStrokeStyle(4, 0xffffff, 0.85).setDepth(DEPTH.inTank + 1),
-    );
-    void tweenAsync(this, {
-      targets: ripple,
-      scaleX: 2.6,
-      scaleY: 1.8,
-      alpha: 0,
-      duration: isReducedMotion() ? 160 : 420,
-      ease: 'Quad.easeOut',
-    }).then(() => this.destroyObject(ripple));
   }
 
   private async playDropAndReveal(
@@ -637,9 +645,7 @@ export class SinkFloatScene extends Phaser.Scene {
       });
       if (!alive()) return;
 
-      Juice.for(this).burst('sparkle', tankX, waterY, 10);
-      this.spawnSplashRipple(tankX, waterY);
-      if (this.tankView) void squashStretch(this, this.tankView);
+      splash(this, tankX, waterY, this.fxTrack);
 
       if (event.outcome === 'floats') {
         await tweenAsync(this, {
@@ -675,21 +681,18 @@ export class SinkFloatScene extends Phaser.Scene {
     this.context.sfx.yay();
     this.session.complete();
     this.context.recordCompletedRound('science-world', 'sink-or-float');
-    const juice = Juice.for(this);
     const burstY = this.layout.tank.y - 40;
     if (earnedStar) {
       const state = this.profileState();
       state.stars++;
       this.context.store.persist();
-      juice.burst('confetti', tankX, burstY);
-      juice.burst('star', tankX, burstY);
       this.flyStarToCounter(tankX, burstY);
-    } else {
-      juice.burst('sparkle', tankX, burstY, 8);
     }
+    celebrate(this, tankX, burstY, earnedStar, this.fxTrack, this.tankView);
 
     const result = namingLine(c, event.objectId, lang);
-    const lines = earnedStar ? [result, praiseFr()] : [result];
+    const praise = earnedStar || (isPickMode(this.machine.mode) && event.kind === 'revealed' && event.correct);
+    const lines = praise ? [result, praiseFr()] : [result];
     await this.speakSequence(lines, token);
     if (!alive()) return;
     await wait(this, HOLD_MS);
@@ -704,11 +707,16 @@ export class SinkFloatScene extends Phaser.Scene {
     await this.buildOfferedObjects(true);
     if (!alive()) return;
     this.ready = true;
+    const nextMode = this.machine.mode;
+    if (isPickMode(nextMode) && this.machine.target) {
+      void this.speakSequence([questionLine(nextMode, this.machine.target, lang)], token);
+    }
     this.scheduleHint();
   }
 
   private trackTransient<T extends Phaser.GameObjects.GameObject>(obj: T): T {
     this.activeTransients.add(obj);
+    obj.once(Phaser.GameObjects.Events.DESTROY, () => this.activeTransients.delete(obj));
     return obj;
   }
 
@@ -770,6 +778,7 @@ export class SinkFloatScene extends Phaser.Scene {
       selected: this.machine.selected,
       lastOutcome: this.machine.lastOutcome,
       lastCorrect: this.machine.lastCorrect,
+      target: this.machine.target,
       stars: this.profileState().stars,
       ready: this.ready && !this.helpOpen,
       hinted: this.stepHinted,

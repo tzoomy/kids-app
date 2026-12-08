@@ -11,8 +11,8 @@ export const COLOURING_ART_MANIFEST: ArtManifestEntry[] = [
     width: 800,
     height: 800,
   })),
-  { key: 'leisure-colouring-bg-landscape', url: 'art/scenes/leisure-colouring/bg-landscape.svg', width: 1280, height: 800 },
-  { key: 'leisure-colouring-bg-portrait', url: 'art/scenes/leisure-colouring/bg-portrait.svg', width: 800, height: 1280 },
+  { key: 'leisure-colouring-bg-landscape', url: 'art/scenes/leisure-colouring/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'leisure-colouring-bg-portrait', url: 'art/scenes/leisure-colouring/bg-portrait.webp', width: 1000, height: 1600 },
 ];
 
 export const COLOURING_ART_KEYS = COLOURING_ART_MANIFEST.map((e) => e.key);

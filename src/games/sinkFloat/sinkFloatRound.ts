@@ -4,14 +4,22 @@ import type { LevelDescriptor, SinkOrFloatContent } from '../../content/schema';
 import type { TrialResult } from '../../core/adaptive';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
-import type { FloatObjectId, FloatOutcome, SinkFloatEvent, SinkFloatMode } from './sinkFloatMachine';
+import {
+  isPickMode,
+  SINK_FLOAT_MODES,
+  type FloatObjectId,
+  type FloatOutcome,
+  type SinkFloatEvent,
+  type SinkFloatMode,
+  type SinkFloatPickMode,
+} from './sinkFloatMachine';
 
 export interface SinkFloatPlan {
   mode: SinkFloatMode;
   dropsPerStar: number;
   /** L3: the question is only spoken; prediction buttons stay visible but do not pulse on idle hint. */
   audioOnly: boolean;
-  /** L2: idle hint pulses both prediction buttons; L3: no button pulse. */
+  /** Idle hint: pulses both prediction buttons in predict mode and the matching object in pick modes; off at L3 (audio-only). */
   hintPulse: boolean;
 }
 
@@ -19,7 +27,9 @@ const DEFAULT_DROPS_PER_STAR = 3;
 
 /** Reads the game-specific levers of one level (`extra.mode`, `extra.dropsPerStar`, `extra.hintPulse`, `support`). */
 export function planForLevel(level: LevelDescriptor | undefined): SinkFloatPlan {
-  const mode: SinkFloatMode = level?.extra?.mode === 'predict' ? 'predict' : 'free';
+  const raw = level?.extra?.mode;
+  const mode: SinkFloatMode =
+    typeof raw === 'string' && (SINK_FLOAT_MODES as readonly string[]).includes(raw) ? (raw as SinkFloatMode) : 'free';
   const rawDrops = level?.extra?.dropsPerStar;
   const dropsPerStar =
     typeof rawDrops === 'number' && Number.isInteger(rawDrops) && rawDrops >= 1 ? rawDrops : DEFAULT_DROPS_PER_STAR;
@@ -33,7 +43,7 @@ export function trialForDrop(event: Extract<SinkFloatEvent, { kind: 'dropped' }>
   return { itemId: event.objectId, firstTryCorrect: true, hinted: false };
 }
 
-/** Predict-mode adaptive trial: clean only when the prediction was right and unhinted. */
+/** Predict or pick adaptive trial: clean only when the answer was right and unhinted. */
 export function trialForPrediction(
   event: Extract<SinkFloatEvent, { kind: 'revealed' }>,
   hinted: boolean,
@@ -55,10 +65,24 @@ const INTRO_TEXT: Record<Lang, Record<SinkFloatMode, string>> = {
   en: {
     free: "Let's see what floats and what sinks! Tap an object.",
     predict: "Let's guess: will it float or sink?",
+    odd: 'Only one is not like the others. Find it!',
+    find: 'Listen carefully and find the right object!',
   },
   fr: {
     free: 'Voyons ce qui flotte et ce qui coule ! Appuie sur un objet.',
     predict: 'Devinons : est-ce que ça va flotter ou couler ?',
+    odd: "Un seul objet n'est pas comme les autres. Trouve-le !",
+    find: 'Écoute bien, et trouve le bon objet !',
+  },
+};
+const QUESTION_TEXT: Record<Lang, Record<SinkFloatPickMode, Record<FloatOutcome, string>>> = {
+  fr: {
+    odd: { floats: 'Un seul objet va flotter. Lequel ?', sinks: 'Un seul objet va couler. Lequel ?' },
+    find: { floats: 'Trouve un objet qui flotte !', sinks: 'Trouve un objet qui coule !' },
+  },
+  en: {
+    odd: { floats: 'Only one will float. Which one?', sinks: 'Only one will sink. Which one?' },
+    find: { floats: 'Find something that floats!', sinks: 'Find something that sinks!' },
   },
 };
 const ASK_TEXT: Record<Lang, string> = {
@@ -66,17 +90,25 @@ const ASK_TEXT: Record<Lang, string> = {
   fr: 'À ton avis, ça va flotter ou couler ?',
 };
 
-/** Intro line for the start of a visit in free or predict mode (French on both age tracks). */
+/** Intro line for the start of a visit in any mode (French on both age tracks). */
 export function introLine(_content: SinkOrFloatContent, mode: SinkFloatMode, lang: Lang = 'fr'): SpeechRequest {
   return { lineId: `sinkFloat.intro.${mode}.${lang}`, lang, text: INTRO_TEXT[lang][mode] };
 }
 
-/** Lines spoken when starting a visit: the mode-specific intro when pending, empty otherwise. */
+/** Spoken question for a pick mode (odd/find) naming the target outcome. */
+export function questionLine(mode: SinkFloatPickMode, target: FloatOutcome, lang: Lang = 'fr'): SpeechRequest {
+  return { lineId: `sinkFloat.${mode}.${target}.${lang}`, lang, text: QUESTION_TEXT[lang][mode][target] };
+}
+
+/** Lines spoken when starting a visit: the intro when pending, then the pick-mode question. */
 export function visitStartLines(
   content: SinkOrFloatContent,
-  opts: { includeIntro: boolean; mode: SinkFloatMode; learningLang?: Lang | null },
+  opts: { includeIntro: boolean; mode: SinkFloatMode; learningLang?: Lang | null; target?: FloatOutcome | null },
 ): SpeechRequest[] {
-  return opts.includeIntro ? [introLine(content, opts.mode, opts.learningLang ?? 'fr')] : [];
+  const lang = opts.learningLang ?? 'fr';
+  const lines: SpeechRequest[] = opts.includeIntro ? [introLine(content, opts.mode, lang)] : [];
+  if (isPickMode(opts.mode) && opts.target) lines.push(questionLine(opts.mode, opts.target, lang));
+  return lines;
 }
 
 /** Question spoken after selecting an object in predict mode. */

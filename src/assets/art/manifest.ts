@@ -109,17 +109,17 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'fx-crumb', url: 'art/fx/crumb.webp', width: 64, height: 64 },
 
   // Restaurant Scene
-  { key: 'restaurant-bg-landscape', url: 'art/scenes/restaurant/bg-landscape.svg', width: 1280, height: 800 },
-  { key: 'restaurant-bg-portrait', url: 'art/scenes/restaurant/bg-portrait.svg', width: 800, height: 1280 },
-  { key: 'restaurant-counter', url: 'art/scenes/restaurant/counter.svg', width: 1280, height: 260 },
+  { key: 'restaurant-bg-landscape', url: 'art/scenes/restaurant/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'restaurant-bg-portrait', url: 'art/scenes/restaurant/bg-portrait.webp', width: 1000, height: 1600 },
+  { key: 'restaurant-counter', url: 'art/scenes/restaurant/counter.webp', width: 1600, height: 325 },
 
   // Nature Lab — Who's Hiding?
   { key: 'prop-bush-round-back', url: 'art/props/bush-round-back.webp', width: 630, height: 490 },
   { key: 'prop-bush-round-front', url: 'art/props/bush-round-front.webp', width: 630, height: 490 },
   { key: 'prop-bush-tall-back', url: 'art/props/bush-tall-back.webp', width: 490, height: 630 },
   { key: 'prop-bush-tall-front', url: 'art/props/bush-tall-front.webp', width: 490, height: 630 },
-  { key: 'hiding-bg-landscape', url: 'art/scenes/hiding/bg-landscape.svg', width: 1280, height: 800 },
-  { key: 'hiding-bg-portrait', url: 'art/scenes/hiding/bg-portrait.svg', width: 800, height: 1280 },
+  { key: 'hiding-bg-landscape', url: 'art/scenes/hiding/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'hiding-bg-portrait', url: 'art/scenes/hiding/bg-portrait.webp', width: 1000, height: 1600 },
 
   // Kitchen Orchestra (Creative Studio) — chef, instruments, kitchen scenes
   { key: 'character-chef-body', url: 'art/characters/chef/body.svg', width: 240, height: 240 },
@@ -136,8 +136,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'instrument-glass-mid', url: 'art/instruments/glass-mid.webp', width: 256, height: 256 },
   { key: 'instrument-glass-high', url: 'art/instruments/glass-high.webp', width: 256, height: 256 },
   { key: 'fx-instrument-glow', url: 'art/fx/instrument-glow.svg', width: 256, height: 256 },
-  { key: 'kitchen-bg-landscape', url: 'art/scenes/kitchen/bg-landscape.svg', width: 1280, height: 800 },
-  { key: 'kitchen-bg-portrait', url: 'art/scenes/kitchen/bg-portrait.svg', width: 800, height: 1280 },
+  { key: 'kitchen-bg-landscape', url: 'art/scenes/kitchen/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'kitchen-bg-portrait', url: 'art/scenes/kitchen/bg-portrait.webp', width: 1000, height: 1600 },
 
   // Puppet Says (Language House) stage backgrounds; the scene was never shipped (kept: scene backgrounds)
   { key: 'puppet-stage-bg-landscape', url: 'art/scenes/puppet-stage/bg-landscape.svg', width: 1280, height: 800 },
@@ -167,8 +167,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'clue-icon-leaf', url: 'art/props/clue-icon-leaf.webp', width: 160, height: 160 },
   { key: 'picnic-basket', url: 'art/props/picnic-basket.webp', width: 256, height: 256 },
 
-  { key: 'habitats-bg-landscape', url: 'art/scenes/habitats/bg-landscape.svg', width: 1280, height: 800 },
-  { key: 'habitats-bg-portrait', url: 'art/scenes/habitats/bg-portrait.svg', width: 800, height: 1280 },
+  { key: 'habitats-bg-landscape', url: 'art/scenes/habitats/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'habitats-bg-portrait', url: 'art/scenes/habitats/bg-portrait.webp', width: 1000, height: 1600 },
 
   // Picnic Train
   { key: 'train-engine', url: 'art/train/engine.webp', width: 360, height: 260 },
@@ -177,8 +177,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'train-seat-outline', url: 'art/train/seat-outline.svg', width: 140, height: 160 },
   { key: 'train-item-outline', url: 'art/train/item-outline.svg', width: 128, height: 128 },
 
-  { key: 'picnic-train-bg-landscape', url: 'art/scenes/picnic-train/bg-landscape.svg', width: 1280, height: 800 },
-  { key: 'picnic-train-bg-portrait', url: 'art/scenes/picnic-train/bg-portrait.svg', width: 800, height: 1280 },
+  { key: 'picnic-train-bg-landscape', url: 'art/scenes/picnic-train/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'picnic-train-bg-portrait', url: 'art/scenes/picnic-train/bg-portrait.webp', width: 1000, height: 1600 },
 
   // Habitat animals (not in the restaurant kind list)
   { key: 'animal-bird-body', url: 'art/animals/bird/body.svg', width: 220, height: 200 },
@@ -242,8 +242,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'flower-bloom-round-yellow', url: 'art/flowers/bloom-round-yellow.webp', width: 340, height: 340 },
   { key: 'flower-bloom-round-blue', url: 'art/flowers/bloom-round-blue.webp', width: 340, height: 340 },
 
-  { key: 'number-garden-bg-landscape', url: 'art/scenes/number-garden/bg-landscape.svg', width: 1280, height: 800 },
-  { key: 'number-garden-bg-portrait', url: 'art/scenes/number-garden/bg-portrait.svg', width: 800, height: 1280 },
+  { key: 'number-garden-bg-landscape', url: 'art/scenes/number-garden/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'number-garden-bg-portrait', url: 'art/scenes/number-garden/bg-portrait.webp', width: 1000, height: 1600 },
 
   // Language House / Travel Suitcase
   { key: 'suitcase-back', url: 'art/props/suitcase-back.webp', width: 1280, height: 880 },
@@ -272,8 +272,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'item-teddy', url: 'art/items/teddy.webp', width: 320, height: 320 },
   { key: 'item-umbrella', url: 'art/items/umbrella.webp', width: 320, height: 320 },
 
-  { key: 'language-house-bg-landscape', url: 'art/scenes/language-house/bg-landscape.svg', width: 1280, height: 800 },
-  { key: 'language-house-bg-portrait', url: 'art/scenes/language-house/bg-portrait.svg', width: 800, height: 1280 },
+  { key: 'language-house-bg-landscape', url: 'art/scenes/language-house/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'language-house-bg-portrait', url: 'art/scenes/language-house/bg-portrait.webp', width: 1000, height: 1600 },
 
   // Food colour variants (256x256)
   // Sorting Beds — flower basket prop (single-sprite fallback + layered back/front for sitting flowers)
@@ -287,7 +287,7 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'picker-card-animal-restaurant', url: 'art/ui/picker/card-animal-restaurant.webp', width: 640, height: 800 },
   { key: 'picker-card-kitchen-orchestra', url: 'art/ui/picker/card-kitchen-orchestra.webp', width: 640, height: 800 },
   { key: 'picker-close', url: 'art/ui/picker/close.webp', width: 128, height: 128 },
-  { key: 'picker-bg', url: 'art/ui/picker/bg.svg', width: 1280, height: 800 },
+  { key: 'picker-bg', url: 'art/ui/picker/bg.webp', width: 1600, height: 1000 },
   // Language House — Word Train (docs/specs/word-train.md)
   { key: 'word-train-wagon', url: 'art/word-train/wagon.webp', width: 200, height: 260 },
   { key: 'word-train-sun', url: 'art/word-train/sun.webp', width: 256, height: 256 },
