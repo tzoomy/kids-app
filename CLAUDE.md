@@ -8,7 +8,7 @@ Guidelines for Claude Code in this repository. `AGENTS.md` and `docs/PROCESS.md`
 
 ## Process rules (2026-12-08 retro)
 
-1. Every UI PR review includes one screenshot per device: `fold-inner-832`, `fold-inner-1024`, `fold-cover` and desktop (`landscape-1280x800`).
+1. Every UI PR review includes one screenshot per device: `fold-inner-832`, `fold-inner-1024`, `fold-cover-portrait` (412x915), `fold-cover-landscape` (915x412) and desktop (`landscape-1280x800`).
 2. One layout rule: the background covers the whole screen, content stays inside a safe area, buttons are anchored to the real screen edges.
 3. Contract-first on shared files: when parallel features touch shared files, first merge a small contract PR reserving names, ids, assets, levels and file ownership; lanes touch only their own files.
 4. The author posts a self-check checklist in the PR body; at most one blocking review round.

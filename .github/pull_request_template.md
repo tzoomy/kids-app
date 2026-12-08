@@ -6,7 +6,7 @@
 
 Tick each item, or write "n/a" and why.
 
-- [ ] UI change: one screenshot per device attached (`fold-inner-832`, `fold-inner-1024`, `fold-cover`, desktop `landscape-1280x800`)
+- [ ] UI change: one screenshot per device attached (`fold-inner-832`, `fold-inner-1024`, `fold-cover-portrait`, `fold-cover-landscape`, desktop `landscape-1280x800`)
 - [ ] Layout rule: background covers the whole screen, content inside the safe area, buttons anchored to the real screen edges
 - [ ] Shared files: none touched, or only those reserved in the contract PR (link it); this lane edits only its own files
 - [ ] No placeholder or code-drawn art

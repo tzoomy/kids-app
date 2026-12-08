@@ -17,8 +17,9 @@ const PREVIEW_PORT = process.env.PW_PORT ?? '4173';
 // screen follows each test's viewport, as on a fullscreen tablet.
 const { screen: _presetScreen, ...desktopChrome } = devices['Desktop Chrome'] as (typeof devices)[string] & { screen?: unknown };
 
-// Galaxy Z Fold screens (docs/TEAM-RULES.md, "Process rules"). These projects run only the layout/smoke tests below:
-// the listed specs, narrowed by title. @single-orientation tests skip themselves outside landscape-1280x800.
+// Galaxy Z Fold screens (docs/TEAM-RULES.md, "Process rules"). The inner and cover-landscape projects run only the
+// layout/smoke tests below: the listed specs, narrowed by title. @single-orientation tests skip themselves there unless
+// they have a row or branch for that project.
 const FOLD_LAYOUT_SPECS = [
   'balloon-pop.journey',
   'game-shell.nits',
@@ -54,6 +55,15 @@ const foldInner = (width: number, height: number) => ({
   use: { ...desktopChrome, viewport: { width, height }, screen: { width: 1867, height: 800 }, isMobile: true, hasTouch: true },
 });
 
+// The Fold cover screen, a phone held either way.
+const foldCover = (width: number, height: number) => ({
+  ...desktopChrome,
+  viewport: { width, height },
+  deviceScaleFactor: 2.625,
+  isMobile: true,
+  hasTouch: true,
+});
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 30_000,
@@ -74,8 +84,8 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI && !process.env.PW_PORT,
     timeout: 120_000,
   },
-  // The game is landscape only: held upright it shows a rotate cover (game-shell AC-33), so the Fold cover (portrait phone)
-  // project checks that cover and nothing else. CI runs the fold-* projects in their own job (.github/workflows/ci.yml).
+  // The game is landscape only: held upright it shows a rotate cover (game-shell AC-33), so the portrait cover project
+  // checks that cover and nothing else. CI runs the fold-* projects in their own job (.github/workflows/ci.yml).
   projects: [
     {
       name: 'landscape-1280x800',
@@ -84,10 +94,11 @@ export default defineConfig({
     { name: 'fold-inner-832', ...foldInner(832, 750) },
     { name: 'fold-inner-1024', ...foldInner(1024, 923) },
     {
-      name: 'fold-cover',
+      name: 'fold-cover-portrait',
       testMatch: ['**/game-shell.nits.spec.ts'],
       grep: /held upright the rotate cover/,
-      use: { ...desktopChrome, viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true },
+      use: foldCover(412, 915),
     },
+    { name: 'fold-cover-landscape', testMatch: FOLD_LAYOUT_SPECS, grep: FOLD_LAYOUT_TITLES, use: foldCover(915, 412) },
   ],
 });

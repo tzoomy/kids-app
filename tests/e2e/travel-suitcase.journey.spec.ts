@@ -16,6 +16,7 @@ import {
   waitForScene,
   waitForSuitcaseReady,
   type SuitcaseInfo,
+  getGameSize,
 } from './helpers/journey';
 import { SUITCASE_KEEP_OUT } from '../../src/games/travelSuitcase/suitcaseLayout';
 import { gameRectToPageRect, type Rect } from '../../src/testing/pageRect';
@@ -48,7 +49,8 @@ async function keepOutPageRects(page: Page): Promise<Array<[string, Rect]>> {
   const box = (await page.locator('canvas').first().boundingBox())!;
   const vp = page.viewportSize()!;
   const landscape = vp.width >= vp.height;
-  const size = landscape ? { width: 1280, height: 800 } : { width: 800, height: 1280 };
+  // The real game size: it follows the viewport's aspect, so it is not always 1280x800 (game-shell AC-33).
+  const size = await getGameSize(page);
   const areas = SUITCASE_KEEP_OUT[landscape ? 'landscape' : 'portrait'];
   const out: Array<[string, Rect]> = [];
   for (const [name, r] of Object.entries(areas)) {

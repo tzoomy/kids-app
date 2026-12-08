@@ -57,6 +57,7 @@ const TABLETS: { width: number; height: number; project: string; game?: { width:
   { width: 1280, height: 853, project: LANDSCAPE },
   { width: 832, height: 750, project: 'fold-inner-832', game: { width: 1280, height: 1154 } },
   { width: 1024, height: 923, project: 'fold-inner-1024', game: { width: 1280, height: 1154 } },
+  { width: 915, height: 412, project: 'fold-cover-landscape', game: { width: 1777, height: 800 } },
 ];
 
 test.describe('game-shell review nits', () => {
@@ -207,9 +208,9 @@ test.describe('game-shell review nits', () => {
   });
 
   test('[AC-33] @single-orientation held upright the rotate cover is shown over a landscape game', async ({ page }, testInfo) => {
-    // fold-cover keeps its own portrait phone viewport.
+    // fold-cover-portrait keeps its own portrait phone viewport.
     if (testInfo.project.name === LANDSCAPE) await page.setViewportSize({ width: 800, height: 1280 });
-    else if (testInfo.project.name !== 'fold-cover') test.skip();
+    else if (testInfo.project.name !== 'fold-cover-portrait') test.skip();
     await page.goto('./');
     const cover = await page.evaluate(() => {
       const s = getComputedStyle(document.body, '::after');

@@ -100,7 +100,7 @@ Default split of verification:
 - `__testHooks__.goToScreen` is not allowed in journey or AC tests. Screenshot and preview scripts may use it. Existing `goToScreen` tests are legacy: a PR that touches a game replaces that game's ones with map-entry journeys.
 - **Parent-gate** tests run without `?e2e=1`, because `?e2e=1` bypasses the gate.
 - **Voice:** assert through a speech spy that the correct line id and language were requested. Whether it is audible is checked on the device.
-- **Devices:** the main Playwright project is `landscape-1280x800`. `fold-inner-832` (832x750) and `fold-inner-1024` (1024x923) run the layout/smoke tests selected in `playwright.config.ts`; `fold-cover` (412x915 portrait) checks the rotate cover, as the game is landscape only. A new layout or smoke test goes into an existing spec with a title the Fold filter matches. Tag a test `@single-orientation` (and skip it outside `landscape-1280x800`) when it does not depend on the screen. Mid-game rotation is a device check.
+- **Devices:** the main Playwright project is `landscape-1280x800`. `fold-inner-832` (832x750), `fold-inner-1024` (1024x923) and `fold-cover-landscape` (915x412) run the layout/smoke tests selected in `playwright.config.ts`; `fold-cover-portrait` (412x915) checks the rotate cover, as the game is landscape only. A new layout or smoke test goes into an existing spec with a title the Fold filter matches. Tag a test `@single-orientation` (and skip it outside `landscape-1280x800`) when it does not depend on the screen. Mid-game rotation is a device check.
 - Implementers add `data-testid`s and hooks the tests need and never remove ones that tests rely on.
 
 ## 5. Ready-for-merge gate
