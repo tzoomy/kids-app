@@ -71,7 +71,13 @@ export class MapScene extends Phaser.Scene {
     const portrait = this.scale.height > this.scale.width;
     // 7 or more worlds: four columns in landscape (two rows); portrait keeps three columns (three rows).
     const cols = Math.min(!portrait && worlds.length > 6 ? 4 : 3, worlds.length);
-    const spacingX = Math.min(portrait ? 210 : 280, this.scale.width / (cols + (portrait ? 0.85 : 0.4)));
+    // Keep the grid's right edge (building half-width 90) clear of the DOM egg button (.shell-egg-btn: right max(2.5vmin),
+    // width max(96 CSS px, 15vmin)): its left edge in game px, with 10 px to spare. Near-square screens reach furthest in.
+    // 10 (not more) keeps the bloom pair at x 625/655 between columns 1 and 2 of row two.
+    const vmin = Math.min(this.scale.width, this.scale.height);
+    const eggLeft = this.scale.width - 0.025 * vmin - Math.max(96 * (this.scale.displayScale?.x || 1), 0.15 * vmin);
+    const spacingEgg = cols > 1 ? (2 * (eggLeft - 10 - 90 - cx)) / (cols - 1) : Infinity;
+    const spacingX = Math.min(portrait ? 210 : 280, this.scale.width / (cols + (portrait ? 0.85 : 0.4)), portrait ? Infinity : spacingEgg);
     const spacingY = Math.min(portrait ? 230 : 250, this.scale.height * (portrait ? 0.3 : 0.36));
     const rows = Math.ceil(worlds.length / cols);
     const startX = cx - ((cols - 1) * spacingX) / 2;

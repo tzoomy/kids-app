@@ -69,10 +69,20 @@ describe('games room chrome', () => {
  * MapScene's building grid for the 7 worlds (src/worlds/MapScene.ts create): each building's resting body (180 px plus
  * the 8 px idle float) and its DOM label (pin at y + 88, about 36 px tall and up to 150 px wide).
  */
-function buildingRects(w: number, h: number, n = 7): Array<{ x0: number; x1: number; y0: number; y1: number }> {
+/** Left edge, in game px, of the DOM egg button (.shell-egg-btn: right max(2.5vmin), width max(96 CSS px, 15vmin)); `k` = game px per CSS px. */
+function eggLeftEdge(w: number, h: number, k: number): number {
+  const vmin = Math.min(w, h);
+  return w - 0.025 * vmin - Math.max(96 * k, 0.15 * vmin);
+}
+
+function buildingRects(w: number, h: number, n = 7, k = 1): Array<{ x0: number; x1: number; y0: number; y1: number }> {
   const portrait = h > w;
   const cols = Math.min(!portrait && n > 6 ? 4 : 3, n);
-  const sx = Math.min(portrait ? 210 : 280, w / (cols + (portrait ? 0.85 : 0.4)));
+  const sx = Math.min(
+    portrait ? 210 : 280,
+    w / (cols + (portrait ? 0.85 : 0.4)),
+    portrait ? Infinity : (2 * (eggLeftEdge(w, h, k) - 10 - 90 - w / 2)) / (cols - 1),
+  );
   const sy = Math.min(portrait ? 230 : 250, h * (portrait ? 0.3 : 0.36));
   const rows = Math.ceil(n / cols);
   const startX = w / 2 - ((cols - 1) * sx) / 2;
@@ -156,7 +166,7 @@ describe('simple island blooms', () => {
       expect(s.y).toBeGreaterThanOrEqual(r.visible.y0);
       expect(s.y).toBeLessThanOrEqual(r.visible.y1);
     }
-    const rects = buildingRects(w, h);
+    const rects = buildingRects(w, h, 7, w / Math.max(sw, sh));
     for (const p of bloomPlacements(w, h, 12)) {
       expect(p.x - half).toBeGreaterThanOrEqual(0);
       expect(p.x + half).toBeLessThanOrEqual(w);
@@ -167,6 +177,19 @@ describe('simple island blooms', () => {
         expect(overlaps).toBe(false);
       }
     }
+  });
+  it.each([
+    [832, 750],
+    [1024, 923],
+    [1280, 800],
+    [1920, 1080],
+    [915, 412],
+  ])('[AC-24] at a %ix%i screen the building grid clears the egg button (right edge at least 10 px left of it)', (sw, sh) => {
+    const { width: w, height: h } = baseSizeFor(sw, sh);
+    const egg = eggLeftEdge(w, h, w / sw);
+    const bodies = buildingRects(w, h, 7, w / sw).filter((_, i) => i % 2 === 0);
+    expect(Math.max(...bodies.map((b) => b.x1))).toBeLessThanOrEqual(egg - 10);
+    expect(Math.min(...bodies.map((b) => b.x0))).toBeGreaterThanOrEqual(0);
   });
   it('[AC-24] the island backdrop is one ART_MANIFEST row (1280x800) with its file, and the old wooden room (bg-games-room) stays as the fallback', () => {
     const rows = ART_MANIFEST.filter((e) => e.url === ISLAND_BG.path || e.key === ISLAND_BG.key);

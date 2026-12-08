@@ -43,22 +43,19 @@ describe('Science World map area (separate area: pending Maor decision)', () => 
     expect(he.gamePicker.scienceWorldEmpty.length).toBeGreaterThan(0);
   });
 
-  it('registers its building art once, and the SVG exists on disk', () => {
+  it('registers its building art once (300x300 WebP, ground line y=262), and the file exists on disk', () => {
     const key = buildingArtKey('science-world');
     expect(key).toBe('building-science-world');
     const entries = ART_MANIFEST.filter((e) => e.key === key);
-    expect(entries).toHaveLength(1);
-    const file = path.join('public', entries[0].url);
-    expect(fs.existsSync(file)).toBe(true);
-    const svg = fs.readFileSync(file, 'utf8');
-    expect(svg).toMatch(/<svg[^>]*viewBox=/);
-    // Static art only: no scripts, no external references.
-    expect(svg).not.toMatch(/<script|href="http/i);
+    expect(entries).toEqual([{ key, url: 'art/buildings/science-world.webp', width: 300, height: 300 }]);
+    expect(fs.existsSync(path.join('public', entries[0].url))).toBe(true);
   });
 
-  it('other worlds keep their procedural buildings (no art key)', () => {
-    for (const id of ['language-house', 'number-garden', 'nature-lab', 'art-studio', 'leisure-corner']) {
-      expect(buildingArtKey(id), id).toBeUndefined();
+  it('every world has its building art registered, with the file on disk', () => {
+    for (const id of ['language-house', 'number-garden', 'nature-lab', 'science-world', 'art-studio', 'memory-world', 'leisure-corner']) {
+      expect(buildingArtKey(id), id).toBe(`building-${id}`);
+      const entry = ART_MANIFEST.find((e) => e.key === `building-${id}`)!;
+      expect(fs.existsSync(path.join('public', entry.url)), id).toBe(true);
     }
   });
 
@@ -146,7 +143,7 @@ describe('game picker empty state', () => {
 
 describe('Science World affected e2e mapping', () => {
   it('building art and picker changes select the Science World map spec', () => {
-    expect(selectAffectedE2e(['public/art/buildings/science-world.svg'])).toContain('tests/e2e/science-world.map.spec.ts');
+    expect(selectAffectedE2e(['public/art/buildings/science-world.webp'])).toContain('tests/e2e/science-world.map.spec.ts');
     expect(selectAffectedE2e(['src/ui/picker/pickerModel.ts'])).toContain('tests/e2e/science-world.map.spec.ts');
     expect(selectAffectedE2e(['tests/unit/science-world.area.test.ts'])).toEqual(['tests/e2e/science-world.map.spec.ts']);
   });
