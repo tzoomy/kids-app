@@ -4,6 +4,8 @@ Guidelines for Claude Code in this repository. `AGENTS.md` and `docs/PROCESS.md`
 
 **Team rules:** [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md) is the canonical list of standing team rules.
 
+**Parallel lanes:** follow the contract-first parallelism rule in [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md#parallelism-2026-12-07).
+
 ## Claude-specific
 
 - Always pass `--model` and `--effort high`, choosing the model per [`docs/model-effort-claude.md`](docs/model-effort-claude.md).
