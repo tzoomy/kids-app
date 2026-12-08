@@ -147,6 +147,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'pot-red', url: 'art/palette/pot-red.webp', width: 140, height: 140 },
   { key: 'pot-yellow', url: 'art/palette/pot-yellow.webp', width: 140, height: 140 },
   { key: 'pot-blue', url: 'art/palette/pot-blue.webp', width: 140, height: 140 },
+  { key: 'pot-white', url: 'art/palette/pot-white.webp', width: 140, height: 140 },
+  { key: 'pot-black', url: 'art/palette/pot-black.webp', width: 140, height: 140 },
   { key: 'art-studio-bg-landscape', url: 'art/scenes/art-studio/bg-landscape.svg', width: 1280, height: 800 },
   { key: 'art-studio-bg-portrait', url: 'art/scenes/art-studio/bg-portrait.svg', width: 800, height: 1280 },
   // Who Lives Here? homes
