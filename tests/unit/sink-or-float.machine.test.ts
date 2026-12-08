@@ -78,7 +78,7 @@ describe('sinkFloatMachine', () => {
     expect(SINK_FLOAT_PHASES).toHaveLength(3);
 
     const outcomes: readonly FloatOutcome[] = ['floats', 'sinks'];
-    for (const mode of ['free', 'predict'] as const) {
+    for (const mode of ['free', 'predict', 'odd', 'find'] as const) {
       for (let seed = 1; seed <= 10; seed++) {
         const rand = createLcg(seed * 97);
         let offered = offerFor(FLOAT_OBJECTS, null, rand);
@@ -123,6 +123,7 @@ describe('sinkFloatMachine', () => {
       selected: null,
       lastOutcome: null,
       lastCorrect: null,
+      target: null,
     });
 
     const predIgnored = tapPrediction(s0, 'floats');
@@ -138,6 +139,7 @@ describe('sinkFloatMachine', () => {
       selected: 'stone',
       lastOutcome: 'sinks',
       lastCorrect: null,
+      target: null,
     });
 
     const busyObj = tapObject(drop.state, 'ball');
@@ -154,6 +156,7 @@ describe('sinkFloatMachine', () => {
       selected: null,
       lastOutcome: 'sinks',
       lastCorrect: null,
+      target: null,
     });
   });
 
@@ -198,6 +201,110 @@ describe('sinkFloatMachine', () => {
       correct: true,
     });
     expect(right.state.lastCorrect).toBe(true);
+  });
+
+  it('[AC-10] odd mode: the target is the minority outcome, a tap reveals the real outcome, and every valid triple has exactly one qualifying object', () => {
+    const offered: readonly [FloatObjectId, FloatObjectId, FloatObjectId] = ['ball', 'stone', 'key'];
+    const s0 = createSinkFloat({ mode: 'odd', offered });
+    expect(s0.target).toBe('floats');
+    expect(s0.phase).toBe('choosing');
+    expect(tapPrediction(s0, 'floats').event).toEqual({ kind: 'busy' });
+
+    const wrong = tapObject(s0, 'stone');
+    expect(wrong.event).toEqual({
+      kind: 'revealed',
+      objectId: 'stone',
+      guess: 'floats',
+      outcome: 'sinks',
+      correct: false,
+    });
+    expect(wrong.state.phase).toBe('watching');
+    expect(wrong.state.lastCorrect).toBe(false);
+
+    const busy = tapObject(wrong.state, 'ball');
+    expect(busy.event).toEqual({ kind: 'busy' });
+    expect(busy.state).toEqual(wrong.state);
+
+    const next: readonly [FloatObjectId, FloatObjectId, FloatObjectId] = ['leaf', 'apple', 'spoon'];
+    const round2 = settle(wrong.state, next).state;
+    expect(round2.phase).toBe('choosing');
+    expect(round2.selected).toBeNull();
+    expect(round2.target).toBe('sinks');
+    const right = tapObject(round2, 'spoon');
+    expect(right.event).toEqual({
+      kind: 'revealed',
+      objectId: 'spoon',
+      guess: 'sinks',
+      outcome: 'sinks',
+      correct: true,
+    });
+    expect(right.state.lastCorrect).toBe(true);
+
+    let count = 0;
+    const ids = FLOAT_OBJECT_IDS;
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        for (let k = j + 1; k < ids.length; k++) {
+          const triple: readonly [FloatObjectId, FloatObjectId, FloatObjectId] = [ids[i], ids[j], ids[k]];
+          const floaters = triple.filter((id) => OBJECT_FLOATS[id]).length;
+          if (floaters === 0 || floaters === 3) continue;
+          count++;
+          const state = createSinkFloat({ mode: 'odd', offered: triple });
+          const minority: FloatOutcome = floaters === 1 ? 'floats' : 'sinks';
+          expect(state.target).toBe(minority);
+          expect(triple.filter((id) => outcomeFor(id) === state.target)).toHaveLength(1);
+        }
+      }
+    }
+    expect(count).toBe(18);
+  });
+
+  it('[AC-11] find mode: the target is a coin flip from rng, a tap reveals the real outcome, and the target is always offered', () => {
+    const offered: readonly [FloatObjectId, FloatObjectId, FloatObjectId] = ['ball', 'stone', 'key'];
+    expect(createSinkFloat({ mode: 'find', offered, rng: () => 0.1 }).target).toBe('floats');
+    expect(createSinkFloat({ mode: 'find', offered, rng: () => 0.9 }).target).toBe('sinks');
+
+    const s0 = createSinkFloat({ mode: 'find', offered, rng: () => 0.1 });
+    const right = tapObject(s0, 'ball');
+    expect(right.event).toEqual({
+      kind: 'revealed',
+      objectId: 'ball',
+      guess: 'floats',
+      outcome: 'floats',
+      correct: true,
+    });
+    const wrong = tapObject(s0, 'key');
+    expect(wrong.event).toEqual({
+      kind: 'revealed',
+      objectId: 'key',
+      guess: 'floats',
+      outcome: 'sinks',
+      correct: false,
+    });
+    expect(tapObject(right.state, 'stone').event).toEqual({ kind: 'busy' });
+
+    const next: readonly [FloatObjectId, FloatObjectId, FloatObjectId] = ['leaf', 'apple', 'spoon'];
+    expect(settle(right.state, next, undefined, () => 0.9).state.target).toBe('sinks');
+    expect(settle(right.state, next, 'free').state.target).toBeNull();
+
+    const ids = FLOAT_OBJECT_IDS;
+    let count = 0;
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        for (let k = j + 1; k < ids.length; k++) {
+          const triple: readonly [FloatObjectId, FloatObjectId, FloatObjectId] = [ids[i], ids[j], ids[k]];
+          const floaters = triple.filter((id) => OBJECT_FLOATS[id]).length;
+          if (floaters === 0 || floaters === 3) continue;
+          for (const r of [0, 0.3, 0.5, 0.99]) {
+            count++;
+            const state = createSinkFloat({ mode: 'find', offered: triple, rng: () => r });
+            expect(state.target).not.toBeNull();
+            expect(triple.some((id) => outcomeFor(id) === state.target)).toBe(true);
+          }
+        }
+      }
+    }
+    expect(count).toBe(72);
   });
 
   it('[AC-02] machine functions are immutable and validate inputs', () => {

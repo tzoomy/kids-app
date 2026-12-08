@@ -51,11 +51,15 @@ Each round offers three objects with at least one floater and one sinker, never 
 - Phases: `choosing` (pick an object), `predicting` (request mode only: pick float or sink) and `watching` (the object drops and settles). **There is no failure phase.**
 - Free mode: tap an object → `dropped` (outcome `floats` or `sinks`) → watching → back to choosing.
 - Predict mode: tap an object → `asked` (predicting) → tap a prediction button → `revealed` with `correct: true|false` → watching → choosing. A wrong prediction is named and praised the same way ("let's see... it floats!"); nothing is lost.
+- Pick modes (`odd`, `find`; 2026-12-07): the round speaks a target outcome (`target`: `floats` or `sinks`) and the child taps one object: `choosing` → `watching` (the object drops), emitting `revealed` with `guess` = the target and `correct` = the object's real outcome equals the target. There is no `predicting` phase and no prediction buttons. A wrong pick gets `letsSee` and then the naming; a right pick gets the naming and then praise. There is no failure phase and nothing is lost.
+  - `odd`: the target is the minority outcome of the three offered objects (one floater → `floats`, otherwise `sinks`), so exactly one object qualifies.
+  - `find`: the target is a coin flip, and the offer always contains at least one object with that outcome.
+- The two prediction buttons show only in predict mode.
 - Taps during `watching` are ignored (`busy`). An object already in the tank goes back to the shelf at the next round.
 
-**Adaptive trials.** Free mode: each drop is one trial (`itemId` = object id), always clean (exposure). Predict mode: each prediction is one trial (`itemId` = object id, `firstTryCorrect` = prediction was right, `hinted` = idle hint fired).
+**Adaptive trials.** Free mode: each drop is one trial (`itemId` = object id), always clean (exposure). Predict mode: each prediction is one trial (`itemId` = object id, `firstTryCorrect` = prediction was right, `hinted` = idle hint fired). Pick mode: each pick is one trial (`itemId` = object id, `firstTryCorrect` = the pick matched the target, `hinted` = idle hint fired).
 
-**Idle hint.** After the track's `hintDelayMs` without a tap: free mode pulses one object; predict mode on `picture-audio` repeats the question and pulses both buttons; on `audio-only` only the question is repeated.
+**Idle hint.** After the track's `hintDelayMs` without a tap: free mode pulses one object; predict mode on `picture-audio` repeats the question and pulses both buttons; on `audio-only` only the question is repeated. Pick mode: the idle hint repeats the spoken target question and, when the level's `hintPulse` is true, pulses one correct object.
 
 **Naming** (`extra.naming: "learning"`, French only since 2026-12-05; the older Hebrew-plus-learning-language description that follows is superseded by the French-first section above): (superseded text:) the object name and the result in Hebrew ("התפוח צף!"), then the result word in the round's learning language ("It floats!" / "Ça flotte !"). Pending decision: Hebrew plus the active learning language, not all three.
 
@@ -65,15 +69,18 @@ Each round offers three objects with at least one floater and one sinker, never 
 
 ## Difficulty curve
 
-| L | mode | support |
-|---|---|---|
-| 1 | free | picture-audio |
-| 2 | predict | picture-audio (buttons show a floating / sunk icon; the hint pulses both) |
-| 3 | predict | audio-only (the question is only spoken; buttons stay but do not pulse) |
+| L | mode | support | hint pulse |
+|---|---|---|---|
+| 1 | free | picture-audio | yes |
+| 2 | odd | picture-audio | yes (one correct object) |
+| 3 | predict | picture-audio (buttons show a floating / sunk icon; the hint pulses both) | yes |
+| 4 | find | picture-audio | no (the question is repeated only) |
+| 5 | predict | audio-only (the question is only spoken; buttons stay but do not pulse) | no |
+| 6 | odd | audio-only | no |
 
 - **Age 2:** start L1, max L1 (free dropping only).
-- **Age 5:** start L2, min 1, max 3.
-- **Adaptive rules:** engine defaults.
+- **Age 5:** start 2, min 1, max 6.
+- **Adaptive rules:** `upCleanStreak 2`; the other rules stay at the engine defaults.
 
 ## Leisure
 
@@ -85,7 +92,7 @@ Profile → tap the Science World building → Science World picker (Sink or Flo
 
 - Map: `getBuildingHit('science-world')`; picker: `game-picker-sink-or-float`, `game-picker-close`
 - HUD: `hud-back`, `hud-help`, `star-count`, `leisure-balance`
-- Hooks under `?e2e=1`: `goToScreen('sink-or-float')` (screenshot scripts only), `seedSinkFloatLevel(level)`, `getSinkFloatInfo()` (phase, mode, level, language, `audioOnly`, offered objects, last outcome, stars, `ready`, `hinted`, page rectangles of the objects, the tank layout area and the two prediction buttons).
+- Hooks under `?e2e=1`: `goToScreen('sink-or-float')` (screenshot scripts only), `seedSinkFloatLevel(level)`, `getSinkFloatInfo()` (phase, mode, `target` (the pick-mode target outcome, `null` in free and predict), level, language, `audioOnly`, offered objects, last outcome, stars, `ready`, `hinted`, page rectangles of the objects, the tank layout area and the two prediction buttons).
 
 ## Acceptance criteria
 
@@ -100,6 +107,10 @@ Profile → tap the Science World building → Science World picker (Sink or Flo
 | AC-07 | Content validates; every object has non-empty Hebrew, English and French names | 1 | unit | @single-orientation | |
 | AC-08 | Object and prediction-button tap targets (and the tank layout area) are at least 64 CSS px in both orientations | 1 | e2e | both | `getSinkFloatInfo` |
 | AC-09 | Device check: touch, rotation mid-game, audible device-TTS voice, visuals | 1 | device | both | |
+| AC-10 | Odd-one-out (L2): the question names the minority outcome; exactly one object qualifies; a right and a wrong pick both drop and name the real outcome; a wrong one never reduces stars | 1 | unit, e2e+seed | @single-orientation | `seedSinkFloatLevel`, `getSinkFloatInfo` |
+| AC-11 | Find (L4): the target outcome is present in every offer; right and wrong picks both reveal and name | 1 | unit | @single-orientation | |
+| AC-12 | Ladder: 6 levels; age 2 stays at L1; age 5 starts at L2 and rises after 2 clean trials (`upCleanStreak 2`) up to L6 | 1 | unit | @single-orientation | |
+| AC-13 | Device check: success FX look right and stay smooth on the tablet | 1 | device | both | |
 
 ## Art, animation, and audio
 
@@ -108,6 +119,7 @@ Profile → tap the Science World building → Science World picker (Sink or Flo
 - **Reused:** Potion Lab's procedural lab background, HUD, Juice bursts, existing praise clip.
 - **New art** (gemini-4-hydrogen-medium, flat map style, no faces or characters): `public/art/props/water-tank.svg` (`prop-water-tank`) and six object props under `public/art/props/float-*.svg` (`prop-float-ball`, `prop-float-leaf`, `prop-float-apple`, `prop-float-stone`, `prop-float-key`, `prop-float-spoon`). Procedural fallback for each. Same SVG contract as the other props (outline `#3B2A22` about 6 px, no gradients, filters, text or rasters, under 15 KB).
 - **Animation:** basic tweens only (`pressSquash`, a drop tween into the tank, a slow sink or a bob on the surface, a splash with Juice bursts).
+- **Success FX** (2026-12-07, procedural, no new assets, `src/games/sinkFloat/sinkFloatFx.ts`): on every drop, `splash` draws splash rings and droplets at the waterline; `celebrate` adds rising bubbles, a tank squash-and-bounce and a sparkle burst; when the drop earns a star it also adds a confetti, star and heart burst. Reduced motion (`isReducedMotion()`) uses fewer, shorter effects.
 - **Voice** (device TTS via `AudioManager.play({ lineId, lang, text })`; no new recordings):
 
 | lineId | lang | Text | Trigger |
@@ -118,6 +130,12 @@ Profile → tap the Science World building → Science World picker (Sink or Flo
 | `sinkFloat.result.<object>.he` | he | e.g. התפוח צף! / האבן שוקעת! | Each outcome |
 | `sinkFloat.result.<floats\|sinks>.<lang>` | en / fr | It floats! / It sinks! · Ça flotte ! / Ça coule ! | Each outcome, after the Hebrew |
 | `sinkFloat.letsSee.he` | he | בואי נראה... | Wrong prediction, before the outcome |
+| `sinkFloat.intro.odd.fr` | fr | Un seul objet n'est pas comme les autres. Trouve-le ! | First pick of a visit, odd (pending lane J recording; device fr-FR TTS until then) |
+| `sinkFloat.intro.find.fr` | fr | Écoute bien, et trouve le bon objet ! | First pick of a visit, find (pending lane J recording; device fr-FR TTS until then) |
+| `sinkFloat.odd.floats.fr` | fr | Un seul objet va flotter. Lequel ? | Odd question when the target is `floats` (pending lane J recording; device fr-FR TTS until then) |
+| `sinkFloat.odd.sinks.fr` | fr | Un seul objet va couler. Lequel ? | Odd question when the target is `sinks` (pending lane J recording; device fr-FR TTS until then) |
+| `sinkFloat.find.floats.fr` | fr | Trouve un objet qui flotte ! | Find question when the target is `floats` (pending lane J recording; device fr-FR TTS until then) |
+| `sinkFloat.find.sinks.fr` | fr | Trouve un objet qui coule ! | Find question when the target is `sinks` (pending lane J recording; device fr-FR TTS until then) |
 | `sinkFloat.help.he` | he | בחרי חפץ והפילי אותו למים כדי לגלות אם הוא צף או שוקע. בגן של הגדולות מנחשים קודם אם החפץ יצוף או ישקע. | Help button (`hud-help`) |
 | `he.praise.0` | he | existing clip | Star |
 
@@ -137,6 +155,7 @@ Only after Maor approves Pass 1: polished art, water ripples, picker card art an
 - **Open decision for the owner:** age 2 stays in free dropping (max L1); age 5 starts on predictions (L2).
 - **Open decision for the owner:** a wrong prediction is never marked wrong to the child ("let's see..."), but it is a non-clean adaptive trial.
 - **Open decision for the owner:** a star every 3 drops or predictions.
+- **Open decision for the owner:** the new 6-level ladder for age 5 (free, odd, predict, find, audio-only predict, audio-only odd; `upCleanStreak 2`) and the odd/find pick modes.
 
 ## Changelog
 

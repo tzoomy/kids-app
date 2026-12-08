@@ -5,10 +5,14 @@ import type { TrialResult } from '../../core/adaptive';
 import type { SpeechLang, SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
 import {
+  POT_COLORS,
+  PRIMARY_COLORS,
+  REQUEST_COLORS,
   SECONDARY_COLORS,
+  type PotColor,
   type PotionColor,
   type PotionEvent,
-  type SecondaryColor,
+  type RequestColor,
 } from './potionMachine';
 
 export type PotionMode = 'free' | 'request';
@@ -16,15 +20,30 @@ export type PotionMode = 'free' | 'request';
 export interface PotionPlan {
   mode: PotionMode;
   mixesPerStar: number;
-  /** L4: the request is spoken only, with no target color swatch. */
+  /** Audio-only: the request is spoken only, with no target color swatch. */
   audioOnly: boolean;
-  /** L2: idle hint pulses both matching pots; L3+: no pot pulse. */
+  /** Idle hint pulses matching pots when true. */
   hintPulse: boolean;
+  pots: PotColor[];
+  ingredients: 2 | 3;
+  targets: RequestColor[];
 }
 
 const DEFAULT_MIXES_PER_STAR = 3;
 
-/** Reads the game-specific levers of one level (`extra.mode`, `extra.mixesPerStar`, `extra.hintPulse`, `support`). */
+function parseList<T extends string>(raw: unknown, allowed: readonly T[], fallback: readonly T[]): T[] {
+  if (typeof raw !== 'string') return [...fallback];
+  const parsed = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s): s is T => (allowed as readonly string[]).includes(s));
+  return parsed.length > 0 ? parsed : [...fallback];
+}
+
+/**
+ * Reads the game-specific levers of one level
+ * (`extra.mode`, `extra.mixesPerStar`, `extra.hintPulse`, `extra.pots`, `extra.ingredients`, `extra.targets`, `support`).
+ */
 export function planForLevel(level: LevelDescriptor | undefined): PotionPlan {
   const mode: PotionMode = level?.extra?.mode === 'request' ? 'request' : 'free';
   const rawMixes = level?.extra?.mixesPerStar;
@@ -32,7 +51,10 @@ export function planForLevel(level: LevelDescriptor | undefined): PotionPlan {
     typeof rawMixes === 'number' && Number.isInteger(rawMixes) && rawMixes >= 1 ? rawMixes : DEFAULT_MIXES_PER_STAR;
   const audioOnly = level?.support === 'audio-only';
   const hintPulse = !audioOnly && level?.extra?.hintPulse !== false;
-  return { mode, mixesPerStar, audioOnly, hintPulse };
+  const pots = parseList(level?.extra?.pots, POT_COLORS, PRIMARY_COLORS);
+  const ingredients: 2 | 3 = level?.extra?.ingredients === 3 ? 3 : 2;
+  const targets = parseList(level?.extra?.targets, REQUEST_COLORS, SECONDARY_COLORS);
+  return { mode, mixesPerStar, audioOnly, hintPulse, pots, ingredients, targets };
 }
 
 /** Free-mode adaptive trial: every completed mix is one clean exposure trial for the result color. */
@@ -52,12 +74,14 @@ export function trialForRequest(
   };
 }
 
-/** Picks the next secondary color request, never repeating `previous`. */
+/** Picks the next target color request from `targets`, never repeating `previous` when `targets.length > 1`. */
 export function nextRequest(
-  previous: SecondaryColor | null,
+  previous: RequestColor | null,
   rng: () => number = Math.random,
-): SecondaryColor {
-  const candidates = previous ? SECONDARY_COLORS.filter((c) => c !== previous) : [...SECONDARY_COLORS];
+  targets: readonly RequestColor[] = SECONDARY_COLORS,
+): RequestColor {
+  const pool = targets.length > 0 ? targets : SECONDARY_COLORS;
+  const candidates = previous !== null && pool.length > 1 ? pool.filter((c) => c !== previous) : [...pool];
   const raw = Math.floor(Math.max(0, rng()) * candidates.length);
   const index = Math.min(candidates.length - 1, raw);
   return candidates[index];
@@ -82,20 +106,60 @@ export function namingLine(content: PotionLabContent, color: PotionColor, lang: 
  * color, so there is no separate color word. French takes the partitive with elision: `du vert`, `du violet`,
  * `de l'orange`. The `en` texts stay with the recorded English assets.
  */
-const REQUEST_TEXT: Record<'en' | 'fr', Record<SecondaryColor, string>> = {
-  en: { green: 'Can you make green?', orange: 'Can you make orange?', purple: 'Can you make purple?' },
-  fr: { green: 'Peux-tu faire du vert ?', orange: "Peux-tu faire de l'orange ?", purple: 'Peux-tu faire du violet ?' },
+const REQUEST_TEXT: Record<'en' | 'fr', Record<RequestColor, string>> = {
+  en: {
+    green: 'Can you make green?',
+    orange: 'Can you make orange?',
+    purple: 'Can you make purple?',
+    pink: 'Can you make pink?',
+    lightblue: 'Can you make light blue?',
+    lightgreen: 'Can you make light green?',
+    lilac: 'Can you make lilac?',
+    grey: 'Can you make grey?',
+    brown: 'Can you make brown?',
+    darkblue: 'Can you make dark blue?',
+    darkgreen: 'Can you make dark green?',
+  },
+  fr: {
+    green: 'Peux-tu faire du vert ?',
+    orange: "Peux-tu faire de l'orange ?",
+    purple: 'Peux-tu faire du violet ?',
+    pink: 'Peux-tu faire du rose ?',
+    lightblue: 'Peux-tu faire du bleu clair ?',
+    lightgreen: 'Peux-tu faire du vert clair ?',
+    lilac: 'Peux-tu faire du mauve ?',
+    grey: 'Peux-tu faire du gris ?',
+    brown: 'Peux-tu faire du marron ?',
+    darkblue: 'Peux-tu faire du bleu foncé ?',
+    darkgreen: 'Peux-tu faire du vert foncé ?',
+  },
 };
-const TRY_AGAIN_TEXT: Record<'en' | 'fr', Record<SecondaryColor, string>> = {
+const TRY_AGAIN_TEXT: Record<'en' | 'fr', Record<RequestColor, string>> = {
   en: {
     green: "Lovely! Now let's try to make green.",
     orange: "Lovely! Now let's try to make orange.",
     purple: "Lovely! Now let's try to make purple.",
+    pink: "Lovely! Now let's try to make pink.",
+    lightblue: "Lovely! Now let's try to make light blue.",
+    lightgreen: "Lovely! Now let's try to make light green.",
+    lilac: "Lovely! Now let's try to make lilac.",
+    grey: "Lovely! Now let's try to make grey.",
+    brown: "Lovely! Now let's try to make brown.",
+    darkblue: "Lovely! Now let's try to make dark blue.",
+    darkgreen: "Lovely! Now let's try to make dark green.",
   },
   fr: {
     green: 'Bravo ! Maintenant, essayons de faire du vert.',
     orange: "Bravo ! Maintenant, essayons de faire de l'orange.",
     purple: 'Bravo ! Maintenant, essayons de faire du violet.',
+    pink: 'Bravo ! Maintenant, essayons de faire du rose.',
+    lightblue: 'Bravo ! Maintenant, essayons de faire du bleu clair.',
+    lightgreen: 'Bravo ! Maintenant, essayons de faire du vert clair.',
+    lilac: 'Bravo ! Maintenant, essayons de faire du mauve.',
+    grey: 'Bravo ! Maintenant, essayons de faire du gris.',
+    brown: 'Bravo ! Maintenant, essayons de faire du marron.',
+    darkblue: 'Bravo ! Maintenant, essayons de faire du bleu foncé.',
+    darkgreen: 'Bravo ! Maintenant, essayons de faire du vert foncé.',
   },
 };
 const INTRO_TEXT: Record<'en' | 'fr', Record<PotionMode, string>> = {
@@ -103,13 +167,13 @@ const INTRO_TEXT: Record<'en' | 'fr', Record<PotionMode, string>> = {
   fr: { free: 'Mélangeons des couleurs ! Appuie sur deux pots.', request: 'Faisons une nouvelle couleur !' },
 };
 
-/** Request line for a secondary color: one French sentence. */
-export function requestLine(_content: PotionLabContent, color: SecondaryColor, lang: Lang = 'fr'): SpeechRequest {
+/** Request line for a target color: one French sentence. */
+export function requestLine(_content: PotionLabContent, color: RequestColor, lang: Lang = 'fr'): SpeechRequest {
   return { lineId: `potion.request.${color}.${lang}`, lang, text: REQUEST_TEXT[lang][color] };
 }
 
-/** Next-step task ask when a request-mode mix produced another color: `potion.tryAgain.<orange|green|purple>.<lang>`. */
-export function tryAgainLine(_content: PotionLabContent, target: SecondaryColor, lang: Lang = 'fr'): SpeechRequest {
+/** Next-step task ask when a request-mode mix produced another color: `potion.tryAgain.<color>.<lang>`. */
+export function tryAgainLine(_content: PotionLabContent, target: RequestColor, lang: Lang = 'fr'): SpeechRequest {
   return { lineId: `potion.tryAgain.${target}.${lang}`, lang, text: TRY_AGAIN_TEXT[lang][target] };
 }
 
@@ -127,12 +191,12 @@ export const POTION_HELP_FR = {
 export interface VisitStartLinesInput {
   includeIntro: boolean;
   mode: PotionMode;
-  request: SecondaryColor | null;
+  request: RequestColor | null;
   learningLang: Lang | null;
 }
 
 /** The request lines of one request: one French sentence that names the color. */
-export function requestLines(content: PotionLabContent, color: SecondaryColor, lang: Lang = 'fr'): SpeechRequest[] {
+export function requestLines(content: PotionLabContent, color: RequestColor, lang: Lang = 'fr'): SpeechRequest[] {
   return [requestLine(content, color, lang)];
 }
 

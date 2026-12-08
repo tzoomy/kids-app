@@ -2,7 +2,15 @@ export const FLOAT_OBJECT_IDS = ['ball', 'leaf', 'apple', 'stone', 'key', 'spoon
 export type FloatObjectId = (typeof FLOAT_OBJECT_IDS)[number];
 
 export type FloatOutcome = 'floats' | 'sinks';
-export type SinkFloatMode = 'free' | 'predict';
+export type SinkFloatMode = 'free' | 'predict' | 'odd' | 'find';
+export const SINK_FLOAT_MODES: readonly SinkFloatMode[] = ['free', 'predict', 'odd', 'find'];
+
+export type SinkFloatPickMode = 'odd' | 'find';
+
+/** True for the pick modes, where the child taps the object that matches a spoken target outcome. */
+export function isPickMode(mode: SinkFloatMode): mode is SinkFloatPickMode {
+  return mode === 'odd' || mode === 'find';
+}
 
 export type SinkFloatPhase = 'choosing' | 'predicting' | 'watching';
 export const SINK_FLOAT_PHASES: readonly SinkFloatPhase[] = ['choosing', 'predicting', 'watching'];
@@ -33,11 +41,14 @@ export interface SinkFloatState {
   readonly selected: FloatObjectId | null;
   readonly lastOutcome: FloatOutcome | null;
   readonly lastCorrect: boolean | null;
+  /** Pick-mode target outcome (odd/find); null in free and predict. */
+  readonly target: FloatOutcome | null;
 }
 
 export interface CreateSinkFloatOptions {
   mode: SinkFloatMode;
   offered: readonly [FloatObjectId, FloatObjectId, FloatObjectId];
+  rng?: () => number;
 }
 
 export type SinkFloatEvent =
@@ -60,7 +71,7 @@ function assertOutcome(outcome: FloatOutcome): void {
 }
 
 function assertMode(mode: SinkFloatMode): void {
-  if (mode !== 'free' && mode !== 'predict') {
+  if (!SINK_FLOAT_MODES.includes(mode)) {
     throw new Error(`Unknown sink-or-float mode: ${String(mode)}`);
   }
 }
@@ -84,6 +95,23 @@ function assertOffered(offered: readonly FloatObjectId[]): void {
 export function outcomeFor(id: FloatObjectId): FloatOutcome {
   assertObjectId(id);
   return OBJECT_FLOATS[id] ? 'floats' : 'sinks';
+}
+
+/**
+ * Target outcome asked in a pick mode. `odd`: the minority outcome of `offered`
+ * (one floater -> 'floats', otherwise 'sinks'). `find`: a coin flip. Only `find` calls `rng`.
+ */
+export function targetFor(
+  mode: SinkFloatMode,
+  offered: readonly FloatObjectId[],
+  rng: () => number = Math.random,
+): FloatOutcome | null {
+  if (mode === 'odd') {
+    const floaters = offered.filter((id) => OBJECT_FLOATS[id]).length;
+    return floaters === 1 ? 'floats' : 'sinks';
+  }
+  if (mode === 'find') return rng() < 0.5 ? 'floats' : 'sinks';
+  return null;
 }
 
 function setKey(ids: readonly string[]): string {
@@ -151,6 +179,7 @@ export function createSinkFloat(opts: CreateSinkFloatOptions): SinkFloatState {
     selected: null,
     lastOutcome: null,
     lastCorrect: null,
+    target: targetFor(opts.mode, opts.offered, opts.rng),
   };
 }
 
@@ -165,6 +194,22 @@ export function tapObject(
   }
   if (!state.offered.includes(objectId)) {
     throw new Error(`Object "${objectId}" is not in the current offered set`);
+  }
+
+  /** In pick modes `guess` on the revealed event is the asked target outcome. */
+  if (isPickMode(state.mode)) {
+    const outcome = outcomeFor(objectId);
+    const correct = outcome === state.target;
+    return {
+      state: {
+        ...state,
+        phase: 'watching',
+        selected: objectId,
+        lastOutcome: outcome,
+        lastCorrect: correct,
+      },
+      event: { kind: 'revealed', objectId, guess: state.target!, outcome, correct },
+    };
   }
 
   if (state.mode === 'free') {
@@ -223,6 +268,7 @@ export function settle(
   state: SinkFloatState,
   nextOffered?: readonly [FloatObjectId, FloatObjectId, FloatObjectId],
   nextMode?: SinkFloatMode,
+  rng: () => number = Math.random,
 ): { state: SinkFloatState; event: SinkFloatEvent } {
   if (state.phase !== 'watching') {
     return { state, event: { kind: 'busy' } };
@@ -233,14 +279,16 @@ export function settle(
   const offered = nextOffered
     ? ([...nextOffered] as [FloatObjectId, FloatObjectId, FloatObjectId])
     : state.offered;
+  const mode = nextMode ?? state.mode;
   return {
     state: {
-      mode: nextMode ?? state.mode,
+      mode,
       phase: 'choosing',
       offered,
       selected: null,
       lastOutcome: state.lastOutcome,
       lastCorrect: state.lastCorrect,
+      target: targetFor(mode, offered, rng),
     },
     event: { kind: 'settled', offered },
   };
