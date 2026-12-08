@@ -39,8 +39,8 @@ type SleeperState = WorkshopLevelInfo['sleeper'];
 
 /** The props drawn over a basket part (the paint pot in L2 / L3, Bruno's basket in L4). */
 const BASKET_ART: Record<string, string> = { pot: 'prop-paint-pot', basket: 'prop-basket' };
-const WOOD = 0xb07a46;
-const WOOD_EDGE = 0x6b4a2e;
+/** Code-drawn fixtures in the style A pastels (Glossy Plastic): colours only, the geometry is the level def's. */
+const FIXTURE = { fill: 0x8fdcc8, edge: 0x4fa892, floor: 0xb9a0dc };
 const WALL = '#f1dcc2';
 /** The pause between the finale's lines (the sleeper's reaction, then Bip's bravo). */
 const FINALE_GAP_MS = 350;
@@ -144,14 +144,14 @@ export class WorkshopLevelScene extends WorkshopScene {
 
   private drawFixture(g: Phaser.GameObjects.Graphics, f: FixtureEntry): void {
     const block = (x0: number, y0: number, x1: number, y1: number): void => {
-      g.fillStyle(WOOD, 1);
+      g.fillStyle(FIXTURE.fill, 1);
       g.fillRoundedRect(x0, y0, x1 - x0, y1 - y0, 4);
-      g.lineStyle(3, WOOD_EDGE, 1);
+      g.lineStyle(3, FIXTURE.edge, 1);
       g.strokeRoundedRect(x0, y0, x1 - x0, y1 - y0, 4);
     };
     switch (f.kind) {
       case 'floor':
-        g.fillStyle(0x8d6a4a, 1);
+        g.fillStyle(FIXTURE.floor, 1);
         g.fillRect(0, f.y, 1280, 8);
         return;
       case 'box':
@@ -168,9 +168,9 @@ export class WorkshopLevelScene extends WorkshopScene {
         const len = Math.hypot(dx, dy) || 1;
         const n = { x: (-dy / len) * f.thickness, y: (dx / len) * f.thickness };
         const pts = [f.a, f.b, { x: f.b.x + n.x, y: f.b.y + n.y }, { x: f.a.x + n.x, y: f.a.y + n.y }];
-        g.fillStyle(WOOD, 1);
+        g.fillStyle(FIXTURE.fill, 1);
         g.fillPoints(pts as never, true);
-        g.lineStyle(3, WOOD_EDGE, 1);
+        g.lineStyle(3, FIXTURE.edge, 1);
         g.strokePoints(pts as never, true);
         return;
       }
@@ -179,9 +179,9 @@ export class WorkshopLevelScene extends WorkshopScene {
         const s = Math.sin(f.angle);
         const corner = (x: number, y: number) => ({ x: f.at.x + x * c - y * s, y: f.at.y + x * s + y * c });
         const pts = [corner(-f.w / 2, -f.h / 2), corner(f.w / 2, -f.h / 2), corner(f.w / 2, f.h / 2), corner(-f.w / 2, f.h / 2)];
-        g.fillStyle(WOOD, 1);
+        g.fillStyle(FIXTURE.fill, 1);
         g.fillPoints(pts as never, true);
-        g.lineStyle(3, WOOD_EDGE, 1);
+        g.lineStyle(3, FIXTURE.edge, 1);
         g.strokePoints(pts as never, true);
         return;
       }
