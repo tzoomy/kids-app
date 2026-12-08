@@ -30,6 +30,9 @@ const TOP = 88;
 const EDGE = 24;
 const GAP = 10;
 const INNER_GAP = 16;
+/** The widest tablet canvas (5:3). A wider one (a phone) keeps the 1280 design board, leaving its extra width beside it. */
+const WIDEST_TABLET = 1334;
+const DESIGN_BOARD_WIDTH = 868;
 
 export function computeStickerBoardLayout(
   width: number,
@@ -83,9 +86,10 @@ export function computeStickerBoardLayout(
         : {}),
     };
 
-    const boardLeft = toolX + leftBtn + INNER_GAP;
-    const boardRight = trayX - INNER_GAP;
-    const boardWidth = Math.max(200, boardRight - boardLeft);
+    const freeLeft = toolX + leftBtn + INNER_GAP;
+    const freeWidth = trayX - INNER_GAP - freeLeft;
+    const boardWidth = width > WIDEST_TABLET ? DESIGN_BOARD_WIDTH : Math.max(200, freeWidth);
+    const boardLeft = width > WIDEST_TABLET ? freeLeft + (freeWidth - boardWidth) / 2 : freeLeft;
 
     const crayonSize = 64;
     const crayonGap = 12;

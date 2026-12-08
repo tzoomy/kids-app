@@ -306,7 +306,10 @@ export class MemoryScene extends Phaser.Scene {
 
   private layoutPicker(): void {
     this.clearPicker();
-    const chrome = computePickerChrome(this.scale.width, this.scale.height, sceneKitPlacement(this));
+    // Canvas CSS scale, computed like the kit overlay's --kit-back-reach (chromeKitOverlay syncCanvasInset).
+    const box = this.game.canvas.getBoundingClientRect();
+    const cssScale = box.width > 0 && this.scale.width > 0 ? box.width / this.scale.width : 1;
+    const chrome = computePickerChrome(this.scale.width, this.scale.height, sceneKitPlacement(this), this.context.isTimeEarningEnabled(), cssScale);
     this.pickerChrome = chrome;
     const layer = this.add.container(0, 0).setDepth(DEPTH.ui);
     this.pickerLayer = layer;
@@ -329,7 +332,7 @@ export class MemoryScene extends Phaser.Scene {
     const grid = this.add.container(chrome.scroll.x, chrome.scroll.y).setDepth(0);
     this.scrollGrid = grid;
     const pairs = this.modePairs();
-    const packed = computePickerSlots(pairs.length, chrome.scroll, chrome.landscape);
+    const packed = computePickerSlots(pairs.length, chrome.scroll);
     const contentH = packed.rows > 0 ? packed.slot[packed.slot.length - 1].y + packed.slot[packed.slot.length - 1].h / 2 : 0;
     this.scrollMin = Math.min(0, chrome.scroll.height - contentH);
     this.scrollY = Math.max(this.scrollMin, Math.min(0, this.scrollY));

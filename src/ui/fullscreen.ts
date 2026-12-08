@@ -16,6 +16,12 @@ export function shouldRequestFullscreen(env: FullscreenEnv): boolean {
 /** Consecutive rejections after which the installer stops asking (reset on a success). */
 export const MAX_FULLSCREEN_REJECTIONS = 3;
 
+/** Keeps the fullscreen game landscape. Browsers without the lock, or refusing it, are fine: the portrait cover remains. */
+function lockLandscape(win: Window): void {
+  const orientation = win.screen?.orientation as unknown as { lock?: (to: 'landscape') => Promise<void> } | undefined;
+  orientation?.lock?.('landscape').catch(() => {});
+}
+
 /** Installs the tap listener once. Returns an uninstaller (tests, hot reload). */
 export function installFullscreenOnTap(doc: Document, win: Window, nav: Navigator): () => void {
   let rejections = 0;
@@ -43,6 +49,7 @@ export function installFullscreenOnTap(doc: Document, win: Window, nav: Navigato
       () => {
         pending = false;
         rejections = 0;
+        lockLandscape(win);
       },
       () => {
         pending = false;

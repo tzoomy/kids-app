@@ -13,6 +13,10 @@ const reporter: ReporterDescription[] = !CI
 
 const PREVIEW_PORT = process.env.PW_PORT ?? '4173';
 
+// The game takes its size from `screen` (game-shell AC-33). The desktop preset pins a 1920x1080 screen; without it the
+// screen follows each test's viewport, as on a fullscreen tablet.
+const { screen: _presetScreen, ...desktopChrome } = devices['Desktop Chrome'] as (typeof devices)[string] & { screen?: unknown };
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 30_000,
@@ -33,14 +37,11 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI && !process.env.PW_PORT,
     timeout: 120_000,
   },
+  // Landscape only: held upright the game shows a rotate cover (game-shell AC-33).
   projects: [
     {
       name: 'landscape-1280x800',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
-    },
-    {
-      name: 'portrait-800x1280',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 800, height: 1280 } },
+      use: { ...desktopChrome, viewport: { width: 1280, height: 800 } },
     },
   ],
 });

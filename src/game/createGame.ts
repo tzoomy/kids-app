@@ -1,4 +1,4 @@
-import { baseSizeFor } from './baseSize';
+import { currentBaseSize } from './baseSize';
 import Phaser from 'phaser';
 import { MapScene } from '../worlds/MapScene';
 import { RestaurantScene, seedRestaurantKind, type RoundInfo } from '../games/restaurant/RestaurantScene';
@@ -203,10 +203,6 @@ export function isE2e(): boolean {
   return new URLSearchParams(window.location.search).get('e2e') === '1';
 }
 
-function pickBaseSize(): { width: number; height: number } {
-  return baseSizeFor(window.innerWidth, window.innerHeight);
-}
-
 /** ?e2e=1 only. Installs seedTimeEarningEnabled before the Phaser game exists (profile-select). */
 export function installEarlyTimeEarningHook(store: Store): void {
   if (!isE2e()) return;
@@ -229,7 +225,7 @@ function seedWardrobeStateForProfile(profileId: string, seed: WardrobeSeed): voi
 
 /** `startScene` boots straight into a scene after preload (the `?level=N` preview route); the default is the workshop home (PR-H1). */
 export function createGame(parent: HTMLElement, context: AppContext, startScene?: string): Phaser.Game {
-  const { width, height } = pickBaseSize();
+  const { width, height } = currentBaseSize();
   registerProjectArt();
 
   const game = new Phaser.Game({

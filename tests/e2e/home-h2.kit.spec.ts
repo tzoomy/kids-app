@@ -2,6 +2,7 @@
 // Real taps on the kit's rectangles (read from getShadowInfo().kit); hooks only read state. Every test enters through the map.
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import {
+  getGameSize,
   enterHomeByTap,
   enterWorldByTap,
   getActiveScenes,
@@ -21,16 +22,14 @@ import {
 } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
-const MIN_TAP = 96;
+/** The kit's side in game px (`KIT_BUTTON_PX`): fixed, so its CSS size follows the canvas scale. */
+const KIT_PX = 72;
 const VIEWPORTS = [
   { width: 1280, height: 800 },
-  { width: 800, height: 1280 },
+  { width: 1334, height: 800 },
+  { width: 1280, height: 853 },
   { width: 1180, height: 820 },
-  { width: 820, height: 1180 },
-  { width: 768, height: 1024 },
-  // The phone windows of the portrait top-bar spec: the kit keeps its 96 CSS px there too.
-  { width: 360, height: 800 },
-  { width: 412, height: 915 },
+  { width: 1024, height: 768 },
 ];
 
 function landscapeOnly(testInfo: TestInfo): void {
@@ -58,15 +57,17 @@ for (const vp of VIEWPORTS) {
   test.describe(`home-h2 kit at ${vp.width}x${vp.height}`, () => {
     test.use({ viewport: vp });
 
-    test(`[AC-08] @single-orientation Shadow Match shows no help, ear, back-pill or parent pill; the kit buttons are >= 96 CSS px, inside the canvas and clear of every target at ${vp.width}x${vp.height}`, async ({ page }, testInfo) => {
+    test(`[AC-08] @single-orientation Shadow Match shows no help, ear, back-pill or parent pill; the kit buttons are 72 game px, inside the canvas and clear of every target at ${vp.width}x${vp.height}`, async ({ page }, testInfo) => {
       landscapeOnly(testInfo); // the viewport is set per describe; one project is enough
       test.setTimeout(60_000);
       const info = await enterShadow(page);
       for (const id of ['hud-help', 'help-card', 'hud-back', 'parent-gate-btn']) await expect(page.locator(`[data-testid="${id}"]`)).toHaveCount(0);
       const { back, bip } = info.kit;
+      const game = await getGameSize(page);
+      const side = KIT_PX * Math.min(vp.width / game.width, vp.height / game.height);
       for (const r of [back, bip]) {
-        expect(r.width, 'kit width').toBeGreaterThanOrEqual(MIN_TAP - 0.5);
-        expect(r.height, 'kit height').toBeGreaterThanOrEqual(MIN_TAP - 0.5);
+        expect(r.width, 'kit width').toBeCloseTo(side, 0);
+        expect(r.height, 'kit height').toBeCloseTo(side, 0);
         expect(r.x).toBeGreaterThanOrEqual(-0.5);
         expect(r.y).toBeGreaterThanOrEqual(-0.5);
         expect(r.x + r.width).toBeLessThanOrEqual(vp.width + 0.5);
@@ -165,8 +166,8 @@ test.describe('home-h2 chip and unmigrated games', () => {
   });
 });
 
-// The chip row is inset from the letterboxed canvas, not the viewport: 820x1180 and 768x1024 letterbox the canvas horizontally.
-for (const vp of [{ width: 1280, height: 800 }, { width: 820, height: 1180 }, { width: 768, height: 1024 }]) {
+// The chip row stays clear of the kit on every tablet shape.
+for (const vp of [{ width: 1280, height: 800 }, { width: 1334, height: 800 }, { width: 1280, height: 853 }]) {
   test.describe(`home-h2 chip at ${vp.width}x${vp.height}`, () => {
     test.use({ viewport: vp });
 
@@ -182,7 +183,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 820, height: 1180 }, { 
         expect(overlaps(box!, info.kit.back), `${id} overlaps the kit back button`).toBe(false);
         expect(overlaps(box!, info.kit.bip), `${id} overlaps Bip`).toBe(false);
       }
-      // The letterbox shows the shared scene backdrop (game-shell AC-35): it covers the whole viewport.
+      // Behind the canvas the shared scene backdrop (game-shell AC-35): it covers the whole viewport.
       const backdrop = await page.locator('#scene-backdrop').boundingBox();
       expect(backdrop, 'scene-backdrop').not.toBeNull();
       expect(backdrop!.x).toBeLessThanOrEqual(0);

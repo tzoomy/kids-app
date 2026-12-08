@@ -8,13 +8,15 @@ import { loadEggAssets } from '../games/mysteryEgg/eggAssetLoader';
 import { BUTTON, makeButton, type EggButton } from '../games/mysteryEgg/ui';
 import type { PickerGameId } from './picker/pickerModel';
 import { gameRectToPageRect, type Rect as PageRect } from '../testing/pageRect';
-import { Wiggler, bipHelp, createHelpLadder, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
+import { KIT_MARGIN_PX, Wiggler, bipHelp, createHelpLadder, kitPlacement, type KitPlacement, type BipHelpDeps } from './chromeKit';
 import { bindSceneBack } from '../game/backNav';
 import type { AppContext } from '../game/appContext';
 
 const DEPTH = 700;
 /** The letterboxed canvas's left page offset, read by `.shell-top-bar.is-kit` (shell.css) so the DOM bar clears the back button. */
 export const KIT_CANVAS_LEFT_VAR = '--kit-canvas-left';
+/** The back button's right edge measured from the canvas edge, CSS px; read by the same shell.css rule. */
+export const KIT_BACK_REACH_VAR = '--kit-back-reach';
 const BIP_ART_FRACTION = 0.92;
 
 export interface ChromeKitOptions {
@@ -47,9 +49,9 @@ export interface ChromeKitHandle {
   destroy(): void;
 }
 
-/** The kit's placement for the scene's current canvas size (pure geometry from the live canvas). */
+/** The kit's placement for the scene's current game size. */
 export function sceneKitPlacement(scene: Phaser.Scene): KitPlacement {
-  return kitPlacement({ gameWidth: scene.scale.width, gameHeight: scene.scale.height, canvasCssWidth: scene.game.canvas.getBoundingClientRect().width });
+  return kitPlacement({ gameWidth: scene.scale.width, gameHeight: scene.scale.height });
 }
 
 /** Mounts the kit over `scene`; the buttons appear once Bip's art is loaded (or known missing). */
@@ -67,7 +69,12 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
   const game = opts.gameId as PickerGameId;
 
   const syncCanvasInset = (): void => {
-    document.documentElement.style.setProperty(KIT_CANVAS_LEFT_VAR, `${Math.max(0, scene.game.canvas.getBoundingClientRect().left)}px`);
+    const box = scene.game.canvas.getBoundingClientRect();
+    const root = document.documentElement.style;
+    root.setProperty(KIT_CANVAS_LEFT_VAR, `${Math.max(0, box.left)}px`);
+    // How far the back button reaches from the canvas edge, in CSS px (it scales with the canvas).
+    const css = box.width > 0 && scene.scale.width > 0 ? box.width / scene.scale.width : 1;
+    root.setProperty(KIT_BACK_REACH_VAR, `${(KIT_MARGIN_PX + placement.back.size) * css}px`);
   };
 
   const fit = (): void => {
@@ -92,7 +99,7 @@ export function mountChromeKit(scene: Phaser.Scene, opts: ChromeKitOptions): Chr
   // The way out never waits for Bip's art.
   {
     const b = placement.back.size;
-    back = makeButton(scene, placement.back.x, placement.back.y, b, b, BUTTON.back, () => opts.onBack());
+    back = makeButton(scene, placement.back.x, placement.back.y, b, b, BUTTON.back, () => opts.onBack(), b);
     back.container.setDepth(DEPTH);
   }
   // System Back runs the kit back's callback (docs/specs/home-workshop.md AC-21); a scene without the app context has none.

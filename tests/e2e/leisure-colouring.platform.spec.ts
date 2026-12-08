@@ -24,7 +24,7 @@ async function enterColouring(page: Page, profile: 'profile-a' | 'profile-b' = '
 const COLOURING_ASSET = /art\/colouring\/|leisure-colouring-bg-/;
 
 test.describe('leisure-colouring platform', () => {
-  test('[AC-11] Colouring Time is playable at 1280x800 and 800x1280: page side >= 680, palette and tools visible, a fill works, and a rotation keeps the fills', async ({ page }) => {
+  test('[AC-11] Colouring Time is playable at 1280x800 and 1280x853: page side >= 680, palette and tools visible, a fill works, and a resize keeps the fills', async ({ page }) => {
     test.setTimeout(90_000);
     await enterColouring(page);
     const info = await waitForColouringReady(page);
@@ -36,8 +36,7 @@ test.describe('leisure-colouring platform', () => {
     const filled = (await getColouringInfo(page))!.fills;
     expect(Object.keys(filled).length).toBeGreaterThan(0);
 
-    const next = info.pageRect.width >= info.pageRect.height ? { width: 800, height: 1280 } : { width: 1280, height: 800 };
-    await page.setViewportSize(next);
+    await page.setViewportSize({ width: 1280, height: 853 });
     const after = await getColouringInfo(page);
     expect(after?.pageSide).toBeGreaterThanOrEqual(680);
     expect(after?.fills).toEqual(filled);

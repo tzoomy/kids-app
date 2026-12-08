@@ -499,13 +499,6 @@ const EXTRA_RULES = [
     specs: ['tests/e2e/time-economy-flag.spec.ts'],
   },
   {
-    // Listed so the spec stays in the map; hud.ts and shell.css are core (full suite),
-    // and the picker rule already includes this spec.
-    id: 'game-topbar',
-    match: [/^src\/ui\/hud\.ts$/, /^src\/styles\/shell\.css$/],
-    specs: ['tests/e2e/portrait-topbar.phone.spec.ts'],
-  },
-  {
     // parent.ts exports renderParentGate, which shell.ts uses for the in-game gate.
     // Further consumers (parent-gate.spec, credits.spec, journey/platform gate tests)
     // are derived from unique test ids / gate copy, not listed here.

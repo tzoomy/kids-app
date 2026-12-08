@@ -3,10 +3,10 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import { enterWorldByTap, getBalloonInfo, popCorrectBalloon, readStarCount, tapRect, waitForBalloonReady, type BalloonInfo } from './helpers/journey';
 
-const PORTRAIT = 'portrait-800x1280';
+const LANDSCAPE = 'landscape-1280x800';
 
-function portraitOnly(testInfo: TestInfo): void {
-  if (testInfo.project.name !== PORTRAIT) test.skip();
+function landscapeOnly(testInfo: TestInfo): void {
+  if (testInfo.project.name !== LANDSCAPE) test.skip();
 }
 
 /**
@@ -14,7 +14,7 @@ function portraitOnly(testInfo: TestInfo): void {
  * the tap), then taps the centre of its current hit rectangle for real.
  */
 async function tapMovingBalloon(page: Page, itemId: string): Promise<BalloonInfo> {
-  const viewportH = page.viewportSize()?.height ?? 1280;
+  const viewportH = page.viewportSize()?.height ?? 800;
   const lowEnough = async () => {
     const info = await getBalloonInfo(page);
     const b = info?.balloons.find((x) => x.itemId === itemId);
@@ -37,8 +37,8 @@ async function reachThirdTrial(page: Page): Promise<BalloonInfo> {
 }
 
 test.describe('balloon pop: floating stage', () => {
-  test('[AC-21] @single-orientation portrait: the third trial floats, a wrong tap fails nothing, and a moving balloon pops', async ({ page }, testInfo) => {
-    portraitOnly(testInfo);
+  test('[AC-21] @single-orientation the third trial floats, a wrong tap fails nothing, and a moving balloon pops', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
     test.setTimeout(90_000);
     const first = await reachThirdTrial(page);
     expect(first.floating).toBe(true);
@@ -76,7 +76,7 @@ test.describe('balloon pop: floating stage', () => {
 test.describe('balloon pop: floating stage with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('[AC-22] @single-orientation with prefers-reduced-motion the third trial stays still', async ({ page }, testInfo) => {
-    portraitOnly(testInfo);
+    landscapeOnly(testInfo);
     test.setTimeout(90_000);
     const third = await reachThirdTrial(page);
     expect(third.floating).toBe(false);
@@ -92,7 +92,7 @@ test.describe('balloon pop: floating stage with reduced motion', () => {
  * of the sky, then taps a point of its pad that no other pad covers (a real tap on the target only).
  */
 async function tapMovingTargetClear(page: Page, itemId: string): Promise<BalloonInfo> {
-  const viewportH = page.viewportSize()?.height ?? 1280;
+  const viewportH = page.viewportSize()?.height ?? 800;
   const inside = (r: { x: number; y: number; width: number; height: number }, x: number, y: number) =>
     x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height;
   const clearPoint = async () => {
@@ -119,8 +119,8 @@ async function tapMovingTargetClear(page: Page, itemId: string): Promise<Balloon
 }
 
 test.describe('balloon pop: floating stage on the age-5 stretch', () => {
-  test('[AC-25] @single-orientation portrait: an L11 sum trial floats at the L8 speed, keeps 64 px pads, and the moving answer pops', async ({ page }, testInfo) => {
-    portraitOnly(testInfo);
+  test('[AC-25] @single-orientation an L11 sum trial floats at the L8 speed, keeps 64 px pads, and the moving answer pops', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
     test.setTimeout(120_000);
     await enterWorldByTap(page, 'profile-b', 'number-garden', 'balloon-pop', {
       beforeEnter: () => page.evaluate(() => (window as unknown as { __testHooks__: { seedBalloonLevel: (l: number) => void } }).__testHooks__.seedBalloonLevel(11)),
