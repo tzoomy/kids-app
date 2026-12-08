@@ -19,7 +19,9 @@ const DEFAULT_OBJECT_COUNT = 4;
 
 /** Reads the game-specific levers of one level (`extra.mode`, `extra.objectCount`, `extra.hintPulse`, `support`). */
 export function planForLevel(level: LevelDescriptor | undefined): MagnetPlan {
-  const mode: MagnetMode = level?.extra?.mode === 'predict' ? 'predict' : 'free';
+  const rawMode = level?.extra?.mode;
+  const mode: MagnetMode =
+    rawMode === 'predict' || rawMode === 'odd' || rawMode === 'collect' ? rawMode : 'free';
   const rawCount = level?.extra?.objectCount;
   const objectCount =
     typeof rawCount === 'number' && Number.isInteger(rawCount) && rawCount >= 2 ? rawCount : DEFAULT_OBJECT_COUNT;
@@ -35,23 +37,27 @@ function sameIdSet(subset: readonly MagnetObject[], previousIds: readonly string
   return subset.every((o) => prev.has(o.id));
 }
 
-function validSubsets(objects: readonly MagnetObject[], count: number): MagnetObject[][] {
+function subsetsByPredicate(
+  objects: readonly MagnetObject[],
+  count: number,
+  accept: (metalCount: number, nonMetalCount: number) => boolean,
+): MagnetObject[][] {
   const out: MagnetObject[][] = [];
   const current: MagnetObject[] = [];
-  const walk = (start: number, hasMetal: boolean, hasNonMetal: boolean) => {
+  const walk = (start: number, metalCount: number, nonMetalCount: number) => {
     if (current.length === count) {
-      if (hasMetal && hasNonMetal) out.push([...current]);
+      if (accept(metalCount, nonMetalCount)) out.push([...current]);
       return;
     }
     const needed = count - current.length;
     for (let i = start; i <= objects.length - needed; i++) {
       const obj = objects[i];
       current.push(obj);
-      walk(i + 1, hasMetal || obj.metal, hasNonMetal || !obj.metal);
+      walk(i + 1, metalCount + (obj.metal ? 1 : 0), nonMetalCount + (obj.metal ? 0 : 1));
       current.pop();
     }
   };
-  walk(0, false, false);
+  walk(0, 0, 0);
   return out;
 }
 
@@ -60,28 +66,18 @@ function randIndex(length: number, rng: () => number): number {
   return Math.min(length - 1, raw);
 }
 
-/**
- * Picks `count` objects with at least one metal and one non-metal object.
- * Never repeats the exact id set of `previousIds` when another valid set exists; deterministic with `rng`.
- */
-export function pickRoundObjects(
-  objects: readonly MagnetObject[],
+function excludePrevious(
+  subsets: readonly MagnetObject[][],
   count: number,
   previousIds?: readonly string[] | null,
-  rng: () => number = Math.random,
-): MagnetObject[] {
-  if (count < 2 || count > objects.length) {
-    throw new Error(`Invalid round object count ${count} for ${objects.length} objects`);
-  }
-  const allValid = validSubsets(objects, count);
-  if (allValid.length === 0) {
-    throw new Error(`No valid subset of ${count} objects contains both metal and non-metal items`);
-  }
+): MagnetObject[][] {
   const prev = previousIds ?? [];
-  const withoutPrev = prev.length === count ? allValid.filter((s) => !sameIdSet(s, prev)) : allValid;
-  const pool = withoutPrev.length > 0 ? withoutPrev : allValid;
-  const chosen = [...pool[randIndex(pool.length, rng)]];
+  if (prev.length !== count) return [...subsets];
+  const filtered = subsets.filter((s) => !sameIdSet(s, prev));
+  return filtered.length > 0 ? filtered : [...subsets];
+}
 
+function shuffleChosen(chosen: MagnetObject[], rng: () => number): MagnetObject[] {
   // Deterministic Fisher-Yates shuffle so table positions and predict order vary.
   for (let i = chosen.length - 1; i > 0; i--) {
     const j = randIndex(i + 1, rng);
@@ -92,9 +88,103 @@ export function pickRoundObjects(
   return chosen;
 }
 
+/**
+ * Picks `count` objects for an odd-one-out round: either 1 metal + (count - 1) non-metals
+ * or 1 non-metal + (count - 1) metals. Balances polarities when both are available, never
+ * repeats `previousIds` when another valid set exists, and is deterministic with `rng`.
+ */
+export function pickOddRoundObjects(
+  objects: readonly MagnetObject[],
+  count: number,
+  previousIds?: readonly string[] | null,
+  rng: () => number = Math.random,
+): MagnetObject[] {
+  if (count < 3 || count > objects.length) {
+    throw new Error(`Invalid odd round object count ${count} for ${objects.length} objects`);
+  }
+  const oneMetal = subsetsByPredicate(objects, count, (m, nm) => m === 1 && nm === count - 1);
+  const oneNonMetal = subsetsByPredicate(objects, count, (m, nm) => nm === 1 && m === count - 1);
+  if (oneMetal.length === 0 && oneNonMetal.length === 0) {
+    throw new Error(`No valid odd-one-out subset of ${count} objects`);
+  }
+  const prev = previousIds ?? [];
+  const filterPrev = (list: MagnetObject[][]) =>
+    prev.length === count ? list.filter((s) => !sameIdSet(s, prev)) : list;
+  let metalPool = filterPrev(oneMetal);
+  let nonMetalPool = filterPrev(oneNonMetal);
+  if (metalPool.length === 0 && nonMetalPool.length === 0) {
+    metalPool = oneMetal;
+    nonMetalPool = oneNonMetal;
+  }
+  const pool =
+    metalPool.length > 0 && nonMetalPool.length > 0
+      ? rng() < 0.5
+        ? metalPool
+        : nonMetalPool
+      : metalPool.length > 0
+        ? metalPool
+        : nonMetalPool;
+  return shuffleChosen([...pool[randIndex(pool.length, rng)]], rng);
+}
+
+/**
+ * Picks `count` objects for a collect round: at least 3 metal and at least 1 non-metal object.
+ * Never repeats `previousIds` when another valid set exists; deterministic with `rng`.
+ */
+export function pickCollectRoundObjects(
+  objects: readonly MagnetObject[],
+  count: number,
+  previousIds?: readonly string[] | null,
+  rng: () => number = Math.random,
+): MagnetObject[] {
+  if (count < 4 || count > objects.length) {
+    throw new Error(`Invalid collect round object count ${count} for ${objects.length} objects`);
+  }
+  const allValid = subsetsByPredicate(objects, count, (m, nm) => m >= 3 && nm >= 1);
+  if (allValid.length === 0) {
+    throw new Error(`No valid collect subset of ${count} objects contains at least 3 metal and 1 non-metal items`);
+  }
+  const pool = excludePrevious(allValid, count, previousIds);
+  return shuffleChosen([...pool[randIndex(pool.length, rng)]], rng);
+}
+
+/**
+ * Picks `count` objects for `mode` (default `'free'`).
+ * Never repeats the exact id set of `previousIds` when another valid set exists; deterministic with `rng`.
+ */
+export function pickRoundObjects(
+  objects: readonly MagnetObject[],
+  count: number,
+  previousIds?: readonly string[] | null,
+  rng: () => number = Math.random,
+  mode: MagnetMode = 'free',
+): MagnetObject[] {
+  if (mode === 'odd') return pickOddRoundObjects(objects, count, previousIds, rng);
+  if (mode === 'collect') return pickCollectRoundObjects(objects, count, previousIds, rng);
+  if (count < 2 || count > objects.length) {
+    throw new Error(`Invalid round object count ${count} for ${objects.length} objects`);
+  }
+  const allValid = subsetsByPredicate(objects, count, (m, nm) => m >= 1 && nm >= 1);
+  if (allValid.length === 0) {
+    throw new Error(`No valid subset of ${count} objects contains both metal and non-metal items`);
+  }
+  const pool = excludePrevious(allValid, count, previousIds);
+  return shuffleChosen([...pool[randIndex(pool.length, rng)]], rng);
+}
+
 /** Free-mode adaptive trial: every touched object is one clean exposure trial. */
 export function trialForTouch(id: string): TrialResult {
   return { itemId: id, firstTryCorrect: true, hinted: false };
+}
+
+/** Odd-mode adaptive trial: one trial per round, clean only if the first touched object was the odd one and no hint fired. */
+export function trialForOdd(id: string, firstTouchWasOdd: boolean, hinted: boolean): TrialResult {
+  return { itemId: id, firstTryCorrect: firstTouchWasOdd, hinted };
+}
+
+/** Collect-mode adaptive trial: per touch, clean only for metal touches (non-metal is not-clean, still no penalty). */
+export function trialForCollect(id: string, metal: boolean, hinted = false): TrialResult {
+  return { itemId: id, firstTryCorrect: metal, hinted };
 }
 
 /** Predict-mode adaptive trial: clean only when the prediction matched the truth and the idle hint did not fire. */
@@ -150,6 +240,8 @@ const FR_ARTICLE: Record<string, 'le' | 'la'> = {
   leaf: 'la',
   feather: 'la',
   apple: 'la',
+  book: 'le',
+  teddy: 'le',
 };
 
 /** Predict question: ONE French sentence that already names the object (no word line). */
@@ -177,31 +269,51 @@ export interface RoundStartLineOptions {
   includeIntro: boolean;
   mode: MagnetMode;
   targetId?: string | null;
+  oddMetal?: boolean | null;
   lang: Lang | null;
   audioOnly: boolean;
 }
 
-/** Voice lines spoken at the start of a round: optional visit intro, plus the first predict question in predict mode. */
+/** Voice lines spoken at the start of a round: intro/goal line and first predict question when applicable. */
 export function roundStartLines(
   content: MagicMagnetContent,
   opts: RoundStartLineOptions,
 ): SpeechRequest[] {
   const lines: SpeechRequest[] = [];
-  if (opts.includeIntro) lines.push(introLine(content, opts.mode, opts.lang ?? 'fr'));
+  const lang = opts.lang ?? 'fr';
+  if (opts.mode === 'odd') {
+    lines.push(oddIntroLine(content, opts.oddMetal === true, lang));
+  } else if (opts.mode === 'collect') {
+    lines.push(introLine(content, 'collect', lang));
+  } else if (opts.includeIntro) {
+    lines.push(introLine(content, opts.mode, lang));
+  }
   if (opts.mode === 'predict' && opts.lang && opts.targetId) {
     lines.push(...questionLines(content, opts.targetId, opts.lang, opts.audioOnly));
   }
   return lines;
 }
 
-const INTRO_TEXT: Record<Lang, Record<MagnetMode, string>> = {
+const INTRO_TEXT: Record<Lang, Record<'free' | 'predict' | 'collect', string>> = {
   en: {
     free: "Let's find out what sticks to the magnet! Drag the magnet.",
     predict: "Let's guess what will stick to the magnet, then we'll check!",
+    collect: 'Collect all the objects that stick to the magnet!',
   },
   fr: {
     free: "Découvrons ce qui colle à l'aimant ! Fais glisser l'aimant.",
     predict: "Devinons ce qui va coller à l'aimant, puis nous vérifierons !",
+    collect: "Ramasse tous les objets qui collent à l'aimant !",
+  },
+};
+const ODD_INTRO_TEXT: Record<Lang, Record<'sticks' | 'notSticks', string>> = {
+  en: {
+    sticks: 'Find the only object that sticks to the magnet!',
+    notSticks: "Find the only object that doesn't stick to the magnet!",
+  },
+  fr: {
+    sticks: "Trouve le seul objet qui colle à l'aimant !",
+    notSticks: "Trouve le seul objet qui ne colle pas à l'aimant !",
   },
 };
 const TEST_TEXT: Record<Lang, string> = {
@@ -209,8 +321,24 @@ const TEST_TEXT: Record<Lang, string> = {
   fr: "Vérifions ! Approche l'aimant.",
 };
 
-/** Intro line for the start of a visit in free or predict mode (French on both age tracks). */
-export function introLine(_content: MagicMagnetContent, mode: MagnetMode, lang: Lang = 'fr'): SpeechRequest {
+/** Goal line for an odd-one-out round (asks for the one metal or the one non-metal object). */
+export function oddIntroLine(
+  _content: MagicMagnetContent,
+  oddMetal: boolean,
+  lang: Lang = 'fr',
+): SpeechRequest {
+  const variant = oddMetal ? 'sticks' : 'notSticks';
+  return { lineId: `magnet.intro.odd.${variant}.${lang}`, lang, text: ODD_INTRO_TEXT[lang][variant] };
+}
+
+/** Intro line for free, predict, collect, or odd mode (French on both age tracks). */
+export function introLine(
+  content: MagicMagnetContent,
+  mode: MagnetMode,
+  lang: Lang = 'fr',
+  oddMetal = true,
+): SpeechRequest {
+  if (mode === 'odd') return oddIntroLine(content, oddMetal, lang);
   return { lineId: `magnet.intro.${mode}.${lang}`, lang, text: INTRO_TEXT[lang][mode] };
 }
 

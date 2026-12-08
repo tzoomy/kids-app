@@ -1905,8 +1905,8 @@ export const MagicMagnetContentSchema = z
       const issue = (message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['adaptive', 'levels', i], message });
       const mode = level.extra?.mode;
-      if (mode !== 'free' && mode !== 'predict') {
-        issue('extra.mode must be "free" or "predict"');
+      if (mode !== 'free' && mode !== 'predict' && mode !== 'odd' && mode !== 'collect') {
+        issue('extra.mode must be "free", "predict", "odd", or "collect"');
       }
       const objectCount = level.extra?.objectCount;
       if (
@@ -1916,6 +1916,21 @@ export const MagicMagnetContentSchema = z
         objectCount > value.objects.length
       ) {
         issue(`extra.objectCount must be an integer between 2 and ${value.objects.length}`);
+      } else {
+        if (mode === 'odd') {
+          if (objectCount < 3) {
+            issue('odd magic-magnet levels require extra.objectCount >= 3');
+          } else if (Math.max(metalCount, nonMetalCount) < objectCount - 1) {
+            issue(`odd magic-magnet levels with ${objectCount} objects require at least ${objectCount - 1} metal or non-metal objects`);
+          }
+        }
+        if (mode === 'collect') {
+          if (objectCount < 4) {
+            issue('collect magic-magnet levels require extra.objectCount >= 4');
+          } else if (metalCount < 3) {
+            issue('collect magic-magnet levels require at least 3 metal objects');
+          }
+        }
       }
       const naming = level.extra?.naming;
       if (naming !== undefined && naming !== 'learning') {
