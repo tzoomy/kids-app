@@ -8,10 +8,10 @@ import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig, PotionLabContent } from '../../content/schema';
 import { loadPotionLab } from '../../content/loadContent';
-import { Juice, addFxImage } from '../../anim/juice';
+import { addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
-import { flyArc, hintPulse, popIn, pressSquash, squashStretch, tweenAsync, wait } from '../../anim/tweens';
+import { flyArc, hintPulse, popIn, pressSquash, squashStretch, wait } from '../../anim/tweens';
 import { propArtKey } from '../../anim/artRegistry';
 import type { TaskTrack } from '../../core/audio/taskInstruction';
 import { FR_ONLY, frenchOnly, frGuidance, praiseFr } from '../natureScience/frLines';
@@ -21,17 +21,17 @@ import { nextRoundLanguage } from '../restaurant/trialTracker';
 import type { Lang } from '../templates/choiceServe';
 import type { SpeechRequest } from '../../core/audio/types';
 import {
-  PRIMARY_COLORS,
   createPotion,
-  potsFor,
+  recipeFor,
   resetBowl,
   tapPot,
+  type PotColor,
   type PotionColor,
   type PotionEvent,
   type PotionState,
-  type PrimaryColor,
-  type SecondaryColor,
+  type RequestColor,
 } from './potionMachine';
+import { brew, celebrate, pourSplash } from './potionFx';
 import {
   namingLine,
   POTION_HELP_FR,
@@ -57,8 +57,13 @@ const DEPTH = { background: -10, table: -5, props: 20, pots: 40, flying: 300 } a
 const OUTLINE_COLOR = 0x3b2a22;
 /** Pot and bowl display sizes in game coordinates (stay well above 64 CSS px in both orientations). */
 const POT_SIZE = 176;
+const MIN_POT_SIZE = 140;
 const BOWL_W = 320;
 const BOWL_H = 240;
+const PIP_RADIUS = 12;
+const PIP_SPACING = 36;
+/** Length of one squashStretch chain (squash + stretch + settle), used to avoid overlapping chains on the bowl. */
+const BOWL_SQUASH_MS = 520;
 /** Procedural fallback pot: paint ellipse in a 200x200 frame (only used when the palette pot art is missing). */
 const POT_SVG_SIZE = 200;
 const POT_PAINT_CY = 61;
@@ -82,34 +87,55 @@ interface Layout {
   tableY: number;
   bowl: Point;
   swatch: Point;
-  pots: Record<PrimaryColor, Point>;
+}
+
+interface PotLayout {
+  potSize: number;
+  pots: Partial<Record<PotColor, Point>>;
 }
 
 function computeLayout(w: number, h: number): Layout {
   if (w >= h) {
-    const potY = h * 0.77;
     return {
       tableY: h * 0.46,
       bowl: { x: w / 2, y: h * 0.44 },
       swatch: { x: w / 2 + 250, y: h * 0.42 },
-      pots: {
-        red: { x: w / 2 - 260, y: potY },
-        yellow: { x: w / 2, y: potY },
-        blue: { x: w / 2 + 260, y: potY },
-      },
     };
   }
-  const potY = h * 0.72;
   return {
     tableY: h * 0.40,
     bowl: { x: w / 2, y: h * 0.38 },
     swatch: { x: w / 2 + 260, y: h * 0.36 },
-    pots: {
-      red: { x: w / 2 - 230, y: potY },
-      yellow: { x: w / 2, y: potY },
-      blue: { x: w / 2 + 230, y: potY },
-    },
   };
+}
+
+function computePotLayout(w: number, h: number, potColors: readonly PotColor[]): PotLayout {
+  const n = potColors.length;
+  const pots: Partial<Record<PotColor, Point>> = {};
+  if (n === 0) return { potSize: POT_SIZE, pots };
+
+  if (w >= h) {
+    const spacing = Math.min(260, (w - 120) / n);
+    const potSize = Math.max(MIN_POT_SIZE, Math.min(POT_SIZE, spacing - 24));
+    const y = h * 0.77;
+    for (let i = 0; i < n; i++) {
+      pots[potColors[i]] = { x: w / 2 + (i - (n - 1) / 2) * spacing, y };
+    }
+    return { potSize, pots };
+  }
+
+  const maxCols = Math.min(3, n);
+  const spacing = Math.min(260, (w - 120) / maxCols);
+  const potSize = Math.max(MIN_POT_SIZE, Math.min(POT_SIZE, spacing - 24));
+  const row1 = potColors.slice(0, 3);
+  const row2 = potColors.slice(3);
+  row1.forEach((color, i) => {
+    pots[color] = { x: w / 2 + (i - (row1.length - 1) / 2) * spacing, y: h * 0.72 };
+  });
+  row2.forEach((color, i) => {
+    pots[color] = { x: w / 2 + (i - (row2.length - 1) / 2) * spacing, y: h * 0.86 };
+  });
+  return { potSize, pots };
 }
 
 function hexToNumber(hex: string): number {
@@ -126,6 +152,8 @@ export class PotionScene extends Phaser.Scene {
   private skills!: SkillSession;
   private ageConfig!: AgeTrackConfig;
   private layout!: Layout;
+  private potLayout: PotLayout = { potSize: POT_SIZE, pots: {} };
+  private builtPotColors: PotColor[] = [];
   private lang: Lang | null = null;
   /** Age track: picks the hint timing; both tracks hear French. */
   private track: TaskTrack = 'age5';
@@ -134,9 +162,12 @@ export class PotionScene extends Phaser.Scene {
   private levelNo = 1;
   private bowlView?: Phaser.GameObjects.Container;
   private liquidGraphics?: Phaser.GameObjects.Graphics;
+  private pipsContainer?: Phaser.GameObjects.Container;
+  private pipCircles: Phaser.GameObjects.Arc[] = [];
+  private bowlSquashUntil = 0;
   private swatchView?: Phaser.GameObjects.Container;
   private swatchFill?: Phaser.GameObjects.Arc;
-  private pots = new Map<PrimaryColor, Phaser.GameObjects.Container>();
+  private pots = new Map<PotColor, Phaser.GameObjects.Container>();
   private activeTransients = new Set<Phaser.GameObjects.GameObject>();
   private ready = false;
   private stepHinted = false;
@@ -144,7 +175,7 @@ export class PotionScene extends Phaser.Scene {
   private helpOpen = false;
   private introPending = true;
   private freeMixCount = 0;
-  private lastRequest: SecondaryColor | null = null;
+  private lastRequest: RequestColor | null = null;
   private lastEvent: PotionEvent['kind'] | null = null;
   private visitToken = 0;
   private speakSeq = 0;
@@ -175,9 +206,14 @@ export class PotionScene extends Phaser.Scene {
     this.lastRequest = null;
     this.lastEvent = null;
     this.pots = new Map();
+    this.builtPotColors = [];
+    this.potLayout = { potSize: POT_SIZE, pots: {} };
     this.activeTransients = new Set();
     this.bowlView = undefined;
     this.liquidGraphics = undefined;
+    this.pipsContainer = undefined;
+    this.pipCircles = [];
+    this.bowlSquashUntil = 0;
     this.swatchView = undefined;
     this.swatchFill = undefined;
     this.hintTimer = undefined;
@@ -202,8 +238,8 @@ export class PotionScene extends Phaser.Scene {
 
     this.paintBackground();
     this.buildBowl();
+    this.buildPips();
     this.buildSwatch();
-    PRIMARY_COLORS.forEach((color, idx) => this.buildPot(color, idx));
     this.buildHud();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.startVisit(true);
@@ -226,6 +262,7 @@ export class PotionScene extends Phaser.Scene {
     for (const obj of [...this.activeTransients]) this.destroyObject(obj);
     for (const pot of this.pots.values()) this.tweens.killTweensOf(pot);
     if (this.bowlView) this.tweens.killTweensOf(this.bowlView);
+    if (this.pipsContainer) this.tweens.killTweensOf(this.pipsContainer);
     if (this.swatchView) this.tweens.killTweensOf(this.swatchView);
     this.context.audio.stopAll();
     this.session.reportListening(false);
@@ -266,6 +303,39 @@ export class PotionScene extends Phaser.Scene {
     container.setSize(BOWL_W, BOWL_H);
     this.bowlView = container;
     this.liquidGraphics = liquid;
+  }
+
+  private buildPips(): void {
+    const { x, y } = this.layout.bowl;
+    this.pipsContainer = this.add.container(x, y - BOWL_H / 2 - 20).setDepth(DEPTH.props);
+  }
+
+  private renderIngredientPips(): void {
+    const container = this.pipsContainer;
+    if (!container || !this.plan || !this.potion) return;
+
+    const count = this.plan.ingredients;
+    if (this.pipCircles.length !== count) {
+      container.removeAll(true);
+      this.pipCircles = [];
+      for (let i = 0; i < count; i++) {
+        const px = (i - (count - 1) / 2) * PIP_SPACING;
+        const pip = this.add.circle(px, 0, PIP_RADIUS, 0xffffff, 0.35).setStrokeStyle(3, OUTLINE_COLOR, 0.55);
+        container.add(pip);
+        this.pipCircles.push(pip);
+      }
+    }
+
+    const c = content();
+    for (let i = 0; i < this.pipCircles.length; i++) {
+      const pip = this.pipCircles[i];
+      const pouredColor = this.potion.poured[i];
+      if (pouredColor) {
+        pip.setFillStyle(colorHex(c, pouredColor), 1).setStrokeStyle(3, OUTLINE_COLOR, 1);
+      } else {
+        pip.setFillStyle(0xffffff, 0.35).setStrokeStyle(3, OUTLINE_COLOR, 0.55);
+      }
+    }
   }
 
   private renderBowlLiquid(color: PotionColor | null): void {
@@ -325,10 +395,25 @@ export class PotionScene extends Phaser.Scene {
     if (animate) void popIn(this, this.swatchView, 60);
   }
 
-  private buildPot(color: PrimaryColor, index: number): void {
-    const pos = this.layout.pots[color];
+  /** Rebuilds the pot row when the level's pot list changes; resolves when every pot has popped in (tappable). */
+  private syncPots(): Promise<void> {
+    const next = this.plan.pots;
+    if (next.length === this.builtPotColors.length && next.every((c, i) => c === this.builtPotColors[i])) {
+      return Promise.resolve();
+    }
+    for (const pot of this.pots.values()) this.destroyObject(pot);
+    this.pots.clear();
+    this.potLayout = computePotLayout(this.scale.width, this.scale.height, next);
+    this.builtPotColors = [...next];
+    return Promise.all(next.map((color, idx) => this.buildPot(color, idx))).then(() => undefined);
+  }
+
+  private buildPot(color: PotColor, index: number): Promise<void> {
+    const pos = this.potLayout.pots[color];
+    if (!pos) return Promise.resolve();
+    const potSize = this.potLayout.potSize;
     const container = this.add.container(pos.x, pos.y).setDepth(DEPTH.pots);
-    const scale = POT_SIZE / POT_SVG_SIZE;
+    const scale = potSize / POT_SVG_SIZE;
     const paintY = (POT_PAINT_CY - POT_SVG_SIZE / 2) * scale;
     const paintW = POT_PAINT_RX * 2 * scale;
     const paintH = POT_PAINT_RY * 2 * scale;
@@ -337,19 +422,23 @@ export class PotionScene extends Phaser.Scene {
     // The shared palette pots (public/art/palette/pot-<color>.svg) already carry their paint colour.
     const key = `pot-${color}`;
     if (this.textures.exists(key)) {
-      container.add(this.add.image(0, 0, key).setDisplaySize(POT_SIZE, POT_SIZE));
+      container.add(this.add.image(0, 0, key).setDisplaySize(potSize, potSize));
     } else {
-      const body = this.add.rectangle(0, 12 * scale, POT_SIZE * 0.62, POT_SIZE * 0.56, 0xf3e9d8).setStrokeStyle(6, OUTLINE_COLOR);
-      const rim = this.add.ellipse(0, -42 * scale, POT_SIZE * 0.66, POT_SIZE * 0.22, 0xfffbf2).setStrokeStyle(6, OUTLINE_COLOR);
-      // Paint surface ellipse drawn procedurally on top in the palette color.
-      container.add([body, rim, this.add.ellipse(0, paintY, paintW, paintH, hex)]);
+      const body = this.add.rectangle(0, 12 * scale, potSize * 0.62, potSize * 0.56, 0xf3e9d8).setStrokeStyle(6, OUTLINE_COLOR);
+      const rim = this.add.ellipse(0, -42 * scale, potSize * 0.66, potSize * 0.22, 0xfffbf2).setStrokeStyle(6, OUTLINE_COLOR);
+      // Paint surface ellipse drawn procedurally on top in the palette color (outline white paint so it stands out).
+      const paint = this.add.ellipse(0, paintY, paintW, paintH, hex);
+      if (color === 'white') {
+        paint.setStrokeStyle(2, OUTLINE_COLOR);
+      }
+      container.add([body, rim, paint]);
     }
 
-    container.setSize(POT_SIZE, POT_SIZE);
+    container.setSize(potSize, potSize);
     container.setInteractive({ useHandCursor: true });
     container.on('pointerdown', () => void this.onPot(color));
     this.pots.set(color, container);
-    void popIn(this, container, 100 + index * 70);
+    return popIn(this, container, 100 + index * 70);
   }
 
   // ---------------------------------------------------------------- HUD
@@ -423,24 +512,27 @@ export class PotionScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- round & mixing
 
-  private refreshRoundPlan(): void {
+  /** Picks the round language, level and plan; resolves when a rebuilt pot row is tappable. */
+  private refreshRoundPlan(): Promise<void> {
     const c = content();
     this.lang = nextRoundLanguage(this.lang, this.lang === null || this.skills.atRoundBoundary(this.lang), frenchOnly(this.context.languageSetting()));
     this.levelNo = this.skills.level(this.lang);
     this.plan = planForLevel(c.adaptive.levels[this.levelNo - 1]);
+    return this.syncPots();
   }
 
   private startVisit(fromCreate = false): void {
     const token = ++this.visitToken;
     const c = content();
-    this.refreshRoundPlan();
-    const req = this.plan.mode === 'request' ? nextRequest(this.lastRequest) : null;
+    const potsReady = this.refreshRoundPlan();
+    const req = this.plan.mode === 'request' ? nextRequest(this.lastRequest, Math.random, this.plan.targets) : null;
     this.lastRequest = req;
-    this.potion = createPotion({ request: req });
+    this.potion = createPotion({ request: req, ingredients: this.plan.ingredients });
     this.stepHinted = false;
     this.lastEvent = null;
     this.ready = false;
     this.renderBowlLiquid(null);
+    this.renderIngredientPips();
     this.renderTargetSwatch(true);
 
     const startSpeech = () => {
@@ -464,16 +556,14 @@ export class PotionScene extends Phaser.Scene {
       startSpeech();
     }
 
-    if (this.bowlView) {
-      void popIn(this, this.bowlView, 60).then(() => {
-        if (token !== this.visitToken) return;
-        this.ready = true;
-        this.scheduleHint();
-      });
-    } else {
+    if (this.pipsContainer) void popIn(this, this.pipsContainer, 60);
+    // Taps are accepted only once the bowl and every (re)built pot have popped in: a pot at scale 0 is not hit-testable.
+    const bowlReady = this.bowlView ? popIn(this, this.bowlView, 60) : Promise.resolve();
+    void Promise.all([bowlReady, potsReady]).then(() => {
+      if (token !== this.visitToken || !this.sys.isActive()) return;
       this.ready = true;
       this.scheduleHint();
-    }
+    });
   }
 
   private scheduleHint(): void {
@@ -487,15 +577,18 @@ export class PotionScene extends Phaser.Scene {
     this.context.sfx.hint();
     const c = content();
     if (this.potion.request === null) {
-      const potColor = this.potion.firstColor === PRIMARY_COLORS[0] ? PRIMARY_COLORS[1] : PRIMARY_COLORS[0];
-      const pot = this.pots.get(potColor);
+      const potColor = this.plan.pots.find((p) => !this.potion.poured.includes(p)) ?? this.plan.pots[0];
+      const pot = potColor ? this.pots.get(potColor) : undefined;
       if (pot) void hintPulse(this, pot);
       return;
     }
     if (this.plan.hintPulse) {
-      for (const color of potsFor(this.potion.request)) {
-        const pot = this.pots.get(color);
-        if (pot) void hintPulse(this, pot);
+      const recipe = recipeFor(this.potion.request, this.plan.pots, this.plan.ingredients);
+      if (recipe) {
+        for (const color of new Set(recipe)) {
+          const pot = this.pots.get(color);
+          if (pot) void hintPulse(this, pot);
+        }
       }
     }
     if (this.lang) {
@@ -503,10 +596,11 @@ export class PotionScene extends Phaser.Scene {
     }
   }
 
-  private async onPot(color: PrimaryColor): Promise<void> {
+  private async onPot(color: PotColor): Promise<void> {
     const pot = this.pots.get(color);
+    const potPos = this.potLayout.pots[color];
     if (pot) void pressSquash(this, pot);
-    if (!this.ready || this.helpOpen) return;
+    if (!this.ready || this.helpOpen || !potPos) return;
 
     const token = this.visitToken;
     const alive = () => token === this.visitToken && this.sys.isActive();
@@ -516,9 +610,10 @@ export class PotionScene extends Phaser.Scene {
     this.context.sfx.tap();
 
     // Short pour drop tween from the tapped pot into the bowl.
-    const potPos = this.layout.pots[color];
+    const c = content();
+    const dropHex = colorHex(c, color);
     const drop = this.trackTransient(
-      this.add.circle(potPos.x, potPos.y - 30, 18, colorHex(content(), color)).setStrokeStyle(4, OUTLINE_COLOR).setDepth(DEPTH.flying),
+      this.add.circle(potPos.x, potPos.y - 30, 18, dropHex).setStrokeStyle(4, OUTLINE_COLOR).setDepth(DEPTH.flying),
     );
     await flyArc(this, drop, this.layout.bowl.x, this.layout.bowl.y + BOWL_LIQUID_TOP_Y, {
       duration: isReducedMotion() ? 100 : 240,
@@ -537,42 +632,22 @@ export class PotionScene extends Phaser.Scene {
       return;
     }
 
+    pourSplash(this, this.layout.bowl.x, this.layout.bowl.y + BOWL_LIQUID_TOP_Y + 4, dropHex, (o) => this.trackTransient(o), DEPTH.props + 3);
+    this.renderIngredientPips();
+
     if (event.kind === 'poured') {
-      this.renderBowlLiquid(state.bowlColor);
-      Juice.for(this).burst('sparkle', this.layout.bowl.x, this.layout.bowl.y + BOWL_LIQUID_TOP_Y, 6);
-      if (this.bowlView) void squashStretch(this, this.bowlView);
+      this.renderBowlLiquid(event.bowlColor);
+      // squashStretch chains do not cancel each other, so skip a pour squash while one is still running.
+      if (this.bowlView && this.time.now >= this.bowlSquashUntil) {
+        this.bowlSquashUntil = this.time.now + BOWL_SQUASH_MS;
+        void squashStretch(this, this.bowlView);
+      }
       this.ready = true;
       this.scheduleHint();
       return;
     }
 
     await this.onMixResult(event, token);
-  }
-
-  private async playSwirl(token: number): Promise<void> {
-    if (this.bowlView) void squashStretch(this, this.bowlView);
-    const swirl = this.trackTransient(
-      this.add.container(this.layout.bowl.x, this.layout.bowl.y + BOWL_LIQUID_TOP_Y + 18).setDepth(DEPTH.props + 2),
-    );
-    const arc = this.add.graphics();
-    arc.lineStyle(6, 0xffffff, 0.8);
-    arc.beginPath();
-    arc.arc(0, 0, 44, 0, Math.PI * 1.25);
-    arc.strokePath();
-    arc.beginPath();
-    arc.arc(0, 0, 22, Math.PI, Math.PI * 2.2);
-    arc.strokePath();
-    swirl.add(arc);
-
-    await tweenAsync(this, {
-      targets: swirl,
-      angle: isReducedMotion() ? 90 : 360,
-      alpha: { from: 0.95, to: 0 },
-      duration: isReducedMotion() ? 140 : 400,
-      ease: 'Cubic.easeOut',
-    });
-    this.destroyObject(swirl);
-    if (token !== this.visitToken || !this.sys.isActive()) return;
   }
 
   private async onMixResult(
@@ -582,17 +657,20 @@ export class PotionScene extends Phaser.Scene {
     const alive = () => token === this.visitToken && this.sys.isActive();
     const c = content();
     const lang = this.lang!;
+    const pouredHexes = event.pots.map((p) => colorHex(c, p));
+    const resultHex = colorHex(c, event.result);
+    const liquidY = this.layout.bowl.y + BOWL_LIQUID_TOP_Y + 12;
+    const burstY = this.layout.bowl.y - 30;
+    const track = <T extends Phaser.GameObjects.GameObject>(obj: T) => this.trackTransient(obj);
 
     this.renderBowlLiquid(this.potion.bowlColor);
-    await this.playSwirl(token);
+    await brew(this, this.layout.bowl.x, liquidY, pouredHexes, resultHex, this.bowlView, track, DEPTH.props + 2);
     if (!alive()) return;
 
-    const juice = Juice.for(this);
-    const burstY = this.layout.bowl.y - 30;
     const colorName = namingLine(c, event.result, lang);
 
     if (event.kind === 'mixed-other') {
-      juice.burst('sparkle', this.layout.bowl.x, burstY, 8);
+      celebrate(this, this.layout.bowl.x, burstY, resultHex, this.bowlView, false, track, DEPTH.flying);
       await this.speakSequence([colorName, tryAgainLine(c, event.target, lang)], token);
       if (!alive()) return;
       await wait(this, MIX_HOLD_MS);
@@ -600,6 +678,7 @@ export class PotionScene extends Phaser.Scene {
 
       this.potion = resetBowl(this.potion);
       this.renderBowlLiquid(null);
+      this.renderIngredientPips();
       this.ready = true;
       this.scheduleHint();
       return;
@@ -625,11 +704,10 @@ export class PotionScene extends Phaser.Scene {
       const state = this.profileState();
       state.stars++;
       this.context.store.persist();
-      juice.burst('confetti', this.layout.bowl.x, burstY);
-      juice.burst('star', this.layout.bowl.x, burstY);
+      celebrate(this, this.layout.bowl.x, burstY, resultHex, this.bowlView, true, track, DEPTH.flying);
       this.flyStarToCounter(this.layout.bowl.x, burstY);
     } else {
-      juice.burst('sparkle', this.layout.bowl.x, burstY, 10);
+      celebrate(this, this.layout.bowl.x, burstY, resultHex, this.bowlView, false, track, DEPTH.flying);
     }
 
     const lines = earnedStar ? [colorName, praiseFr()] : [colorName];
@@ -640,22 +718,27 @@ export class PotionScene extends Phaser.Scene {
 
     // Celebration ends when the next round / request begins.
     this.session.reportCelebrating(false);
-    this.refreshRoundPlan();
-    const nextReq = this.plan.mode === 'request' ? nextRequest(this.lastRequest) : null;
+    const potsReady = this.refreshRoundPlan();
+    const nextReq = this.plan.mode === 'request' ? nextRequest(this.lastRequest, Math.random, this.plan.targets) : null;
     this.lastRequest = nextReq;
-    this.potion = resetBowl(this.potion, nextReq);
+    this.potion = resetBowl(this.potion, nextReq, this.plan.ingredients);
     this.renderBowlLiquid(null);
+    this.renderIngredientPips();
     this.renderTargetSwatch(nextReq !== null);
-    this.ready = true;
-    this.scheduleHint();
 
     if (nextReq !== null && this.lang) {
       void this.speakSequence(requestLines(c, nextReq, this.lang), token);
     }
+    // A level change may rebuild the pot row: wait until the new pots are tappable before accepting taps.
+    await potsReady;
+    if (!alive()) return;
+    this.ready = true;
+    this.scheduleHint();
   }
 
   private trackTransient<T extends Phaser.GameObjects.GameObject>(obj: T): T {
     this.activeTransients.add(obj);
+    obj.once(Phaser.GameObjects.Events.DESTROY, () => this.activeTransients.delete(obj));
     return obj;
   }
 
@@ -696,10 +779,18 @@ export class PotionScene extends Phaser.Scene {
     const box = this.game.canvas.getBoundingClientRect();
     const canvasRect = { x: box.left, y: box.top, width: box.width, height: box.height };
     const size = { width: this.scale.width, height: this.scale.height };
-    const potRect = (color: PrimaryColor): Rect => {
-      const p = this.layout.pots[color];
-      return gameRectToPageRect({ x: p.x - POT_SIZE / 2, y: p.y - POT_SIZE / 2, width: POT_SIZE, height: POT_SIZE }, canvasRect, size);
-    };
+    const potSize = this.potLayout.potSize;
+    const pots: Partial<Record<PotColor, Rect>> = {};
+    for (const color of this.plan.pots) {
+      const p = this.potLayout.pots[color];
+      if (p) {
+        pots[color] = gameRectToPageRect(
+          { x: p.x - potSize / 2, y: p.y - potSize / 2, width: potSize, height: potSize },
+          canvasRect,
+          size,
+        );
+      }
+    }
     const b = this.layout.bowl;
     const bowlGame: Rect = { x: b.x - BOWL_W / 2, y: b.y - BOWL_H / 2, width: BOWL_W, height: BOWL_H };
     return {
@@ -715,11 +806,10 @@ export class PotionScene extends Phaser.Scene {
       ready: this.ready && !this.helpOpen,
       hinted: this.stepHinted,
       lastEvent: this.lastEvent,
-      pots: {
-        red: potRect('red'),
-        yellow: potRect('yellow'),
-        blue: potRect('blue'),
-      },
+      pots,
+      potColors: [...this.plan.pots],
+      ingredients: this.potion.ingredients,
+      poured: [...this.potion.poured],
       bowl: gameRectToPageRect(bowlGame, canvasRect, size),
     };
   }

@@ -1,45 +1,54 @@
 // Workshop levels (docs/specs/workshop-l2-l4.md AC-04, data-driven since the 30-level plan): every config in
 // src/content/workshop-levels is registered and validated, every level is routable, and the per-profile progression walks
-// L1 -> L2 -> L3 -> L4, then past L4 (finished: the hub shows the end screen) until the next level config lands.
-import { readFileSync } from 'node:fs';
+// the levels in order, then past the last one (finished: the hub shows the end screen) until the next level config lands.
+// The level list comes from the registry, never from a literal here: adding a level is only a new lNN.json.
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LAUNCH_STOP_SCENES } from '../../src/game/launchScenes';
 import { PREVIEW_LEVELS, WORKSHOP_LEVEL_SCENES, parsePreviewRoute } from '../../src/game/previewRoute';
 import { validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
-import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
+import { LEVELS, LEVEL_NUMBERS } from '../../src/games/mysteryEgg/workshop/levels';
 import { FINISHED_SCENE, advanceAfterWin, availableWorkshopLevels, nextAvailableLevel, resumeLevel, workshopHubScene, workshopLevelScenes, workshopSceneFor } from '../../src/games/mysteryEgg/workshopLevels';
 import { createProgress } from '../../src/games/mysteryEgg/progress';
 
-describe('workshop L2-L4 registry and progression', () => {
-  it('[AC-04] LEVELS holds L1-L4 (one JSON config each), each validated against the real registries', () => {
-    expect(Object.keys(LEVELS).map(Number)).toEqual([1, 2, 3, 4]);
-    for (const n of [1, 2, 3, 4]) {
+const LAST = LEVEL_NUMBERS.length;
+const sceneOf = (n: number) => `WorkshopL${n}Scene`;
+
+describe('workshop level registry and progression', () => {
+  it('[AC-04] LEVELS holds one validated level per JSON config, ids contiguous from 1 with no duplicates', () => {
+    const files = readdirSync('src/content/workshop-levels').filter((f) => /^l\d+\.json$/.test(f));
+    expect(LAST).toBeGreaterThan(0);
+    expect(LAST).toBe(files.length);
+    expect(LEVEL_NUMBERS).toEqual(Array.from({ length: LAST }, (_, i) => i + 1));
+    expect(Object.keys(LEVELS).map(Number)).toEqual(LEVEL_NUMBERS);
+    for (const n of LEVEL_NUMBERS) {
       expect(LEVELS[n]?.id).toBe(n);
       expect(validateLevelDef(LEVELS[n])).toBe(LEVELS[n]);
     }
   });
 
-  it('[AC-04] every level is routable: PREVIEW_LEVELS = the level scenes; ?level=1..4 parses to them, ?level=20 boots normally', () => {
-    expect(WORKSHOP_LEVEL_SCENES).toEqual({ 1: 'WorkshopL1Scene', 2: 'WorkshopL2Scene', 3: 'WorkshopL3Scene', 4: 'WorkshopL4Scene' });
+  it('[AC-04] every level is routable: PREVIEW_LEVELS = the level scenes; ?level=<n> parses to them, the number after the last boots normally', () => {
+    expect(WORKSHOP_LEVEL_SCENES).toEqual(Object.fromEntries(LEVEL_NUMBERS.map((n) => [n, sceneOf(n)])));
     expect(PREVIEW_LEVELS).toEqual(WORKSHOP_LEVEL_SCENES);
-    for (const n of [1, 2, 3, 4]) expect(parsePreviewRoute(`?level=${n}`, '')).toEqual({ level: n, scene: `WorkshopL${n}Scene` });
-    expect(parsePreviewRoute('?level=20', '')).toBeNull();
+    for (const n of LEVEL_NUMBERS) expect(parsePreviewRoute(`?level=${n}`, '')).toEqual({ level: n, scene: sceneOf(n) });
+    expect(parsePreviewRoute(`?level=${LAST + 1}`, '')).toBeNull();
   });
 
-  it('[AC-04] progression = the level configs: 1 -> 2 -> 3 -> 4, a win of L4 finishes the Workshop (the hub opens the end screen)', () => {
+  it('[AC-04] progression = the level configs in order; a win of the last level finishes the Workshop (the hub opens the end screen)', () => {
     expect(workshopLevelScenes()).toEqual({ ...WORKSHOP_LEVEL_SCENES });
-    expect(availableWorkshopLevels()).toEqual([1, 2, 3, 4]);
-    expect(nextAvailableLevel(1, availableWorkshopLevels())).toBe(2);
+    expect(availableWorkshopLevels()).toEqual(LEVEL_NUMBERS);
     let p = createProgress();
-    for (const [won, next] of [[1, 2], [2, 3], [3, 4]] as const) {
+    for (const won of LEVEL_NUMBERS.slice(0, -1)) {
+      const next = won + 1;
+      expect(nextAvailableLevel(won, availableWorkshopLevels())).toBe(next);
       p = advanceAfterWin(p, won);
       expect(p.workshopLevel, `after a win of L${won}`).toBe(next);
       expect(resumeLevel(p)).toBe(next);
-      expect(workshopHubScene(p)).toBe(`WorkshopL${next}Scene`);
+      expect(workshopHubScene(p)).toBe(sceneOf(next));
     }
-    p = advanceAfterWin(p, 4);
-    expect(p.workshopLevel).toBe(5);
-    expect(workshopSceneFor(resumeLevel(p))).toBe('WorkshopL4Scene');
+    p = advanceAfterWin(p, LAST);
+    expect(p.workshopLevel).toBe(LAST + 1);
+    expect(workshopSceneFor(resumeLevel(p))).toBe(sceneOf(LAST));
     expect(workshopHubScene(p)).toBe(FINISHED_SCENE);
   });
 
