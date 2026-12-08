@@ -205,9 +205,9 @@ describe('voice clip coverage', () => {
   it('every clip was rendered from the current text (re-run scripts/tts/generate_voice.py after copy edits)', () => {
     // Must match text_hash() in scripts/tts/generate_voice.py.
     const defaultPrefix = 'gemini-3.8-flash-tts|Leda|warm, cheerful, slow and clear, speaking to a 2 to 5 year old|';
-    // scripts/tts/voice-overrides.json: per-id or id-prefix model/voice/style (same lookup as hash_prefix()).
+    // scripts/tts/voice-overrides.json: per exact id model/voice/style (same lookup as hash_prefix()).
     const prefixFor = (id: string) => {
-      const o = voiceOverrides.overrides.find((x) => (x.ids ?? []).includes(id) || (x.idPrefixes ?? []).some((p) => id.startsWith(p)));
+      const o = voiceOverrides.overrides.find((x) => (x.ids ?? []).includes(id));
       return o ? `${o.model}|${o.voice}|${o.style ?? ''}|` : defaultPrefix;
     };
     const content = loadAnimalRestaurant();

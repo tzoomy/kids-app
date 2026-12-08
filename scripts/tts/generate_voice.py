@@ -52,6 +52,7 @@ Usage (from the repo root, with GEMINI_API_KEY in the environment):
 from __future__ import annotations
 
 import argparse
+import base64
 import array
 import hashlib
 import json
@@ -250,6 +251,8 @@ def unique_stale(lines: list[dict], hashes: dict) -> list[dict]:
     stale: list[dict] = []
     seen_paths: set[str] = set()
     for line in lines:
+        if is_pending(line["id"]):
+            continue
         if not clip_is_current(line, hashes) and line["path"] not in seen_paths:
             seen_paths.add(line["path"])
             stale.append(line)
@@ -385,13 +388,44 @@ def propagate_shared(lines: list[dict], hashes: dict) -> None:
             hashes[l["id"]] = text_hash(l["text"], l["id"])
 
 
-def hash_prefix(line_id: str | None) -> str:
-    """model|voice|style| for a line: voice-overrides.json (per id or id prefix) beats the flash/Leda default."""
+def override_for(line_id: str | None) -> dict | None:
+    """The "overrides" entry of voice-overrides.json listing this exact recorded id, else None."""
     if line_id and OVERRIDES_FILE.exists():
-        for o in json.loads(OVERRIDES_FILE.read_text(encoding="utf-8")).get("overrides", []):
-            if line_id in o.get("ids", []) or any(line_id.startswith(p) for p in o.get("idPrefixes", [])):
-                return f"{o['model']}|{o['voice']}|{o.get('style', '')}|"
-    return f"{MODEL_ID}|{VOICE}|{STYLE}|"
+        data = json.loads(OVERRIDES_FILE.read_text(encoding="utf-8"))
+        for o in data.get("overrides", []):
+            if line_id in o.get("ids", []):
+                return o
+    return None
+
+
+def is_pending(line_id: str) -> bool:
+    """Reserved for another speaker's voice but not recorded yet: never rendered by this script."""
+    if OVERRIDES_FILE.exists():
+        for o in json.loads(OVERRIDES_FILE.read_text(encoding="utf-8")).get("pending", []):
+            if line_id in o.get("ids", []):
+                return True
+    return False
+
+
+def voice_config(line_id: str | None) -> tuple[str, str, str]:
+    """(model, voice, style) for a line: its voice-overrides.json entry, else the flash/Leda default."""
+    o = override_for(line_id)
+    if o:
+        return o["model"], o["voice"], o.get("style", "")
+    return MODEL_ID, VOICE, STYLE
+
+
+def batch_voice(batch: list[dict]) -> tuple[str, str, str]:
+    """Voice of a request batch; batches never mix voices (see make_stale_batches / chunk_lines)."""
+    configs = {voice_config(l["id"]) for l in batch}
+    if len(configs) != 1:
+        raise RuntimeError(f"batch mixes voices: {sorted(configs)}")
+    return configs.pop()
+
+
+def hash_prefix(line_id: str | None) -> str:
+    """model|voice|style| for a line (same lookup as the request: voice-overrides.json, else flash/Leda)."""
+    return "|".join(voice_config(line_id)) + "|"
 
 
 def text_hash(text: str, line_id: str | None = None) -> str:
@@ -477,7 +511,7 @@ def chunk_lines(lines: list[dict], size: int = REQUEST_BATCH_MAX) -> list[list[d
         if needs_own_request(line):
             batches.append([line])
             continue
-        if chunk and (chunk[0]["lang"] != line["lang"] or any(similar_lines(line, x) for x in chunk)):
+        if chunk and (chunk[0]["lang"] != line["lang"] or voice_config(chunk[0]["id"]) != voice_config(line["id"]) or any(similar_lines(line, x) for x in chunk)):
             batches.append(chunk)
             chunk = []
         chunk.append(line)
@@ -493,7 +527,7 @@ def make_stale_batches(stale: list[dict], size: int = REQUEST_BATCH_MAX) -> list
     """Batch only lines that still need a clip, in the agreed priority order."""
     groups: dict[tuple[int, str], list[dict]] = defaultdict(list)
     for line in stale:
-        groups[(line_priority(line), line["lang"])].append(line)
+        groups[(line_priority(line), line["lang"], voice_config(line["id"]))].append(line)
     batches: list[list[dict]] = []
     for key in sorted(groups):
         batches.extend(chunk_lines(groups[key], size))
@@ -501,33 +535,59 @@ def make_stale_batches(stale: list[dict], size: int = REQUEST_BATCH_MAX) -> list
 
 
 def batch_key(batch: list[dict]) -> str:
-    h = hashlib.sha1(json.dumps([MODEL_ID, VOICE, STYLE, [render_text(l) for l in batch]], ensure_ascii=False).encode()).hexdigest()[:10]
+    h = hashlib.sha1(json.dumps([*batch_voice(batch), [render_text(l) for l in batch]], ensure_ascii=False).encode()).hexdigest()[:10]
     return f"{batch[0]['lang']}-{h}"
 
 
 # ---------------------------------------------------------------- API
 
-def request_audio(batch: list[dict]) -> bytes:
-    key = os.environ.get("GEMINI_API_KEY") or ""
-    if not key:
-        raise RuntimeError("GEMINI_API_KEY is not set")
+def build_request(batch: list[dict]) -> tuple[str, dict, bool]:
+    """(url, body, is_generate_content) for a batch, with the batch's model/voice/style (voice-overrides.json).
+
+    Flash (default) uses the interactions API; an override model uses generateContent, as the Pro clips were recorded.
+    """
+    model, voice, style = batch_voice(batch)
+    if model != MODEL_ID:
+        txt = f" {PAUSE_TAG} ".join(render_text(l) for l in batch)
+        if style:
+            txt = f"{style}: {txt}"
+        body = {
+            "contents": [{"parts": [{"text": txt}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}},
+        }
+        return f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body, True
     content = []
     for i, line in enumerate(batch):
         base = render_text(line)
         text = base if i == len(batch) - 1 else f"{base} {PAUSE_TAG}"
-        content.append({
-            "type": "text",
-            "text": text,
-            "annotations": [{"type": "speech_metadata", "style": STYLE}],
-        })
+        c: dict = {"type": "text", "text": text}
+        if style:
+            c["annotations"] = [{"type": "speech_metadata", "style": style}]
+        content.append(c)
     body = {
-        "model": MODEL_ID,
+        "model": model,
         "input": [{"type": "user_input", "content": content}],
         "response_format": {"type": "audio", "mime_type": "audio/wav", "sample_rate": SAMPLE_RATE},
-        "generation_config": {"speech_config": [{"voice": VOICE, "language": LANG_CODES[batch[0]["lang"]]}]},
+        "generation_config": {"speech_config": [{"voice": voice, "language": LANG_CODES[batch[0]["lang"]]}]},
     }
+    return API_URL, body, False
+
+
+def extract_generate_content_audio(payload: dict) -> bytes:
+    cand = (payload.get("candidates") or [{}])[0]
+    for part in (cand.get("content") or {}).get("parts", []):
+        if "inlineData" in part:
+            return base64.b64decode(part["inlineData"]["data"])
+    raise RuntimeError(f"no audio: finishReason={cand.get('finishReason')}")
+
+
+def request_audio(batch: list[dict]) -> bytes:
+    key = os.environ.get("GEMINI_API_KEY") or ""
+    if not key:
+        raise RuntimeError("GEMINI_API_KEY is not set")
+    url, body, generate_content = build_request(batch)
     request = urllib.request.Request(
-        API_URL,
+        url,
         data=json.dumps(body).encode("utf-8"),
         method="POST",
         headers={
@@ -544,7 +604,7 @@ def request_audio(batch: list[dict]) -> bytes:
         raise RuntimeError(f"HTTP {exc.code}: {redact(err_body)[:800]}") from None
     except urllib.error.URLError as exc:
         raise RuntimeError(redact(str(exc.reason))) from None
-    return extract_audio(payload)
+    return extract_generate_content_audio(payload) if generate_content else extract_audio(payload)
 
 
 def extract_audio(obj) -> bytes:
@@ -1054,7 +1114,9 @@ def main() -> int:
     log(f"{len(lines)} lines, {len(stale)} need a clip, {len(request_batches)} request batches")
     if args.dry_run:
         for b in request_batches:
-            log(f"  {batch_key(b)}: {len(b)} lines, first={b[0]['id']}, ids={[x['id'] for x in b]}")
+            url, body, _ = build_request(b)
+            model, voice, _style = batch_voice(b)
+            log(f"  {batch_key(b)}: {len(b)} lines, first={b[0]['id']}, ids={[x['id'] for x in b]}, model={model}, voice={voice}")
         return 0
 
     if args.verify_only:

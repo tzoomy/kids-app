@@ -13,7 +13,7 @@ const FILE = path.resolve(__dirname, '../../scripts/tts/game-lines.json');
 const PREFIX = 'gemini-3.8-flash-tts|Leda|warm, cheerful, slow and clear, speaking to a 2 to 5 year old|';
 // Same lookup as hash_prefix() in generate_voice.py: scripts/tts/voice-overrides.json beats the flash/Leda default.
 const prefixFor = (id: string) => {
-  const o = voiceOverrides.overrides.find((x) => (x.ids ?? []).includes(id) || (x.idPrefixes ?? []).some((p) => id.startsWith(p)));
+  const o = voiceOverrides.overrides.find((x) => (x.ids ?? []).includes(id));
   return o ? `${o.model}|${o.voice}|${o.style ?? ''}|` : PREFIX;
 };
 
