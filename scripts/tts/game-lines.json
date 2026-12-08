@@ -6704,6 +6704,90 @@
       "combo": true
     },
     {
+      "id": "suitcase.req.two.hat-pants.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-dress.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-towel.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hat-car.fr",
+      "lang": "fr",
+      "text": "Mets le chapeau et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
       "id": "suitcase.req.attribute.hat-red.fr",
       "lang": "fr",
       "text": "Mets le chapeau rouge dans la valise !",
@@ -6819,6 +6903,90 @@
       "id": "suitcase.req.two.shoes-umbrella.fr",
       "lang": "fr",
       "text": "Mets les chaussures et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-pants.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-dress.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-scarf.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-mittens.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-sandals.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-towel.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-pillow.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shoes-car.fr",
+      "lang": "fr",
+      "text": "Mets les chaussures et la petite voiture dans la valise !",
       "game": "travel-suitcase",
       "combo": true
     },
@@ -6942,6 +7110,90 @@
       "combo": true
     },
     {
+      "id": "suitcase.req.two.sunglasses-pants.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-dress.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-scarf.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-mittens.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-sandals.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-towel.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-pillow.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sunglasses-car.fr",
+      "lang": "fr",
+      "text": "Mets les lunettes de soleil et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
       "id": "suitcase.req.noun.ball.fr",
       "lang": "fr",
       "text": "Mets le ballon dans la valise !",
@@ -7021,6 +7273,90 @@
       "id": "suitcase.req.two.ball-umbrella.fr",
       "lang": "fr",
       "text": "Mets le ballon et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-pants.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-dress.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-towel.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.ball-car.fr",
+      "lang": "fr",
+      "text": "Mets le ballon et la petite voiture dans la valise !",
       "game": "travel-suitcase",
       "combo": true
     },
@@ -7144,6 +7480,90 @@
       "combo": true
     },
     {
+      "id": "suitcase.req.two.book-pants.fr",
+      "lang": "fr",
+      "text": "Mets le livre et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-dress.fr",
+      "lang": "fr",
+      "text": "Mets le livre et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le livre et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le livre et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le livre et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le livre et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le livre et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-towel.fr",
+      "lang": "fr",
+      "text": "Mets le livre et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le livre et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le livre et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le livre et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.book-car.fr",
+      "lang": "fr",
+      "text": "Mets le livre et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
       "id": "suitcase.req.noun.coat.fr",
       "lang": "fr",
       "text": "Mets le manteau dans la valise !",
@@ -7223,6 +7643,90 @@
       "id": "suitcase.req.two.coat-umbrella.fr",
       "lang": "fr",
       "text": "Mets le manteau et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-pants.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-dress.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-towel.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.coat-car.fr",
+      "lang": "fr",
+      "text": "Mets le manteau et la petite voiture dans la valise !",
       "game": "travel-suitcase",
       "combo": true
     },
@@ -7346,6 +7850,90 @@
       "combo": true
     },
     {
+      "id": "suitcase.req.two.shirt-pants.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-dress.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-scarf.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-mittens.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-sandals.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-towel.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-pillow.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.shirt-car.fr",
+      "lang": "fr",
+      "text": "Mets la chemise et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
       "id": "suitcase.req.attribute.shirt-red.fr",
       "lang": "fr",
       "text": "Mets la chemise rouge dans la valise !",
@@ -7465,6 +8053,90 @@
       "combo": true
     },
     {
+      "id": "suitcase.req.two.socks-pants.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-dress.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-scarf.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-mittens.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-sandals.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-towel.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-pillow.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.socks-car.fr",
+      "lang": "fr",
+      "text": "Mets les chaussettes et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
       "id": "suitcase.req.noun.bottle.fr",
       "lang": "fr",
       "text": "Mets la bouteille dans la valise !",
@@ -7544,6 +8216,90 @@
       "id": "suitcase.req.two.bottle-umbrella.fr",
       "lang": "fr",
       "text": "Mets la bouteille et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-pants.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-dress.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-scarf.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-mittens.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-sandals.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-towel.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-pillow.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.bottle-car.fr",
+      "lang": "fr",
+      "text": "Mets la bouteille et la petite voiture dans la valise !",
       "game": "travel-suitcase",
       "combo": true
     },
@@ -7631,6 +8387,90 @@
       "combo": true
     },
     {
+      "id": "suitcase.req.two.toothbrush-pants.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-dress.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-scarf.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-mittens.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-sandals.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-towel.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-pillow.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothbrush-car.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à dents et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
       "id": "suitcase.req.noun.teddy.fr",
       "lang": "fr",
       "text": "Mets le nounours dans la valise !",
@@ -7714,6 +8554,90 @@
       "combo": true
     },
     {
+      "id": "suitcase.req.two.teddy-pants.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-dress.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-towel.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.teddy-car.fr",
+      "lang": "fr",
+      "text": "Mets le nounours et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
       "id": "suitcase.req.noun.umbrella.fr",
       "lang": "fr",
       "text": "Mets le parapluie dans la valise !",
@@ -7793,6 +8717,2094 @@
       "id": "suitcase.req.two.umbrella-teddy.fr",
       "lang": "fr",
       "text": "Mets le parapluie et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-pants.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-dress.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-towel.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.umbrella-car.fr",
+      "lang": "fr",
+      "text": "Mets le parapluie et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.pants.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.pants-hat.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-shoes.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-ball.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-book.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-coat.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-shirt.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-socks.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-bottle.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-teddy.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-dress.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-towel.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pants-car.fr",
+      "lang": "fr",
+      "text": "Mets le pantalon et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.dress.fr",
+      "lang": "fr",
+      "text": "Mets la robe dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.dress-hat.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-shoes.fr",
+      "lang": "fr",
+      "text": "Mets la robe et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets la robe et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-ball.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-book.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-coat.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-shirt.fr",
+      "lang": "fr",
+      "text": "Mets la robe et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-socks.fr",
+      "lang": "fr",
+      "text": "Mets la robe et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-bottle.fr",
+      "lang": "fr",
+      "text": "Mets la robe et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets la robe et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-teddy.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-pants.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-scarf.fr",
+      "lang": "fr",
+      "text": "Mets la robe et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-mittens.fr",
+      "lang": "fr",
+      "text": "Mets la robe et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-sandals.fr",
+      "lang": "fr",
+      "text": "Mets la robe et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-towel.fr",
+      "lang": "fr",
+      "text": "Mets la robe et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets la robe et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets la robe et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-pillow.fr",
+      "lang": "fr",
+      "text": "Mets la robe et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.dress-car.fr",
+      "lang": "fr",
+      "text": "Mets la robe et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.pajamas-hat.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-shoes.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-ball.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-book.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-coat.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-shirt.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-socks.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-bottle.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-teddy.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-pants.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-dress.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-towel.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pajamas-car.fr",
+      "lang": "fr",
+      "text": "Mets le pyjama et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-hat.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-shoes.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-ball.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-book.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-coat.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-shirt.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-socks.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-bottle.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-teddy.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-pants.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-dress.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-towel.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.swimsuit-car.fr",
+      "lang": "fr",
+      "text": "Mets le maillot de bain et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.scarf.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.scarf-hat.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-shoes.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-ball.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-book.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-coat.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-shirt.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-socks.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-bottle.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-teddy.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-pants.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-dress.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-mittens.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-sandals.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-towel.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-pillow.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.scarf-car.fr",
+      "lang": "fr",
+      "text": "Mets l'écharpe et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.mittens.fr",
+      "lang": "fr",
+      "text": "Mets les moufles dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.mittens-hat.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-shoes.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-ball.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-book.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-coat.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-shirt.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-socks.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-bottle.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-teddy.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-pants.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-dress.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-scarf.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-sandals.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-towel.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-pillow.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.mittens-car.fr",
+      "lang": "fr",
+      "text": "Mets les moufles et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.sandals.fr",
+      "lang": "fr",
+      "text": "Mets les sandales dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.sandals-hat.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-shoes.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-ball.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-book.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-coat.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-shirt.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-socks.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-bottle.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-teddy.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-pants.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-dress.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-scarf.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-mittens.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-towel.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-pillow.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.sandals-car.fr",
+      "lang": "fr",
+      "text": "Mets les sandales et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.towel.fr",
+      "lang": "fr",
+      "text": "Mets la serviette dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.towel-hat.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-shoes.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-ball.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-book.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-coat.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-shirt.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-socks.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-bottle.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-teddy.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-pants.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-dress.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-scarf.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-mittens.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-sandals.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-pillow.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.towel-car.fr",
+      "lang": "fr",
+      "text": "Mets la serviette et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-hat.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-shoes.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-ball.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-book.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-coat.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-shirt.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-socks.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-bottle.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-teddy.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-pants.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-dress.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-scarf.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-mittens.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-sandals.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-towel.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-pillow.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.toothpaste-car.fr",
+      "lang": "fr",
+      "text": "Mets le dentifrice et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-hat.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-shoes.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-ball.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-book.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-coat.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-shirt.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-socks.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-bottle.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-teddy.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-pants.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-dress.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-scarf.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-mittens.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-sandals.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-towel.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-pillow.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et l'oreiller dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.hairbrush-car.fr",
+      "lang": "fr",
+      "text": "Mets la brosse à cheveux et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.pillow.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.pillow-hat.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-shoes.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-ball.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-book.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-coat.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-shirt.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-socks.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-bottle.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-teddy.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-pants.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-dress.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-scarf.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-mittens.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-sandals.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-towel.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.pillow-car.fr",
+      "lang": "fr",
+      "text": "Mets l'oreiller et la petite voiture dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.noun.car.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.two.car-hat.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le chapeau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-shoes.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et les chaussures dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-sunglasses.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-ball.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le ballon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-book.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le livre dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-coat.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le manteau dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-shirt.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et la chemise dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-socks.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et les chaussettes dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-bottle.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et la bouteille dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-toothbrush.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et la brosse à dents dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-teddy.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le nounours dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-umbrella.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le parapluie dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-pants.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le pantalon dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-dress.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et la robe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-pajamas.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le pyjama dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-swimsuit.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le maillot de bain dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-scarf.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et l'écharpe dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-mittens.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et les moufles dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-sandals.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et les sandales dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-towel.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et la serviette dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-toothpaste.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et le dentifrice dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-hairbrush.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase",
+      "combo": true
+    },
+    {
+      "id": "suitcase.req.two.car-pillow.fr",
+      "lang": "fr",
+      "text": "Mets la petite voiture et l'oreiller dans la valise !",
       "game": "travel-suitcase",
       "combo": true
     },
@@ -8214,6 +11226,732 @@
       "id": "suitcase.other.umbrella.fr",
       "lang": "fr",
       "text": "Oh, le parapluie !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.pants.fr",
+      "lang": "fr",
+      "text": "Le pantalon !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.pants.fr",
+      "lang": "fr",
+      "text": "Oh, le pantalon !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.dress.fr",
+      "lang": "fr",
+      "text": "La robe !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.dress.fr",
+      "lang": "fr",
+      "text": "Oh, la robe !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.pajamas.fr",
+      "lang": "fr",
+      "text": "Le pyjama !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.pajamas.fr",
+      "lang": "fr",
+      "text": "Oh, le pyjama !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.swimsuit.fr",
+      "lang": "fr",
+      "text": "Le maillot de bain !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.swimsuit.fr",
+      "lang": "fr",
+      "text": "Oh, le maillot de bain !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.scarf.fr",
+      "lang": "fr",
+      "text": "L'écharpe !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.scarf.fr",
+      "lang": "fr",
+      "text": "Oh, l'écharpe !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.mittens.fr",
+      "lang": "fr",
+      "text": "Les moufles !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.mittens.fr",
+      "lang": "fr",
+      "text": "Oh, les moufles !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.sandals.fr",
+      "lang": "fr",
+      "text": "Les sandales !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.sandals.fr",
+      "lang": "fr",
+      "text": "Oh, les sandales !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.towel.fr",
+      "lang": "fr",
+      "text": "La serviette !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.towel.fr",
+      "lang": "fr",
+      "text": "Oh, la serviette !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.toothpaste.fr",
+      "lang": "fr",
+      "text": "Le dentifrice !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.toothpaste.fr",
+      "lang": "fr",
+      "text": "Oh, le dentifrice !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.hairbrush.fr",
+      "lang": "fr",
+      "text": "La brosse à cheveux !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.hairbrush.fr",
+      "lang": "fr",
+      "text": "Oh, la brosse à cheveux !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.pillow.fr",
+      "lang": "fr",
+      "text": "L'oreiller !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.pillow.fr",
+      "lang": "fr",
+      "text": "Oh, l'oreiller !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.name.car.fr",
+      "lang": "fr",
+      "text": "La petite voiture !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.other.car.fr",
+      "lang": "fr",
+      "text": "Oh, la petite voiture !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.hat.2.fr",
+      "lang": "fr",
+      "text": "Mets deux chapeaux dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.hat.2.fr",
+      "lang": "fr",
+      "text": "Deux chapeaux !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.hat.3.fr",
+      "lang": "fr",
+      "text": "Mets trois chapeaux dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.hat.3.fr",
+      "lang": "fr",
+      "text": "Trois chapeaux !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.shoes.2.fr",
+      "lang": "fr",
+      "text": "Mets deux paires de chaussures dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.shoes.2.fr",
+      "lang": "fr",
+      "text": "Deux paires de chaussures !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.shoes.3.fr",
+      "lang": "fr",
+      "text": "Mets trois paires de chaussures dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.shoes.3.fr",
+      "lang": "fr",
+      "text": "Trois paires de chaussures !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.ball.2.fr",
+      "lang": "fr",
+      "text": "Mets deux ballons dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.ball.2.fr",
+      "lang": "fr",
+      "text": "Deux ballons !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.ball.3.fr",
+      "lang": "fr",
+      "text": "Mets trois ballons dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.ball.3.fr",
+      "lang": "fr",
+      "text": "Trois ballons !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.book.2.fr",
+      "lang": "fr",
+      "text": "Mets deux livres dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.book.2.fr",
+      "lang": "fr",
+      "text": "Deux livres !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.book.3.fr",
+      "lang": "fr",
+      "text": "Mets trois livres dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.book.3.fr",
+      "lang": "fr",
+      "text": "Trois livres !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.coat.2.fr",
+      "lang": "fr",
+      "text": "Mets deux manteaux dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.coat.2.fr",
+      "lang": "fr",
+      "text": "Deux manteaux !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.coat.3.fr",
+      "lang": "fr",
+      "text": "Mets trois manteaux dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.coat.3.fr",
+      "lang": "fr",
+      "text": "Trois manteaux !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.shirt.2.fr",
+      "lang": "fr",
+      "text": "Mets deux chemises dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.shirt.2.fr",
+      "lang": "fr",
+      "text": "Deux chemises !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.shirt.3.fr",
+      "lang": "fr",
+      "text": "Mets trois chemises dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.shirt.3.fr",
+      "lang": "fr",
+      "text": "Trois chemises !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.socks.2.fr",
+      "lang": "fr",
+      "text": "Mets deux paires de chaussettes dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.socks.2.fr",
+      "lang": "fr",
+      "text": "Deux paires de chaussettes !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.socks.3.fr",
+      "lang": "fr",
+      "text": "Mets trois paires de chaussettes dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.socks.3.fr",
+      "lang": "fr",
+      "text": "Trois paires de chaussettes !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.bottle.2.fr",
+      "lang": "fr",
+      "text": "Mets deux bouteilles dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.bottle.2.fr",
+      "lang": "fr",
+      "text": "Deux bouteilles !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.bottle.3.fr",
+      "lang": "fr",
+      "text": "Mets trois bouteilles dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.bottle.3.fr",
+      "lang": "fr",
+      "text": "Trois bouteilles !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.teddy.2.fr",
+      "lang": "fr",
+      "text": "Mets deux nounours dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.teddy.2.fr",
+      "lang": "fr",
+      "text": "Deux nounours !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.teddy.3.fr",
+      "lang": "fr",
+      "text": "Mets trois nounours dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.teddy.3.fr",
+      "lang": "fr",
+      "text": "Trois nounours !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.umbrella.2.fr",
+      "lang": "fr",
+      "text": "Mets deux parapluies dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.umbrella.2.fr",
+      "lang": "fr",
+      "text": "Deux parapluies !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.umbrella.3.fr",
+      "lang": "fr",
+      "text": "Mets trois parapluies dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.umbrella.3.fr",
+      "lang": "fr",
+      "text": "Trois parapluies !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.pants.2.fr",
+      "lang": "fr",
+      "text": "Mets deux pantalons dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.pants.2.fr",
+      "lang": "fr",
+      "text": "Deux pantalons !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.pants.3.fr",
+      "lang": "fr",
+      "text": "Mets trois pantalons dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.pants.3.fr",
+      "lang": "fr",
+      "text": "Trois pantalons !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.dress.2.fr",
+      "lang": "fr",
+      "text": "Mets deux robes dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.dress.2.fr",
+      "lang": "fr",
+      "text": "Deux robes !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.dress.3.fr",
+      "lang": "fr",
+      "text": "Mets trois robes dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.dress.3.fr",
+      "lang": "fr",
+      "text": "Trois robes !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.pajamas.2.fr",
+      "lang": "fr",
+      "text": "Mets deux pyjamas dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.pajamas.2.fr",
+      "lang": "fr",
+      "text": "Deux pyjamas !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.pajamas.3.fr",
+      "lang": "fr",
+      "text": "Mets trois pyjamas dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.pajamas.3.fr",
+      "lang": "fr",
+      "text": "Trois pyjamas !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.swimsuit.2.fr",
+      "lang": "fr",
+      "text": "Mets deux maillots de bain dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.swimsuit.2.fr",
+      "lang": "fr",
+      "text": "Deux maillots de bain !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.swimsuit.3.fr",
+      "lang": "fr",
+      "text": "Mets trois maillots de bain dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.swimsuit.3.fr",
+      "lang": "fr",
+      "text": "Trois maillots de bain !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.scarf.2.fr",
+      "lang": "fr",
+      "text": "Mets deux écharpes dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.scarf.2.fr",
+      "lang": "fr",
+      "text": "Deux écharpes !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.scarf.3.fr",
+      "lang": "fr",
+      "text": "Mets trois écharpes dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.scarf.3.fr",
+      "lang": "fr",
+      "text": "Trois écharpes !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.mittens.2.fr",
+      "lang": "fr",
+      "text": "Mets deux paires de moufles dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.mittens.2.fr",
+      "lang": "fr",
+      "text": "Deux paires de moufles !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.mittens.3.fr",
+      "lang": "fr",
+      "text": "Mets trois paires de moufles dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.mittens.3.fr",
+      "lang": "fr",
+      "text": "Trois paires de moufles !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.sandals.2.fr",
+      "lang": "fr",
+      "text": "Mets deux paires de sandales dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.sandals.2.fr",
+      "lang": "fr",
+      "text": "Deux paires de sandales !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.sandals.3.fr",
+      "lang": "fr",
+      "text": "Mets trois paires de sandales dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.sandals.3.fr",
+      "lang": "fr",
+      "text": "Trois paires de sandales !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.towel.2.fr",
+      "lang": "fr",
+      "text": "Mets deux serviettes dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.towel.2.fr",
+      "lang": "fr",
+      "text": "Deux serviettes !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.towel.3.fr",
+      "lang": "fr",
+      "text": "Mets trois serviettes dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.towel.3.fr",
+      "lang": "fr",
+      "text": "Trois serviettes !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.pillow.2.fr",
+      "lang": "fr",
+      "text": "Mets deux oreillers dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.pillow.2.fr",
+      "lang": "fr",
+      "text": "Deux oreillers !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.pillow.3.fr",
+      "lang": "fr",
+      "text": "Mets trois oreillers dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.pillow.3.fr",
+      "lang": "fr",
+      "text": "Trois oreillers !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.car.2.fr",
+      "lang": "fr",
+      "text": "Mets deux petites voitures dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.car.2.fr",
+      "lang": "fr",
+      "text": "Deux petites voitures !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.count.car.3.fr",
+      "lang": "fr",
+      "text": "Mets trois petites voitures dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.car.3.fr",
+      "lang": "fr",
+      "text": "Trois petites voitures !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.e1.fr",
+      "lang": "fr",
+      "text": "Mets trois serviettes et le chapeau dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.e2.fr",
+      "lang": "fr",
+      "text": "Mets deux livres et le nounours dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.e3.fr",
+      "lang": "fr",
+      "text": "Mets quatre chemises et le pantalon dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.shirt.4.fr",
+      "lang": "fr",
+      "text": "Quatre chemises !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.e4.fr",
+      "lang": "fr",
+      "text": "Mets trois petites voitures et le ballon dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.e5.fr",
+      "lang": "fr",
+      "text": "Mets deux pyjamas et l'oreiller dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.e6.fr",
+      "lang": "fr",
+      "text": "Mets deux paires de moufles et l'écharpe dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.t1.fr",
+      "lang": "fr",
+      "text": "Mets quatre serviettes, le maillot de bain et les lunettes de soleil dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.towel.4.fr",
+      "lang": "fr",
+      "text": "Quatre serviettes !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.t2.fr",
+      "lang": "fr",
+      "text": "Mets trois paires de chaussettes, le manteau et l'écharpe dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.t3.fr",
+      "lang": "fr",
+      "text": "Mets cinq livres, le nounours et le pyjama dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.count.book.5.fr",
+      "lang": "fr",
+      "text": "Cinq livres !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.t4.fr",
+      "lang": "fr",
+      "text": "Mets deux oreillers, la brosse à dents et le dentifrice dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.t5.fr",
+      "lang": "fr",
+      "text": "Mets trois petites voitures, le ballon et la bouteille dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.req.list.t6.fr",
+      "lang": "fr",
+      "text": "Mets deux robes, les sandales et la brosse à cheveux dans la valise !",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.num.une.fr",
+      "lang": "fr",
+      "text": "une",
+      "game": "travel-suitcase"
+    },
+    {
+      "id": "suitcase.enough.fr",
+      "lang": "fr",
+      "text": "Ça suffit ! On en a assez.",
       "game": "travel-suitcase"
     },
     {

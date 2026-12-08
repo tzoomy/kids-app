@@ -21,18 +21,18 @@ function makeRng(seed: number): () => number {
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 37 + 3);
 const LANGS = ['en', 'fr'] as const;
 
-describe('travel-suitcase L6-L8 ceilings', () => {
+describe('travel-suitcase set ceilings (L8, L9, L11)', () => {
   const content = loadTravelSuitcase();
   const levels = content.adaptive.levels;
 
-  it('[AC-12] age2 track is pinned and age5 reaches L8 while starting at L3', () => {
+  it('[AC-12] age2 track is pinned and age5 reaches L12 while starting at L3', () => {
     expect(content.adaptive.tracks.age2).toEqual({ start: 1, min: 1, max: 2 });
-    expect(content.adaptive.tracks.age5).toEqual({ start: 3, min: 1, max: 8 });
-    expect(levels).toHaveLength(8);
+    expect(content.adaptive.tracks.age5).toEqual({ start: 3, min: 1, max: 12 });
+    expect(levels).toHaveLength(12);
   });
 
-  it('[AC-12] L6-L8 plans: 6/6/8 shelf, set of 3, attribute then negation, L8 audio-only', () => {
-    expect(planForLevel(levels[5])).toEqual({
+  it('[AC-12] L8, L9, L11 plans: 6/6/8 shelf, set of 3, attribute then negation, L11 audio-only', () => {
+    expect(planForLevel(levels[7])).toEqual({
       request: 'attribute',
       choiceCount: 6,
       setSize: 3,
@@ -40,7 +40,7 @@ describe('travel-suitcase L6-L8 ceilings', () => {
       audioOnly: false,
       hintPulse: true,
     });
-    expect(planForLevel(levels[6])).toEqual({
+    expect(planForLevel(levels[8])).toEqual({
       request: 'negation',
       choiceCount: 6,
       setSize: 3,
@@ -48,7 +48,7 @@ describe('travel-suitcase L6-L8 ceilings', () => {
       audioOnly: false,
       hintPulse: true,
     });
-    expect(planForLevel(levels[7])).toEqual({
+    expect(planForLevel(levels[10])).toEqual({
       request: 'negation',
       choiceCount: 8,
       setSize: 3,
@@ -56,17 +56,17 @@ describe('travel-suitcase L6-L8 ceilings', () => {
       audioOnly: true,
       hintPulse: false,
     });
-    for (let i = 0; i < 5; i++) expect(planForLevel(levels[i]).setSize).toBe(1);
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 9, 11]) expect(planForLevel(levels[i]).setSize).toBe(1);
   });
 
-  it('[AC-12] L4-L5 keep exactly 4 choices; set levels may use 6 and 8; bad shelves are rejected', () => {
+  it('[AC-12] L4 and L6 keep exactly 4 choices; set levels may use 6 and 8; bad shelves are rejected', () => {
     expect(levels[3].choiceCount).toBe(4);
-    expect(levels[4].choiceCount).toBe(4);
+    expect(levels[5].choiceCount).toBe(4);
     const bad = structuredClone(content);
     bad.adaptive.levels[3].choiceCount = 6; // single attribute with 6 is still invalid
     expect(TravelSuitcaseContentSchema.safeParse(bad).success).toBe(false);
     const tooSmall = structuredClone(content);
-    tooSmall.adaptive.levels[6].choiceCount = 4; // negation set needs 3 colours + 2 other targets
+    tooSmall.adaptive.levels[8].choiceCount = 4; // negation set needs 3 colours + 2 other targets
     expect(TravelSuitcaseContentSchema.safeParse(tooSmall).success).toBe(false);
     expect(TravelSuitcaseContentSchema.safeParse(structuredClone(content)).success).toBe(true);
   });
@@ -87,8 +87,8 @@ describe('travel-suitcase L6-L8 ceilings', () => {
     expect(TravelSuitcaseContentSchema.safeParse(missingPartner).success).toBe(false);
   });
 
-  it('[AC-13] L6 attribute set: 3 specified targets in any order, near-colour distractor, 6 choices', () => {
-    const plan = planForLevel(levels[5]);
+  it('[AC-13] L8 attribute set: 3 specified targets in any order, near-colour distractor, 6 choices', () => {
+    const plan = planForLevel(levels[7]);
     for (const lang of LANGS) {
       for (const seed of SEEDS) {
         const built = buildRequest(content, plan, null, makeRng(seed), [], lang);
@@ -125,8 +125,8 @@ describe('travel-suitcase L6-L8 ceilings', () => {
     }
   });
 
-  it('[AC-14] L7/L8 negation set: one negation slot accepts either other colour, excluded colour is on the shelf', () => {
-    for (const levelIdx of [6, 7]) {
+  it('[AC-14] L9/L11 negation set: one negation slot accepts either other colour, excluded colour is on the shelf', () => {
+    for (const levelIdx of [8, 10]) {
       const plan = planForLevel(levels[levelIdx]);
       for (const lang of LANGS) {
         for (const seed of SEEDS) {
@@ -156,15 +156,15 @@ describe('travel-suitcase L6-L8 ceilings', () => {
     }
   });
 
-  it('[AC-14] L8 uses 8 choices and audio-only (no hint pulse)', () => {
-    const plan = planForLevel(levels[7]);
+  it('[AC-14] L11 uses 8 choices and audio-only (no hint pulse)', () => {
+    const plan = planForLevel(levels[10]);
     expect(plan.audioOnly).toBe(true);
     const built = buildRequest(content, plan, null, makeRng(5), [], 'en');
     expect(built.choices).toHaveLength(8);
   });
 
-  it('[AC-13] [AC-14] machine plays a full L6-L8 case: any order, sibling colour is busy, wrong picks stay out', () => {
-    for (const levelIdx of [5, 6, 7]) {
+  it('[AC-13] [AC-14] machine plays a full L8/L9/L11 case: any order, sibling colour is busy, wrong picks stay out', () => {
+    for (const levelIdx of [7, 8, 10]) {
       const plan = planForLevel(levels[levelIdx]);
       for (const seed of SEEDS.slice(0, 15)) {
         const rng = makeRng(seed);

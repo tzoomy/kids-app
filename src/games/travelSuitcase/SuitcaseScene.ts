@@ -1,4 +1,5 @@
-// Travel Suitcase (docs/specs/travel-suitcase.md), Pass 1: EN/FR packing game in Language House.
+// Travel Suitcase (docs/specs/travel-suitcase.md), Pass 1: French packing game in Language House,
+// with age-5 quantity requests (piles of copies) and a data-driven shelf zone (./suitcaseLayout.ts).
 // Pure rules live in ./suitcaseMachine.ts (state machine) and ./suitcaseRound.ts (levels, selection, trials, lines).
 // Test handles: `getSuitcaseInfo()` / `seedSuitcaseLevel(level)` under ?e2e=1 (src/game/createGame.ts),
 // and the shared HUD test ids (hud-back, hud-help, help-card, star-count, leisure-balance).
@@ -19,6 +20,8 @@ import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
 import {
+  baseChoiceId,
+  COPY_SEP,
   createCase,
   nextRequest,
   remainingTargets,
@@ -31,9 +34,10 @@ import {
   artKeyForChoice,
   buildRequest,
   closedLine,
+  enoughLine,
   introLine,
-  nameLine,
   otherLine,
+  packedLines,
   planForLevel,
   requestLine,
   trialForRequest,
@@ -41,6 +45,7 @@ import {
   type SuitcasePlan,
 } from './suitcaseRound';
 import type { SuitcaseInfo } from './suitcaseTypes';
+import { computeSuitcaseLayout, pileOffsets, stackOffset, type SuitcaseLayout } from './suitcaseLayout';
 import { homeGameHintRequest } from '../homeGameHint';
 import { FRENCH_ONLY, fr } from '../languageHouse/frenchLines';
 
@@ -82,10 +87,12 @@ const PACK_SLOTS: readonly Point[] = [
   { x: -44, y: 58 },
   { x: 44, y: 42 },
   { x: 130, y: 58 },
-  // 3-item requests x 2 per case = 6 packed items: two more spots so nothing stacks.
+  // 3-item requests x 2 per case = 6 packed items: two more spots. Copies of one item stack in its slot.
   { x: -87, y: -6 },
   { x: 87, y: -6 },
 ];
+/** Bottom-row slots (counted piles go here first, so a stack of 5 stays inside the case). */
+const BOTTOM_SLOTS = 4;
 
 interface ChoiceView {
   id: string;
@@ -97,66 +104,41 @@ interface ChoiceView {
   startPos: Point;
   packed: boolean;
   slotIndex: number | null;
+  /** Pile key (the item id) when this view is one copy of a counted pile. */
+  pile: string | null;
+  /** Shelf cell centre: a pile's copies share it (and its 150 px hit area). */
+  cell: Point;
+  /** The drawn art (or fallback) inside the container; offset inside the cell for a pile copy. */
+  art: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics;
+  /** Copy index inside its packed slot (0 = first copy). */
+  stack: number;
 }
 
-interface Layout {
-  caseCenter: Point;
-  caseScale: number;
-  choiceSpots: Point[];
+type Layout = SuitcaseLayout;
+
+function computeLayout(w: number, h: number, cellCount: number): Layout {
+  return computeSuitcaseLayout(w, h, cellCount);
 }
 
-function computeLayout(w: number, h: number, choiceCount: number): Layout {
-  const isLandscape = w >= h;
-  if (isLandscape) {
-    const caseScale = 520 / CASE_ART_W;
-    const caseCenter: Point = { x: 320, y: 435 };
-    const centerX = 935;
-    let choiceSpots: Point[];
-    if (choiceCount <= 3) {
-      const spacing = choiceCount === 2 ? 230 : 195;
-      const startX = centerX - ((choiceCount - 1) * spacing) / 2;
-      choiceSpots = Array.from({ length: choiceCount }, (_, i) => ({
-        x: startX + i * spacing,
-        y: 465,
-      }));
-    } else {
-      const cols = Math.ceil(choiceCount / 2);
-      // 7-8 items: four columns must still fit between the case (right edge ~580) and the screen edge.
-      const colStep = choiceCount > 6 ? 168 : 230;
-      const rowStep = 210;
-      const startX = (choiceCount > 6 ? 942 : centerX) - ((cols - 1) * colStep) / 2;
-      const startY = 435 - rowStep / 2;
-      choiceSpots = Array.from({ length: choiceCount }, (_, i) => ({
-        x: startX + (i % cols) * colStep,
-        y: startY + Math.floor(i / cols) * rowStep,
-      }));
+/** Groups choices into shelf cells: every copy of one pile (`<item>~k`) shares a cell. */
+function shelfCells(choices: readonly SuitcaseChoice[]): SuitcaseChoice[][] {
+  const cells: SuitcaseChoice[][] = [];
+  const byPile = new Map<string, SuitcaseChoice[]>();
+  for (const c of choices) {
+    if (!c.id.includes(COPY_SEP)) {
+      cells.push([c]);
+      continue;
     }
-    return { caseCenter, caseScale, choiceSpots };
+    const key = baseChoiceId(c.id);
+    let cell = byPile.get(key);
+    if (!cell) {
+      cell = [];
+      byPile.set(key, cell);
+      cells.push(cell);
+    }
+    cell.push(c);
   }
-
-  // Portrait (800x1280)
-  const caseScale = 600 / CASE_ART_W;
-  const caseCenter: Point = { x: w / 2, y: 365 };
-  let choiceSpots: Point[];
-  if (choiceCount <= 4) {
-    const spacing = choiceCount === 2 ? 240 : choiceCount === 3 ? 210 : 186;
-    const startX = w / 2 - ((choiceCount - 1) * spacing) / 2;
-    choiceSpots = Array.from({ length: choiceCount }, (_, i) => ({
-      x: startX + i * spacing,
-      y: 785,
-    }));
-  } else {
-    const cols = Math.ceil(choiceCount / 2);
-    const colStep = 200;
-    const rowStep = 200;
-    const startX = w / 2 - ((cols - 1) * colStep) / 2;
-    const startY = 710;
-    choiceSpots = Array.from({ length: choiceCount }, (_, i) => ({
-      x: startX + (i % cols) * colStep,
-      y: startY + Math.floor(i / cols) * rowStep,
-    }));
-  }
-  return { caseCenter, caseScale, choiceSpots };
+  return cells;
 }
 
 export class SuitcaseScene extends Phaser.Scene {
@@ -367,19 +349,27 @@ export class SuitcaseScene extends Phaser.Scene {
     return g;
   }
 
+  /**
+   * One floor choice. A pile copy is drawn smaller at `offset` inside its cell, but its container
+   * sits on the cell centre with the full 150 px hit area: the copies overlap, so a tap or drag
+   * anywhere on the cell takes the top (last added, unpacked) copy.
+   */
   private createChoiceView(
     choice: SuitcaseChoice,
     spot: Point,
     index: number,
+    pile: { key: string; offset: Point; size: number } | null = null,
   ): { view: ChoiceView; pop: Promise<void> } {
     const c = content();
     const artKey = artKeyForChoice(c, choice.id);
     const container = this.add.container(spot.x, spot.y).setDepth(DEPTH.floorChoices);
-    if (this.textures.exists(artKey)) {
-      container.add(this.add.image(0, 0, artKey).setDisplaySize(OBJECT_SIZE, OBJECT_SIZE));
-    } else {
-      container.add(this.drawFallbackItem(choice.color, OBJECT_SIZE * 0.36));
-    }
+    const size = pile?.size ?? OBJECT_SIZE;
+    const ox = pile?.offset.x ?? 0;
+    const oy = pile?.offset.y ?? 0;
+    const art = this.textures.exists(artKey)
+      ? this.add.image(ox, oy, artKey).setDisplaySize(size, size)
+      : this.drawFallbackItem(choice.color, size * 0.36).setPosition(ox, oy);
+    container.add(art);
     container.setSize(OBJECT_SIZE, OBJECT_SIZE);
 
     const view: ChoiceView = {
@@ -392,6 +382,10 @@ export class SuitcaseScene extends Phaser.Scene {
       startPos: { ...spot },
       packed: false,
       slotIndex: null,
+      pile: pile?.key ?? null,
+      cell: { ...spot },
+      art,
+      stack: 0,
     };
 
     const allowDrag = this.context.currentAgeTrack() === 'age5';
@@ -454,6 +448,39 @@ export class SuitcaseScene extends Phaser.Scene {
 
     const pop = popIn(this, container, 50 + index * 55);
     return { view, pop };
+  }
+
+  /** A pile copy leaves its cell: move its offset art to the container origin at full item size. */
+  private detachPileCopy(view: ChoiceView): void {
+    if (!view.pile) return;
+    const scale = view.container.scale;
+    view.container.setPosition(view.container.x + view.art.x * scale, view.container.y + view.art.y * scale);
+    view.art.setPosition(0, 0);
+    const copySize = pileOffsets(this.pileSize(view.pile)).size;
+    if (view.art instanceof Phaser.GameObjects.Image) view.art.setDisplaySize(OBJECT_SIZE, OBJECT_SIZE);
+    else view.art.setScale(OBJECT_SIZE / copySize);
+    view.container.setScale((copySize / OBJECT_SIZE) * scale);
+  }
+
+  private pileSize(key: string): number {
+    return this.floorViews.filter((v) => v.pile === key).length + this.packedViews.filter((v) => v.pile === key).length;
+  }
+
+  /** Pack slot for the next packed view: copies of one item stack in the same slot. */
+  private allocatePackSlot(itemId: string, counted: boolean): { slotIndex: number; stack: number } {
+    const same = this.packedViews.filter((v) => v.itemId === itemId && v.slotIndex !== null);
+    if (same.length > 0) return { slotIndex: same[0].slotIndex!, stack: same.length };
+    const used = new Set(this.packedViews.map((v) => v.slotIndex));
+    const free = PACK_SLOTS.map((_, i) => i).filter((i) => !used.has(i));
+    const preferred = counted ? free.find((i) => i < BOTTOM_SLOTS) : undefined;
+    const slotIndex = preferred ?? free[0] ?? this.packedViews.length % PACK_SLOTS.length;
+    return { slotIndex, stack: 0 };
+  }
+
+  private packedLocal(slotIndex: number, stack: number): Point {
+    const slot = PACK_SLOTS[slotIndex % PACK_SLOTS.length];
+    const off = stackOffset(stack);
+    return { x: slot.x + off.x, y: slot.y + off.y };
   }
 
   private slideBack(container: Phaser.GameObjects.Container, rest: Point): void {
@@ -615,11 +642,12 @@ export class SuitcaseScene extends Phaser.Scene {
         targets: built.request.targets,
         needed: built.request.needed,
         groups: built.request.groups,
+        counts: built.request.counts,
       },
       requestsPerCase: this.plan.requestsPerCase,
     });
 
-    this.layout = computeLayout(this.scale.width, this.scale.height, built.choices.length);
+    this.layout = computeLayout(this.scale.width, this.scale.height, shelfCells(built.choices).length);
     if (this.caseContainer) {
       this.caseContainer.setPosition(this.layout.caseCenter.x, this.layout.caseCenter.y);
       this.caseContainer.setScale(this.layout.caseScale);
@@ -644,10 +672,17 @@ export class SuitcaseScene extends Phaser.Scene {
 
   private spawnFloorChoices(choices: readonly SuitcaseChoice[]): Promise<void>[] {
     const pops: Promise<void>[] = [];
-    choices.forEach((choice, idx) => {
-      const { view, pop } = this.createChoiceView(choice, this.layout.choiceSpots[idx], idx);
-      this.floorViews.push(view);
-      pops.push(pop);
+    let idx = 0;
+    shelfCells(choices).forEach((cell, cellIdx) => {
+      const spot = this.layout.choiceSpots[cellIdx];
+      const isPile = cell[0].id.includes(COPY_SEP);
+      const { offsets, size } = pileOffsets(cell.length);
+      cell.forEach((choice, k) => {
+        const pile = isPile ? { key: baseChoiceId(choice.id), offset: offsets[k], size } : null;
+        const { view, pop } = this.createChoiceView(choice, spot, idx++, pile);
+        this.floorViews.push(view);
+        pops.push(pop);
+      });
     });
     return pops;
   }
@@ -668,7 +703,7 @@ export class SuitcaseScene extends Phaser.Scene {
     if (token !== this.visitToken || !this.sys.isActive()) return;
     this.clearFloorViews();
 
-    const packedItemIds = this.packedViews.map((v) => v.itemId);
+    const packedItemIds = [...new Set(this.packedViews.map((v) => v.itemId))];
     const built = buildRequest(c, this.plan, this.previousKey, Math.random, packedItemIds, lang);
     this.previousKey = built.request.key;
     this.currentReqSpec = built.request;
@@ -680,11 +715,12 @@ export class SuitcaseScene extends Phaser.Scene {
         targets: built.request.targets,
         needed: built.request.needed,
         groups: built.request.groups,
+        counts: built.request.counts,
       },
     });
 
     this.stepHinted = false;
-    this.layout = computeLayout(this.scale.width, this.scale.height, built.choices.length);
+    this.layout = computeLayout(this.scale.width, this.scale.height, shelfCells(built.choices).length);
     const popPromises = this.spawnFloorChoices(built.choices);
 
     void this.speakSequence([requestLine(c, built.request, lang)], token);
@@ -708,11 +744,20 @@ export class SuitcaseScene extends Phaser.Scene {
     const lang = this.roundLang ?? FRENCH_ONLY;
 
     if (this.plan.hintPulse) {
-      const rightId = remainingTargets(this.state)[0];
-      const targetView = rightId ? this.floorViews.find((v) => v.id === rightId && !v.packed) : undefined;
+      const remaining = remainingTargets(this.state);
+      const rightId = remaining[0];
+      const firstView = rightId ? this.floorViews.find((v) => v.id === rightId && !v.packed) : undefined;
+      const targetView =
+        firstView?.pile != null ? this.topCopy(firstView.pile) : firstView;
       if (targetView) void hintPulse(this, targetView.container);
     }
     void this.speakSequence([requestLine(c, this.currentReqSpec, lang)], this.visitToken);
+  }
+
+  /** The copy a tap on a pile takes: the last-added unpacked one (drawn on top). */
+  private topCopy(pileKey: string): ChoiceView | undefined {
+    const copies = this.floorViews.filter((v) => v.pile === pileKey && !v.packed);
+    return copies[copies.length - 1];
   }
 
   private async handlePick(choiceId: string): Promise<void> {
@@ -745,6 +790,18 @@ export class SuitcaseScene extends Phaser.Scene {
       return;
     }
 
+    if (event.kind === 'enough') {
+      // A full pile was tapped again: the copy hops back, "Ça suffit !", then the request again.
+      this.context.sfx.tap();
+      if (entry) {
+        this.slideBack(entry.container, entry.rest);
+        void wobble(this, entry.container);
+      }
+      void this.speakSequence([enoughLine(c), requestLine(c, this.currentReqSpec, lang)], token);
+      this.scheduleHint();
+      return;
+    }
+
     if (event.kind !== 'packed') return;
 
     if (event.requestDone) {
@@ -753,14 +810,17 @@ export class SuitcaseScene extends Phaser.Scene {
       this.stepHinted = false;
     }
 
-    const slotIndex = this.packedViews.length;
-    const slotLocal = PACK_SLOTS[slotIndex % PACK_SLOTS.length];
+    const counted = (this.currentReqSpec.counts?.[event.groupIndex] ?? 1) > 1;
+    const { slotIndex, stack } = this.allocatePackSlot(baseChoiceId(choiceId), counted);
+    const slotLocal = this.packedLocal(slotIndex, stack);
     const targetWorldX = (this.caseContainer?.x ?? this.layout.caseCenter.x) + slotLocal.x * this.layout.caseScale;
     const targetWorldY = (this.caseContainer?.y ?? this.layout.caseCenter.y) + slotLocal.y * this.layout.caseScale;
 
     if (entry) {
+      this.detachPileCopy(entry);
       entry.packed = true;
       entry.slotIndex = slotIndex;
+      entry.stack = stack;
       this.floorViews = this.floorViews.filter((v) => v !== entry);
       this.packedViews.push(entry);
       this.tweens.killTweensOf(entry.container);
@@ -788,14 +848,15 @@ export class SuitcaseScene extends Phaser.Scene {
     juice.burst('sparkle', targetWorldX, targetWorldY, 8);
     this.context.sfx.tap();
 
+    const said = packedLines(c, this.currentReqSpec, event, lang);
     if (!event.requestDone) {
-      void this.speakSequence([nameLine(c, choiceId, lang)], token);
+      void this.speakSequence(said, token);
       if (this.ready) this.scheduleHint();
       return;
     }
 
     if (!event.caseDone) {
-      await this.speakSequence([nameLine(c, choiceId, lang)], token);
+      await this.speakSequence(said, token);
       if (!alive()) return;
       await wait(this, isReducedMotion() ? 100 : REQUEST_PAUSE_MS);
       if (!alive()) return;
@@ -829,7 +890,7 @@ export class SuitcaseScene extends Phaser.Scene {
 
     await Promise.all([
       hopPromise,
-      this.speakSequence([nameLine(c, choiceId, lang), closedLine(c), fr('lh.praise.0')], token),
+      this.speakSequence([...said, closedLine(c), fr('lh.praise.0')], token),
     ]);
     if (!alive()) return;
 
@@ -906,9 +967,10 @@ export class SuitcaseScene extends Phaser.Scene {
       itemId: v.itemId,
       color: v.color,
       packed: false,
+      ...(v.pile ? { pile: v.pile } : {}),
       rect: toPage({
-        x: v.rest.x - OBJECT_SIZE / 2,
-        y: v.rest.y - OBJECT_SIZE / 2,
+        x: v.cell.x - OBJECT_SIZE / 2,
+        y: v.cell.y - OBJECT_SIZE / 2,
         width: OBJECT_SIZE,
         height: OBJECT_SIZE,
       }),
@@ -916,7 +978,7 @@ export class SuitcaseScene extends Phaser.Scene {
 
     const packedSide = OBJECT_SIZE * PACKED_WORLD_SCALE;
     const packedInfos = this.packedViews.map((v) => {
-      const slot = PACK_SLOTS[(v.slotIndex ?? 0) % PACK_SLOTS.length];
+      const slot = this.packedLocal(v.slotIndex ?? 0, v.stack);
       const cx = (this.caseContainer?.x ?? this.layout.caseCenter.x) + slot.x * this.layout.caseScale;
       const cy = (this.caseContainer?.y ?? this.layout.caseCenter.y) + slot.y * this.layout.caseScale;
       return {
@@ -924,6 +986,7 @@ export class SuitcaseScene extends Phaser.Scene {
         itemId: v.itemId,
         color: v.color,
         packed: true,
+        ...(v.pile ? { pile: v.pile } : {}),
         rect: toPage({
           x: cx - packedSide / 2,
           y: cy - packedSide / 2,

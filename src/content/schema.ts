@@ -1957,7 +1957,11 @@ const suitcaseNonBlank = z
   .min(1)
   .refine((s) => s.trim().length > 0, { message: 'string must not be blank' });
 
-export const SUITCASE_REQUESTS = ['noun', 'two', 'attribute', 'negation'] as const;
+export const SUITCASE_REQUESTS = ['noun', 'two', 'attribute', 'negation', 'count', 'list'] as const;
+/** Quantity requests (age 5 only): never inside the age-2 track range. */
+export const SUITCASE_QUANTITY_REQUESTS = ['count', 'list'] as const;
+/** Highest number a quantity request can ask for ("cinq"). */
+export const SUITCASE_MAX_COUNT = 5;
 export type SuitcaseRequestKind = (typeof SUITCASE_REQUESTS)[number];
 
 export const SuitcaseColorVariantSchema = z.object({
@@ -1974,8 +1978,46 @@ export const SuitcaseItemSchema = z.object({
   art: suitcaseNonBlank,
   he: suitcaseNonBlank,
   en: z.object({ the: suitcaseNonBlank, a: suitcaseNonBlank }),
-  fr: z.object({ the: suitcaseNonBlank, a: suitcaseNonBlank }),
+  fr: z.object({
+    the: suitcaseNonBlank,
+    a: suitcaseNonBlank,
+    /** Bare plural after a number ("serviettes", "paires de chaussettes"). Present = countable. */
+    many: suitcaseNonBlank.optional(),
+    /** Gender of the counted unit, for the first copy ("une serviette", "une paire"). */
+    g: z.enum(['m', 'f']).optional(),
+  }),
+  /** Pair art (socks, shoes, sandals, mittens): counted as "paires de ...". */
+  pair: z.boolean().optional(),
   colors: z.array(SuitcaseColorVariantSchema).optional(),
+});
+
+/** French-only frames of the age-5 quantity requests (count and list). */
+const SuitcaseFramesFrSchema = z.object({
+  /** `{n}` number word, `{many}` plural: "Mets trois serviettes dans la valise !" */
+  count: suitcaseNonBlank,
+  /** Done line of a counted slot: `{N}` capitalised number word. "Trois serviettes !" */
+  counted: suitcaseNonBlank,
+  /** `{items}` the joined slot phrases: "Mets trois serviettes et le chapeau dans la valise !" */
+  list: suitcaseNonBlank,
+  /** Joins the last two slot phrases (" et "). */
+  and: suitcaseNonBlank,
+  enough: suitcaseNonBlank,
+  /** Masculine number words from 1 (`numbers[0]` = "un"); the same text as the recorded `picnic.number.<n>.fr`. */
+  numbers: z.array(suitcaseNonBlank).min(5),
+  /** Feminine "one", for the first copy of a feminine unit. */
+  une: suitcaseNonBlank,
+});
+
+/** One slot of a curated quantity list: a plain item, or `count` copies of a countable item. */
+export const SuitcaseListSlotSchema = z.object({
+  item: suitcaseNonBlank,
+  count: z.number().int().min(2).max(5).optional(),
+});
+
+/** A curated quantity packing list used by `request: "list"` levels (keeps the line catalogue finite). */
+export const SuitcaseListSchema = z.object({
+  id: suitcaseNonBlank,
+  slots: z.array(SuitcaseListSlotSchema).min(2),
 });
 
 const SuitcaseLangFramesSchema = z.object({
@@ -2020,6 +2062,8 @@ export const TravelSuitcaseContentSchema = z
     items: z.array(SuitcaseItemSchema).min(2),
     frames: z.object({ en: SuitcaseLangFramesSchema, fr: SuitcaseLangFramesSchema }),
     sets: z.array(SuitcaseSetSchema),
+    framesFr: SuitcaseFramesFrSchema,
+    lists: z.array(SuitcaseListSchema),
     linesHe: z.object({ intro: suitcaseNonBlank, closed: suitcaseNonBlank }),
     helpTextHe: suitcaseNonBlank,
     helpTextFr: suitcaseNonBlank,
@@ -2039,6 +2083,23 @@ export const TravelSuitcaseContentSchema = z
         });
       }
       itemIds.add(item.id);
+      if (item.id.includes('-') || item.id.includes('~')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['items', i, 'id'],
+          message: `item id "${item.id}" must not contain "-" or "~" (choice ids split on them)`,
+        });
+      }
+      if (item.fr.many !== undefined && item.fr.g === undefined) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['items', i, 'fr', 'g'], message: `countable item "${item.id}" needs fr.g` });
+      }
+      if (item.pair && (item.fr.g !== 'f' || !item.fr.many?.startsWith('paires de '))) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['items', i, 'pair'],
+          message: `pair item "${item.id}" needs fr.g "f" and fr.many "paires de ..."`,
+        });
+      }
 
       if (item.colors !== undefined) {
         if (item.colors.length !== 3) {
@@ -2143,6 +2204,40 @@ export const TravelSuitcaseContentSchema = z
       }
     });
 
+    const ff = value.framesFr;
+    const frameNeeds: Array<['count' | 'counted' | 'list', string[]]> = [
+      ['count', ['{n}', '{many}']],
+      ['counted', ['{N}', '{many}']],
+      ['list', ['{items}']],
+    ];
+    for (const [key, phs] of frameNeeds) {
+      for (const ph of phs) {
+        if (!ff[key].includes(ph)) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['framesFr', key], message: `framesFr.${key} must include ${ph}` });
+        }
+      }
+    }
+
+    const listIds = new Set<string>();
+    value.lists.forEach((list, i) => {
+      const issue = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['lists', i], message });
+      if (listIds.has(list.id)) issue(`duplicate list id "${list.id}"`);
+      listIds.add(list.id);
+      if (list.id.includes('.')) issue(`list id "${list.id}" must not contain "."`);
+      if (new Set(list.slots.map((s) => s.item)).size !== list.slots.length) issue(`list "${list.id}" repeats an item`);
+      if (!list.slots.some((s) => s.count !== undefined)) issue(`list "${list.id}" needs at least one counted slot`);
+      for (const slot of list.slots) {
+        const item = itemById.get(slot.item);
+        if (!item) {
+          issue(`list "${list.id}" names unknown item "${slot.item}"`);
+          continue;
+        }
+        if (slot.count !== undefined && item.fr.many === undefined) {
+          issue(`list "${list.id}" counts item "${slot.item}", which has no fr.many`);
+        }
+      }
+    });
+
     const levelCount = value.adaptive.levels.length;
     for (const trackName of ['age2', 'age5'] as const) {
       const tr = value.adaptive.tracks[trackName];
@@ -2176,6 +2271,51 @@ export const TravelSuitcaseContentSchema = z
       const req = level.extra?.request;
       if (typeof req !== 'string' || !(SUITCASE_REQUESTS as readonly string[]).includes(req)) {
         issue(`extra.request must be one of ${SUITCASE_REQUESTS.join(', ')}`);
+      }
+
+      if (req === 'count' || req === 'list') {
+        const age2 = value.adaptive.tracks.age2;
+        const levelNo = i + 1;
+        if (levelNo >= age2.min && levelNo <= age2.max) {
+          issue(`${req} request is age 5 only and must lie outside the age-2 range ${age2.min}..${age2.max}`);
+        }
+        const perCase = level.extra?.requestsPerCase;
+        if (req === 'count') {
+          const min = level.extra?.countMin;
+          const max = level.extra?.countMax;
+          if (
+            typeof min !== 'number' ||
+            typeof max !== 'number' ||
+            !Number.isInteger(min) ||
+            !Number.isInteger(max) ||
+            min < 2 ||
+            min > max ||
+            max > SUITCASE_MAX_COUNT
+          ) {
+            issue(`count request needs integer extra.countMin <= extra.countMax within 2..${SUITCASE_MAX_COUNT}`);
+          }
+          const countables = value.items.filter((it) => it.fr.many !== undefined).length;
+          if (countables < (typeof perCase === 'number' ? perCase : 1) + 1) {
+            issue('count request needs more countable items than requests per case');
+          }
+        } else {
+          const size = level.extra?.listSize;
+          const matching = value.lists.filter((l) => l.slots.length === size);
+          if (typeof size !== 'number' || matching.length === 0) {
+            issue('list request needs extra.listSize matching curated lists');
+          } else {
+            if (typeof choiceCount === 'number' && choiceCount < size + 1) {
+              issue(`list request needs choiceCount of at least ${size + 1}`);
+            }
+            for (const list of matching) {
+              const items = new Set(list.slots.map((s) => s.item));
+              const hasPartner = matching.some((o) => o.id !== list.id && o.slots.every((s) => !items.has(s.item)));
+              if (!hasPartner && typeof perCase === 'number' && perCase > 1) {
+                issue(`list "${list.id}" needs a disjoint partner list for requestsPerCase > 1`);
+              }
+            }
+          }
+        }
       }
 
       const requestsPerCase = level.extra?.requestsPerCase;
@@ -2226,6 +2366,7 @@ export const TravelSuitcaseContentSchema = z
 export type SuitcaseColorVariant = z.infer<typeof SuitcaseColorVariantSchema>;
 export type SuitcaseItem = z.infer<typeof SuitcaseItemSchema>;
 export type TravelSuitcaseContent = z.infer<typeof TravelSuitcaseContentSchema>;
+export type SuitcaseList = z.infer<typeof SuitcaseListSchema>;
 
 /**
  * Memory Game (docs/specs/memory-game.md): a no-timer, no-fail pairs game in the Memory World.

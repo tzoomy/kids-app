@@ -27,6 +27,11 @@ import {
 import { MAX_READ_WORD_LENGTH } from '../games/letterMonster/monsterMachine';
 import {
   closedLine,
+  countedLine,
+  countRequestSpec,
+  enoughLine,
+  listRequestSpec,
+  planForLevel as suitcasePlanForLevel,
   introLine as suitcaseIntroLine,
   nameLine as suitcaseNameLine,
   otherLine as suitcaseOtherLine,
@@ -105,6 +110,33 @@ function suitcaseLines(): VoiceCatalogLine[] {
       add(suitcaseOtherLine(content, id, lang));
     }
   }
+
+  // Age-5 quantity requests (always French). Numbers 1-5 per copy reuse the recorded
+  // `picnic.number.<n>.fr` clips (catalogued by Picnic Train); only feminine "une" is new.
+  const counted = new Set<string>();
+  const addCounted = (itemId: string, n: number) => {
+    const key = `${itemId}.${n}`;
+    if (counted.has(key)) return;
+    counted.add(key);
+    add(countedLine(content, itemId, n));
+  };
+  for (const level of content.adaptive.levels) {
+    const plan = suitcasePlanForLevel(level);
+    if (!plan.countRange) continue;
+    for (const item of content.items) {
+      if (!item.fr.many) continue;
+      for (let n = plan.countRange[0]; n <= plan.countRange[1]; n++) {
+        add(suitcaseRequestLine(content, countRequestSpec(content, item.id, n), 'fr'));
+        addCounted(item.id, n);
+      }
+    }
+  }
+  for (const list of content.lists) {
+    add(suitcaseRequestLine(content, listRequestSpec(content, list.id), 'fr'));
+    for (const slot of list.slots) if (slot.count) addCounted(slot.item, slot.count);
+  }
+  add({ lineId: 'suitcase.num.une.fr', lang: 'fr', text: content.framesFr.une });
+  add(enoughLine(content));
   return out;
 }
 
