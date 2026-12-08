@@ -59,6 +59,37 @@ async function openLanguageHouse(page: Page, profile: ProfileTestId, seed = fals
 const stars = (page: Page) => page.locator('[data-testid^="station-star-"]');
 const pulses = (page: Page) => page.locator('[data-testid^="station-pulse-"]');
 
+// A near-square screen (a foldable's inner display): the Language House stations wrap to 3 + 2, wide enough for the names.
+test.describe('station trail on a near-square screen', () => {
+  for (const [w, h] of [[832, 750], [1024, 923]]) {
+    test(`[AC-14] at ${w}x${h} the five stations wrap to two rows (3 + 2); no name is clipped and no star covers a name @single-orientation`, async ({ page }, testInfo) => {
+      landscapeOnly(testInfo);
+      await page.setViewportSize({ width: w, height: h });
+      await openLanguageHouse(page, 'profile-a', true);
+      await expect(page.locator(`[data-testid="${RESTAURANT}"]`)).toBeVisible();
+      const info = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.station-trail .picker-card')].map((card) => {
+          const r = card.getBoundingClientRect();
+          const label = card.querySelector<HTMLElement>('.picker-card-label')!;
+          const l = label.getBoundingClientRect();
+          const star = card.querySelector<HTMLElement>('.station-star')?.getBoundingClientRect();
+          const hit = star ? !(star.right <= l.left || star.left >= l.right || star.bottom <= l.top || star.top >= l.bottom) : false;
+          return { y: Math.round(r.y), w: r.width, bottom: l.bottom, clipped: label.scrollWidth > label.clientWidth, starOnLabel: hit };
+        }),
+      );
+      expect(info).toHaveLength(LANGUAGE_HOUSE_CARD_IDS.length);
+      expect(new Set(info.slice(0, 3).map((c) => c.y)).size, 'first row').toBe(1);
+      expect(new Set(info.slice(3).map((c) => c.y)).size, 'second row').toBe(1);
+      expect(info[3].y).toBeGreaterThan(info[0].y + 100);
+      for (const c of info) {
+        expect(c.clipped).toBe(false);
+        expect(c.starOnLabel).toBe(false);
+        expect(c.bottom).toBeLessThanOrEqual(h);
+      }
+    });
+  }
+});
+
 test.describe('station trail inside a world', () => {
   test('[AC-01] journey: profile → Language House → trail → a NON-suggested station → its game → back to the map with the trail open', async ({ page }) => {
     await openLanguageHouse(page, 'profile-b');

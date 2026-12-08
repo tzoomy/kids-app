@@ -511,14 +511,15 @@ body {
   border-radius: 28px;
   background: #fffdf9;
   padding: 0;
-  overflow: hidden;
+  overflow: visible; /* the name ribbon hangs below the card and the star sits on its corner */
   cursor: pointer;
   display: flex;
   position: relative;
   flex: 0 0 auto;
+  margin-bottom: var(--picker-ribbon, 32px); /* room for the ribbon under the card */
   /* Exactly 4:5 (the 640x800 card art), as large as fits: side by side in landscape. */
   aspect-ratio: 4 / 5;
-  width: min(calc((100cqw - (var(--picker-count, 2) - 1) * 28px) / var(--picker-count, 2)), 80cqh);
+  width: min(calc((100cqw - (var(--picker-count, 2) - 1) * 28px) / var(--picker-count, 2)), calc((100cqh - var(--picker-ribbon, 32px) - 6px) * 0.8));
   min-height: 64px;
   box-shadow: 0 8px 0 rgba(59, 42, 34, 0.14);
   text-align: center;
@@ -533,6 +534,7 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  border-radius: 22px; /* the card's 28 px radius less its 6 px border */
   background: #fff3e0;
 }
 .picker-art-img {
@@ -554,17 +556,23 @@ body {
   background: transparent;
   box-shadow: none;
 }
+/* The game name is a ribbon centred under the card, overlapping its bottom border a little: never on the art, never clipped. */
 .picker-card-label {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 50%;
   bottom: 0;
-  background: #fff6e8;
-  border-top: 4px solid #3b2a22;
-  padding: 12px 16px 14px;
-  font-size: 26px;
+  transform: translate(-50%, calc(100% - 8px));
+  width: max-content;
+  max-width: calc(100% + 20px);
+  box-sizing: border-box;
+  background: #ffcf6b;
+  border: 4px solid #3b2a22;
+  border-radius: 16px;
+  padding: 3px 14px;
+  font-size: 22px;
   font-weight: 800;
   line-height: 1.25;
+  text-align: center;
 }
 
 /* Station trail (docs/specs/station-trail.md): picker cards become stations on a dotted trail. Placeholder CSS visuals. */
@@ -583,21 +591,129 @@ body {
 .station-trail > .picker-card {
   z-index: 1; /* above the trail line */
   /* N stations share the row; with the default of two this equals the original two-card size. */
-  width: min(calc((100cqw - 28px * (var(--picker-count, 2) - 1)) / var(--picker-count, 2)), 80cqh);
+  width: min(calc((100cqw - 28px * (var(--picker-count, 2) - 1)) / var(--picker-count, 2)), calc((100cqh - var(--picker-ribbon, 32px) - 6px) * 0.8));
+}
+/* Near-square screens (a foldable's inner display is about 832x750 CSS px): the panel is a size container, and when its
+   content is narrower than 900 px the cards go on a 6-track grid, at most 3 per row (two rows for 4 or 5 cards, the short
+   row centred), so each card is big enough for its ribbon and the star never lands on the name. Landscape and at least
+   640 px tall only; portrait stacks the cards in a column below and a short screen keeps one row. */
+.picker-panel {
+  container-type: inline-size;
+  container-name: picker-panel;
+}
+@media (orientation: landscape) and (min-height: 640px) {
+  @container picker-panel (max-width: 900px) {
+    .picker-header {
+      min-height: 84px;
+      margin-bottom: 4px;
+    }
+    .picker-close {
+      top: 0;
+      width: 80px;
+      height: 80px;
+    }
+    .picker-title {
+      font-size: 34px;
+      margin: 0 96px;
+    }
+    .picker-cards {
+      --picker-rows: calc(1 + min(1, max(0, var(--picker-count, 2) - 3)));
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      justify-items: center;
+      align-content: center;
+      gap: 6px 22px;
+    }
+    .picker-cards > .picker-card,
+    .station-trail > .picker-card {
+      grid-column: span 2;
+      width: min(
+        calc((100cqw - 44px) / 3),
+        calc((100cqh - var(--picker-rows) * (var(--picker-ribbon, 32px) + 6px)) / var(--picker-rows) * 0.8)
+      );
+    }
+    /* The short row is centred: one card in the middle, two in the middle four tracks, the 4th and 5th under the first row. */
+    .picker-cards > .picker-card:only-child {
+      grid-column: 3 / span 2;
+    }
+    .picker-cards > .picker-card:first-child:nth-last-child(2) {
+      grid-column: 2 / span 2;
+    }
+    .picker-cards > .picker-card:nth-child(4):last-child {
+      grid-column: 3 / span 2;
+    }
+    .picker-cards > .picker-card:nth-child(2):last-child {
+      grid-column: 4 / span 2;
+    }
+    .picker-cards > .picker-card:nth-child(4):nth-last-child(2) {
+      grid-column: 2 / span 2;
+    }
+    .picker-cards > .picker-card:nth-child(5):last-child {
+      grid-column: 4 / span 2;
+    }
+    .picker-cards > .picker-empty {
+      grid-column: 1 / -1;
+    }
+    .station-trail::before {
+      display: none; /* the dotted line assumes one row */
+    }
+  }
+}
+/* A short landscape screen (a foldable's cover display, about 915x412): a compact header, a smaller ribbon and star, so the
+   cards keep as much of the height as possible. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .picker-panel {
+    padding: 8px 20px 10px;
+  }
+  .picker-header {
+    min-height: 64px;
+    margin-bottom: 0;
+  }
+  .picker-close {
+    top: 0;
+    left: 0;
+    width: 64px;
+    height: 64px;
+  }
+  .picker-title {
+    font-size: 26px;
+    margin: 0 80px;
+  }
+  .picker-cards {
+    --picker-ribbon: 28px;
+    gap: 20px;
+  }
+  .picker-card-label {
+    font-size: 17px;
+    white-space: nowrap;
+    max-width: none;
+    padding: 1px 8px;
+    border-width: 3px;
+    border-radius: 12px;
+  }
+  .picker-card .station-star {
+    top: -8px;
+    left: -8px;
+    width: 38px;
+    height: 38px;
+    font-size: 22px;
+    line-height: 32px;
+  }
 }
 .station-star {
   position: absolute;
-  top: 12px;
-  inset-inline-start: 12px;
-  width: 56px;
-  height: 56px;
+  top: -10px; /* on the top-left corner of the art */
+  left: -10px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: #ffd24a;
   border: 4px solid #3b2a22;
   color: #3b2a22;
-  font-size: 34px;
-  line-height: 48px;
+  font-size: 30px;
+  line-height: 44px;
   text-align: center;
+  z-index: 2;
   box-shadow: 0 4px 0 rgba(59, 42, 34, 0.2);
   pointer-events: none;
 }
@@ -659,6 +775,8 @@ body {
   }
   .station-trail > .picker-card {
     width: 100%;
+    margin-bottom: 0;
+    overflow: hidden;
     aspect-ratio: auto;
     min-height: 96px; /* tap target; a long label makes the row taller instead of cutting the text */
     flex: 0 0 auto;
@@ -670,6 +788,7 @@ body {
     inset: auto;
     flex: 0 0 auto;
     box-sizing: content-box;
+    border-radius: 0; /* the straight divider, not the card face's rounded corners */
     width: calc((96px - 12px) * 0.8); /* 4:5 like the 640x800 art at the minimum row height; real art is shown whole (contain) */
     border-inline-end: 4px solid #3b2a22;
   }
@@ -680,7 +799,11 @@ body {
     display: flex;
     align-items: center;
     background: transparent;
-    border-top: 0;
+    border: 0;
+    border-radius: 0;
+    transform: none;
+    width: auto;
+    max-width: none;
     padding: 4px 12px;
     font-size: 22px;
     text-align: start;
@@ -689,6 +812,7 @@ body {
   /* The star sits in its own space at the row's inline end (left in RTL): it never covers the art or the label. */
   .station-trail > .picker-card .station-star {
     top: 50%;
+    left: auto;
     inset-inline-start: auto;
     inset-inline-end: 8px;
     width: 40px;
@@ -723,11 +847,7 @@ body {
   }
   .picker-card {
     /* Stacked: each card gets an equal share of height, and never more than the full width. */
-    width: min(100cqw, calc((100cqh - (var(--picker-count, 2) - 1) * 20px) / var(--picker-count, 2) * 0.8));
-  }
-  .picker-card-label {
-    font-size: 24px;
-    padding: 10px 12px 12px;
+    width: min(100cqw, calc((100cqh - (var(--picker-count, 2) - 1) * 20px - var(--picker-count, 2) * var(--picker-ribbon, 32px)) / var(--picker-count, 2) * 0.8));
   }
 }
 
