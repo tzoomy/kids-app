@@ -6,9 +6,10 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { coverRect, GAMES_ROOM_BG } from '../../src/worlds/gamesRoomBackdrop';
 import { renderMapChrome, type MapChromeOptions } from '../../src/ui/hud';
-import { BLOOM_SIZE, BLOOM_SPOTS, bloomCount, bloomPlacements, MAX_BLOOMS } from '../../src/worlds/islandBlooms';
+import { BLOOM_SIZE, BLOOM_SPOTS, bloomCount, bloomPlacements, ISLAND_BG, MAX_BLOOMS } from '../../src/worlds/islandBlooms';
 import { createWardrobeState, recordCompletedRound } from '../../src/core/wardrobe/model';
 import { ART_MANIFEST } from '../../src/assets/art/manifest';
+import { baseSizeFor } from '../../src/game/baseSize';
 import homeGamesRoomAssets from '../../src/content/homeGamesRoomAssets.json';
 
 function opts(extra: Partial<MapChromeOptions> = {}): MapChromeOptions {
@@ -125,12 +126,14 @@ describe('simple island blooms', () => {
     expect(BLOOM_SPOTS).toHaveLength(12);
     for (const s of BLOOM_SPOTS) expect(s.key.startsWith('flower-bloom-') && keys.has(s.key)).toBe(true);
   });
-  it('[AC-24] every spot is on the island grass band: x 440..830, y 640..725 (source px of the 1280x800 backdrop)', () => {
+  it('[AC-24] every spot is on the island grass in the plan shore band: x 440..830, y 640..720 (source px of the 1280x800 backdrop)', () => {
     for (const s of BLOOM_SPOTS) {
+      expect(s.x).toBeGreaterThanOrEqual(400);
+      expect(s.x).toBeLessThanOrEqual(880);
       expect(s.x).toBeGreaterThanOrEqual(440);
       expect(s.x).toBeLessThanOrEqual(830);
       expect(s.y).toBeGreaterThanOrEqual(640);
-      expect(s.y).toBeLessThanOrEqual(725);
+      expect(s.y).toBeLessThanOrEqual(720);
     }
   });
   it.each([
@@ -139,7 +142,12 @@ describe('simple island blooms', () => {
     [1180, 820],
     [820, 1180],
     [768, 1024],
-  ])('[AC-24] at %ix%i every flower is on screen, inside the visible backdrop and clear of the buildings', (w, h) => {
+    [1920, 1080],
+    [2160, 1856],
+    [1024, 768],
+  ])('[AC-24] at a %ix%i screen every flower is on screen, inside the visible backdrop and clear of the buildings', (sw, sh) => {
+    // The game is landscape only and sized from the screen (src/game/baseSize.ts, #216): check the real game size.
+    const { width: w, height: h } = baseSizeFor(sw, sh);
     const r = coverRect(w, h, GAMES_ROOM_BG.w, GAMES_ROOM_BG.h);
     const half = BLOOM_SIZE / 2;
     for (const s of BLOOM_SPOTS) {
@@ -160,10 +168,14 @@ describe('simple island blooms', () => {
       }
     }
   });
-  it('[AC-24] the backdrop stays bg-games-room and its manifest path points at an existing file (no file = old room)', () => {
+  it('[AC-24] the island backdrop is one ART_MANIFEST row (1280x800) with its file, and the old wooden room (bg-games-room) stays as the fallback', () => {
+    const rows = ART_MANIFEST.filter((e) => e.url === ISLAND_BG.path || e.key === ISLAND_BG.key);
+    expect(rows).toEqual([{ key: 'bg-games-room-island', url: 'art/scenes/games-room/island.webp', width: 1280, height: 800 }]);
+    expect(existsSync(resolve(__dirname, '../../public', ISLAND_BG.path))).toBe(true);
     const entry = homeGamesRoomAssets['bg-games-room'];
+    expect(entry.path).toBe('art/mystery-egg/bg-games-room.webp');
+    expect(existsSync(resolve(__dirname, '../../public', entry.path))).toBe(true);
     expect(entry.w).toBe(GAMES_ROOM_BG.w);
     expect(entry.h).toBe(GAMES_ROOM_BG.h);
-    expect(existsSync(resolve(__dirname, '../../public', entry.path))).toBe(true);
   });
 });

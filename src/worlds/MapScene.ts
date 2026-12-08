@@ -16,7 +16,7 @@ import { stationsForActiveProfile, worldPickerOptions } from './worldTrail';
 import { HOME_SCENE } from '../game/homeRoutes';
 import { coverRect, GAMES_ROOM_BG, gamesRoomBgUrl } from './gamesRoomBackdrop';
 import { loadWardrobeState } from '../core/wardrobe/store';
-import { BLOOM_SIZE, bloomCount, bloomPlacements } from './islandBlooms';
+import { BLOOM_SIZE, bloomCount, bloomPlacements, ISLAND_BG } from './islandBlooms';
 import { LEISURE_PENDING_RETURN, pendingReturnForLaunch, setPendingWorldReturn, takePendingWorldReturn } from './pendingWorldReturn';
 
 type WorldDef = AppContext['content']['worlds']['worlds'][number];
@@ -42,17 +42,21 @@ export class MapScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // A missing or failed picture just leaves the texture absent: create() then draws the vector backdrop.
-    if (!this.textures.exists(GAMES_ROOM_BG.id)) this.load.image(GAMES_ROOM_BG.id, gamesRoomBgUrl());
+    // Backdrop fallback (AC-24): the island (queued at boot from ART_MANIFEST), else the old wooden room,
+    // else create() draws the vector backdrop.
+    if (!this.textures.exists(ISLAND_BG.key) && !this.textures.exists(GAMES_ROOM_BG.id)) {
+      this.load.image(GAMES_ROOM_BG.id, gamesRoomBgUrl());
+    }
   }
 
   create(): void {
     setAppScreen('map');
     const context = this.game.registry.get('appContext') as AppContext;
     const { worlds } = context.content.worlds;
-    if (this.textures.exists(GAMES_ROOM_BG.id)) {
+    const bgKey = this.textures.exists(ISLAND_BG.key) ? ISLAND_BG.key : GAMES_ROOM_BG.id;
+    if (this.textures.exists(bgKey)) {
       const r = coverRect(this.scale.width, this.scale.height);
-      this.add.image(r.x, r.y, GAMES_ROOM_BG.id).setOrigin(0, 0).setScale(r.scale).setDepth(-20);
+      this.add.image(r.x, r.y, bgKey).setOrigin(0, 0).setScale(r.scale).setDepth(-20);
     } else {
       paintMapBackdrop(this);
     }
