@@ -58,12 +58,12 @@ describe('Bip places a part in free mode (Grok nit)', () => {
     expect(place).toBeGreaterThan(note);
   });
 
-  it('bipPlace evicts any other occupant of the target socket back to the tray before place()', () => {
+  it('bipPlace evicts any other occupant of the target socket (its own or the typed socket a free-socket part counts as, AC-31) back to the tray before place()', () => {
     const bip = methodBody(source, 'bipPlace');
-    expect(bip).toMatch(/other !== part && other\.socketId === socket\.id/);
+    expect(bip).toMatch(/other !== part && other\.socketId !== null && \(this\.freeTarget\.get\(other\.socketId\) \?\? other\.socketId\) === socket\.id/);
     expect(bip).toMatch(/this\.release\(other\)/);
     expect(bip).toMatch(/this\.returnToTray\(other,/);
-    const evict = bip.search(/other !== part && other\.socketId === socket\.id/);
+    const evict = bip.search(/other !== part && other\.socketId !== null && \(this\.freeTarget\.get\(other\.socketId\) \?\? other\.socketId\) === socket\.id/);
     const evictRelease = bip.indexOf('this.release(other)');
     const evictReturn = bip.indexOf('this.returnToTray(other');
     const place = bip.indexOf('this.place(part, socket.id');
