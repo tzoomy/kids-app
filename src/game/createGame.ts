@@ -262,10 +262,11 @@ function followViewport(game: Phaser.Game): void {
       if (!REFITS_ITSELF.has(scene.scene.key) && !isLeaving(scene)) scene.scene.restart();
     }
   };
-  window.addEventListener('resize', () => {
+  const onViewportChange = (): void => {
     if (timer !== null) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
+      refitCanvas(game);
       const want = currentBaseSize();
       const { width, height } = game.scale;
       if (width === want.width && height === want.height) return;
@@ -273,7 +274,25 @@ function followViewport(game: Phaser.Game): void {
       game.scale.setGameSize(want.width, want.height);
       restartActive();
     }, VIEWPORT_DEBOUNCE_MS);
-  });
+  };
+  window.addEventListener('resize', onViewportChange);
+  // A rotate can reach the scale manager before the window's `resize` does; both settle through the same debounce.
+  window.addEventListener('orientationchange', onViewportChange);
+}
+
+/**
+ * Re-fits the FIT canvas to its parent once the window has settled. Phaser's `refresh()` (its own `orientationchange` and
+ * `screen.orientation` handler, `setGameSize`) sizes the canvas from the parent size it cached on its last step, then stores the
+ * parent's current size; if the rotate had already changed the parent by then, the step sees no change and never re-fits
+ * (a 915x412 phone showed the portrait-sized canvas, 412x185, pinned to the right). So re-read the parent first, and refresh
+ * when the canvas is not the FIT size of it. The rotate cover is CSS only (`body::after`), it does not touch the canvas.
+ */
+function refitCanvas(game: Phaser.Game): void {
+  const { scale, canvas } = game;
+  scale.getParentBounds();
+  const k = Math.min(scale.parentSize.width / scale.gameSize.width, scale.parentSize.height / scale.gameSize.height);
+  const box = canvas.getBoundingClientRect();
+  if (Math.abs(box.width - scale.gameSize.width * k) > 1.5 || Math.abs(box.height - scale.gameSize.height * k) > 1.5) scale.refresh();
 }
 
 /** `startScene` boots straight into a scene after preload (the `?level=N` preview route); the default is the workshop home (PR-H1). */

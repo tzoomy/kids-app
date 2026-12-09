@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import type { MysteryEggInfo } from '../../src/games/mysteryEgg/types';
 import { baseSizeFor } from '../../src/game/baseSize';
 import { NEST, WORLDS } from '../../src/games/mysteryEgg/worlds';
-import { enterMapByTap, getGameSize, tapTestId, waitForScene } from './helpers/journey';
+import { e2eUrl, enterMapByTap, getGameSize, tapTestId, waitForScene } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
 const MIN_TAP_PX = 96;
@@ -192,6 +192,44 @@ test.describe('game-shell review nits', () => {
         return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null;
       }, { message: 'the canvas box fills the resized window', timeout: 10_000 })
       .toEqual([0, 0, 1024, 923]);
+  });
+
+  test('[AC-33] @single-orientation rotating portrait -> landscape -> portrait -> landscape keeps the canvas filling the window and hides the rotate cover', async ({ page }, testInfo) => {
+    if (testInfo.project.name !== LANDSCAPE) test.skip();
+    test.setTimeout(90_000);
+    // The device's rotate event can reach Phaser's scale manager before it has re-read its parent (it then sizes the canvas from the
+    // old parent): replay that order by firing screen.orientation `change` from inside every window `resize`, capture phase.
+    await page.addInitScript(() => {
+      window.addEventListener('resize', () => {
+        if (screen.orientation) screen.orientation.dispatchEvent(new Event('change'));
+        else window.dispatchEvent(new Event('orientationchange'));
+      }, true);
+    });
+    const coverContent = (): Promise<string> => page.evaluate(() => getComputedStyle(document.body, '::after').content);
+    const canvasBox = async (): Promise<number[] | null> => {
+      const box = await page.locator('#game-root canvas').boundingBox();
+      return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null;
+    };
+    const expectFilled = async (width: number, height: number): Promise<void> => {
+      await expect
+        .poll(async () => {
+          const box = await canvasBox();
+          return box !== null && box[0] <= 3 && box[1] <= 3 && Math.abs(box[2] - width) <= 3 && Math.abs(box[3] - height) <= 3;
+        }, { message: `the canvas fills ${width}x${height}`, timeout: 10_000 })
+        .toBe(true);
+      expect(await coverContent(), `rotate cover at ${width}x${height}`).toBe('none');
+    };
+    // Boot upright (the cover is up, so the profile is picked without a pointer hit test), then turn.
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto(e2eUrl(true));
+    await page.locator('[data-testid="profile-a"]').dispatchEvent('click');
+    await waitForScene(page, 'MysteryEggScene');
+    expect(await coverContent(), 'rotate cover upright').not.toBe('none');
+    for (const [width, height] of [[915, 412], [412, 915], [915, 412]]) {
+      await page.setViewportSize({ width, height });
+      if (width > height) await expectFilled(width, height);
+      else expect(await coverContent(), 'rotate cover upright').not.toBe('none');
+    }
   });
 
   test('[AC-33] @single-orientation held upright the rotate cover is shown over a landscape game', async ({ page }, testInfo) => {
