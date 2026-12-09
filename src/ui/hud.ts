@@ -86,10 +86,10 @@ export interface HomeChromeOptions {
   onParent: () => void;
 }
 
-/** The workshop (home) chrome: the parent button and the balance chip only. */
+/** The workshop (home) chrome: the parent button and the balance chip only, in the top-start corner (clear of the world tiles). */
 export function renderHomeChrome(root: HTMLElement, opts: HomeChromeOptions): void {
   clear(root);
-  const bar = el('div', 'shell-top-bar is-centered');
+  const bar = el('div', 'shell-top-bar');
   bar.dataset.testid = 'home-chrome';
   const group = el('div', 'shell-row');
   group.style.gap = '1vmin';

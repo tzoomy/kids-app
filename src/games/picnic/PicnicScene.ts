@@ -442,13 +442,23 @@ export class PicnicScene extends Phaser.Scene {
     return zone;
   }
 
+  private unitsPerCss(): number {
+    const width = this.game.canvas?.getBoundingClientRect().width ?? 0;
+    return width > 0 ? this.scale.width / width : 1;
+  }
+
   private buildTrainScene(): void {
     this.clearTrainScene();
     const plan = this.plan!;
     const round = this.round!;
     const { width, height } = this.scale;
     const first = plan.passengers.find((p) => p.id === round.nextFreeId) ?? plan.passengers[0];
-    this.layout = computePicnicLayout(width, height, { seatCount: plan.seatCount, focusSeat: first.seat, shelfCapacity: plan.capacity });
+    this.layout = computePicnicLayout(width, height, {
+      seatCount: plan.seatCount,
+      focusSeat: first.seat,
+      shelfCapacity: plan.capacity,
+      unitsPerCss: this.unitsPerCss(),
+    });
     const layout = this.layout;
 
     // The train: pieces, empty seats, passengers, items.
@@ -846,6 +856,7 @@ export class PicnicScene extends Phaser.Scene {
       focusSeat,
       shelfCapacity: plan.capacity,
       currentOffsetX: root.scaleX === 1 ? this.layout.offsetX : undefined,
+      unitsPerCss: this.unitsPerCss(),
     });
     const t = this.focusTransform();
     const moving = Math.abs(root.x - t.x) > 0.5 || Math.abs(root.y - t.y) > 0.5 || root.scaleX !== 1;

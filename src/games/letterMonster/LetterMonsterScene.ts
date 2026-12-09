@@ -71,22 +71,35 @@ interface Layout {
   foodSpacing3: number;
   /** One row of 4 foods. */
   foodSpacing4: number;
-  /** Two rows (5-6 foods): the y of each row; columns use `foodSpacing3`. */
-  foodRowsY: [number, number];
+  /** Two rows (5-6 foods): the y of each row; columns use `foodSpacing3`. Null: 5-6 foods stay in one row at `foodY`. */
+  foodRowsY: [number, number] | null;
+  /** The white coaster under each food: centre offset below the food centre and height, in game px. */
+  coasterDy: number;
+  coasterH: number;
 }
+
+/** Landscape art (`bg-landscape.webp`, stretched to the canvas): the counter's top surface spans about 0.575-0.67 of the height. */
+const COUNTER_TOP_BACK = 0.578;
+const COUNTER_TOP_FRONT = 0.655;
 
 function computeLayout(w: number, h: number): Layout {
   if (w >= h) {
+    // The monster stays clear of the foods' tap boxes on the counter top (lifted on short canvases, 295 when there is room).
+    const monsterY = Math.min(295, Math.round(h * COUNTER_TOP_FRONT - FOOD_IMG_SIZE / 2 - FOOD_HIT_SIZE / 2 - MONSTER_SIZE_LANDSCAPE / 2));
     return {
       counterY: h * 0.575,
-      monster: { x: w / 2 - 40, y: 295 },
+      monster: { x: w / 2 - 40, y: monsterY },
       monsterSize: MONSTER_SIZE_LANDSCAPE,
-      sign: { x: w / 2 + 205, y: 270 },
-      foodY: h * 0.74,
+      sign: { x: w / 2 + 205, y: monsterY - 25 },
+      // The foods stand on the counter's top surface: the food's bottom and its coaster's bottom on the front edge, the
+      // coaster no taller than the surface (both scale with the stretched art). 5-6 foods share that one row.
+      foodY: h * COUNTER_TOP_FRONT - FOOD_IMG_SIZE / 2,
       foodSpacing2: 320,
       foodSpacing3: 280,
       foodSpacing4: 250,
-      foodRowsY: [h * 0.66, h * 0.66 + FOOD_HIT_SIZE + 4],
+      foodRowsY: null,
+      coasterDy: FOOD_IMG_SIZE / 2 - Math.min(FOOD_HIT_SIZE * 0.56, h * (COUNTER_TOP_FRONT - COUNTER_TOP_BACK) * 0.9) / 2,
+      coasterH: Math.min(FOOD_HIT_SIZE * 0.56, h * (COUNTER_TOP_FRONT - COUNTER_TOP_BACK) * 0.9),
     };
   }
   return {
@@ -99,6 +112,8 @@ function computeLayout(w: number, h: number): Layout {
     foodSpacing3: 235,
     foodSpacing4: 190,
     foodRowsY: [h * 0.672, h * 0.672 + FOOD_HIT_SIZE + 4],
+    coasterDy: 10,
+    coasterH: FOOD_HIT_SIZE * 0.56,
   };
 }
 
@@ -380,13 +395,19 @@ export class LetterMonsterScene extends Phaser.Scene {
       const step = this.layout.foodSpacing4;
       return Array.from({ length: 4 }, (_, i) => ({ x: cx + (i - 1.5) * step, y }));
     }
-    // 5-6 foods: two centred rows of up to three.
+    const rowsY = this.layout.foodRowsY;
+    if (!rowsY) {
+      // Landscape, 5-6 foods: one centred row on the counter top, as wide as the canvas allows.
+      const step = Math.min(this.layout.foodSpacing4, (this.scale.width - 48 - FOOD_HIT_SIZE) / (count - 1));
+      return Array.from({ length: count }, (_, i) => ({ x: cx + (i - (count - 1) / 2) * step, y }));
+    }
+    // Portrait, 5-6 foods: two centred rows of up to three.
     const step = this.layout.foodSpacing3;
     const firstRow = Math.ceil(count / 2);
     const rows = [firstRow, count - firstRow];
     const out: Point[] = [];
     rows.forEach((n, r) => {
-      for (let i = 0; i < n; i++) out.push({ x: cx + (i - (n - 1) / 2) * step, y: this.layout.foodRowsY[r] });
+      for (let i = 0; i < n; i++) out.push({ x: cx + (i - (n - 1) / 2) * step, y: rowsY[r] });
     });
     return out;
   }
@@ -418,7 +439,7 @@ export class LetterMonsterScene extends Phaser.Scene {
       if (!food) return;
       const pos = positions[idx];
       const container = this.add.container(pos.x, pos.y).setDepth(DEPTH.foods);
-      const coaster = this.add.ellipse(0, 10, FOOD_HIT_SIZE * 0.92, FOOD_HIT_SIZE * 0.56, 0xfffdf9).setStrokeStyle(5, OUTLINE_COLOR);
+      const coaster = this.add.ellipse(0, this.layout.coasterDy, FOOD_HIT_SIZE * 0.92, this.layout.coasterH, 0xfffdf9).setStrokeStyle(5, OUTLINE_COLOR);
       const sprite = this.buildFoodSprite(food);
       container.add([coaster, sprite]);
       container.setSize(FOOD_HIT_SIZE, FOOD_HIT_SIZE);

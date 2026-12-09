@@ -60,6 +60,17 @@ export function replaySpot(width: number, height: number): ReplaySpot {
   return { x: width - 72, y: Math.round(height * 0.155), radius: 44 };
 }
 
+/**
+ * Adjusts a replay button spot for the current CSS scale so the button stays at least 64 CSS px wide and clear of
+ * the DOM top bar and right screen edge.
+ */
+export function fitReplaySpot(spot: ReplaySpot, width: number, unitsPerCss: number, topBarBottomUnits: number): ReplaySpot {
+  const radius = Math.max(spot.radius, 32 * unitsPerCss);
+  const y = Math.round(Math.max(spot.y, topBarBottomUnits + 4 * unitsPerCss + radius));
+  const x = Math.round(Math.min(spot.x, width - 28 * unitsPerCss - radius));
+  return { x, y, radius };
+}
+
 export interface ReplayGameState {
   /** A round / trial exists (the game has started one). */
   hasRound: boolean;

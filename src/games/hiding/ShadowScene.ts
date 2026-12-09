@@ -398,7 +398,7 @@ export class ShadowScene extends Phaser.Scene {
   getShadowInfo(): ShadowInfo | null {
     if (!this.round) return null;
     const round = this.round;
-    const { x, y, radius } = this.layout.replay;
+    const { x, y, radius } = this.replayButton?.spot ?? this.layout.replay;
     return {
       level: round.levelNo,
       language: round.language,
