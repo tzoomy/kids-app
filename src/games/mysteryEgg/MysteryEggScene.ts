@@ -328,10 +328,14 @@ export class MysteryEggScene extends Phaser.Scene {
     this.eggShownLevel = level;
   }
 
-  /** A nest piece: the feather has art, the other pieces are drawn placeholders (no art id yet). */
+  /** A nest piece: its art, or the drawn shape while the file is missing. */
   private pieceView(piece: string, x: number, y: number): Phaser.GameObjects.Container {
     const art = PIECE_ART[piece];
-    if (art) return eggArt(this, art, x, y);
+    if (art) {
+      const view = eggArt(this, art, x, y);
+      if (!view.getData('placeholder')) return view;
+      view.destroy();
+    }
     const g = this.add.graphics();
     drawPieceShape(g, piece, 120);
     return this.add.container(x, y, [g]);

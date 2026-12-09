@@ -84,10 +84,17 @@ export function worldArtId(def: Pick<WorldDef, 'id' | 'open'>): string {
 }
 
 /**
- * Nest pieces are drawn by code (`drawPieceShape`), none from an art id: the final `map-nest-home` is a whole-egg nest with no
- * blanket and no feather painted in, so the feather is a drawn piece too.
+ * Nest pieces are image-model art (`piece-<id>` in `gameShellAssets.json`, 240 px files shown at 120): the final `map-nest-home` is a
+ * whole-egg nest with no blanket and no feather painted in, so each earned piece sits on its rim as its own image. `drawPieceShape`
+ * is only the fallback while a file is missing.
  */
-export const PIECE_ART: Readonly<Record<string, string | null>> = { feather: null, 'knit-square': null, pebble: null, leaf: null, flower: null };
+export const PIECE_ART: Readonly<Record<string, string | null>> = {
+  feather: 'piece-feather',
+  'knit-square': 'piece-knit-square',
+  pebble: 'piece-pebble',
+  leaf: 'piece-leaf',
+  flower: 'piece-flower',
+};
 
 /**
  * Where each earned piece rests on the rim of the final `map-nest-home` (board px, degrees): the bowl is x 482..798 and

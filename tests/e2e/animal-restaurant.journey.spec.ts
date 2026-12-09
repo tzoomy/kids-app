@@ -18,10 +18,10 @@ test.describe('animal restaurant: map journey', () => {
     const spoken = await waitForSpokenLine(page, (l) => l.lineId.startsWith('food.') && l.lang === info.language, 20_000);
     expect(['clip', 'tts']).toContain(spoken.source);
 
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
     const correct = info.choiceCenters[info.correctIndex];
     await clickGame(page, correct.x, correct.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
 
     await page.locator('[data-testid="hud-back"]').click();
     await waitForScene(page, 'MapScene');

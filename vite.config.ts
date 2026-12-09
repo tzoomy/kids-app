@@ -38,6 +38,8 @@ export default defineConfig({
         // wardrobe, Word Train and picker *.webp likewise; art/{foods,train,instruments,palette}/*.webp: the shared foods,
         // Picnic Train, Kitchen Orchestra and Potion Lab. art/flowers/*.webp: stems and blooms (Seed to Flower, Sorting
         // Beds). art/scenes/**/*.webp: scene backgrounds. art/language-house/items: the 12 newer Travel Suitcase items.
+        // art/animals/** and art/characters/**: rig parts that are image-model WebPs (the animals and the chef). art/ui/hud: the HUD icons. art/game-shell/piece-*: the
+        // five egg-hub nest pieces. (Avatars, the skip and continue faces and the rotate cover are in art/ui/*.webp.)
         // Other world webp stay on the runtime cache.
         globPatterns: [
           '**/*.{js,css,html,woff,woff2,json,svg,png,webmanifest,ico,mp3}',
@@ -56,6 +58,10 @@ export default defineConfig({
           'art/{foods,train,instruments,palette}/*.webp',
           'art/scenes/**/*.webp',
           'art/language-house/items/*.webp',
+          'art/animals/**/*.webp',
+          'art/characters/**/*.webp',
+          'art/ui/hud/*.webp',
+          'art/game-shell/piece-*.webp',
         ],
         runtimeCaching: [
           {

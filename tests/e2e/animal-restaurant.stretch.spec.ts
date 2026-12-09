@@ -26,9 +26,9 @@ test.describe('animal restaurant: age-5 stretch', () => {
     await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
     const spoken = await waitForSpokenLine(page, (l) => l.lineId.startsWith('countattr.') && l.lang === info.language, 25_000);
     expect(spoken.lineId).toMatch(/^countattr\.(apple|banana|pear)\.\w+\.[23]\.(en|fr)$/);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
     await tapPlate(page, info, info.correctIndex);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
   });
 
   test('[AC-48] L11 "First..., then...": the second food first is a miss; serving both in order earns a star', async ({ page }) => {
@@ -43,7 +43,7 @@ test.describe('animal restaurant: age-5 stretch', () => {
 
     await tapPlate(page, info, second);
     await expect.poll(async () => (await getRoundInfo(page))?.tries ?? 0, { timeout: 8000 }).toBeGreaterThan(info.tries);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
 
     await page.waitForTimeout(600); // the scene ignores taps for 400 ms after a miss
     const again = await waitForRoundReady(page);
@@ -52,7 +52,7 @@ test.describe('animal restaurant: age-5 stretch', () => {
     const next = await waitForRoundReady(page);
     expect(next.correctIndices).toEqual([second]);
     await tapPlate(page, next, second);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
   });
 
   test('[AC-48] L12 voice-only colour + count: no bubble, one food in a 2x2 of colours and counts, the right plate earns a star', async ({ page }) => {
@@ -64,6 +64,6 @@ test.describe('animal restaurant: age-5 stretch', () => {
     await waitForSpokenLine(page, (l) => l.lineId.startsWith('countattr.') && l.lang === info.language, 25_000);
     await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
     await tapPlate(page, info, info.correctIndex);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
   });
 });
