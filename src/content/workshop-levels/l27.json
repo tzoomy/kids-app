@@ -109,42 +109,6 @@
     },
     {
       "part": {
-        "kind": "tippingTray",
-        "id": "tray",
-        "params": {
-          "x0": 716,
-          "topY": 236,
-          "pulley": "lift",
-          "peg": true
-        }
-      }
-    },
-    {
-      "part": {
-        "kind": "peg",
-        "id": "peg",
-        "params": {
-          "x0": 786,
-          "y0": 214,
-          "x1": 804,
-          "y1": 222
-        }
-      }
-    },
-    {
-      "part": {
-        "kind": "heavyBall",
-        "id": "cargo",
-        "params": {
-          "x": 752,
-          "y": 217,
-          "mass": 7.3,
-          "r": 34
-        }
-      }
-    },
-    {
-      "part": {
         "kind": "ramp",
         "id": "ramp-A",
         "params": {
@@ -166,20 +130,6 @@
           "len": 210
         },
         "socket": "P1"
-      }
-    },
-    {
-      "part": {
-        "kind": "plankAt",
-        "id": "plank-P2",
-        "params": {
-          "x": 1040,
-          "y": 355,
-          "deg": 15,
-          "lean": "L",
-          "len": 180
-        },
-        "socket": "P2"
       }
     },
     {
@@ -213,8 +163,8 @@
     {
       "id": "bell",
       "at": {
-        "x": 1150,
-        "y": 355
+        "x": 720,
+        "y": 430
       },
       "r": 44,
       "minSpeed": 0.2,
@@ -223,7 +173,7 @@
   ],
   "goal": {
     "id": "goal:bell",
-    "when": "bell:bell:cargo",
+    "when": "lift:lift",
     "requires": []
   },
   "winWhen": {
@@ -265,18 +215,6 @@
         "snapRadius": 90
       },
       {
-        "id": "P2",
-        "type": "plank",
-        "at": {
-          "x": 1040,
-          "y": 355
-        },
-        "accepts": [
-          "plank"
-        ],
-        "snapRadius": 90
-      },
-      {
         "id": "D1",
         "type": "ramp",
         "at": {
@@ -302,7 +240,7 @@
     },
     {
       "part": "plank",
-      "count": 2,
+      "count": 1,
       "flip": "none"
     }
   ],
@@ -313,9 +251,6 @@
         "variant": "down-right"
       },
       "P1": {
-        "part": "plank"
-      },
-      "P2": {
         "part": "plank"
       }
     }
@@ -334,21 +269,15 @@
         },
         "P1": {
           "part": "plank"
-        },
-        "P2": {
-          "part": "plank"
         }
       }
     },
     {
-      "name": "no-P2",
+      "name": "no-P1",
       "placement": {
         "A": {
           "part": "ramp",
           "variant": "down-right"
-        },
-        "P1": {
-          "part": "plank"
         }
       }
     }
@@ -357,8 +286,7 @@
     "ladder": "full-6",
     "glowOrder": [
       "A",
-      "P1",
-      "P2"
+      "P1"
     ]
   },
   "vo": {
@@ -376,7 +304,7 @@
   "timeBudget": {
     "p95Factor": 1.5,
     "roundTo": 0.5,
-    "maxSec": 9
+    "maxSec": 5
   },
   "art": {
     "bg": [
@@ -423,17 +351,6 @@
           },
           "trayScale": 0.6,
           "minHit": 70
-        },
-        {
-          "id": "plank2",
-          "kind": "plank",
-          "art": "prop-plank",
-          "home": {
-            "x": 580,
-            "y": 752
-          },
-          "trayScale": 0.6,
-          "minHit": 70
         }
       ],
       "poses": [
@@ -441,11 +358,6 @@
           "kind": "plank",
           "socket": "P1",
           "angle": 18
-        },
-        {
-          "kind": "plank",
-          "socket": "P2",
-          "angle": 15
         }
       ],
       "startArt": "part-ball",

@@ -63,7 +63,7 @@ describe('workshop level registry and progression', () => {
     expect(readFileSync('src/main.ts', 'utf8')).toMatch(/for \(const key of Object\.values\(WORKSHOP_LEVEL_SCENES\)\) game\?\.scene\.stop\(key\)/);
   });
 
-  it('[AC-04] difficulty curve: placed-part count is non-decreasing over L7-L13 (each later band restarts at 1-2 with a new part kind) and adjacent level signatures differ over L10-L13 (L17-L30 are checked by machine signature below)', () => {
+  it('[AC-04] difficulty curve: placed-part count is non-decreasing over L7-L13 (each later band restarts at 1-2 with a new part kind) and adjacent level signatures differ over L10-L13 (L14-L30 are checked by machine signature below)', () => {
     const placedCount = (def: LevelDef) => Object.keys(def.solutions[0]).length;
     const signature = (def: LevelDef) => {
       const trayKinds = def.tray.flatMap((t) => Array.from({ length: t.count }, () => t.part)).sort().join(',');
@@ -95,10 +95,10 @@ describe('workshop level registry and progression', () => {
   });
 });
 
-// L17-L30 (one new fixed machine part kind per level, odd levels the cat, even levels the dog): rising difficulty by band, solutions win
-// 50/50 under jitter 2, every wrong row loses 50/50. L14-L16 belong to the fan-part PR.
-describe('workshop levels L17-L30', () => {
-  const IDS = Array.from({ length: 14 }, (_, i) => i + 17);
+// L14-L30 (one new fixed machine part kind per level, odd levels the cat, even levels the dog): rising difficulty by band, solutions win
+// 50/50 under jitter 2, every wrong row loses 50/50.
+describe('workshop levels L14-L30', () => {
+  const IDS = Array.from({ length: 17 }, (_, i) => i + 14);
   const placedCount = (def: LevelDef) => Object.keys(def.solutions[0]).length;
 
   it('[AC-04] structure: advanced band, sockets mode, <=4 tray / placed parts, sockets >=150 px apart, snapRadius <=100, glow order = solution', () => {
@@ -122,11 +122,11 @@ describe('workshop levels L17-L30', () => {
     for (const id of IDS) {
       const who = (readFileSync(`src/content/workshop-levels/l${id}.json`, 'utf8').match(/"who": "(\w+)"/) ?? [])[1];
       expect(who, `L${id} sleeper`).toBe(id % 2 ? 'moustache' : 'bruno');
-      if (id > 17) expect(sig(LEVELS[id]), `L${id} signature !== L${id - 1}`).not.toBe(sig(LEVELS[id - 1]));
+      if (id > 14) expect(sig(LEVELS[id]), `L${id} signature !== L${id - 1}`).not.toBe(sig(LEVELS[id - 1]));
     }
   });
 
-  it('[AC-04] L17-L30 50-seed sim with jitter 2: every solution wins 50/50 within timeBudget.maxSec and every wrong row wins 0/50', () => {
+  it('[AC-04] L14-L30 50-seed sim with jitter 2: every solution wins 50/50 within timeBudget.maxSec and every wrong row wins 0/50', () => {
     for (const id of IDS) {
       const def = LEVELS[id];
       expect(def.timeBudget, `L${id} timeBudget`).toBeDefined();

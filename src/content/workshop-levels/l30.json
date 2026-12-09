@@ -1,7 +1,7 @@
 {
   "id": 30,
   "title": {
-    "fr": "Le chef-d'œuvre"
+    "fr": "Double mécanique"
   },
   "markerBand": "advanced",
   "theme": "bruno",
@@ -15,7 +15,7 @@
     "restSpeed": 0.05,
     "restAngular": 0.005,
     "restGraceSteps": 60,
-    "timeoutSteps": 750,
+    "timeoutSteps": 900,
     "jitterDefault": 0,
     "endOnGoal": true,
     "endEvents": false
@@ -25,6 +25,14 @@
       "fixture": {
         "kind": "floor",
         "y": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "chute",
+        "x": 160,
+        "top": 40,
+        "bottom": 150
       }
     },
     {
@@ -47,98 +55,145 @@
     },
     {
       "fixture": {
-        "kind": "chute",
-        "x": 140,
-        "top": 40,
-        "bottom": 150
+        "kind": "seg",
+        "a": {
+          "x": 796,
+          "y": 262
+        },
+        "b": {
+          "x": 820,
+          "y": 267
+        },
+        "thickness": 20
       }
     },
     {
       "fixture": {
         "kind": "box",
-        "x0": 420,
-        "y0": 570,
-        "x1": 510,
+        "x0": 360,
+        "y0": 600,
+        "x1": 440,
         "y1": 700
       }
     },
     {
       "fixture": {
         "kind": "box",
-        "x0": 535,
-        "y0": 510,
-        "x1": 555,
-        "y1": 700
+        "x0": 705,
+        "y0": 350,
+        "x1": 725,
+        "y1": 550
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 702,
+        "y0": 210,
+        "x1": 714,
+        "y1": 262
+      }
+    },
+    {
+      "part": {
+        "kind": "basket",
+        "id": "bucket",
+        "params": {
+          "x0": 540,
+          "x1": 700,
+          "top": 490,
+          "bottom": 600,
+          "wall": 10
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "pulley",
+        "id": "lift",
+        "params": {
+          "bucket": "bucket"
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "tippingTray",
+        "id": "tray",
+        "params": {
+          "x0": 716,
+          "topY": 236,
+          "pulley": "lift",
+          "peg": true
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "peg",
+        "id": "peg",
+        "params": {
+          "x0": 786,
+          "y0": 214,
+          "x1": 804,
+          "y1": 222
+        }
       }
     },
     {
       "part": {
         "kind": "heavyBall",
-        "id": "pendulum",
+        "id": "cargo",
         "params": {
-          "x": 560,
-          "y": 355,
-          "mass": 4,
-          "r": 30
+          "x": 752,
+          "y": 217,
+          "mass": 7.3,
+          "r": 34
         }
       }
     },
     {
       "part": {
-        "kind": "rope",
-        "id": "cord",
-        "params": {
-          "anchor": {
-            "x": 560,
-            "y": 125
-          },
-          "body": "pendulum",
-          "length": 230,
-          "jitterAnchor": false
-        }
-      }
-    },
-    {
-      "fixture": {
-        "kind": "box",
-        "x0": 595,
-        "y0": 390,
-        "x1": 654,
-        "y1": 414
-      }
-    },
-    {
-      "part": {
-        "kind": "book",
-        "id": "book",
-        "params": {
-          "x": 646,
-          "y": 351.5
-        }
-      }
-    },
-    {
-      "part": {
-        "kind": "seesaw",
-        "id": "seesaw",
+        "kind": "lever",
+        "id": "lever",
         "params": {
           "pivot": {
-            "x": 950,
-            "y": 640
+            "x": 1080,
+            "y": 600
           },
-          "armLeft": 160,
-          "armRight": 160,
-          "thickness": 16,
-          "ledgeTop": 675
+          "cord": {
+            "polyline": [
+              {
+                "x": 1160,
+                "y": 600
+              },
+              {
+                "x": 1180,
+                "y": 600
+              },
+              {
+                "x": 1180,
+                "y": 200
+              }
+            ],
+            "handle": {
+              "x": 1180,
+              "y": 200
+            },
+            "target": {
+              "kind": "bell",
+              "id": "ship"
+            }
+          }
         }
       }
     },
     {
       "fixture": {
         "kind": "box",
-        "x0": 1070,
-        "y0": 675,
-        "x1": 1130,
+        "x0": 1074,
+        "y0": 610,
+        "x1": 1086,
         "y1": 700
       }
     },
@@ -147,7 +202,7 @@
         "kind": "ramp",
         "id": "ramp-A",
         "params": {
-          "x": 140,
+          "x": 160,
           "y": 260
         },
         "socket": "A"
@@ -155,26 +210,12 @@
     },
     {
       "part": {
-        "kind": "plankAt",
-        "id": "plank-P1",
-        "params": {
-          "x": 290,
-          "y": 375,
-          "deg": 15,
-          "lean": "L",
-          "len": 170
-        },
-        "socket": "P1"
-      }
-    },
-    {
-      "part": {
         "kind": "spring",
         "id": "spring-S1",
         "params": {
-          "x": 465,
-          "top": 530,
-          "tilt": 0
+          "x": 400,
+          "top": 560,
+          "tilt": 15
         },
         "socket": "S1"
       }
@@ -182,24 +223,38 @@
     {
       "part": {
         "kind": "plankAt",
-        "id": "plank-P2",
+        "id": "plank-P1",
         "params": {
-          "x": 750,
-          "y": 480,
+          "x": 945,
+          "y": 325,
           "deg": 15,
           "lean": "L",
           "len": 180
         },
-        "socket": "P2"
+        "socket": "P1"
       }
     },
     {
       "part": {
         "kind": "ramp",
-        "id": "ramp-D1",
+        "id": "ramp-B",
         "params": {
-          "x": 900,
-          "y": 260
+          "x": 1145,
+          "y": 525
+        },
+        "socket": "B"
+      }
+    },
+    {
+      "part": {
+        "kind": "plankAt",
+        "id": "plank-D1",
+        "params": {
+          "x": 220,
+          "y": 620,
+          "deg": 0,
+          "lean": "R",
+          "len": 180
         },
         "socket": "D1"
       }
@@ -210,7 +265,7 @@
       "kind": "ball",
       "id": "heavy",
       "params": {
-        "x": 140,
+        "x": 160,
         "y": 95,
         "kind": "heavy"
       }
@@ -222,10 +277,10 @@
   },
   "sensors": [
     {
-      "id": "bell",
+      "id": "ship",
       "at": {
-        "x": 1095,
-        "y": 580
+        "x": 1180,
+        "y": 180
       },
       "r": 44,
       "minSpeed": 0.2,
@@ -234,7 +289,7 @@
   ],
   "goal": {
     "id": "goal:bell",
-    "when": "bell:bell:seesaw",
+    "when": "bell:ship",
     "requires": []
   },
   "winWhen": {
@@ -255,23 +310,11 @@
         "id": "A",
         "type": "ramp",
         "at": {
-          "x": 140,
+          "x": 160,
           "y": 260
         },
         "accepts": [
           "ramp"
-        ],
-        "snapRadius": 80
-      },
-      {
-        "id": "P1",
-        "type": "plank",
-        "at": {
-          "x": 290,
-          "y": 375
-        },
-        "accepts": [
-          "plank"
         ],
         "snapRadius": 80
       },
@@ -279,8 +322,8 @@
         "id": "S1",
         "type": "spring",
         "at": {
-          "x": 465,
-          "y": 585
+          "x": 400,
+          "y": 615
         },
         "accepts": [
           "spring"
@@ -288,11 +331,11 @@
         "snapRadius": 80
       },
       {
-        "id": "P2",
+        "id": "P1",
         "type": "plank",
         "at": {
-          "x": 750,
-          "y": 480
+          "x": 945,
+          "y": 325
         },
         "accepts": [
           "plank"
@@ -300,14 +343,26 @@
         "snapRadius": 80
       },
       {
-        "id": "D1",
+        "id": "B",
         "type": "ramp",
         "at": {
-          "x": 900,
-          "y": 260
+          "x": 1145,
+          "y": 525
         },
         "accepts": [
           "ramp"
+        ],
+        "snapRadius": 80
+      },
+      {
+        "id": "D1",
+        "type": "plank",
+        "at": {
+          "x": 220,
+          "y": 620
+        },
+        "accepts": [
+          "plank"
         ],
         "snapRadius": 80
       }
@@ -316,7 +371,7 @@
   "tray": [
     {
       "part": "ramp",
-      "count": 1,
+      "count": 2,
       "variants": [
         "down-right",
         "down-left"
@@ -324,12 +379,12 @@
       "flip": "tap"
     },
     {
-      "part": "plank",
-      "count": 2,
+      "part": "spring",
+      "count": 1,
       "flip": "none"
     },
     {
-      "part": "spring",
+      "part": "plank",
       "count": 1,
       "flip": "none"
     }
@@ -340,14 +395,15 @@
         "part": "ramp",
         "variant": "down-right"
       },
-      "P1": {
-        "part": "plank"
-      },
       "S1": {
         "part": "spring"
       },
-      "P2": {
+      "P1": {
         "part": "plank"
+      },
+      "B": {
+        "part": "ramp",
+        "variant": "down-left"
       }
     }
   ],
@@ -361,49 +417,36 @@
       "placement": {
         "A": {
           "part": "ramp",
-          "variant": "down-left"
-        },
-        "P1": {
-          "part": "plank"
+          "variant": "down-right"
         },
         "S1": {
           "part": "spring"
         },
-        "P2": {
-          "part": "plank"
-        }
-      }
-    },
-    {
-      "name": "no-S1",
-      "placement": {
-        "A": {
-          "part": "ramp",
-          "variant": "down-right"
-        },
         "P1": {
           "part": "plank"
         },
-        "P2": {
-          "part": "plank"
+        "B": {
+          "part": "ramp",
+          "variant": "down-right"
         }
       }
     },
     {
       "name": "decoy-D1",
       "placement": {
-        "D1": {
+        "A": {
           "part": "ramp",
           "variant": "down-right"
-        },
-        "P1": {
-          "part": "plank"
         },
         "S1": {
           "part": "spring"
         },
-        "P2": {
+        "D1": {
           "part": "plank"
+        },
+        "B": {
+          "part": "ramp",
+          "variant": "down-left"
         }
       }
     }
@@ -412,9 +455,9 @@
     "ladder": "full-6",
     "glowOrder": [
       "A",
-      "P1",
       "S1",
-      "P2"
+      "P1",
+      "B"
     ]
   },
   "vo": {
@@ -432,7 +475,7 @@
   "timeBudget": {
     "p95Factor": 1.5,
     "roundTo": 0.5,
-    "maxSec": 5.5
+    "maxSec": 10.5
   },
   "art": {
     "bg": [
@@ -444,8 +487,9 @@
       "char-bruno-asleep",
       "char-bruno-stir",
       "char-bruno-awake",
+      "part-spring",
       "prop-plank",
-      "part-spring"
+      "prop-basket"
     ]
   },
   "decor": {
@@ -458,7 +502,7 @@
       },
       "tray": [
         {
-          "id": "ramp",
+          "id": "ramp1",
           "kind": "ramp",
           "art": "part-ramp",
           "home": {
@@ -470,48 +514,49 @@
           "startFlipped": true
         },
         {
-          "id": "plank1",
-          "kind": "plank",
-          "art": "prop-plank",
-          "home": {
-            "x": 440,
-            "y": 752
-          },
-          "trayScale": 0.6,
-          "minHit": 70
-        },
-        {
           "id": "spring",
           "kind": "spring",
           "art": "part-spring",
           "home": {
-            "x": 580,
+            "x": 440,
             "y": 752
           },
           "trayScale": 0.7,
           "minHit": 80
         },
         {
-          "id": "plank2",
+          "id": "plank",
           "kind": "plank",
           "art": "prop-plank",
           "home": {
-            "x": 720,
+            "x": 580,
             "y": 752
           },
           "trayScale": 0.6,
           "minHit": 70
+        },
+        {
+          "id": "ramp2",
+          "kind": "ramp",
+          "art": "part-ramp",
+          "home": {
+            "x": 720,
+            "y": 752
+          },
+          "trayScale": 0.5,
+          "minHit": 80,
+          "startFlipped": false
         }
       ],
       "poses": [
         {
-          "kind": "plank",
-          "socket": "P1",
+          "kind": "spring",
+          "socket": "S1",
           "angle": 15
         },
         {
           "kind": "plank",
-          "socket": "P2",
+          "socket": "P1",
           "angle": 15
         }
       ],

@@ -1,0 +1,252 @@
+{
+  "id": 15,
+  "title": {
+    "fr": "La bascule"
+  },
+  "markerBand": "advanced",
+  "theme": "moustache",
+  "world": {
+    "width": 1280,
+    "height": 800
+  },
+  "run": {
+    "settleSteps": 60,
+    "restSteps": 60,
+    "restSpeed": 0.05,
+    "restAngular": 0.005,
+    "restGraceSteps": 60,
+    "timeoutSteps": 600,
+    "jitterDefault": 0,
+    "endOnGoal": true,
+    "endEvents": false
+  },
+  "build": [
+    {
+      "fixture": {
+        "kind": "floor",
+        "y": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 20,
+        "y0": 40,
+        "x1": 40,
+        "y1": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 1240,
+        "y0": 40,
+        "x1": 1260,
+        "y1": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "chute",
+        "x": 160,
+        "top": 40,
+        "bottom": 150
+      }
+    },
+    {
+      "part": {
+        "kind": "seesaw",
+        "id": "seesaw",
+        "params": {
+          "pivot": {
+            "x": 500,
+            "y": 640
+          },
+          "armLeft": 160,
+          "armRight": 160,
+          "thickness": 16,
+          "ledgeTop": 675
+        }
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 600,
+        "y0": 675,
+        "x1": 670,
+        "y1": 700
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-A",
+        "params": {
+          "x": 160,
+          "y": 260
+        },
+        "socket": "A"
+      }
+    }
+  ],
+  "start": {
+    "part": {
+      "kind": "ball",
+      "id": "heavy",
+      "params": {
+        "x": 160,
+        "y": 95,
+        "kind": "heavy"
+      }
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "sensors": [
+    {
+      "id": "bell",
+      "at": {
+        "x": 635,
+        "y": 580
+      },
+      "r": 44,
+      "minSpeed": 0.2,
+      "minAngular": 0.01
+    }
+  ],
+  "goal": {
+    "id": "goal:bell",
+    "when": "bell:bell:seesaw",
+    "requires": []
+  },
+  "winWhen": {
+    "all": [
+      "goal:bell"
+    ],
+    "order": []
+  },
+  "failReasons": [
+    {
+      "reason": "no-goal"
+    }
+  ],
+  "placement": {
+    "mode": "sockets",
+    "sockets": [
+      {
+        "id": "A",
+        "type": "ramp",
+        "at": {
+          "x": 160,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      }
+    ]
+  },
+  "tray": [
+    {
+      "part": "ramp",
+      "count": 1,
+      "variants": [
+        "down-right",
+        "down-left"
+      ],
+      "flip": "tap"
+    }
+  ],
+  "solutions": [
+    {
+      "A": {
+        "part": "ramp",
+        "variant": "down-right"
+      }
+    }
+  ],
+  "wrongRows": [
+    {
+      "name": "empty",
+      "placement": {}
+    },
+    {
+      "name": "wrong-facing",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-left"
+        }
+      }
+    }
+  ],
+  "hints": {
+    "ladder": "full-6",
+    "glowOrder": [
+      "A"
+    ]
+  },
+  "vo": {
+    "intro": [],
+    "help": [
+      "l1-help",
+      "help-slot"
+    ],
+    "ear": "hint-goal",
+    "win": [
+      "win-bravo"
+    ],
+    "failByReason": {}
+  },
+  "timeBudget": {
+    "p95Factor": 1.5,
+    "roundTo": 0.5,
+    "maxSec": 2.5
+  },
+  "art": {
+    "bg": [
+      "bg-moustache-sky",
+      "bg-moustache-back",
+      "bg-moustache-mid"
+    ],
+    "extras": [
+      "char-moustache-asleep",
+      "char-moustache-stir",
+      "char-moustache-awake"
+    ]
+  },
+  "decor": {
+    "scene": {
+      "sleeper": {
+        "who": "moustache",
+        "x": 150,
+        "y": 640,
+        "scale": 0.5
+      },
+      "tray": [
+        {
+          "id": "ramp",
+          "kind": "ramp",
+          "art": "part-ramp",
+          "home": {
+            "x": 510,
+            "y": 752
+          },
+          "trayScale": 0.5,
+          "minHit": 80,
+          "startFlipped": true
+        }
+      ],
+      "poses": [],
+      "startArt": "part-ball",
+      "releaseSfx": "sfx-ball-roll"
+    }
+  },
+  "hooks": {
+    "failPlan": "full6-fail-plan"
+  }
+}

@@ -1,7 +1,7 @@
 {
   "id": 28,
   "title": {
-    "fr": "Le grand atelier"
+    "fr": "Le plateau bascule"
   },
   "markerBand": "advanced",
   "theme": "bruno",
@@ -10,12 +10,12 @@
     "height": 800
   },
   "run": {
-    "settleSteps": 60,
+    "settleSteps": 0,
     "restSteps": 60,
     "restSpeed": 0.05,
     "restAngular": 0.005,
     "restGraceSteps": 60,
-    "timeoutSteps": 750,
+    "timeoutSteps": 900,
     "jitterDefault": 0,
     "endOnGoal": true,
     "endEvents": false
@@ -48,7 +48,7 @@
     {
       "fixture": {
         "kind": "chute",
-        "x": 140,
+        "x": 200,
         "top": 40,
         "bottom": 150
       }
@@ -56,70 +56,79 @@
     {
       "fixture": {
         "kind": "box",
-        "x0": 470,
-        "y0": 615,
-        "x1": 550,
+        "x0": 155,
+        "y0": 360,
+        "x1": 175,
         "y1": 700
       }
     },
     {
       "fixture": {
         "kind": "box",
-        "x0": 720,
-        "y0": 515,
-        "x1": 932,
-        "y1": 539
-      }
-    },
-    {
-      "part": {
-        "kind": "dominoRow",
-        "id": "dominoRow",
-        "params": {
-          "fixed": [
-            755,
-            815,
-            875
-          ],
-          "slots": [],
-          "tableTop": 515,
-          "insertAt": 0
-        }
-      }
-    },
-    {
-      "part": {
-        "kind": "book",
-        "id": "book",
-        "params": {
-          "x": 922,
-          "y": 476.5
-        }
-      }
-    },
-    {
-      "part": {
-        "kind": "seesaw",
-        "id": "seesaw",
-        "params": {
-          "pivot": {
-            "x": 1090,
-            "y": 640
-          },
-          "armLeft": 160,
-          "armRight": 160,
-          "thickness": 16,
-          "ledgeTop": 675
-        }
+        "x0": 702,
+        "y0": 210,
+        "x1": 714,
+        "y1": 262
       }
     },
     {
       "fixture": {
-        "kind": "box",
-        "x0": 1190,
-        "y0": 675,
-        "x1": 1240,
-        "y1": 700
+        "kind": "seg",
+        "a": {
+          "x": 796,
+          "y": 262
+        },
+        "b": {
+          "x": 960,
+          "y": 310
+        },
+        "thickness": 20
+      }
+    },
+    {
+      "part": {
+        "kind": "basket",
+        "id": "bucket",
+        "params": {
+          "x0": 480,
+          "x1": 640,
+          "top": 530,
+          "bottom": 640,
+          "wall": 10
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "pulley",
+        "id": "lift",
+        "params": {
+          "bucket": "bucket"
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "tippingTray",
+        "id": "tray",
+        "params": {
+          "x0": 716,
+          "topY": 236,
+          "pulley": "lift",
+          "peg": true
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "heavyBall",
+        "id": "cargo",
+        "params": {
+          "x": 752,
+          "y": 217,
+          "mass": 7.3,
+          "r": 34
+        }
       }
     },
     {
@@ -127,7 +136,7 @@
         "kind": "ramp",
         "id": "ramp-A",
         "params": {
-          "x": 140,
+          "x": 185,
           "y": 260
         },
         "socket": "A"
@@ -138,25 +147,13 @@
         "kind": "plankAt",
         "id": "plank-P1",
         "params": {
-          "x": 290,
-          "y": 385,
-          "deg": 15,
+          "x": 375,
+          "y": 400,
+          "deg": 18,
           "lean": "L",
-          "len": 200
+          "len": 210
         },
         "socket": "P1"
-      }
-    },
-    {
-      "part": {
-        "kind": "spring",
-        "id": "spring-S1",
-        "params": {
-          "x": 510,
-          "top": 575,
-          "tilt": 0
-        },
-        "socket": "S1"
       }
     },
     {
@@ -164,38 +161,13 @@
         "kind": "plankAt",
         "id": "plank-P2",
         "params": {
-          "x": 655,
-          "y": 488,
-          "deg": 12,
+          "x": 1040,
+          "y": 355,
+          "deg": 15,
           "lean": "L",
-          "len": 150
-        },
-        "socket": "P2"
-      }
-    },
-    {
-      "part": {
-        "kind": "plankAt",
-        "id": "plank-D1",
-        "params": {
-          "x": 240,
-          "y": 620,
-          "deg": 0,
-          "lean": "R",
           "len": 180
         },
-        "socket": "D1"
-      }
-    },
-    {
-      "part": {
-        "kind": "ramp",
-        "id": "ramp-D2",
-        "params": {
-          "x": 900,
-          "y": 260
-        },
-        "socket": "D2"
+        "socket": "P2"
       }
     }
   ],
@@ -204,7 +176,7 @@
       "kind": "ball",
       "id": "heavy",
       "params": {
-        "x": 140,
+        "x": 200,
         "y": 95,
         "kind": "heavy"
       }
@@ -218,8 +190,8 @@
     {
       "id": "bell",
       "at": {
-        "x": 1210,
-        "y": 545
+        "x": 1150,
+        "y": 355
       },
       "r": 44,
       "minSpeed": 0.2,
@@ -228,7 +200,7 @@
   ],
   "goal": {
     "id": "goal:bell",
-    "when": "bell:bell:seesaw",
+    "when": "bell:bell:cargo",
     "requires": []
   },
   "winWhen": {
@@ -249,73 +221,37 @@
         "id": "A",
         "type": "ramp",
         "at": {
-          "x": 140,
+          "x": 185,
           "y": 260
         },
         "accepts": [
           "ramp"
         ],
-        "snapRadius": 80
+        "snapRadius": 90
       },
       {
         "id": "P1",
         "type": "plank",
         "at": {
-          "x": 290,
-          "y": 385
+          "x": 375,
+          "y": 400
         },
         "accepts": [
           "plank"
         ],
-        "snapRadius": 80
-      },
-      {
-        "id": "S1",
-        "type": "spring",
-        "at": {
-          "x": 510,
-          "y": 630
-        },
-        "accepts": [
-          "spring"
-        ],
-        "snapRadius": 80
+        "snapRadius": 90
       },
       {
         "id": "P2",
         "type": "plank",
         "at": {
-          "x": 655,
-          "y": 488
+          "x": 1040,
+          "y": 355
         },
         "accepts": [
           "plank"
         ],
-        "snapRadius": 80
-      },
-      {
-        "id": "D1",
-        "type": "plank",
-        "at": {
-          "x": 240,
-          "y": 620
-        },
-        "accepts": [
-          "plank"
-        ],
-        "snapRadius": 80
-      },
-      {
-        "id": "D2",
-        "type": "ramp",
-        "at": {
-          "x": 900,
-          "y": 260
-        },
-        "accepts": [
-          "ramp"
-        ],
-        "snapRadius": 80
+        "snapRadius": 90
       }
     ]
   },
@@ -333,11 +269,6 @@
       "part": "plank",
       "count": 2,
       "flip": "none"
-    },
-    {
-      "part": "spring",
-      "count": 1,
-      "flip": "none"
     }
   ],
   "solutions": [
@@ -348,9 +279,6 @@
       },
       "P1": {
         "part": "plank"
-      },
-      "S1": {
-        "part": "spring"
       },
       "P2": {
         "part": "plank"
@@ -372,46 +300,19 @@
         "P1": {
           "part": "plank"
         },
-        "S1": {
-          "part": "spring"
-        },
         "P2": {
           "part": "plank"
         }
       }
     },
     {
-      "name": "decoy-D1",
+      "name": "no-P2",
       "placement": {
         "A": {
           "part": "ramp",
           "variant": "down-right"
         },
         "P1": {
-          "part": "plank"
-        },
-        "S1": {
-          "part": "spring"
-        },
-        "D1": {
-          "part": "plank"
-        }
-      }
-    },
-    {
-      "name": "decoy-D2",
-      "placement": {
-        "D2": {
-          "part": "ramp",
-          "variant": "down-right"
-        },
-        "P1": {
-          "part": "plank"
-        },
-        "S1": {
-          "part": "spring"
-        },
-        "P2": {
           "part": "plank"
         }
       }
@@ -422,7 +323,6 @@
     "glowOrder": [
       "A",
       "P1",
-      "S1",
       "P2"
     ]
   },
@@ -441,7 +341,7 @@
   "timeBudget": {
     "p95Factor": 1.5,
     "roundTo": 0.5,
-    "maxSec": 8
+    "maxSec": 9
   },
   "art": {
     "bg": [
@@ -454,7 +354,7 @@
       "char-bruno-stir",
       "char-bruno-awake",
       "prop-plank",
-      "part-spring"
+      "prop-basket"
     ]
   },
   "decor": {
@@ -476,7 +376,7 @@
           },
           "trayScale": 0.5,
           "minHit": 80,
-          "startFlipped": true
+          "startFlipped": false
         },
         {
           "id": "plank1",
@@ -490,22 +390,11 @@
           "minHit": 70
         },
         {
-          "id": "spring",
-          "kind": "spring",
-          "art": "part-spring",
-          "home": {
-            "x": 580,
-            "y": 752
-          },
-          "trayScale": 0.7,
-          "minHit": 80
-        },
-        {
           "id": "plank2",
           "kind": "plank",
           "art": "prop-plank",
           "home": {
-            "x": 720,
+            "x": 580,
             "y": 752
           },
           "trayScale": 0.6,
@@ -516,12 +405,12 @@
         {
           "kind": "plank",
           "socket": "P1",
-          "angle": 15
+          "angle": 18
         },
         {
           "kind": "plank",
           "socket": "P2",
-          "angle": 12
+          "angle": 15
         }
       ],
       "startArt": "part-ball",
