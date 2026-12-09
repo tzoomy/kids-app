@@ -33,6 +33,7 @@ import {
 } from './potionMachine';
 import { brew, celebrate, pourSplash } from './potionFx';
 import {
+  ingredientsFor,
   namingLine,
   POTION_HELP_FR,
   nextRequest,
@@ -310,7 +311,7 @@ export class PotionScene extends Phaser.Scene {
     const container = this.pipsContainer;
     if (!container || !this.plan || !this.potion) return;
 
-    const count = this.plan.ingredients;
+    const count = this.potion.ingredients;
     if (this.pipCircles.length !== count) {
       container.removeAll(true);
       this.pipCircles = [];
@@ -523,7 +524,7 @@ export class PotionScene extends Phaser.Scene {
     const potsReady = this.refreshRoundPlan();
     const req = this.plan.mode === 'request' ? nextRequest(this.lastRequest, Math.random, this.plan.targets) : null;
     this.lastRequest = req;
-    this.potion = createPotion({ request: req, ingredients: this.plan.ingredients });
+    this.potion = createPotion({ request: req, ingredients: ingredientsFor(this.plan, req) });
     this.stepHinted = false;
     this.lastEvent = null;
     this.ready = false;
@@ -579,7 +580,7 @@ export class PotionScene extends Phaser.Scene {
       return;
     }
     if (this.plan.hintPulse) {
-      const recipe = recipeFor(this.potion.request, this.plan.pots, this.plan.ingredients);
+      const recipe = recipeFor(this.potion.request, this.plan.pots, this.potion.ingredients);
       if (recipe) {
         for (const color of new Set(recipe)) {
           const pot = this.pots.get(color);
@@ -717,7 +718,7 @@ export class PotionScene extends Phaser.Scene {
     const potsReady = this.refreshRoundPlan();
     const nextReq = this.plan.mode === 'request' ? nextRequest(this.lastRequest, Math.random, this.plan.targets) : null;
     this.lastRequest = nextReq;
-    this.potion = resetBowl(this.potion, nextReq, this.plan.ingredients);
+    this.potion = resetBowl(this.potion, nextReq, ingredientsFor(this.plan, nextReq));
     this.renderBowlLiquid(null);
     this.renderIngredientPips();
     this.renderTargetSwatch(nextReq !== null);
