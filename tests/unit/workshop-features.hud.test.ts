@@ -179,6 +179,7 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
     expect(src).not.toMatch(/setScale\(this\.cfg\.sleeper/);
     expect(src).not.toMatch(/const s = this\.cfg\.sleeper/);
     expect(src).toMatch(/anchorOf\(manifest\[art\]\)/);
+    expect(src).toMatch(/\.\.\.partViewArtIds\(this\.def\)/);
   });
 
   it('[AC-19] without a sleeper in the way Play keeps its centred spot between the tray and Bip', () => {

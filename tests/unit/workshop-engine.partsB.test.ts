@@ -11,6 +11,7 @@ import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/wo
 import type { PartKind } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { allAssetsManifest } from '../../src/games/mysteryEgg/assets';
+import { partViewArtIds } from '../../src/games/mysteryEgg/workshop/levelScene';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { atwood } from '../../src/games/mysteryEgg/workshop/parts/pulley';
 import { trayPegBox } from '../../src/games/mysteryEgg/workshop/parts/tippingTray';
@@ -575,6 +576,24 @@ describe('generic part view: which kinds have bodies, and their art keys', () =>
     const row = new WorkshopWorld(Matter, mkDef({ build: [floor, part('dominoRow', 'p', BUILT[0][1])] }), {});
     expect(Object.keys(row.handle('p').bodies)).toEqual(['dom400', 'dom440']);
     row.destroy();
+  });
+
+  it('[AC-30] the level scene queues `ws-<kind>` for each fixed part the view draws (deduplicated, in the manifest), and nothing for basket, ramp, socketed or bodiless-and-keyless parts', () => {
+    const def = mkDef({
+      build: [
+        floor,
+        part('basket', 'pot', { x0: 560, x1: 720, top: 600, bottom: 700 }),
+        part('ramp', 'r', { x: 300, y: 300 }),
+        part('book', 'b1', { x: 900, y: 662 }),
+        part('book', 'b2', { x: 960, y: 662 }),
+        part('seesaw', 's', { pivot: { x: 640, y: 640 }, armLeft: 160, armRight: 160, thickness: 16, ledgeTop: 660 }),
+        part('zone', 'z', { x0: 100, y0: 500, x1: 180, y1: 700 }),
+        part('balloon', 'red', { x: 480, y: 300, held: true }, 'S1'),
+      ],
+      sockets: [{ id: 'S1', accepts: ['balloon'] }],
+    });
+    expect(partViewArtIds(def).sort()).toEqual(['ws-book', 'ws-seesaw']);
+    expect(partViewArtIds(mkDef({ build: [floor, part('basket', 'pot', { x0: 560, x1: 720, top: 600, bottom: 700 })] }))).toEqual([]);
   });
 
   it('[AC-30] rope, zone and pulley have no body, so the generic view draws nothing for them (no key needed)', () => {

@@ -25,7 +25,7 @@ import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import type { Box } from './hud';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, levelSceneConfig, sleeperBox, sleeperPose, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
+import { boardPoseOf, levelSceneConfig, partViewArtIds, partViewParts, sleeperBox, sleeperPose, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -44,8 +44,6 @@ const BASKET_ART: Record<string, string> = { pot: 'prop-paint-pot', basket: 'pro
 /** Code-drawn fixtures in the style A pastels (Glossy Plastic): colours only, the geometry is the level def's. */
 const FIXTURE = { fill: 0x8fdcc8, edge: 0x4fa892, floor: 0xb9a0dc };
 const WALL = '#f1dcc2';
-/** Unsocketed part kinds drawn by drawStaticPart; every other unsocketed part gets the generic body views (partBodyViews). */
-const STATIC_VIEW_KINDS: ReadonlySet<string> = new Set(['basket', 'ramp']);
 const matterLib = (): WorkshopMatter => (Phaser.Physics.Matter as unknown as { Matter: WorkshopMatter }).Matter;
 
 /** One generic view per body of an unsocketed part: art `ws-<kind>` (or a rounded placeholder card) that follows the body. */
@@ -122,6 +120,7 @@ export class WorkshopLevelScene extends WorkshopScene {
       ...this.def.art.bg,
       `bg-${sleeper}-fg`,
       ...this.def.art.extras,
+      ...partViewArtIds(this.def),
     ];
   }
 
@@ -261,7 +260,7 @@ export class WorkshopLevelScene extends WorkshopScene {
    * built with an empty placement (the run's world builds the same unsocketed bodies); syncViews then follows the bodies.
    */
   private makePartBodyViews(): PartBodyView[] {
-    const parts = this.def.build.flatMap((e) => ('part' in e && e.part.socket === undefined && !STATIC_VIEW_KINDS.has(e.part.kind) ? [e.part] : []));
+    const parts = partViewParts(this.def);
     if (parts.length === 0) return [];
     const manifest = allAssetsManifest();
     const w = new WorkshopWorld(matterLib(), this.def, {});

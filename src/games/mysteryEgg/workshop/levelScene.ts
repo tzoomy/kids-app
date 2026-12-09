@@ -1,7 +1,7 @@
 // The scene-only part of a Workshop level config (`decor.scene` in src/content/workshop-levels/lNN.json): what the generic level scene
 // draws (sleeper, tray views, start object art) and the board poses that differ from the drop pose. Never physics. Pure TS, no Phaser.
 import { z } from 'zod';
-import { displaySize } from '../assets';
+import { allAssetsManifest, displaySize } from '../assets';
 import type { LevelDef } from './engine/levelDef';
 import type { TrayPartDef } from './WorkshopScene';
 import { ROBOT_BOX, TRAY_PANEL } from './hud';
@@ -65,6 +65,20 @@ export function levelSceneConfig(def: LevelDef): LevelSceneConfig {
   if (!parsed.success) throw new Error(`LevelDef ${String(def.id)}: decor.scene is invalid: ${parsed.error.message}`);
   cache.set(def, parsed.data);
   return parsed.data;
+}
+
+/** Unsocketed part kinds the scene draws itself (`drawStaticPart`); every other unsocketed part gets the generic body views. */
+export const STATIC_VIEW_KINDS: ReadonlySet<string> = new Set(['basket', 'ramp']);
+
+/** The def's unsocketed parts that get the generic part view (kid parts are the tray views). */
+export function partViewParts(def: LevelDef): Array<Extract<LevelDef['build'][number], { part: unknown }>['part']> {
+  return def.build.flatMap((e) => ('part' in e && e.part.socket === undefined && !STATIC_VIEW_KINDS.has(e.part.kind) ? [e.part] : []));
+}
+
+/** The art the generic part view needs loaded for this level: `ws-<kind>` of each such part, when the manifest has that key (else the view draws a placeholder card). */
+export function partViewArtIds(def: LevelDef): string[] {
+  const manifest = allAssetsManifest();
+  return [...new Set(partViewParts(def).map((p) => `ws-${p.kind}`))].filter((id) => id in manifest);
 }
 
 /** The smallest height (board px) a sleeper is drawn at: the config's scale is a floor on this, never a way to make the character tiny. */
