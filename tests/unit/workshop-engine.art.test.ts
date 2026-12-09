@@ -23,7 +23,7 @@ import {
   type AssetEntry,
   type AssetManifest,
 } from '../../src/games/mysteryEgg/assets';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import rawLibrary from '../../src/content/workshopLibraryAssets.json';
 import rawVoice from '../../src/content/workshopVoiceAssets.json';
 import { WORKSHOP_LIBRARY_IDS, WORKSHOP_VOICE_IDS } from './fixtures/workshopMedia';
@@ -222,5 +222,18 @@ describe('[AC-19] the real library changes no default queue', () => {
   it('[AC-19] an ids queue (the L20 scene list shape) is identical before and after', () => {
     const ids = [...Object.keys(allAssetsManifest()).filter((id) => id.startsWith('ws-') || id.startsWith('egg-nest-')), 'part-ramp', 'robot-blink', ...WORKSHOP_FEATURE_ICON_IDS];
     expect(planAssetLoads(allAssetsManifest(), skip, ids)).toEqual(before(ids));
+  });
+});
+
+describe('service worker precache of the Workshop art', () => {
+  it('the Workshop art (ws-*, prop-*, and the rest of art/mystery-egg) is in the precache globs, so the first level runs offline', () => {
+    const config = readFileSync('vite.config.ts', 'utf8');
+    const globs = [...config.slice(config.indexOf('globPatterns: ['), config.indexOf('runtimeCaching')).matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(globs).toContain('art/mystery-egg/*.webp');
+    // The glob is flat, so every webp the Workshop and the hub load must sit directly in art/mystery-egg/.
+    const webps = Object.entries(allAssetsManifest()).filter(([, e]) => e.path.startsWith('art/mystery-egg/') && e.kind !== 'vo' && e.kind !== 'sfx');
+    expect(webps.filter(([id]) => id.startsWith('ws-')).length).toBeGreaterThan(30);
+    expect(webps.filter(([id]) => id.startsWith('prop-')).length).toBeGreaterThan(20);
+    for (const [id, e] of webps) expect(e.path, id).toMatch(/^art\/mystery-egg\/[^/]+\.webp$/);
   });
 });

@@ -113,7 +113,7 @@ Profile → tap the Number Garden building → tap the `game-picker-balloon-pop`
 
 ### Pass 1 — working game
 
-- **Art:** no new files. Background: the existing `number-garden-bg-landscape` / `-portrait` scene art. Balloons are Phaser shapes (ellipse body, knot triangle, string line, highlight) in `PALETTE` colours with the `#3B2A22`-style dark outline; digit balloons show the numeral in a light-coloured balloon (colour is not a cue on digit levels). Picker card: placeholder (existing number-garden background) until Pass 2 card art.
+- **Art:** no new files. Background: the existing `number-garden-bg-landscape` / `-portrait` scene art. Balloons are the image-model WebPs `art/balloon-pop/balloon-<colour>.webp` (keys `balloon-pop-<colour>`) plus the pop burst `balloon-pop-burst`; digit balloons show the numeral (code text) on a light-coloured balloon (yellow, orange, green, blue) (colour is not a cue on digit levels). Picker card: placeholder (existing number-garden background) until Pass 2 card art.
 - **Animation:** existing helpers only: `popIn`/rise tween, `floatIdle`, `wobble`, `hintPulse`, `pressSquash`, `Juice` bursts, `flyArc` star.
 - **RTL:** Hebrew HUD chrome is the existing restaurant HUD; numerals are LTR learning tokens.
 - **Voice table** (device TTS through `AudioManager.play`; no new recordings):
@@ -161,3 +161,4 @@ Counting balloons (quantities), numbers above 9, Hebrew number names, drag input
 - `2026-11-13` — review fixes (#64): deferred hints during intro/help, repeating idle hint, no next trial behind the help card (AC-17); AC-12 requires an active service worker; no screenshots from specs — minor
 - `2026-12-05` — French-first (Maor): every kid-facing Balloon Pop line is French on both age tracks (request, popped cheers, intro, help, retry, praise, leisure-earned), the round language is always `fr`, English is dropped (legacy EN content and the `he.*` clips stay), hud-help speaks `balloon.help.fr`; layout and tap sizes untouched — substantive
 - 2026-12-05 — scene backgrounds replaced by image-model WebPs (approved by the owner, T-75): `number-garden/bg-{landscape,portrait}.webp`; manifest keys unchanged, display code scales the art to the canvas — minor
+- 2026-12-09 — balloons and pop burst are image-model WebPs (`balloon-pop-*`); digit balloons use the four light colours that have art (teal and pink dropped) — minor
