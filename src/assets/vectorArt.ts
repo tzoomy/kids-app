@@ -419,15 +419,22 @@ export const ANIMAL_KINDS = Object.keys(ANIMAL_BODY_COLORS);
 
 /** Distinct building / landmark per world, same outline style. */
 export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: boolean, size = 200): Phaser.GameObjects.Container {
-  // Registered building art (open buildings only; the lock overlay stays procedural). The 300x300 art has its ground line at
+  // Registered building art (open and locked buildings; a locked building gets the padlock overlay on top). The 300x300 art has its ground line at
   // y = 262, so its origin is the bottom of the house: the ground sits at the bottom of the size x size box.
-  const artKey = locked ? undefined : buildingArtKey(worldId);
+  const artKey = buildingArtKey(worldId);
   if (artKey && scene.textures.exists(artKey)) {
     const art = scene.make.image({ key: artKey, x: 0, y: size / 2, add: false });
     art.setOrigin(0.5, 262 / 300);
     art.setDisplaySize(size * 1.5, size * 1.5);
     const box = scene.add.container(0, 0, [art]);
     box.setSize(size, size);
+    // Padlock overlay on a locked building (style A WebP, 72x96 file at 36x48, centred), at the old vector lock's centre (0, +14).
+    if (locked && scene.textures.exists('lock-overlay')) {
+      const lock = scene.make.image({ key: 'lock-overlay', x: 0, y: 14, add: false });
+      lock.setOrigin(0.5, 0.5);
+      lock.setDisplaySize(36, 48);
+      box.add(lock);
+    }
     return box;
   }
   const key = `world-${worldId}-${locked ? 'locked' : 'open'}-${size}`;

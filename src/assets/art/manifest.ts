@@ -315,7 +315,7 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'prop-bridge-stone', url: 'art/props/bridge-stone.webp', width: 320, height: 224 },
   { key: 'prop-stone-pile', url: 'art/props/stone-pile.webp', width: 420, height: 304 },
   // Map buildings (style A WebP, 600x600 RGBA @2x files, ground line y=524/600 = 262/300; width/height stay the 300 logical size;
-  // drawWorldBuilding falls back to procedural art for a locked world).
+  // drawWorldBuilding uses it for open and locked worlds; procedural art only if the texture is missing).
   { key: 'building-language-house', url: 'art/buildings/language-house.webp', width: 300, height: 300 },
   { key: 'building-number-garden', url: 'art/buildings/number-garden.webp', width: 300, height: 300 },
   { key: 'building-nature-lab', url: 'art/buildings/nature-lab.webp', width: 300, height: 300 },
