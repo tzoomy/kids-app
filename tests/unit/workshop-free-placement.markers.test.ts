@@ -5,6 +5,7 @@ import { createLevelMarkers } from '../../src/games/mysteryEgg/workshop/freePlac
 import { alwaysShowMarkers } from '../../src/games/mysteryEgg/workshop/freePlacement/markerSetting';
 import { DEFAULT_SETTINGS, STORAGE_KEY, defaultAppState, normalizeSettings, type LeisureSettings } from '../../src/core/storage/schema';
 import { loadAppState, type StorageDriver } from '../../src/core/storage/store';
+import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
 
 const ramp = (x: number, y: number, state = 'down-right') => ({ id: 'ramp', x, y, state });
 
@@ -12,6 +13,12 @@ describe('marker band', () => {
   it('[AC-06] the authoring default: L1-L12 are early, L13-L30 advanced', () => {
     for (let n = 1; n <= 12; n++) expect(markerBandForLevel(n), `L${n}`).toBe('early');
     for (let n = 13; n <= 30; n++) expect(markerBandForLevel(n), `L${n}`).toBe('advanced');
+  });
+
+  it('[AC-06] a `sockets` level never hides its markers: a part can only rest on a socket, so hidden sockets leave a child nothing to find and every drop springs back (L13 bug, 2026-12-09)', () => {
+    for (const def of Object.values(LEVELS)) {
+      if (def.placement.mode === 'sockets') expect(def.markerBand, `L${def.id} is sockets mode, so its markers must show from the first frame`).toBe('early');
+    }
   });
 
   it('[AC-06] the default throws for out-of-range or non-integer level numbers', () => {
