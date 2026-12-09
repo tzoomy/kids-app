@@ -63,7 +63,7 @@ describe('workshop level registry and progression', () => {
     expect(readFileSync('src/main.ts', 'utf8')).toMatch(/for \(const key of Object\.values\(WORKSHOP_LEVEL_SCENES\)\) game\?\.scene\.stop\(key\)/);
   });
 
-  it('[AC-04] difficulty curve: placed-part count is non-decreasing over L7-L13 (each later band restarts at 1-2 with a new part kind) and adjacent level signatures differ after L9', () => {
+  it('[AC-04] difficulty curve: placed-part count is non-decreasing over L7-L13 (each later band restarts at 1-2 with a new part kind) and adjacent level signatures differ over L10-L13 (L17-L30 are checked by machine signature below)', () => {
     const placedCount = (def: LevelDef) => Object.keys(def.solutions[0]).length;
     const signature = (def: LevelDef) => {
       const trayKinds = def.tray.flatMap((t) => Array.from({ length: t.count }, () => t.part)).sort().join(',');
@@ -73,7 +73,7 @@ describe('workshop level registry and progression', () => {
       const a = LEVELS[LEVEL_NUMBERS[i]];
       const b = LEVELS[LEVEL_NUMBERS[i + 1]];
       if (a.id >= 7 && b.id <= 13) expect(placedCount(b), `L${b.id} placed >= L${a.id} placed`).toBeGreaterThanOrEqual(placedCount(a));
-      if (b.id > 9) expect(signature(b), `L${b.id} signature !== L${a.id}`).not.toBe(signature(a));
+      if (b.id > 9 && b.id <= 13) expect(signature(b), `L${b.id} signature !== L${a.id}`).not.toBe(signature(a));
     }
   });
 
