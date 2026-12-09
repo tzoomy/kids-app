@@ -162,7 +162,7 @@ function fitSlotSize(
   const { itemsTop, itemsBottom } = trainBand(width, height);
   const fullFitW = Math.floor((width - 2 * SIDE_MARGIN - (perRow - 1) * gap) / perRow);
   const fitH = clampHeight ? Math.floor((itemsBottom - itemsTop - (rows - 1) * gap) / rows) : Infinity;
-  let size = Math.floor(Math.min(Math.max(MIN_TAP, 64 * unitsPerCss, Math.min(cap, fullFitW, fitH)), fullFitW, fitH));
+  let size = Math.min(Math.max(MIN_TAP, Math.ceil(64 * unitsPerCss), Math.min(cap, fullFitW, fitH)), fullFitW, fitH);
   const spot = fittedReplaySpot(width, height, unitsPerCss);
   const replayBandBottom = spot.y + spot.radius + BAND_GAP;
   if (itemsBottom - rows * size - (rows - 1) * gap < replayBandBottom) {
