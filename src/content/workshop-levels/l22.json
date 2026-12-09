@@ -105,19 +105,6 @@
         "socket": "P1",
         "socketPart": "plank"
       }
-    },
-    {
-      "part": {
-        "kind": "spring",
-        "id": "spring-P1",
-        "params": {
-          "x": 340,
-          "top": 520,
-          "tilt": -15
-        },
-        "socket": "P1",
-        "socketPart": "spring"
-      }
     }
   ],
   "start": {
@@ -186,8 +173,7 @@
           "y": 390
         },
         "accepts": [
-          "plank",
-          "spring"
+          "plank"
         ],
         "snapRadius": 90
       }
@@ -205,11 +191,6 @@
     },
     {
       "part": "plank",
-      "count": 1,
-      "flip": "none"
-    },
-    {
-      "part": "spring",
       "count": 1,
       "flip": "none"
     }
@@ -239,18 +220,6 @@
         },
         "P1": {
           "part": "plank"
-        }
-      }
-    },
-    {
-      "name": "decoy-spring",
-      "placement": {
-        "A": {
-          "part": "ramp",
-          "variant": "down-right"
-        },
-        "P1": {
-          "part": "spring"
         }
       }
     }
@@ -289,15 +258,14 @@
       "char-bruno-asleep",
       "char-bruno-stir",
       "char-bruno-awake",
-      "prop-plank",
-      "part-spring"
+      "prop-plank"
     ]
   },
   "decor": {
     "scene": {
       "sleeper": {
         "who": "bruno",
-        "x": 1130,
+        "x": 150,
         "y": 655,
         "scale": 0.4
       },
@@ -324,17 +292,6 @@
           },
           "trayScale": 0.6,
           "minHit": 70
-        },
-        {
-          "id": "spring",
-          "kind": "spring",
-          "art": "part-spring",
-          "home": {
-            "x": 660,
-            "y": 752
-          },
-          "trayScale": 0.7,
-          "minHit": 80
         }
       ],
       "poses": [

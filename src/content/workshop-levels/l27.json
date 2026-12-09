@@ -304,11 +304,6 @@
       "part": "plank",
       "count": 2,
       "flip": "none"
-    },
-    {
-      "part": "spring",
-      "count": 1,
-      "flip": "none"
     }
   ],
   "solutions": [
@@ -394,8 +389,7 @@
       "char-moustache-stir",
       "char-moustache-awake",
       "prop-plank",
-      "part-spring",
-      "prop-bucket"
+      "prop-basket"
     ]
   },
   "decor": {
@@ -440,17 +434,6 @@
           },
           "trayScale": 0.6,
           "minHit": 70
-        },
-        {
-          "id": "spring",
-          "kind": "spring",
-          "art": "part-spring",
-          "home": {
-            "x": 720,
-            "y": 752
-          },
-          "trayScale": 0.7,
-          "minHit": 80
         }
       ],
       "poses": [

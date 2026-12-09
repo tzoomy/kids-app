@@ -177,19 +177,6 @@
     },
     {
       "part": {
-        "kind": "spring",
-        "id": "spring-P1",
-        "params": {
-          "x": 330,
-          "top": 520,
-          "tilt": -15
-        },
-        "socket": "P1",
-        "socketPart": "spring"
-      }
-    },
-    {
-      "part": {
         "kind": "plankAt",
         "id": "plank-P2",
         "params": {
@@ -272,8 +259,7 @@
           "y": 390
         },
         "accepts": [
-          "plank",
-          "spring"
+          "plank"
         ],
         "snapRadius": 90
       },
@@ -305,11 +291,6 @@
       "part": "plank",
       "count": 2,
       "flip": "none"
-    },
-    {
-      "part": "spring",
-      "count": 1,
-      "flip": "none"
     }
   ],
   "solutions": [
@@ -340,21 +321,6 @@
         },
         "P1": {
           "part": "plank"
-        },
-        "P2": {
-          "part": "plank"
-        }
-      }
-    },
-    {
-      "name": "decoy-spring",
-      "placement": {
-        "A": {
-          "part": "ramp",
-          "variant": "down-right"
-        },
-        "P1": {
-          "part": "spring"
         },
         "P2": {
           "part": "plank"
@@ -410,7 +376,6 @@
       "char-moustache-stir",
       "char-moustache-awake",
       "prop-plank",
-      "part-spring",
       "prop-paint-pot"
     ]
   },
@@ -456,17 +421,6 @@
           },
           "trayScale": 0.6,
           "minHit": 70
-        },
-        {
-          "id": "spring",
-          "kind": "spring",
-          "art": "part-spring",
-          "home": {
-            "x": 720,
-            "y": 752
-          },
-          "trayScale": 0.7,
-          "minHit": 80
         }
       ],
       "poses": [
