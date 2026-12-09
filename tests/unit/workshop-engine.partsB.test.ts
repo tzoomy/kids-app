@@ -10,6 +10,7 @@ import { MATERIALS } from '../../src/games/mysteryEgg/workshop/engine/materials'
 import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import type { PartKind } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
+import { allAssetsManifest } from '../../src/games/mysteryEgg/assets';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { atwood } from '../../src/games/mysteryEgg/workshop/parts/pulley';
 import { trayPegBox } from '../../src/games/mysteryEgg/workshop/parts/tippingTray';
@@ -541,5 +542,57 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
       sockets: [{ id: 'string-a', accepts: ['scissors'] }],
     });
     expect(() => play(new WorkshopWorld(Matter, def, { 'string-a': { part: 'scissors' } }))).toThrow(/cannot be released/);
+  });
+});
+
+// ---- the generic part view's contract: a part draws one view per body, found by the `ws-<kind>` art key ---------------------------------------------------------
+
+describe('generic part view: which kinds have bodies, and their art keys', () => {
+  const cordOf = { polyline: [{ x: 0, y: 0 }, { x: 10, y: 0 }], handle: { x: 10, y: 0 }, target: { kind: 'bell', id: 'ship' } };
+  /** One unsocketed instance of each kind, with valid params (a fixed part is what the generic view draws). */
+  const BUILT: Array<[PartKind, Record<string, unknown>]> = [
+    ['dominoRow', { fixed: [400, 440], tableTop: 700, insertAt: 0 }],
+    ['seesaw', { pivot: { x: 640, y: 640 }, armLeft: 120, armRight: 200, thickness: 16, ledgeTop: 660 }],
+    ['heavyBall', { x: 500, y: 300, mass: 4, r: 40 }],
+    ['lever', { pivot: { x: 640, y: 600 }, cord: cordOf }],
+    ['balloon', { x: 800, y: 300, held: true }],
+    ['catapult', { pivot: { x: 400, y: 640 } }],
+    ['plankHinge', { x: 950, y: 620, deg: 20 }],
+    ['book', { x: 900, y: 662 }],
+    ['tippingTray', { x0: 716, topY: 236, speed: 3, peg: false }],
+    ['peg', { x0: 560, y0: 400, x1: 576, y1: 416 }],
+  ];
+
+  it('[AC-30] seesaw, dominoRow, heavyBall, lever, balloon, catapult, plankHinge, book, tippingTray and peg each build at least one body and have a `ws-<kind>` art key', () => {
+    const manifest = allAssetsManifest();
+    for (const [kind, params] of BUILT) {
+      const w = new WorkshopWorld(Matter, mkDef({ build: [floor, part(kind, 'p', params)] }), {});
+      expect(Object.keys(w.handle('p').bodies).length, kind).toBeGreaterThan(0);
+      expect(`ws-${kind}` in manifest, `ws-${kind}`).toBe(true);
+      w.destroy();
+    }
+    // A domino row is one body per domino: the same art repeats on each.
+    const row = new WorkshopWorld(Matter, mkDef({ build: [floor, part('dominoRow', 'p', BUILT[0][1])] }), {});
+    expect(Object.keys(row.handle('p').bodies)).toEqual(['dom400', 'dom440']);
+    row.destroy();
+  });
+
+  it('[AC-30] rope, zone and pulley have no body, so the generic view draws nothing for them (no key needed)', () => {
+    const world = new WorkshopWorld(
+      Matter,
+      mkDef({
+        build: [
+          floor,
+          part('heavyBall', 'hb', { x: 500, y: 300, mass: 4, r: 40 }),
+          part('rope', 'rp', { anchor: { x: 500, y: 100 }, body: 'hb', length: 150 }),
+          part('zone', 'zn', { x0: 100, y0: 500, x1: 180, y1: 700 }),
+          part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }),
+          part('pulley', 'lift', { bucket: 'bucket' }),
+        ],
+      }),
+      {},
+    );
+    for (const id of ['rp', 'zn', 'lift']) expect(Object.keys(world.handle(id).bodies), id).toEqual([]);
+    world.destroy();
   });
 });

@@ -3,10 +3,10 @@
 // one instance per config under the key `WorkshopL<n>Scene`. Born as the L2-L4 pack scene (docs/specs/workshop-l2-l4.md).
 // The level art is the shared library (bg-moustache-* / bg-bruno-*, the sleepers, the props); the machine's fixtures are drawn in code
 // from the def (floor, boxes, chute, slide, shelf) so the board always matches the physics. Kid parts are static once placed. Every other
-// unsocketed part (the L16 fan) gets generic body views (art `ws-<kind>` or a placeholder card) that follow its bodies in a run. Hints
+// unsocketed part (seesaw, dominoRow, catapult, ...) gets generic body views (art `ws-<kind>` or a placeholder card) that follow its bodies in a run. Hints
 // come from `pack-fail-plan` (`short-2`) or `full6-fail-plan` (`full-6`); the finale wakes the sleeper and offers Continue.
 import Phaser from 'phaser';
-import { allAssetsManifest, displaySize } from '../assets';
+import { allAssetsManifest, anchorOf, displaySize } from '../assets';
 import { eggArt } from '../art';
 import { playEggSfx } from '../eggSound';
 import { BALL_ART_SCALE } from '../layout';
@@ -25,7 +25,7 @@ import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import type { Box } from './hud';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, levelSceneConfig, sleeperBox, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
+import { boardPoseOf, levelSceneConfig, sleeperBox, sleeperPose, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -245,7 +245,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   protected drawLevel(): void {
     const sensor = this.def.sensors[0];
     if (sensor) this.bellView = eggArt(this, 'part-bell', sensor.at.x, sensor.at.y).setDepth(12).setScale((BELL.r * 2 + 8) / displaySize('part-bell').w);
-    const s = this.cfg.sleeper;
+    const s = sleeperPose(this.def);
     this.sleeperView = eggArt(this, `char-${s.who}-asleep`, s.x, s.y).setDepth(9).setScale(s.scale);
     this.tweens.add({ targets: this.sleeperView, scaleY: s.scale * 1.03, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.ballView = this.makeBallView();
@@ -255,9 +255,9 @@ export class WorkshopLevelScene extends WorkshopScene {
   }
 
   /**
-   * The generic part views (docs/specs/workshop-levels/parts-fan.md): every body of every unsocketed part the scene does not draw
+   * The generic part views: every body of every unsocketed part the scene does not draw
    * itself (STATIC_VIEW_KINDS; kid parts are the tray views) gets art `ws-<kind>` when the manifest has it, else a rounded placeholder
-   * card the size of the body. A truthy `params.flip` mirrors the art (the fan blows right). The rest poses come from a throwaway world
+   * card the size of the body. A `params.flip === true` mirrors the art. The art's manifest `anchor` (display px, default the image centre) is the point drawn on the body's centre of mass. The rest poses come from a throwaway world
    * built with an empty placement (the run's world builds the same unsocketed bodies); syncViews then follows the bodies.
    */
   private makePartBodyViews(): PartBodyView[] {
@@ -272,6 +272,10 @@ export class WorkshopLevelScene extends WorkshopScene {
         let view: Phaser.GameObjects.Container;
         if (art in manifest) {
           view = eggArt(this, art, 0, 0).setScale((part.params as { flip?: unknown }).flip === true ? -1 : 1, 1);
+          // The manifest `anchor` is the art's point that sits on the body's centre of mass (default: the image centre).
+          const { w: aw, h: ah } = displaySize(art);
+          const [ax, ay] = anchorOf(manifest[art]);
+          for (const child of view.list) (child as Phaser.GameObjects.Image).setPosition(aw / 2 - ax, ah / 2 - ay);
         } else {
           const { w: bw, h: bh } = bodySize(body);
           const g = this.add.graphics();
@@ -378,7 +382,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   private setSleeper(state: SleeperState): void {
     if (state === this.sleeperState || !this.sleeperView) return;
     this.sleeperState = state;
-    const s = this.cfg.sleeper;
+    const s = sleeperPose(this.def);
     const old = this.sleeperView;
     this.tweens.killTweensOf(old);
     this.sleeperView = eggArt(this, `char-${s.who}-${state}`, s.x, s.y).setDepth(9).setScale(s.scale);
@@ -421,7 +425,7 @@ export class WorkshopLevelScene extends WorkshopScene {
 
   /** The sleeper hands Bip a reward (L3: Monsieur Moustache's whisk; cosmetic, not saved). */
   private flyReward(art: string, token: number): void {
-    const s = this.cfg.sleeper;
+    const s = sleeperPose(this.def);
     const whisk = eggArt(this, art, s.x + 40, s.y - 60).setDepth(40).setScale(0.8);
     this.tweens.add({
       targets: whisk,

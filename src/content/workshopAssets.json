@@ -27,7 +27,11 @@
     "path": "art/mystery-egg/ws-seesaw.webp",
     "kind": "webp",
     "w": 336,
-    "h": 30
+    "h": 30,
+    "anchor": [
+      169,
+      17.6
+    ]
   },
   "ws-sandbag": {
     "path": "art/mystery-egg/ws-sandbag.webp",
@@ -415,7 +419,11 @@
     "path": "art/mystery-egg/ws-seesaw.webp",
     "kind": "webp",
     "w": 336,
-    "h": 30
+    "h": 30,
+    "anchor": [
+      169,
+      17.6
+    ]
   },
   "ws-rope": {
     "path": "art/mystery-egg/ws-rope.webp",
@@ -441,12 +449,68 @@
     "path": "art/mystery-egg/ws-lever.webp",
     "kind": "webp",
     "w": 200,
-    "h": 32
+    "h": 32,
+    "anchor": [
+      139.4,
+      16.2
+    ]
   },
   "ws-lever-base": {
     "path": "art/mystery-egg/ws-lever-base.webp",
     "kind": "webp",
     "w": 120,
     "h": 40
+  },
+  "ws-dominoRow": {
+    "path": "art/mystery-egg/ws-dominorow.webp",
+    "kind": "webp",
+    "w": 28,
+    "h": 114
+  },
+  "ws-heavyBall": {
+    "path": "art/mystery-egg/ws-heavyball.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 80
+  },
+  "ws-book": {
+    "path": "art/mystery-egg/ws-book.webp",
+    "kind": "webp",
+    "w": 56,
+    "h": 76
+  },
+  "ws-catapult": {
+    "path": "art/mystery-egg/ws-catapult.webp",
+    "kind": "webp",
+    "w": 368,
+    "h": 83,
+    "anchor": [
+      194,
+      42
+    ]
+  },
+  "ws-tippingTray": {
+    "path": "art/mystery-egg/ws-tippingtray.webp",
+    "kind": "webp",
+    "w": 84,
+    "h": 16
+  },
+  "ws-peg": {
+    "path": "art/mystery-egg/ws-peg.webp",
+    "kind": "webp",
+    "w": 16,
+    "h": 16
+  },
+  "ws-balloon": {
+    "path": "art/mystery-egg/ws-balloon.webp",
+    "kind": "webp",
+    "w": 72,
+    "h": 72
+  },
+  "ws-plankHinge": {
+    "path": "art/mystery-egg/ws-plankhinge.webp",
+    "kind": "webp",
+    "w": 180,
+    "h": 20
   }
 }
