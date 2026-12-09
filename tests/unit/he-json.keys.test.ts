@@ -68,4 +68,24 @@ describe('he.json', () => {
     }
     expect(he.parent).not.toHaveProperty('languagesLabel');
   });
+
+  it('names the app after the island in he.json, the page title and the web manifest, not after the restaurant game', () => {
+    const he = JSON.parse(fs.readFileSync(path.join('src', 'content', 'i18n', 'he.json'), 'utf8')) as {
+      appTitle: string;
+      worldMap: { title: string };
+      gamePicker: { animalRestaurant: string };
+    };
+    const html = fs.readFileSync(path.join('web', 'index.html'), 'utf8');
+    const manifest = JSON.parse(fs.readFileSync(path.join('public', 'manifest.json'), 'utf8')) as { name: string; short_name: string };
+    const appName = 'האי הקטן שלנו';
+    expect(he.worldMap.title).toBe(appName);
+    expect({
+      appTitle: he.appTitle,
+      pageTitle: /<title>(.*?)<\/title>/.exec(html)?.[1],
+      name: manifest.name,
+      shortName: manifest.short_name,
+    }).toEqual({ appTitle: appName, pageTitle: appName, name: appName, shortName: appName });
+    // The restaurant game keeps its own name.
+    expect(he.gamePicker.animalRestaurant).toBe('מסעדת החיות');
+  });
 });

@@ -1,6 +1,6 @@
 {
-  "name": "מסעדת החיות",
-  "short_name": "מסעדת החיות",
+  "name": "האי הקטן שלנו",
+  "short_name": "האי הקטן שלנו",
   "start_url": "/kids-app/",
   "scope": "/kids-app/",
   "orientation": "landscape",

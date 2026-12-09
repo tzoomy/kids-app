@@ -4,12 +4,10 @@ This is the P0 foundation for the next version of the learning app for Maor's
 daughters: a Vite + TypeScript + Phaser 3 PWA, built beside the existing
 prototype at the repository root.
 
-**The live site at https://tzoomy.github.io/kids-app/ is still the old root
-prototype** (`index.html`, `app.js`, `style.css`, `sw.js`). This new app does
-not replace it yet — that requires the owner to merge this work to `main` and
-then switch the GitHub Pages source from "deploy from a branch" to "GitHub
-Actions" in the repository settings. Until that switch happens, the `deploy`
-job in `.github/workflows/ci.yml` is prepared but has no visible effect.
+**The live site at https://tzoomy.github.io/kids-app/ is this Vite +
+TypeScript + Phaser app**, built from `web/` into `dist/`. The `deploy` job in
+`.github/workflows/ci.yml` publishes it on every push to `main` (the GitHub
+Pages build type is "workflow").
 
 See `docs/ARCHITECTURE.md`, `docs/WORLDS.md`, and `docs/TEAM.md` for the
 product and technical direction, `docs/PROCESS.md` for the approved
@@ -49,7 +47,7 @@ docs/screenshots/      in-game screenshots (via tools/art-preview/shoot-in-game.
 
 The prototype files at the repository root (`index.html`, `app.js`,
 `style.css`, `sw.js`, `manifest.json`, icons, `.nojekyll`) are untouched by
-this app and keep working as before.
+this app. They are kept in the repository but are not deployed.
 
 ## Leisure policy (placeholders)
 
