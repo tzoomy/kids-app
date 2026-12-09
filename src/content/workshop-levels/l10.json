@@ -267,10 +267,10 @@
   "vo": {
     "intro": [],
     "help": [
-      "l4-help",
-      "l4-help-2"
+      "l1-help",
+      "help-slot"
     ],
-    "ear": "l4-hint",
+    "ear": "hint-goal",
     "win": [
       "l4-colis",
       "win-bravo"
