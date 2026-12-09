@@ -89,17 +89,19 @@ function computeLayout(w: number, h: number): Layout {
   if (w >= h) {
     // Landscape (1280x800): tank centre, three objects beside it on the left, float/sink buttons on the right.
     const objY = h * 0.58;
+    // x as fractions of the width (exactly the 1280x800 values at 1280), so a wider canvas never puts them on the jar at w / 2.
+    const fx = (x1280: number): number => Math.round((w * x1280) / 1280);
     return {
       tableY: h * 0.48,
       tank: { x: w / 2, y: h * 0.46 },
       objects: [
-        { x: 115, y: objY },
-        { x: 258, y: objY },
-        { x: 401, y: objY },
+        { x: fx(115), y: objY },
+        { x: fx(258), y: objY },
+        { x: fx(401), y: objY },
       ],
       buttons: {
-        floats: { x: 960, y: 300 },
-        sinks: { x: 960, y: 465 },
+        floats: { x: fx(960), y: 300 },
+        sinks: { x: fx(960), y: 465 },
       },
     };
   }

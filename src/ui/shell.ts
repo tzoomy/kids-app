@@ -175,6 +175,15 @@ export class AppShell {
   }
 
   /**
+   * Shows or hides the home top bar (parent button, balance chip) without rebuilding it, so the home's intro and entry slides are not
+   * covered by it. Not `clearChrome()`: that would also drop the scene's system Back entry. Does nothing when no home bar is mounted.
+   */
+  setHomeChromeVisible(visible: boolean): void {
+    const bar = this.chromeRoot.querySelector<HTMLElement>('[data-testid="home-chrome"]');
+    if (bar) bar.style.display = visible ? '' : 'none';
+  }
+
+  /**
    * Repositions the map's world pins (they follow the canvas rect) without rebuilding the rest of the map chrome, so a resize never
    * replaces the top-bar buttons under a finger.
    */

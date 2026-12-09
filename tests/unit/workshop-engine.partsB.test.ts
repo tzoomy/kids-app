@@ -11,11 +11,7 @@ import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/wo
 import type { PartKind } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
-import { FAN, fanAirBox, fanFactory } from '../../src/games/mysteryEgg/workshop/parts/fan';
 import { atwood } from '../../src/games/mysteryEgg/workshop/parts/pulley';
-import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
-import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
-import { table } from './helpers/packSim50';
 import { trayPegBox } from '../../src/games/mysteryEgg/workshop/parts/tippingTray';
 
 const Matter = MatterModule as unknown as WorkshopMatter;
@@ -545,80 +541,5 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
       sockets: [{ id: 'string-a', accepts: ['scissors'] }],
     });
     expect(() => play(new WorkshopWorld(Matter, def, { 'string-a': { part: 'scissors' } }))).toThrow(/cannot be released/);
-  });
-});
-
-// ---- fan (docs/specs/workshop-levels/parts-fan.md, Workshop parts plan PR 1; its AC ids are that spec's) --------------------------------------------------------
-
-describe('fan part and the fan levels L14-L16', () => {
-  /** A std ball resting on the floor at x = `ballX`; the fan's head line (y + FAN.headDy = 615) puts the ball inside its air band. */
-  const fanDef = (fan: Record<string, unknown>, ballX = 450, socket?: string) =>
-    mkDef({
-      build: [floor, part('fan', 'fan', { x: 300, y: 640, ...fan }, socket)],
-      start: { params: { x: ballX, y: 666, jitter: false } },
-      ...(socket ? { sockets: [{ id: socket, accepts: ['fan'] }] } : {}),
-    });
-  /** The ball's x drift after `steps` steps from release. */
-  const drift = (def: LevelDef, placement: Record<string, { part: string; variant?: string }> = {}, steps = 12): number => {
-    const w = new WorkshopWorld(Matter, def, placement);
-    w.release();
-    for (let i = 0; i < steps; i++) w.step();
-    const ball = w.handle('std').bodies.ball;
-    const x0 = (def.start.part.params as { x: number }).x;
-    w.destroy();
-    return ball.position.x - x0;
-  };
-
-  it('[parts-fan AC-01] fan: registered; the body is the static housing at (x, y); the air box starts at its front edge in the blow direction', () => {
-    expect(partFactory('fan')).toBe(fanFactory);
-    const w = new WorkshopWorld(Matter, fanDef({}), {});
-    const body = w.handle('fan').bodies.fan;
-    expect([body.position.x, body.position.y, body.isStatic, body.label]).toEqual([300, 640, true, 'fan']);
-    const p = fanFactory.params.parse({ x: 300, y: 640 });
-    expect(fanAirBox(p, 1)).toEqual({ x0: 300 + FAN.body.w / 2, x1: 300 + FAN.body.w / 2 + FAN.reach, y0: 615 - FAN.halfHeight, y1: 615 + FAN.halfHeight });
-    expect(fanAirBox(p, -1)).toEqual({ x0: 300 - FAN.body.w / 2 - FAN.reach, x1: 300 - FAN.body.w / 2, y0: 615 - FAN.halfHeight, y1: 615 + FAN.halfHeight });
-    w.destroy();
-  });
-
-  it('[parts-fan AC-02] fan: pushes a ball inside its air box sideways (stronger with strength), the variant or flip sets the side; a ball outside is untouched', () => {
-    const still = drift(mkDef({ build: [floor], start: { params: { x: 450, y: 666, jitter: false } } }));
-    expect(Math.abs(still)).toBeLessThan(0.5);
-    // Unflipped, the fan blows left (the art faces left): a fan right of the ball pushes it left.
-    expect(drift(fanDef({ x: 600 }))).toBeLessThan(-5);
-    const right = drift(fanDef({ flip: true }));
-    expect(right).toBeGreaterThan(5);
-    expect(drift(fanDef({ flip: true, strength: 2 * FAN.strength }))).toBeGreaterThan(right * 1.5);
-    // A socketed fan takes its side from the variant, over the param.
-    expect(drift(fanDef({}, 450, 'F'), { F: { part: 'fan', variant: 'right' } })).toBeCloseTo(right, 6);
-    expect(drift(fanDef({ flip: true }, 450, 'F'), { F: { part: 'fan', variant: 'left' } })).toBeLessThan(0.5);
-    // Behind the fan, beyond its reach, or below its band: no push.
-    expect(Math.abs(drift(fanDef({ flip: true }, 150)))).toBeLessThan(0.5);
-    expect(Math.abs(drift(fanDef({ flip: true, reach: 40 })))).toBeLessThan(0.5);
-    expect(Math.abs(drift(fanDef({ flip: true, y: 500 })))).toBeLessThan(0.5);
-    expect(() => new WorkshopWorld(Matter, fanDef({}, 450, 'F'), { F: { part: 'fan', variant: 'up' } })).toThrow(/unknown variant "up"/);
-  });
-
-  for (const n of [14, 15, 16]) {
-    it(`[parts-fan AC-04] L${n}: the official solution wins 50/50 jittered runs (and the unjittered run); every wrong row (the fail plan) fails 0/50`, () => {
-      const def = LEVELS[n];
-      expect(def.build.some((e) => 'part' in e && e.part.kind === 'fan')).toBe(true);
-      for (const sol of def.solutions) {
-        expect(table(def, sol).wins, 'solution').toBe(50);
-        expect(simulate(Matter, def, sol).run.result, 'solution, jitter 0').toBe('win');
-      }
-      expect(def.wrongRows.length).toBeGreaterThan(0);
-      for (const w of def.wrongRows) {
-        const row = table(def, w.placement);
-        expect(row.wins, w.name).toBe(0);
-        expect(Object.keys(row.reasons), w.name).toEqual(['no-goal']);
-      }
-    });
-  }
-
-  it('[parts-fan AC-05] L14-L16 grow in difficulty: more parts to place and more wrong rows; L16 also has a fixed machine fan (the generic part view)', () => {
-    const tray = (n: number) => LEVELS[n].tray.reduce((k, t) => k + t.count, 0);
-    expect([14, 15, 16].map(tray)).toEqual([1, 2, 2]);
-    expect(LEVELS[14].wrongRows.length).toBeLessThan(LEVELS[15].wrongRows.length);
-    expect(LEVELS[16].build.some((e) => 'part' in e && e.part.kind === 'fan' && e.part.socket === undefined)).toBe(true);
   });
 });

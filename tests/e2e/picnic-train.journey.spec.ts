@@ -11,6 +11,7 @@ import {
   readStarCount,
   waitForScene,
   waitForSpokenLine,
+  minTapPx,
 } from './helpers/journey';
 import {
   enterPicnic,
@@ -74,8 +75,8 @@ test.describe('picnic train: map journey', () => {
     ];
     expect(info.passengers.filter((p) => p.visible).length).toBe(info.passengers.length);
     for (const [name, hit] of targets) {
-      expect(hit.width, `${name} width`).toBeGreaterThanOrEqual(64);
-      expect(hit.height, `${name} height`).toBeGreaterThanOrEqual(64);
+      expect(hit.width, `${name} width`).toBeGreaterThanOrEqual(minTapPx());
+      expect(hit.height, `${name} height`).toBeGreaterThanOrEqual(minTapPx());
       expect(hit.x, `${name} left`).toBeGreaterThanOrEqual(0);
       expect(hit.y, `${name} top`).toBeGreaterThanOrEqual(0);
       expect(hit.x + hit.width, `${name} right`).toBeLessThanOrEqual(viewport.width);
@@ -94,8 +95,8 @@ test.describe('picnic train: map journey', () => {
     const viewport = page.viewportSize()!;
     expect(info.task).toBe('load');
     for (const [name, hit] of [['basket', info.basket!.hit], ['go', info.go!.hit]] as Array<[string, PageRect]>) {
-      expect(hit.width, `${name} width`).toBeGreaterThanOrEqual(64);
-      expect(hit.height, `${name} height`).toBeGreaterThanOrEqual(64);
+      expect(hit.width, `${name} width`).toBeGreaterThanOrEqual(minTapPx());
+      expect(hit.height, `${name} height`).toBeGreaterThanOrEqual(minTapPx());
       expect(hit.x).toBeGreaterThanOrEqual(0);
       expect(hit.y).toBeGreaterThanOrEqual(0);
       expect(hit.x + hit.width).toBeLessThanOrEqual(viewport.width);
@@ -106,7 +107,7 @@ test.describe('picnic train: map journey', () => {
     expect(after!.loaded).toBe(1);
     expect(after!.cargoHits).toHaveLength(1);
     const cargo = after!.cargoHits[0];
-    expect(cargo.width).toBeGreaterThanOrEqual(64);
+    expect(cargo.width).toBeGreaterThanOrEqual(minTapPx());
     expect(cargo.x + cargo.width).toBeLessThanOrEqual(viewport.width);
   });
 });
@@ -435,7 +436,7 @@ test.describe('picnic train: age-5 stretch (L9-L10)', () => {
     expect(full.cargoHits).toHaveLength(20);
     const overlaps = (a: PageRect, b: PageRect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
     for (const r of full.cargoHits) {
-      expect(r.width).toBeGreaterThanOrEqual(64 - 0.5);
+      expect(r.width).toBeGreaterThanOrEqual(minTapPx() - 0.5);
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.y).toBeGreaterThanOrEqual(0);
       expect(r.x + r.width).toBeLessThanOrEqual(vp.width + 0.5);

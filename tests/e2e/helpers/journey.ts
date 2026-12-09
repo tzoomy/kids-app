@@ -1,7 +1,7 @@
 // Shared Playwright helpers for real-tap journeys (docs/PROCESS.md section 4).
 // Not a test file: Playwright only runs *.spec.ts / *.test.ts, so this folder is never collected.
 // Hooks are used only to READ state (hit rectangles, round info, speech log) or to seed it.
-import type { Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import type { SortingInfo } from '../../../src/games/sorting/types';
 import type { WordTrainInfo } from '../../../src/games/wordTrain/wordTrainTypes';
 import type { ShadowInfo } from '../../../src/games/hiding/shadowTypes';
@@ -15,6 +15,11 @@ import type { NumberBridgeInfo } from '../../../src/games/numberBridge/numberBri
 import type { SeedFlowerInfo } from '../../../src/games/seedFlower/seedFlowerTypes';
 import type { HabitatInfo } from '../../../src/games/habitat/types';
 import type { WardrobeInfo, WardrobeSeed } from '../../../src/games/wardrobe/wardrobeTypes';
+
+/** Smallest tap target in CSS px: 64, but 44 on the Fold cover in landscape (a phone), as in the *.landscape-phone specs. */
+export function minTapPx(): number {
+  return test.info().project.name === 'fold-cover-landscape' ? 44 : 64;
+}
 
 export type { SortingInfo, WordTrainInfo, ShadowInfo, PotionInfo, SinkFloatInfo, MagnetInfo, LetterMonsterInfo, BalloonInfo, NumberBridgeInfo, SeedFlowerInfo, HabitatInfo, SuitcaseInfo, WardrobeInfo, WardrobeSeed };
 
@@ -386,22 +391,22 @@ export async function tapGamesDoor(page: Page): Promise<void> {
 }
 
 /**
- * From the games room (map): egg button -> workshop hub -> its home button -> profile select -> real tap on `profile`
- * -> the new profile's workshop hub. Call `tapGamesDoor` afterwards to get back into the games room.
+ * From the games room (map): home button -> workshop hub -> system Back (the workshop draws no home button) -> profile select -> real tap
+ * on `profile` -> the new profile's workshop hub. Call `tapGamesDoor` afterwards to get back into the games room.
  */
 export async function switchProfileByTap(page: Page, profile: ProfileTestId): Promise<void> {
   await tapTestId(page, 'mystery-egg-btn');
   await waitForScene(page, 'MysteryEggScene');
   const deadline = Date.now() + 40_000;
   for (;;) {
-    const i = (await hubInfo(page)) as (HubDoorInfo & { rects: { backBtn?: PageRect } }) | null;
+    const i = await hubInfo(page);
     if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'intro' && i.rects.skipBtn) {
       await page.mouse.click(i.rects.skipBtn.x + i.rects.skipBtn.width / 2, i.rects.skipBtn.y + i.rects.skipBtn.height / 2);
-    } else if (i?.scene === 'MysteryEggScene' && i.phase === 'map' && i.rects.backBtn) {
-      await page.mouse.click(i.rects.backBtn.x + i.rects.backBtn.width / 2, i.rects.backBtn.y + i.rects.backBtn.height / 2);
+    } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && i.rects.gamesDoor) {
+      await page.goBack();
       break;
     }
-    if (Date.now() > deadline) throw new Error(`the hub home button never became tappable; last info: ${JSON.stringify(i)}`);
+    if (Date.now() > deadline) throw new Error(`the workshop never became interactive; last info: ${JSON.stringify(i)}`);
     await page.waitForTimeout(100);
   }
   await page.locator(`[data-testid="${profile}"]`).click();

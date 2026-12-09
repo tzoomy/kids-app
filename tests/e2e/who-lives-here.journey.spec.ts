@@ -119,8 +119,10 @@ test.describe('who lives here: map, picker and journey', () => {
     for (let i = 0; i < cardIds.length - 1; i++) {
       const a = boxes[cardIds[i]];
       const b = boxes[cardIds[i + 1]];
-      if (landscape) expect(a.x, `${cardIds[i]} should be to the right of ${cardIds[i + 1]}`).toBeGreaterThan(b.x);
-      else expect(a.y, `${cardIds[i]} should be above ${cardIds[i + 1]}`).toBeLessThan(b.y);
+      // A near-square screen wraps the trail into rows (#228): there the next card may start the row below instead.
+      const nextRow = vp.width < vp.height * 1.3 && b.y >= a.y + a.height;
+      if (landscape && !nextRow) expect(a.x, `${cardIds[i]} should be to the right of ${cardIds[i + 1]}`).toBeGreaterThan(b.x);
+      else if (!landscape) expect(a.y, `${cardIds[i]} should be above ${cardIds[i + 1]}`).toBeLessThan(b.y);
     }
     // No two targets overlap (all registry cards and the close button).
     for (let i = 0; i < ids.length; i++) {

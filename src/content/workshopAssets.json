@@ -448,23 +448,5 @@
     "kind": "webp",
     "w": 120,
     "h": 40
-  },
-  "ws-fan": {
-    "path": "art/mystery-egg/ws-fan.webp",
-    "kind": "webp",
-    "w": 98,
-    "h": 160
-  },
-  "ws-fan-body": {
-    "path": "art/mystery-egg/ws-fan-body.webp",
-    "kind": "webp",
-    "w": 98,
-    "h": 160
-  },
-  "ws-fan-blades": {
-    "path": "art/mystery-egg/ws-fan-blades.webp",
-    "kind": "webp",
-    "w": 80,
-    "h": 80
   }
 }

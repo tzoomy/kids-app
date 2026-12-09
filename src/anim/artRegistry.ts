@@ -100,9 +100,9 @@ export function flowerArtKey(name: string): string | undefined {
   return keyForUrl(`art/flowers/${name}.webp`) ?? keyForUrl(`art/flowers/${name}.svg`);
 }
 
-/** Map building art (`art/buildings/<world-id>.svg`); the procedural building is the fallback. */
+/** Map building art (`art/buildings/<world-id>.webp`, style A); the procedural building is the fallback. */
 export function buildingArtKey(worldId: string): string | undefined {
-  return keyForUrl(`art/buildings/${worldId}.svg`);
+  return keyForUrl(`art/buildings/${worldId}.webp`) ?? keyForUrl(`art/buildings/${worldId}.svg`);
 }
 
 /** Travel Suitcase items are image-model WebPs; the SVG lookup stays as a fallback. */

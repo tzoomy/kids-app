@@ -304,12 +304,31 @@ export class MemoryScene extends Phaser.Scene {
     this.drag = null;
   }
 
+  /**
+   * Right edge of the DOM top bar beside the kit back button (the star pill, plus the time chips when they show), in game px
+   * from the canvas's left edge. Undefined when there is no measurable DOM bar (hidden, not built yet, or no DOM).
+   */
+  private measuredHudRight(box: DOMRect, cssScale: number): number | undefined {
+    if (!(cssScale > 0) || typeof document === 'undefined') return undefined;
+    const rects = [document.querySelector<HTMLElement>('.shell-top-bar.is-kit')?.getBoundingClientRect(), this.context.shell.starPillRect?.()];
+    const edges = rects.filter((r): r is DOMRect => !!r && r.width > 0 && r.height > 0).map((r) => r.right);
+    if (edges.length === 0) return undefined;
+    return (Math.max(...edges) - box.left) / cssScale;
+  }
+
   private layoutPicker(): void {
     this.clearPicker();
     // Canvas CSS scale, computed like the kit overlay's --kit-back-reach (chromeKitOverlay syncCanvasInset).
     const box = this.game.canvas.getBoundingClientRect();
     const cssScale = box.width > 0 && this.scale.width > 0 ? box.width / this.scale.width : 1;
-    const chrome = computePickerChrome(this.scale.width, this.scale.height, sceneKitPlacement(this), this.context.isTimeEarningEnabled(), cssScale);
+    const chrome = computePickerChrome(
+      this.scale.width,
+      this.scale.height,
+      sceneKitPlacement(this),
+      this.context.isTimeEarningEnabled(),
+      cssScale,
+      this.measuredHudRight(box, cssScale),
+    );
     this.pickerChrome = chrome;
     const layer = this.add.container(0, 0).setDepth(DEPTH.ui);
     this.pickerLayer = layer;
@@ -816,6 +835,8 @@ export class MemoryScene extends Phaser.Scene {
     state.stars++;
     this.context.store.persist();
     this.context.shell.updateRestaurantChrome({ starCount: state.stars });
+    // The star pill may have gained a digit: re-reserve the picker row after it.
+    if (this.phase === 'picker') this.layoutPicker();
     const juice = Juice.for(this);
     juice.burst('confetti', this.scale.width / 2, this.scale.height * 0.4);
     juice.burst('star', this.scale.width / 2, this.scale.height * 0.4);

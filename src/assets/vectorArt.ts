@@ -419,10 +419,12 @@ export const ANIMAL_KINDS = Object.keys(ANIMAL_BODY_COLORS);
 
 /** Distinct building / landmark per world, same outline style. */
 export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: boolean, size = 200): Phaser.GameObjects.Container {
-  // Registered SVG building art (open buildings only; the lock overlay stays procedural).
+  // Registered building art (open buildings only; the lock overlay stays procedural). The 300x300 art has its ground line at
+  // y = 262, so its origin is the bottom of the house: the ground sits at the bottom of the size x size box.
   const artKey = locked ? undefined : buildingArtKey(worldId);
   if (artKey && scene.textures.exists(artKey)) {
-    const art = scene.make.image({ key: artKey, x: 0, y: 0, add: false });
+    const art = scene.make.image({ key: artKey, x: 0, y: size / 2, add: false });
+    art.setOrigin(0.5, 262 / 300);
     art.setDisplaySize(size * 1.5, size * 1.5);
     const box = scene.add.container(0, 0, [art]);
     box.setSize(size, size);
@@ -512,7 +514,7 @@ export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: 
         break;
       }
       case 'science-world': {
-        // Fallback for public/art/buildings/science-world.svg: lab house, porthole, green flask.
+        // Fallback for the science-world building art (public/art/buildings/science-world.webp): lab house, porthole, green flask.
         house(0x6c8cff, 0xfff6e0);
         g.fillStyle(0x9ad8ff, 1);
         g.fillCircle(-w * 0.3, h * 0.36, 16);

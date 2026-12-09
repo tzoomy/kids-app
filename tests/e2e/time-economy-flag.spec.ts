@@ -32,7 +32,8 @@ test.describe('time economy flag', () => {
     await expect(page.locator(BALANCE)).toHaveCount(0);
 
     await enterHomeByTap(page, 'profile-a', { timeEconomy: false });
-    await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible();
+    // Attached, not visible: a fresh profile's first-visit intro hides the bar while its slides show.
+    await expect(page.locator('[data-testid="home-chrome"]')).toBeAttached();
     await expect(page.locator(BALANCE)).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('⏳');
 
@@ -92,7 +93,8 @@ test.describe('time economy flag', () => {
     await expect(page.locator('[data-testid="profile-a"]')).toContainText('⏳');
 
     await enterHomeByTap(page, 'profile-a', { timeEconomy: true });
-    await expect(page.locator(BALANCE)).toBeVisible();
+    // Attached, not visible: the first-visit intro hides the home bar while its slides show.
+    await expect(page.locator(BALANCE)).toBeAttached();
 
     await enterWorldByTap(page, 'profile-a', 'leisure-corner', 'leisure-colouring', {
       timeEconomy: true,

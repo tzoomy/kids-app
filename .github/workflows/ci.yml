@@ -7,7 +7,8 @@ name: CI
 #   - safe defaults: an unusable diff base runs the full unit suite (scripts/unit-tests-mode.mjs) and the
 #     full e2e suite, each with a ::warning::; an unmapped changed path also selects the full e2e suite.
 #   - draft PRs: test-and-build only; e2e is skipped (the `e2e` check is green) until ready_for_review.
-#   - e2e runs as 4 shards (e2e-shard) plus one `e2e` job that merges their reports and is the single
+#   - e2e runs as 4 shards (e2e-shard, project landscape-1280x800) and one Fold-devices job (e2e-fold,
+#     the fold-* projects; report-only for now: continue-on-error, not part of the gate), plus one `e2e` job that merges their reports and is the single
 #     check to require (green when nothing is selected). Playwright retries once in CI and the merged
 #     report lists flaky tests.
 #   - push to main: deploy follows build + related unit tests; e2e runs in separate jobs that
@@ -106,7 +107,17 @@ jobs:
           path: dist/
           retention-days: 14
 
-  # e2e is select -> e2e-shard (x4) -> e2e, all separate from test-and-build, so a push to main deploys
+      # The Pages artifact is uploaded here, in the job `deploy` needs, not in `deploy` itself: deploy-pages looks it up by
+      # name and that listing can lag a same-job upload (actions/deploy-pages#451, "No artifacts named github-pages"), and
+      # a re-run of a failed deploy would upload a second copy ("Artifact count is 2"). Uploading an artifact needs no
+      # extra token permission.
+      - name: Upload Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+  # e2e is select -> e2e-shard (x4) + e2e-fold -> e2e, all separate from test-and-build, so a push to main deploys
   # without waiting for (or being blocked by) e2e.
   select:
     runs-on: ubuntu-latest
@@ -198,7 +209,7 @@ jobs:
           # A shard that gets zero tests of a small selection exits 0 (no --pass-with-no-tests, so a
           # selection with no tests at all still fails).
           # shellcheck disable=SC2086
-          npx playwright test $E2E_SPECS --shard="$SHARD/4"
+          npx playwright test $E2E_SPECS --project=landscape-1280x800 --shard="$SHARD/4"
 
       - name: Upload blob report
         if: always()
@@ -218,11 +229,65 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # The Galaxy Z Fold projects (playwright.config.ts): their fixed layout/smoke set runs on every e2e run, whatever specs the
+  # change selected, so a world-only change cannot skip them.
+  e2e-fold:
+    name: e2e Fold devices
+    needs: select
+    if: needs.select.outputs.run == 'true'
+    # report-only until the layout lane lands
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read Playwright version
+        id: pw
+        run: echo "version=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/@playwright/test/package.json','utf8')).version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.pw.outputs.version }}
+
+      - name: Install Playwright browsers and OS deps
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Playwright OS deps (browsers restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Layout and smoke tests on the Fold screens (builds + previews internally)
+        env:
+          PW_SHARDED: '1'
+        # No failure limit: the set is small and fixed, so every broken screen is listed.
+        run: npx playwright test --project='fold-*' --max-failures=0
+
+      - name: Upload blob report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-fold
+          path: blob-report/
+          retention-days: 3
+          if-no-files-found: ignore
+
   # The single e2e check to require. Green when e2e was not needed (draft PR or no affected specs);
   # otherwise merges the shard reports (even after a failure) and fails unless every shard passed.
   e2e:
     name: e2e
-    needs: [select, e2e-shard]
+    needs: [select, e2e-shard, e2e-fold]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -282,19 +347,16 @@ jobs:
         # Reports flaky tests (passed only on retry) as warnings and in the job summary; never fails.
         run: node scripts/e2e-flaky-summary.mjs playwright-report/results.json
 
+      # e2e-fold is needed only so its blob report is merged above; its result does not gate this check (report-only).
       - name: Fail unless every shard passed
         if: always() && needs.select.outputs.run == 'true' && needs.e2e-shard.result != 'success'
         run: |
           echo "::error::e2e shards result: ${{ needs.e2e-shard.result }}."
           exit 1
 
-  # Prepared for later: publishes dist/ to GitHub Pages after a push to main.
-  # The owner (Maor) must first switch the repository's Pages source from
-  # "Deploy from a branch" to "GitHub Actions" in repo Settings > Pages.
-  # Until that switch happens, this job's deployment has no effect and the
-  # live site at https://tzoomy.github.io/kids-app/ keeps serving the root
-  # prototype (index.html/app.js/style.css) from the main branch.
-  # Depends on build + related unit tests only; e2e never blocks deploy.
+  # Publishes the Pages artifact that test-and-build uploaded, after a push to main. Only deploy-pages runs here, so
+  # "Re-run failed jobs" on a failed deploy is safe (no second upload). Depends on build + related unit tests only;
+  # e2e never blocks deploy.
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test-and-build
@@ -306,24 +368,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist/
-
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

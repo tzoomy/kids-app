@@ -5,11 +5,17 @@ import crypto from 'node:crypto';
 import { enumerateGameVoiceLines } from '../helpers/gameVoiceLines';
 import { loadAudioManifest } from '@/content/loadContent';
 import textHashes from '@/content/audio-text-hashes.json';
+import voiceOverrides from '../../scripts/tts/voice-overrides.json';
 
 // scripts/tts/game-lines.json is the render list generate_voice.py uses for game lines. It must match what the
 // games actually request. After a copy edit run: UPDATE_GAME_LINES=1 npx vitest run tests/unit/gameVoiceLines.test.ts
 const FILE = path.resolve(__dirname, '../../scripts/tts/game-lines.json');
 const PREFIX = 'gemini-3.8-flash-tts|Leda|warm, cheerful, slow and clear, speaking to a 2 to 5 year old|';
+// Same lookup as hash_prefix() in generate_voice.py: scripts/tts/voice-overrides.json beats the flash/Leda default.
+const prefixFor = (id: string) => {
+  const o = voiceOverrides.overrides.find((x) => (x.ids ?? []).includes(id));
+  return o ? `${o.model}|${o.voice}|${o.style ?? ''}|` : PREFIX;
+};
 
 describe('game voice lines', () => {
   const { lines, conflicts } = enumerateGameVoiceLines();
@@ -26,7 +32,7 @@ describe('game voice lines', () => {
     const hashes = textHashes as Record<string, string>;
     for (const l of lines) {
       if (!manifest[l.id]) continue;
-      const want = crypto.createHash('sha1').update(PREFIX + l.text, 'utf8').digest('hex').slice(0, 12);
+      const want = crypto.createHash('sha1').update(prefixFor(l.id) + l.text, 'utf8').digest('hex').slice(0, 12);
       expect(hashes[l.id], l.id).toBe(want);
     }
   });

@@ -15,6 +15,8 @@ import { worldEntry, type WorldEntry } from '../ui/picker/trailModel';
 import { stationsForActiveProfile, worldPickerOptions } from './worldTrail';
 import { HOME_SCENE } from '../game/homeRoutes';
 import { coverRect, GAMES_ROOM_BG, gamesRoomBgUrl } from './gamesRoomBackdrop';
+import { loadWardrobeState } from '../core/wardrobe/store';
+import { BLOOM_SIZE, bloomCount, bloomPlacements, ISLAND_BG } from './islandBlooms';
 import { LEISURE_PENDING_RETURN, pendingReturnForLaunch, setPendingWorldReturn, takePendingWorldReturn } from './pendingWorldReturn';
 
 type WorldDef = AppContext['content']['worlds']['worlds'][number];
@@ -40,19 +42,28 @@ export class MapScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // A missing or failed picture just leaves the texture absent: create() then draws the vector backdrop.
-    if (!this.textures.exists(GAMES_ROOM_BG.id)) this.load.image(GAMES_ROOM_BG.id, gamesRoomBgUrl());
+    // Backdrop fallback (AC-24): the island (queued at boot from ART_MANIFEST), else the old wooden room,
+    // else create() draws the vector backdrop.
+    if (!this.textures.exists(ISLAND_BG.key) && !this.textures.exists(GAMES_ROOM_BG.id)) {
+      this.load.image(GAMES_ROOM_BG.id, gamesRoomBgUrl());
+    }
   }
 
   create(): void {
     setAppScreen('map');
     const context = this.game.registry.get('appContext') as AppContext;
     const { worlds } = context.content.worlds;
-    if (this.textures.exists(GAMES_ROOM_BG.id)) {
+    const bgKey = this.textures.exists(ISLAND_BG.key) ? ISLAND_BG.key : GAMES_ROOM_BG.id;
+    if (this.textures.exists(bgKey)) {
       const r = coverRect(this.scale.width, this.scale.height);
-      this.add.image(r.x, r.y, GAMES_ROOM_BG.id).setOrigin(0, 0).setScale(r.scale).setDepth(-20);
+      this.add.image(r.x, r.y, bgKey).setOrigin(0, 0).setScale(r.scale).setDepth(-20);
     } else {
       paintMapBackdrop(this);
+    }
+    // Simple island (AC-24): one static flower sticker per distinct learning game played; read-only, no minutes.
+    const blooms = bloomCount(loadWardrobeState(window.localStorage, context.requireProfileId()));
+    for (const b of bloomPlacements(this.scale.width, this.scale.height, blooms)) {
+      if (this.textures.exists(b.key)) this.add.image(b.x, b.y, b.key).setDisplaySize(BLOOM_SIZE, BLOOM_SIZE).setDepth(-10);
     }
 
     const cx = this.scale.width / 2;
@@ -60,7 +71,13 @@ export class MapScene extends Phaser.Scene {
     const portrait = this.scale.height > this.scale.width;
     // 7 or more worlds: four columns in landscape (two rows); portrait keeps three columns (three rows).
     const cols = Math.min(!portrait && worlds.length > 6 ? 4 : 3, worlds.length);
-    const spacingX = Math.min(portrait ? 210 : 280, this.scale.width / (cols + (portrait ? 0.85 : 0.4)));
+    // Keep the grid's right edge (building half-width 90) clear of the DOM egg button (.shell-egg-btn: right max(2.5vmin),
+    // width max(96 CSS px, 15vmin)): its left edge in game px, with 10 px to spare. Near-square screens reach furthest in.
+    // 10 (not more) keeps the bloom pair at x 625/655 between columns 1 and 2 of row two.
+    const vmin = Math.min(this.scale.width, this.scale.height);
+    const eggLeft = this.scale.width - 0.025 * vmin - Math.max(96 * (this.scale.displayScale?.x || 1), 0.15 * vmin);
+    const spacingEgg = cols > 1 ? (2 * (eggLeft - 10 - 90 - cx)) / (cols - 1) : Infinity;
+    const spacingX = Math.min(portrait ? 210 : 280, this.scale.width / (cols + (portrait ? 0.85 : 0.4)), portrait ? Infinity : spacingEgg);
     const spacingY = Math.min(portrait ? 230 : 250, this.scale.height * (portrait ? 0.3 : 0.36));
     const rows = Math.ceil(worlds.length / cols);
     const startX = cx - ((cols - 1) * spacingX) / 2;

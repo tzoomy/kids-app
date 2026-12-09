@@ -2,6 +2,7 @@
 // read hook only; ?e2e=1 hooks read state or seed progress. Kept apart from game-shell.journey.spec.ts on purpose.
 import { test, expect, type Page } from '@playwright/test';
 import type { MysteryEggInfo } from '../../src/games/mysteryEgg/types';
+import { baseSizeFor } from '../../src/game/baseSize';
 import { NEST, WORLDS } from '../../src/games/mysteryEgg/worlds';
 import { enterMapByTap, getGameSize, tapTestId, waitForScene } from './helpers/journey';
 
@@ -49,60 +50,50 @@ function boardToPage(i: MysteryEggInfo, p: { x: number; y: number }): { x: numbe
   return { x: r.x + r.width / 2 + (p.x - ws.hit.x) * k, y: r.y + r.height / 2 + (p.y - ws.hit.y) * k };
 }
 
-const TABLETS = [
-  { width: 1280, height: 800 },
-  { width: 1334, height: 800 },
-  { width: 1280, height: 853 },
+// Each screen runs in one project; `game` is the expected game size where it differs from the screen (below 1280x800).
+const TABLETS: { width: number; height: number; project: string; game?: { width: number; height: number } }[] = [
+  { width: 1280, height: 800, project: LANDSCAPE },
+  { width: 1334, height: 800, project: LANDSCAPE },
+  { width: 1280, height: 853, project: LANDSCAPE },
+  { width: 832, height: 750, project: 'fold-inner-832', game: { width: 1280, height: 1154 } },
+  { width: 1024, height: 923, project: 'fold-inner-1024', game: { width: 1280, height: 1154 } },
+  { width: 915, height: 412, project: 'fold-cover-landscape', game: { width: 1777, height: 800 } },
 ];
 
 test.describe('game-shell review nits', () => {
-  test('[AC-28] @single-orientation the back button is re-placed when the window is resized: at least 96 CSS px and inside the viewport, across 16:10 -> 4:3 -> 16:10', async ({ page }, testInfo) => {
+  test('[AC-28] @single-orientation the map is re-fitted when the window is resized: the Workshop tile stays on screen, tappable and the home screen draws no home button, across 16:10 -> 4:3 -> 16:10', async ({ page }, testInfo) => {
     if (testInfo.project.name !== LANDSCAPE) test.skip();
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1280, height: 800 });
     await openMapByTap(page);
 
-    const backIsRight = async (viewport: { width: number; height: number }, label: string): Promise<void> => {
+    const tileIsRight = async (viewport: { width: number; height: number }, label: string): Promise<void> => {
       await page.setViewportSize(viewport);
       await expect
         .poll(
           async () => {
-            const back = (await info(page))?.rects.backBtn as Rect | undefined;
-            if (!back) return 'no back button';
+            const i = await info(page);
+            if (i?.rects.backBtn) return 'a home button is drawn';
+            const tile = i?.rects['world-workshop'] as Rect | undefined;
+            if (!tile) return 'no Workshop tile';
             const ok =
-              back.width >= MIN_TAP_PX - 0.5 &&
-              back.height >= MIN_TAP_PX - 0.5 &&
-              back.x >= 0 &&
-              back.y >= 0 &&
-              back.x + back.width <= viewport.width &&
-              back.y + back.height <= viewport.height;
-            return ok ? 'ok' : `${Math.round(back.width)}x${Math.round(back.height)} at (${Math.round(back.x)}, ${Math.round(back.y)})`;
+              tile.width >= MIN_TAP_PX - 0.5 &&
+              tile.height >= MIN_TAP_PX - 0.5 &&
+              tile.x >= 0 &&
+              tile.y >= 0 &&
+              tile.x + tile.width <= viewport.width &&
+              tile.y + tile.height <= viewport.height;
+            return ok ? 'ok' : `${Math.round(tile.width)}x${Math.round(tile.height)} at (${Math.round(tile.x)}, ${Math.round(tile.y)})`;
           },
-          { message: `${label}: back button size and place`, timeout: 10_000 },
+          { message: `${label}: Workshop tile size and place`, timeout: 10_000 },
         )
         .toBe('ok');
     };
-    await backIsRight({ width: 1280, height: 800 }, 'landscape at start');
-    await backIsRight({ width: 1024, height: 768 }, 'after resizing to 4:3');
-    await backIsRight({ width: 1280, height: 800 }, 'after resizing back');
-    // The re-placed button still works: a real tap leaves the map. (The browser may still be settling the canvas after the
-    // viewport change: tap once the button's rectangle has stopped moving.)
-    // (A re-placed button is reported again one frame after it was made, so a missing rectangle only means "not settled yet".)
-    let prev: Rect | undefined;
-    let stable = 0;
-    await expect
-      .poll(
-        async () => {
-          const now = (await info(page))?.rects.backBtn as Rect | undefined;
-          stable = now && prev && now.x === prev.x && now.y === prev.y && now.width === prev.width && now.height === prev.height ? stable + 1 : 0;
-          prev = now;
-          return stable >= 3;
-        },
-        { message: 'the back button never settled', timeout: 10_000, intervals: [100] },
-      )
-      .toBe(true);
-    const back = prev as Rect;
-    await page.mouse.click(back.x + back.width / 2, back.y + back.height / 2);
+    await tileIsRight({ width: 1280, height: 800 }, 'landscape at start');
+    await tileIsRight({ width: 1024, height: 768 }, 'after resizing to 4:3');
+    await tileIsRight({ width: 1280, height: 800 }, 'after resizing back');
+    // The system Back still leaves the map to the profile select after the resizes (the scene's Back entry survives a re-fit).
+    await page.goBack();
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
   });
 
@@ -137,22 +128,24 @@ test.describe('game-shell review nits', () => {
     expect(after?.map?.nestTaps).toBe(1);
   });
 
-  for (const size of TABLETS) {
+  for (const { project, game, ...size } of TABLETS) {
     const label = `${size.width}x${size.height}`;
-    test(`[AC-33] @single-orientation at ${label} the game has the screen's size, the canvas fills it with no bands, and the map's back button and the Workshop tile are on screen`, async ({ page }, testInfo) => {
-      if (testInfo.project.name !== LANDSCAPE) test.skip();
+    test(`[AC-33] @single-orientation at ${label} the game has the screen's size, the canvas fills it with no bands, and the Workshop tile is on screen, with no home button on the map`, async ({ page }, testInfo) => {
+      if (testInfo.project.name !== project) test.skip();
       test.setTimeout(90_000);
-      await page.setViewportSize(size);
+      // A Fold project keeps its own viewport: setViewportSize would also reset its stale `screen`.
+      if (project === LANDSCAPE) await page.setViewportSize(size);
       await openMapByTap(page);
-      expect(await getGameSize(page), 'game size').toEqual(size);
+      expect(await getGameSize(page), 'game size').toEqual(game ?? size);
       await expect
         .poll(async () => {
           const box = await page.locator('#game-root canvas').boundingBox();
           return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null;
         }, { message: 'the canvas box fills the viewport', timeout: 10_000 })
         .toEqual([0, 0, size.width, size.height]);
-      const settled = await waitInfo(page, (i) => Boolean(i.rects.backBtn && i.rects['world-workshop']), 'the map never settled');
-      for (const target of ['backBtn', 'world-workshop'] as const) {
+      const settled = await waitInfo(page, (i) => Boolean(i.rects['world-workshop']), 'the map never settled');
+      expect(settled.rects).not.toHaveProperty('backBtn');
+      for (const target of ['world-workshop'] as const) {
         const r = settled.rects[target] as Rect;
         expect(r.x, target).toBeGreaterThanOrEqual(0);
         expect(r.y, target).toBeGreaterThanOrEqual(0);
@@ -162,9 +155,49 @@ test.describe('game-shell review nits', () => {
     });
   }
 
-  test('[AC-33] @single-orientation held upright the rotate cover is shown over a landscape game', async ({ page }, testInfo) => {
+  // A foldable's inner display: the window is near-square but `screen` is stale and wide (about 1867x800).
+  for (const viewport of [{ width: 1024, height: 923 }, { width: 832, height: 750 }]) {
+    const label = `${viewport.width}x${viewport.height}`;
+    test.describe(`stale screen, window ${label}`, () => {
+      test.use({ viewport, screen: { width: 1867, height: 800 } });
+      test(`[AC-33] @single-orientation the game is sized from the ${label} window, not the wide screen, and the canvas fills the window`, async ({ page }, testInfo) => {
+        if (testInfo.project.name !== LANDSCAPE) test.skip();
+        test.setTimeout(90_000);
+        await enterMapByTap(page, 'profile-a');
+        expect(await getGameSize(page), 'game size').toEqual(baseSizeFor(viewport.width, viewport.height));
+        await expect
+          .poll(async () => {
+            const box = await page.locator('#game-root canvas').boundingBox();
+            return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null;
+          }, { message: 'the canvas box fills the window', timeout: 10_000 })
+          .toEqual([0, 0, viewport.width, viewport.height]);
+      });
+    });
+  }
+
+  test('[AC-33] @single-orientation a window resize re-sizes the game and restarts the games room at the new size', async ({ page }, testInfo) => {
     if (testInfo.project.name !== LANDSCAPE) test.skip();
-    await page.setViewportSize({ width: 800, height: 1280 });
+    test.setTimeout(90_000);
+    await enterMapByTap(page, 'profile-a');
+    expect(await getGameSize(page), 'boot size').toEqual(baseSizeFor(1280, 800));
+    // MapScene.create() sets the flag again: it only turns true if the scene really restarted.
+    await page.evaluate(() => { (window as unknown as { __GAME_READY__: boolean }).__GAME_READY__ = false; });
+    await page.setViewportSize({ width: 1024, height: 923 });
+    await expect.poll(() => getGameSize(page), { message: 'the game follows the resize', timeout: 10_000 }).toEqual(baseSizeFor(1024, 923));
+    await page.waitForFunction(() => (window as unknown as { __GAME_READY__?: boolean }).__GAME_READY__ === true, undefined, { timeout: 10_000 });
+    await waitForScene(page, 'MapScene');
+    await expect
+      .poll(async () => {
+        const box = await page.locator('#game-root canvas').boundingBox();
+        return box ? [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] : null;
+      }, { message: 'the canvas box fills the resized window', timeout: 10_000 })
+      .toEqual([0, 0, 1024, 923]);
+  });
+
+  test('[AC-33] @single-orientation held upright the rotate cover is shown over a landscape game', async ({ page }, testInfo) => {
+    // fold-cover-portrait keeps its own portrait phone viewport.
+    if (testInfo.project.name === LANDSCAPE) await page.setViewportSize({ width: 800, height: 1280 });
+    else if (testInfo.project.name !== 'fold-cover-portrait') test.skip();
     await page.goto('./');
     const cover = await page.evaluate(() => {
       const s = getComputedStyle(document.body, '::after');

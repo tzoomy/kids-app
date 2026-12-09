@@ -1,6 +1,7 @@
 // The scene-only part of a Workshop level config (`decor.scene` in src/content/workshop-levels/lNN.json): what the generic level scene
 // draws (sleeper, tray views, start object art) and the board poses that differ from the drop pose. Never physics. Pure TS, no Phaser.
 import { z } from 'zod';
+import { displaySize } from '../assets';
 import type { LevelDef } from './engine/levelDef';
 import type { TrayPartDef } from './WorkshopScene';
 import type { VoLine } from './voice/voRegistry';
@@ -63,6 +64,13 @@ export function levelSceneConfig(def: LevelDef): LevelSceneConfig {
   if (!parsed.success) throw new Error(`LevelDef ${String(def.id)}: decor.scene is invalid: ${parsed.error.message}`);
   cache.set(def, parsed.data);
   return parsed.data;
+}
+
+/** The board box (px) the asleep sleeper is drawn in: its art's display size times the config's scale, centred on the config's point. */
+export function sleeperBox(def: LevelDef): { x0: number; y0: number; x1: number; y1: number } {
+  const { who, x, y, scale } = levelSceneConfig(def).sleeper;
+  const { w, h } = displaySize(`char-${who}-asleep`);
+  return { x0: x - (w * scale) / 2, y0: y - (h * scale) / 2, x1: x + (w * scale) / 2, y1: y + (h * scale) / 2 };
 }
 
 export function trayViewsOf(def: LevelDef): readonly TrayPartDef[] {

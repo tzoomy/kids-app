@@ -120,6 +120,7 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'prop-bush-tall-front', url: 'art/props/bush-tall-front.webp', width: 490, height: 630 },
   { key: 'hiding-bg-landscape', url: 'art/scenes/hiding/bg-landscape.webp', width: 1600, height: 1000 },
   { key: 'hiding-bg-portrait', url: 'art/scenes/hiding/bg-portrait.webp', width: 1000, height: 1600 },
+  { key: 'bg-games-room-island', url: 'art/scenes/games-room/island.webp', width: 1280, height: 800 },
 
   // Kitchen Orchestra (Creative Studio) — chef, instruments, kitchen scenes
   { key: 'character-chef-body', url: 'art/characters/chef/body.svg', width: 240, height: 240 },
@@ -301,6 +302,9 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   // Language House Game Picker
   { key: 'picker-card-animal-restaurant', url: 'art/ui/picker/card-animal-restaurant.webp', width: 640, height: 800 },
   { key: 'picker-card-kitchen-orchestra', url: 'art/ui/picker/card-kitchen-orchestra.webp', width: 640, height: 800 },
+  { key: 'picker-card-letter-monster', url: 'art/ui/picker/card-letter-monster.webp', width: 640, height: 800 },
+  { key: 'picker-card-travel-suitcase', url: 'art/ui/picker/card-travel-suitcase.webp', width: 640, height: 800 },
+  { key: 'picker-card-word-train', url: 'art/ui/picker/card-word-train.webp', width: 640, height: 800 },
   { key: 'picker-close', url: 'art/ui/picker/close.webp', width: 128, height: 128 },
   { key: 'picker-bg', url: 'art/ui/picker/bg.webp', width: 1600, height: 1000 },
   // Language House — Word Train (docs/specs/word-train.md)
@@ -310,8 +314,14 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   // Number Garden — Number Bridge (docs/specs/number-bridge.md)
   { key: 'prop-bridge-stone', url: 'art/props/bridge-stone.webp', width: 320, height: 224 },
   { key: 'prop-stone-pile', url: 'art/props/stone-pile.webp', width: 420, height: 304 },
-  // Map buildings (SVG art; drawWorldBuilding falls back to procedural art). 270 = 1.5 x the 180 map size.
-  { key: 'building-science-world', url: 'art/buildings/science-world.svg', width: 270, height: 270 },
+  // Map buildings (style A WebP, 300x300 RGBA, ground line y=262; drawWorldBuilding falls back to procedural art for a locked world).
+  { key: 'building-language-house', url: 'art/buildings/language-house.webp', width: 300, height: 300 },
+  { key: 'building-number-garden', url: 'art/buildings/number-garden.webp', width: 300, height: 300 },
+  { key: 'building-nature-lab', url: 'art/buildings/nature-lab.webp', width: 300, height: 300 },
+  { key: 'building-science-world', url: 'art/buildings/science-world.webp', width: 300, height: 300 },
+  { key: 'building-art-studio', url: 'art/buildings/art-studio.webp', width: 300, height: 300 },
+  { key: 'building-memory-world', url: 'art/buildings/memory-world.webp', width: 300, height: 300 },
+  { key: 'building-leisure-corner', url: 'art/buildings/leisure-corner.webp', width: 300, height: 300 },
   // Science World — Magic Magnet (docs/specs/magic-magnet.md)
   { key: 'magnet-magnet', url: 'art/magnet/magnet.webp', width: 256, height: 256 },
   { key: 'magnet-paperclip', url: 'art/magnet/paperclip.webp', width: 256, height: 256 },

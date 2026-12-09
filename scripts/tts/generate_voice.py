@@ -52,6 +52,7 @@ Usage (from the repo root, with GEMINI_API_KEY in the environment):
 from __future__ import annotations
 
 import argparse
+import base64
 import array
 import hashlib
 import json
@@ -73,6 +74,7 @@ MANIFEST = ROOT / "src/content/audio-manifest.json"
 HASHES = ROOT / "src/content/audio-text-hashes.json"
 GAME_LINES = ROOT / "scripts/tts/game-lines.json"
 QUEUE = ROOT / "scripts/tts/fr-queue.json"
+OVERRIDES_FILE = ROOT / "scripts/tts/voice-overrides.json"
 AUDIO_DIR = ROOT / "public/audio"
 RAW_DIR = Path(os.environ.get("VOICE_RAW_DIR", ROOT.parent / "voice-p1" / "raw"))
 REPORT = RAW_DIR.parent / "report.json"
@@ -249,6 +251,8 @@ def unique_stale(lines: list[dict], hashes: dict) -> list[dict]:
     stale: list[dict] = []
     seen_paths: set[str] = set()
     for line in lines:
+        if is_pending(line["id"]):
+            continue
         if not clip_is_current(line, hashes) and line["path"] not in seen_paths:
             seen_paths.add(line["path"])
             stale.append(line)
@@ -381,12 +385,52 @@ def propagate_shared(lines: list[dict], hashes: dict) -> None:
     current = {(l["path"], l["text"]) for l in lines if clip_is_current(l, hashes)}
     for l in lines:
         if (l["path"], l["text"]) in current:
-            hashes[l["id"]] = text_hash(l["text"])
+            hashes[l["id"]] = text_hash(l["text"], l["id"])
 
 
-def text_hash(text: str) -> str:
+def override_for(line_id: str | None) -> dict | None:
+    """The "overrides" entry of voice-overrides.json listing this exact recorded id, else None."""
+    if line_id and OVERRIDES_FILE.exists():
+        data = json.loads(OVERRIDES_FILE.read_text(encoding="utf-8"))
+        for o in data.get("overrides", []):
+            if line_id in o.get("ids", []):
+                return o
+    return None
+
+
+def is_pending(line_id: str) -> bool:
+    """Reserved for another speaker's voice but not recorded yet: never rendered by this script."""
+    if OVERRIDES_FILE.exists():
+        for o in json.loads(OVERRIDES_FILE.read_text(encoding="utf-8")).get("pending", []):
+            if line_id in o.get("ids", []):
+                return True
+    return False
+
+
+def voice_config(line_id: str | None) -> tuple[str, str, str]:
+    """(model, voice, style) for a line: its voice-overrides.json entry, else the flash/Leda default."""
+    o = override_for(line_id)
+    if o:
+        return o["model"], o["voice"], o.get("style", "")
+    return MODEL_ID, VOICE, STYLE
+
+
+def batch_voice(batch: list[dict]) -> tuple[str, str, str]:
+    """Voice of a request batch; batches never mix voices (see make_stale_batches / chunk_lines)."""
+    configs = {voice_config(l["id"]) for l in batch}
+    if len(configs) != 1:
+        raise RuntimeError(f"batch mixes voices: {sorted(configs)}")
+    return configs.pop()
+
+
+def hash_prefix(line_id: str | None) -> str:
+    """model|voice|style| for a line (same lookup as the request: voice-overrides.json, else flash/Leda)."""
+    return "|".join(voice_config(line_id)) + "|"
+
+
+def text_hash(text: str, line_id: str | None = None) -> str:
     """Must match tests/unit/audioStaticFile.test.ts (sha1 of model|voice|style|text, 12 hex chars)."""
-    return hashlib.sha1(f"{MODEL_ID}|{VOICE}|{STYLE}|{text}".encode("utf-8")).hexdigest()[:12]
+    return hashlib.sha1((hash_prefix(line_id) + text).encode("utf-8")).hexdigest()[:12]
 
 
 def load_hashes() -> dict:
@@ -394,7 +438,7 @@ def load_hashes() -> dict:
 
 
 def clip_is_current(line: dict, hashes: dict) -> bool:
-    return (ROOT / "public" / line["path"]).exists() and hashes.get(line["id"]) == text_hash(line["text"])
+    return (ROOT / "public" / line["path"]).exists() and hashes.get(line["id"]) == text_hash(line["text"], line["id"])
 
 
 _QUEUE_PRI: dict[str, int] | None = None
@@ -467,7 +511,7 @@ def chunk_lines(lines: list[dict], size: int = REQUEST_BATCH_MAX) -> list[list[d
         if needs_own_request(line):
             batches.append([line])
             continue
-        if chunk and (chunk[0]["lang"] != line["lang"] or any(similar_lines(line, x) for x in chunk)):
+        if chunk and (chunk[0]["lang"] != line["lang"] or voice_config(chunk[0]["id"]) != voice_config(line["id"]) or any(similar_lines(line, x) for x in chunk)):
             batches.append(chunk)
             chunk = []
         chunk.append(line)
@@ -483,7 +527,7 @@ def make_stale_batches(stale: list[dict], size: int = REQUEST_BATCH_MAX) -> list
     """Batch only lines that still need a clip, in the agreed priority order."""
     groups: dict[tuple[int, str], list[dict]] = defaultdict(list)
     for line in stale:
-        groups[(line_priority(line), line["lang"])].append(line)
+        groups[(line_priority(line), line["lang"], voice_config(line["id"]))].append(line)
     batches: list[list[dict]] = []
     for key in sorted(groups):
         batches.extend(chunk_lines(groups[key], size))
@@ -491,33 +535,76 @@ def make_stale_batches(stale: list[dict], size: int = REQUEST_BATCH_MAX) -> list
 
 
 def batch_key(batch: list[dict]) -> str:
+    h = hashlib.sha1(json.dumps([*batch_voice(batch), [render_text(l) for l in batch]], ensure_ascii=False).encode()).hexdigest()[:10]
+    return f"{batch[0]['lang']}-{h}"
+
+
+def legacy_batch_key(batch: list[dict]) -> str:
+    """Key of the old packed takes that --resplit-only re-cuts: always the flash/Leda constants, as on main.
+
+    It never looks at voice-overrides.json, so it cannot raise on a mixed or override batch.
+    """
     h = hashlib.sha1(json.dumps([MODEL_ID, VOICE, STYLE, [render_text(l) for l in batch]], ensure_ascii=False).encode()).hexdigest()[:10]
     return f"{batch[0]['lang']}-{h}"
 
 
+def reserved_ids() -> set[str]:
+    """Ids listed in voice-overrides.json, recorded (overrides) or not yet (pending): never touched by --resplit-only."""
+    if not OVERRIDES_FILE.exists():
+        return set()
+    data = json.loads(OVERRIDES_FILE.read_text(encoding="utf-8"))
+    return {i for o in data.get("overrides", []) + data.get("pending", []) for i in o.get("ids", [])}
+
+
 # ---------------------------------------------------------------- API
+
+def build_request(batch: list[dict]) -> tuple[str, dict, bool]:
+    """(url, body, is_generate_content) for a batch, with the batch's model/voice/style (voice-overrides.json).
+
+    Flash (default) uses the interactions API; an override model uses generateContent, as the Pro clips were recorded.
+    """
+    model, voice, style = batch_voice(batch)
+    if model != MODEL_ID:
+        txt = f" {PAUSE_TAG} ".join(render_text(l) for l in batch)
+        if style:
+            txt = f"{style}: {txt}"
+        body = {
+            "contents": [{"parts": [{"text": txt}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}},
+        }
+        return f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body, True
+    content = []
+    for i, line in enumerate(batch):
+        base = render_text(line)
+        text = base if i == len(batch) - 1 else f"{base} {PAUSE_TAG}"
+        c: dict = {"type": "text", "text": text}
+        if style:
+            c["annotations"] = [{"type": "speech_metadata", "style": style}]
+        content.append(c)
+    body = {
+        "model": model,
+        "input": [{"type": "user_input", "content": content}],
+        "response_format": {"type": "audio", "mime_type": "audio/wav", "sample_rate": SAMPLE_RATE},
+        "generation_config": {"speech_config": [{"voice": voice, "language": LANG_CODES[batch[0]["lang"]]}]},
+    }
+    return API_URL, body, False
+
+
+def extract_generate_content_audio(payload: dict) -> bytes:
+    cand = (payload.get("candidates") or [{}])[0]
+    for part in (cand.get("content") or {}).get("parts", []):
+        if "inlineData" in part:
+            return base64.b64decode(part["inlineData"]["data"])
+    raise RuntimeError(f"no audio: finishReason={cand.get('finishReason')}")
+
 
 def request_audio(batch: list[dict]) -> bytes:
     key = os.environ.get("GEMINI_API_KEY") or ""
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set")
-    content = []
-    for i, line in enumerate(batch):
-        base = render_text(line)
-        text = base if i == len(batch) - 1 else f"{base} {PAUSE_TAG}"
-        content.append({
-            "type": "text",
-            "text": text,
-            "annotations": [{"type": "speech_metadata", "style": STYLE}],
-        })
-    body = {
-        "model": MODEL_ID,
-        "input": [{"type": "user_input", "content": content}],
-        "response_format": {"type": "audio", "mime_type": "audio/wav", "sample_rate": SAMPLE_RATE},
-        "generation_config": {"speech_config": [{"voice": VOICE, "language": LANG_CODES[batch[0]["lang"]]}]},
-    }
+    url, body, generate_content = build_request(batch)
     request = urllib.request.Request(
-        API_URL,
+        url,
         data=json.dumps(body).encode("utf-8"),
         method="POST",
         headers={
@@ -534,7 +621,7 @@ def request_audio(batch: list[dict]) -> bytes:
         raise RuntimeError(f"HTTP {exc.code}: {redact(err_body)[:800]}") from None
     except urllib.error.URLError as exc:
         raise RuntimeError(redact(str(exc.reason))) from None
-    return extract_audio(payload)
+    return extract_generate_content_audio(payload) if generate_content else extract_audio(payload)
 
 
 def extract_audio(obj) -> bytes:
@@ -985,7 +1072,7 @@ def publish_batch(raw: Path, batch: list[dict], hashes: dict, min_conf: float = 
             dest = ROOT / "public" / l["path"]
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(out), dest)
-            hashes[l["id"]] = text_hash(l["text"])
+            hashes[l["id"]] = text_hash(l["text"], l["id"])
     # Save hashes right away so an interrupted run does not re-request published clips.
     HASHES.write_text(json.dumps(dict(sorted(hashes.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     log(f"{raw.stem}: split ok, margin={conf:.2f}, published {len(batch)} clip(s)")
@@ -1044,7 +1131,9 @@ def main() -> int:
     log(f"{len(lines)} lines, {len(stale)} need a clip, {len(request_batches)} request batches")
     if args.dry_run:
         for b in request_batches:
-            log(f"  {batch_key(b)}: {len(b)} lines, first={b[0]['id']}, ids={[x['id'] for x in b]}")
+            url, body, _ = build_request(b)
+            model, voice, _style = batch_voice(b)
+            log(f"  {batch_key(b)}: {len(b)} lines, first={b[0]['id']}, ids={[x['id'] for x in b]}, model={model}, voice={voice}")
         return 0
 
     if args.verify_only:
@@ -1064,7 +1153,7 @@ def main() -> int:
     if args.bootstrap_hashes:
         for l in lines:
             if (ROOT / "public" / l["path"]).exists():
-                hashes.setdefault(l["id"], text_hash(l["text"]))
+                hashes.setdefault(l["id"], text_hash(l["text"], l["id"]))
         HASHES.write_text(json.dumps(dict(sorted(hashes.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         log(f"bootstrapped {len(hashes)} hashes")
         return 0
@@ -1072,14 +1161,25 @@ def main() -> int:
     report = json.loads(REPORT.read_text()) if REPORT.exists() else {"requests": []}
     used = 0
     stopped_for_quota = False
-    batches = request_batches if not args.resplit_only else make_batches(lines)
+    if args.resplit_only:
+        # Legacy packed batches, as on main; a batch that holds a reserved id (pending or override) is left alone,
+        # because re-cutting its old Leda take would overwrite that speaker's clip.
+        reserved = reserved_ids()
+        batches = []
+        for b in make_batches(lines):
+            if any(l["id"] in reserved for l in b):
+                log(f"skip legacy batch {legacy_batch_key(b)}: holds a reserved id (voice-overrides.json)")
+                continue
+            batches.append(b)
+    else:
+        batches = request_batches
     # (batch, attempt): a doubtful fresh take is retried once, smaller: a batch
     # as single-line requests, a single line as one new request. A second
     # doubtful take leaves the line on device TTS.
     work = deque((b, 1) for b in batches)
     while work:
         b, attempt = work.popleft()
-        key = batch_key(b)
+        key = legacy_batch_key(b) if args.resplit_only else batch_key(b)
         raw = RAW_DIR / (f"{key}.wav" if attempt == 1 else f"{key}-r{attempt}.wav")
         if all(clip_is_current(l, hashes) for l in b) and not args.resplit_only:
             log(f"skip {key}: all clips exist and match their text")

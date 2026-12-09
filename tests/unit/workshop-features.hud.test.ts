@@ -4,8 +4,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BUTTON, ROBOT_POS, workshopBoardScale, BIP_HIT_BOUNDS, BOARD_BOX, clampCenteredBoxIn } from '../../src/games/mysteryEgg/workshop/hud';
+import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, playButtonPlacement, ROBOT_BOX, TRAY_PANEL, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BUTTON, ROBOT_POS, workshopBoardScale, BIP_HIT_BOUNDS, BOARD_BOX, clampCenteredBoxIn } from '../../src/games/mysteryEgg/workshop/hud';
 import { PACK_KEEP_OUTS } from '../../src/games/mysteryEgg/workshop/packLayout';
+import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
+import { sleeperBox } from '../../src/games/mysteryEgg/workshop/levelScene';
 import { HANDLE_ART_CSS, HANDLE_MIN_CSS, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import { minControlHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 
@@ -140,6 +142,31 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
     const full = minControlHitWorld(1);
     expect(clampCenteredBoxIn(PLAY_BUTTON.x, PLAY_BUTTON.y, Math.max(PLAY_BUTTON.w, full), Math.max(PLAY_BUTTON.h, full), BOARD_BOX)).toEqual({ x: PLAY_BUTTON.x, y: PLAY_BUTTON.y });
     expect(playHit.x + Math.max(PLAY_BUTTON.w, small) / 2).toBeLessThanOrEqual(bipHit.x - small / 2);
+  });
+
+  it('[AC-19] Play never covers the level\'s sleeper (the dog or the cat) at the fixed device viewports, and stays between the board edge, the tray and Bip', () => {
+    // landscape-1280x800, fold-inner-832, fold-inner-1024, fold-cover-landscape (the cover portrait only shows the rotate cover).
+    const devices = [{ width: 1280, height: 800 }, { width: 832, height: 750 }, { width: 1024, height: 923 }, { width: 915, height: 412 }];
+    for (const def of Object.values(LEVELS)) {
+      const avoid = sleeperBox(def);
+      for (const vp of devices) {
+        const p = playButtonPlacement(workshopBoardScale(vp), avoid);
+        const where = `L${String(def.id)} at ${String(vp.width)}x${String(vp.height)}`;
+        const x0 = p.x - p.w / 2;
+        const x1 = p.x + p.w / 2;
+        const overlapsX = x0 < avoid.x1 && x1 > avoid.x0;
+        const overlapsY = p.y - p.h / 2 < avoid.y1 && p.y + p.h / 2 > avoid.y0;
+        expect(overlapsX && overlapsY, `${where}: Play covers the sleeper`).toBe(false);
+        expect(x0, where).toBeGreaterThanOrEqual(0);
+        // Right of the tray (up to Bip) or left of it: never over the tray panel.
+        expect(x1 <= TRAY_PANEL.x0 || (x0 >= TRAY_PANEL.x1 && x1 <= ROBOT_BOX.x0), `${where}: Play over the tray or Bip`).toBe(true);
+      }
+    }
+  });
+
+  it('[AC-19] without a sleeper in the way Play keeps its centred spot between the tray and Bip', () => {
+    const free = { x0: 0, y0: 0, x1: 10, y1: 10 };
+    for (const vp of VIEWPORTS) expect(playButtonPlacement(workshopBoardScale(vp), free)).toEqual(playButtonPlacement(workshopBoardScale(vp)));
   });
 
   it('[AC-19] the invisible hits are fitted without moving the art: Bip, Play and Continue go through the hit offset, never container.setPosition', () => {

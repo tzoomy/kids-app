@@ -93,6 +93,44 @@ describe('memory-game layout', () => {
     expect(computePickerChrome(1280, 960, kit, false, 1.35)).toEqual(before);
   });
 
+  it('[AC-09] the top row starts after the measured DOM star pill (12 and 150 stars) at 1024x768 and 1280x800', () => {
+    // Measured DOM star-pill right edge, CSS px from the canvas's left edge (production default, time economy off).
+    const cases = [
+      { name: '1024x768', game: { width: 1280, height: 960 }, cssScale: 1024 / 1280, pillRightCss: { 12: 176.1, 150: 189.1 } },
+      { name: '1280x800', game: { width: 1280, height: 800 }, cssScale: 1, pillRightCss: { 12: 195, 150: 208 } },
+    ];
+    const firstLeft = (c: ReturnType<typeof computePickerChrome>): number => Math.min(...c.counts.map((x) => x.x - x.size / 2));
+    for (const c of cases) {
+      const kit = kitPlacement({ gameWidth: c.game.width, gameHeight: c.game.height });
+      for (const stars of [12, 150] as const) {
+        const label = `${c.name} stars=${stars}`;
+        const pillRight = c.pillRightCss[stars] / c.cssScale;
+        const fixed = computePickerChrome(c.game.width, c.game.height, kit, false, c.cssScale, pillRight);
+        expect(firstLeft(fixed), label).toBeGreaterThanOrEqual(pillRight);
+        // Sensible wrap: the count chips stay on the top row while there is room, and the mode cards stay on the top row.
+        for (const x of fixed.counts) expect(x.y, label).toBe(kit.back.y);
+        expect(fixed.modes.related.y, label).toBe(kit.back.y);
+        for (const x of fixed.counts) expect(x.x + x.size / 2, label).toBeLessThanOrEqual(c.game.width - 24);
+        const counts = fixed.counts.map((x) => box(x.x, x.y, x.size));
+        for (const m of [rect(fixed.modes.identical), rect(fixed.modes.related)]) {
+          for (const q of counts) expect(overlap(m, q), label).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('[AC-09] an unmeasurable DOM star pill falls back to the fixed estimate; a huge pill drops the counts to a second row', () => {
+    const kit = kitPlacement({ gameWidth: 1280, gameHeight: 960 });
+    const fallback = computePickerChrome(1280, 960, kit, false, 0.8);
+    for (const bad of [undefined, 0, -5, Number.NaN]) {
+      expect(computePickerChrome(1280, 960, kit, false, 0.8, bad), String(bad)).toEqual(fallback);
+    }
+    // A very wide pill (many digits): the counts wrap below the top row instead of running into the mode cards.
+    const huge = computePickerChrome(1280, 960, kit, false, 0.8, 400);
+    for (const x of huge.counts) expect(x.y).toBeGreaterThan(kit.back.y + kit.back.size / 2);
+    expect(huge.modes.related.y).toBe(kit.back.y);
+  });
+
   it('[AC-09] the picker takes its column count from the width, so cells stay about the same size', () => {
     const cols = (width: number): number => computePickerSlots(30, { x: 0, y: 0, width, height: 500 }).cols;
     expect(cols(1232)).toBe(5);
