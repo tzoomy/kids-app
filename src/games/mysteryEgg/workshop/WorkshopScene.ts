@@ -35,7 +35,7 @@ import { configFromPlacements, flippedFor, placedPartsOf, resolveSocketDrop, soc
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { boundingBox, rectShape, type Placed, type Shape } from './freePlacement/geometry';
-import { angleWhenPlaced, createDragAngleTracker, nextAngle, rotatePolygonShape, rotateTo, trayRotation, type DragAngleTracker } from './freePlacement/rotation';
+import { angleWhenPlaced, createDragAngleTracker, nextAngle, poseKeptOnTrayReturn, rotatePolygonShape, rotateTo, trayRotation, type DragAngleTracker } from './freePlacement/rotation';
 import { markersVisible } from './freePlacement/markers';
 import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
@@ -68,7 +68,7 @@ export interface TrayPartDef {
   boardScaleX?: number;
   /** A slow sway while the part waits in the tray (the L20 ramp). */
   traySway?: boolean;
-  /** The part waits in the tray flipped (a ramp that arrives ↙: the L2 second ramp, the L3 ramp) and is flipped again when it returns there. */
+  /** The part waits in the tray flipped when it is first created (a ramp that arrives ↙: the L2 second ramp, the L3 ramp). A return to the tray keeps the current flip. */
   startFlipped?: boolean;
 }
 
@@ -1163,8 +1163,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private returnToTray(part: PartView, shake: boolean): void {
     const { def } = part;
-    // Back in the tray the part KEEPS its child angle (lead decision, N2 of the #251 QA review): the next placement arrives at it.
-    part.flipped = def.startFlipped === true;
+    // Back in the tray the part KEEPS its child angle and its flip (lead decision, follow-ups to the #251 QA review): the next placement
+    // arrives at the same angle and flip. Only Bip's own placement (bipPlace) goes back to the designed angle and flip.
+    const kept = poseKeptOnTrayReturn({ flipped: part.flipped, angle: this.partAngle.get(def.id) });
+    part.flipped = kept.flipped;
     part.container.setDepth(50);
     this.applyHit(part, def.trayScale);
     this.tweens.add({
@@ -1173,7 +1175,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       y: def.home.y,
       scaleX: this.traySign(part) * def.trayScale,
       scaleY: def.trayScale,
-      angle: this.partAngle.get(def.id) ?? 0,
+      angle: kept.angle,
       duration: shake ? 320 : 220,
       ease: shake ? 'Bounce.easeOut' : 'Back.easeOut',
     });
