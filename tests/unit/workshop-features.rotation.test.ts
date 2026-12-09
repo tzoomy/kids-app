@@ -1,5 +1,6 @@
 // Workshop features AC-11 / AC-12 / AC-13: part rotation data, stepping, legality after a rotation and the handle layout
 // (docs/specs/workshop-features.md). Pure TS, no Phaser.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BOUNDS, type LegalityContext } from '../../src/games/mysteryEgg/workshop/freePlacement/legality';
 import { rectShape, type Shape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
@@ -8,7 +9,9 @@ import {
   createDragAngleTracker,
   dragAngle,
   isRotatable,
-  levelRotation,
+  angleWhenPlaced,
+  arrivalAngle,
+  trayRotation,
   nearestAngle,
   nextAngle,
   rotatePolygonShape,
@@ -17,6 +20,7 @@ import {
 } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
 import { HANDLE_MIN_CSS, centredBox, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import { BOARD_WIDTH } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
+import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
 
 const wall = (x: number, y: number, w: number, h: number) => ({ shape: rectShape(w, h), at: { x, y } });
 const ctx = (part: Shape, over: Partial<LegalityContext> = {}): LegalityContext => ({ part, fixtures: [], sensors: [], keepOuts: [], others: [], bounds: BOUNDS, ...over });
@@ -61,12 +65,30 @@ describe('rotation data and stepping', () => {
     expect(dragAngle([0, 45, 90], 0, c, start, { x: 170, y: 30 })).toBe(45); // the pointer swept 45 degrees clockwise
   });
 
-  it('[AC-11] levelRotation: the L1 ramp is fixed, the L20 ramp flips, anything unknown is fixed', () => {
-    expect(levelRotation(1, 'ramp')).toEqual({ mode: 'fixed' });
-    expect(levelRotation(20, 'ramp')).toEqual({ mode: 'flip' });
-    expect(levelRotation(20, 'domino')).toEqual({ mode: 'fixed' });
-    expect(levelRotation(20, 'scissors')).toEqual({ mode: 'fixed' });
-    expect(levelRotation(7, 'plank')).toEqual({ mode: 'fixed' });
+  it('[AC-11] trayRotation reads the level data: the live levels keep the old table (L1 ramp fixed, tap-flip ramps flip, everything else fixed)', () => {
+    expect(trayRotation(LEVELS[1], 'ramp')).toEqual({ mode: 'fixed' });
+    expect(trayRotation(LEVELS[3], 'ramp')).toEqual({ mode: 'flip' });
+    expect(trayRotation(LEVELS[4], 'plank')).toEqual({ mode: 'fixed' });
+    expect(trayRotation(LEVELS[4], 'scissors')).toEqual({ mode: 'fixed' });
+    for (const def of Object.values(LEVELS)) for (const t of def.tray) expect(arrivalAngle(def, t.part), `L${String(def.id)} ${t.part}`).toBeUndefined();
+  });
+
+  it('(workshop-engine AC-31) tray rotation.snapAngles: 2+ entries rotate (over a tap flip), 1 entry is a fixed arrival angle, the first entry is the arrival', () => {
+    const tray = (rotation?: { snapAngles: number[] }, flip: 'tap' | 'none' = 'none') => ({ tray: [{ part: 'plank', flip, rotation }] });
+    expect(trayRotation(tray({ snapAngles: [-15, 0, 15] }), 'plank')).toEqual({ mode: 'angles', snapAngles: [-15, 0, 15] });
+    expect(trayRotation(tray({ snapAngles: [-15, 0] }, 'tap'), 'plank')).toEqual({ mode: 'angles', snapAngles: [-15, 0] });
+    expect(trayRotation(tray({ snapAngles: [20] }), 'plank')).toEqual({ mode: 'fixed' });
+    expect(trayRotation(tray({ snapAngles: [20] }, 'tap'), 'plank')).toEqual({ mode: 'flip' });
+    expect(arrivalAngle(tray({ snapAngles: [20, 0] }), 'plank')).toBe(20);
+    expect(arrivalAngle(tray(), 'plank')).toBeUndefined();
+    // Re-lifting and re-placing KEEPS the carried angle; only a part that carries none (first placement, Bip, back from the tray) arrives at the first entry.
+    expect(angleWhenPlaced(undefined, [20, 0, -20])).toBe(20);
+    expect(angleWhenPlaced(-20, [20, 0, -20])).toBe(-20);
+    expect(angleWhenPlaced(0, [20, 0, -20])).toBe(0);
+    // Stepping from the arrival angle walks the list in order and wraps.
+    const a = [-15, 0, 15];
+    expect(nextAngle(a, -15)).toBe(0);
+    expect(nextAngle(a, 15)).toBe(-15);
   });
 });
 
@@ -137,6 +159,13 @@ describe('the rotate handle layout', () => {
     expect(handleLayout({ rotation: angles, placed: true, box, cssPerBoard: 0.5 })!.w).toBeGreaterThan(handleLayout({ rotation: angles, placed: true, box, cssPerBoard: 1 })!.w);
   });
 
+  it('(workshop-engine AC-31) corner left: the rotate handle of a part that also flips sits on the top-left corner (the flip handle keeps the top-right)', () => {
+    const h = handleLayout({ rotation: angles, placed: true, box, cssPerBoard: 1, corner: 'left' })!;
+    expect(h.x).toBeCloseTo(box.minX, 0);
+    expect(h.y).toBeCloseTo(box.minY, 0);
+    expect(handleLayout({ rotation: angles, placed: true, box: { ...box, minX: 2 }, cssPerBoard: 1, corner: 'left' })!.x).toBeGreaterThanOrEqual(h.w / 2);
+  });
+
   it('[AC-13] it sits at the part\'s top-right corner and is clamped inside the board', () => {
     const h = handleLayout({ rotation: angles, placed: true, box, cssPerBoard: 1 })!;
     expect(h.x).toBeCloseTo(box.maxX, 0);
@@ -196,5 +225,35 @@ describe('the part box around a socket', () => {
     const h = handleLayout({ rotation: { mode: 'flip' }, placed: true, box: centredBox({ x: 250, y: 360 }, 300, 120), cssPerBoard: 1 })!;
     expect(h.x).toBeCloseTo(400, 0);
     expect(h.y).toBeCloseTo(300, 0);
+  });
+});
+
+describe('a 1-entry snapAngles is a fixed arrival angle in the scene (Neon review)', () => {
+  const source = readFileSync('src/games/mysteryEgg/workshop/WorkshopScene.ts', 'utf8');
+  const body = (name: string): string => {
+    const m = new RegExp(`\\n\\s*(?:(?:private|protected|public)\\s+)?${name}\\([^)]*\\)(?::\\s*[\\w<>|\\[\\] .]+)?\\s*\\{`).exec(source);
+    if (!m) return '';
+    const open = source.indexOf('{', m.index);
+    let depth = 0;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '{') depth++;
+      else if (source[i] === '}' && --depth === 0) return source.slice(open, i + 1);
+    }
+    return '';
+  };
+
+  it('(workshop-engine AC-31) place() and the free drop check read the declared snap angles (1 entry included); only 2+ entries make the part the rotate handle\'s', () => {
+    const place = body('place');
+    expect(place).toMatch(/const snaps = this\.arrivalSnapAngles\(part\);\s*if \(snaps\) this\.partAngle\.set\(part\.def\.id, angleWhenPlaced\(/);
+    expect(place).toMatch(/if \(this\.rotationAngles\(part\)\) this\.rotateOwnerId = part\.def\.id;/);
+    expect(body('resolveDrop')).toMatch(/const snaps = this\.arrivalSnapAngles\(part\);/);
+    const arrival = body('arrivalSnapAngles');
+    expect(arrival).toMatch(/rotation\?\.snapAngles/);
+    expect(arrival).toMatch(/snapAngles\.length > 0/);
+  });
+
+  it('(workshop-engine AC-31) arrivalAngle returns the single entry of a 1-entry list', () => {
+    expect(arrivalAngle({ tray: [{ part: 'plank', rotation: { snapAngles: [20] } }] }, 'plank')).toBe(20);
+    expect(angleWhenPlaced(undefined, [20])).toBe(20);
   });
 });

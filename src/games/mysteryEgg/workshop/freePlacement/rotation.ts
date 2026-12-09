@@ -21,17 +21,32 @@ export function isRotatable(r: PartRotation): boolean {
   return r.mode !== 'fixed';
 }
 
-/**
- * Per-level rotation table (data: a future level adds a row). The L1 ramp's spec fixes the angle (its sim covers the unrotated wedge
- * only); the L20 ramp flips by tap; everything else is fixed. Keyed by level number, then part kind.
- */
-const LEVEL_ROTATION: Readonly<Record<number, Readonly<Record<string, PartRotation>>>> = {
-  1: { ramp: rotationOf([0]) },
-  20: { ramp: { mode: 'flip' } },
-};
+/** The tray data a rotation is read from (a LevelDef's `tray`). */
+type TrayOf = { tray: ReadonlyArray<{ part: string; flip?: 'tap' | 'none'; rotation?: { snapAngles: readonly number[] } }> };
 
-export function levelRotation(levelNo: number, kind: string): PartRotation {
-  return LEVEL_ROTATION[levelNo]?.[kind] ?? { mode: 'fixed' };
+/**
+ * How a tray part kind turns in a level, from the level data (replaces the hard-coded per-level table): `tray[].rotation.snapAngles`
+ * with 2+ entries = `angles`; else `flip: 'tap'` = `flip`; else `fixed`. A level without `rotation` behaves exactly as before.
+ */
+export function trayRotation(def: TrayOf, kind: string): PartRotation {
+  const item = def.tray.find((t) => t.part === kind);
+  if (!item) return { mode: 'fixed' };
+  const r = rotationOf(item.rotation?.snapAngles);
+  if (r.mode !== 'fixed') return r;
+  return item.flip === 'tap' ? { mode: 'flip' } : { mode: 'fixed' };
+}
+
+/** The angle a part of `kind` arrives with when placed (the first `snapAngles` entry), or undefined when the level gives none. */
+export function arrivalAngle(def: TrayOf, kind: string): number | undefined {
+  return def.tray.find((t) => t.part === kind)?.rotation?.snapAngles[0];
+}
+
+/**
+ * The angle a rotatable part has when it is placed: the angle it already carries (a part the child lifted off the board and puts down
+ * again KEEPS it), else the first snap angle (its arrival angle). A part Bip places carries none (designed angle); one that went back to the tray keeps its angle (N2).
+ */
+export function angleWhenPlaced(carried: number | undefined, snapAngles: readonly number[]): number {
+  return carried ?? snapAngles[0];
 }
 
 const norm = (deg: number): number => ((deg % 360) + 360) % 360;

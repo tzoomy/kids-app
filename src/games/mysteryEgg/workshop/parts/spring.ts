@@ -6,6 +6,9 @@
 // (engine/balls.ts, creation order) with |dx| <= 34, dy + lookAheadPx(vy, timeScale) > -r - 4 and dy < 10 (dx, dy from (x, top)),
 // if vn = v.n < -0.5 (n = (sin tilt, -cos tilt)), v := e * (v - 2 vn n), the cooldown restarts and `bounce:<instance id>` is emitted (params.event overrides the whole id).
 // Like the sim, the loop does not stop after a bounce (a second ball in the same step is still tested). Handle bodies: { base }.
+// Free pose (a Placement entry's `at` / `angle`, free mode only, AC-31): `at` is the view point, SPRING_VIEW_BELOW_TOP px under the top
+// (x = j(at.x), top = at.y - 55); a numeric `angle` is the absolute tilt (degrees, + = up-right), over params and variant. The base
+// stays axis-aligned, as with any tilt today. Without at/angle nothing changes.
 import { z } from 'zod';
 import { lookAheadPx } from '../../physicsConfig';
 import { ballInfo, ballsIn } from '../engine/balls';
@@ -23,6 +26,9 @@ const springParams = z.object({
 });
 export type SpringParams = z.infer<typeof springParams>;
 
+/** The board point a spring's view (and its authored socket) sits on, below the spring top (L9-L13: socket.at.y = top + 55). */
+export const SPRING_VIEW_BELOW_TOP = 55;
+
 /** Socket variants (levels.cjs X.L7 `ne` / `up` / `nw`) → tilt in degrees. */
 export const SPRING_VARIANT_TILT: Readonly<Record<string, number>> = Object.freeze({ ne: 15, up: 0, nw: -15 });
 
@@ -38,8 +44,9 @@ export const springFactory: PartFactory<SpringParams> = {
       if (t === undefined) throw new Error(`spring "${inst.id}": unknown variant "${inst.variant}"`);
       tilt = t;
     }
-    const x = ctx.j(p.x);
-    const top = p.top;
+    if (typeof inst.angle === 'number') tilt = inst.angle;
+    const x = ctx.j(inst.at?.x ?? p.x);
+    const top = inst.at ? inst.at.y - SPRING_VIEW_BELOW_TOP : p.top;
     // core.cjs spring() l.39: rect(x, top+20, 60, 40, 0, {}) (the 60x40 base, SPRING.base).
     const base = M.Bodies.rectangle(x, top + SPRING.base.h / 2, SPRING.base.w, SPRING.base.h, { ...MATERIALS.staticWood });
     M.Composite.add(ctx.world, base);

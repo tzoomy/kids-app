@@ -8,6 +8,7 @@ import { bellHitBy, createBellSensor, type BellSensor } from '../parts/bell';
 import { partFactory } from '../parts';
 import type { LevelDef, Placement } from './levelDef';
 import { MATERIALS } from './materials';
+import { canonicalFreePlacement } from './placement/free';
 import { evaluateRun, evaluateRunSafe, shouldEmitGoal } from './rules';
 import type { WorkshopBody, WorkshopEngine, WorkshopMatter } from './matter';
 import type { Box, BuildCtx, PartHandle, StepCtx, WorldEvent, WorldRun } from './partTypes';
@@ -63,15 +64,19 @@ export class WorkshopWorld {
   /** The start object's handle (kept from release()); `run.bounds` looks at its bodies only. */
   private startHandle: PartHandle | null = null;
   private destroyed = false;
+  /** The Placement the world builds and judges: a free socket without a build entry of its own is moved under its typed socket (canonicalFreePlacement, AC-31; the same object when nothing moves). */
+  readonly placement: Placement;
   /** The single collisionStart listener (registered after settle); kept so destroy() can take it off the engine. */
   private collisionListener: ((e: { pairs: Array<{ bodyA: WorkshopBody; bodyB: WorkshopBody }> }) => void) | null = null;
 
   constructor(
     private readonly M: WorkshopMatter,
     readonly def: LevelDef,
-    readonly placement: Placement,
+    placement: Placement,
     opts: WorldOptions = {},
   ) {
+    placement = canonicalFreePlacement(def, placement);
+    this.placement = placement;
     this.rng = mulberry(opts.seed ?? 1);
     this.jitter = opts.jitter ?? def.run.jitterDefault;
     this.strictRules = opts.strictRules ?? false;

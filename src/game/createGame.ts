@@ -60,6 +60,7 @@ import { MysteryEggScene } from '../games/mysteryEgg/MysteryEggScene';
 import { WorkshopFinishedScene } from '../games/mysteryEgg/workshop/WorkshopFinishedScene';
 import { WorkshopLevelScene } from '../games/mysteryEgg/workshop/WorkshopLevelScene';
 import { WORKSHOP_LEVEL_SCENES } from './previewRoute';
+import { LEVELS as WORKSHOP_LEVELS } from '../games/mysteryEgg/workshop/levels';
 import type { MysteryEggInfo, MysteryEggSeed, WorkshopFinishedInfo, WorkshopLevelInfo } from '../games/mysteryEgg/types';
 import { seedToSave, mysteryEggKey, saveProgress, repairProgress } from '../games/mysteryEgg/progress';
 import type { AppContext } from './appContext';
@@ -175,6 +176,11 @@ declare global {
       getMemoryInfo: () => MemoryInfo | null;
       /** Writes the active profile's Mystery Egg progress key only (seed only; no navigation, no game action). Call on the map. */
       seedMysteryEggProgress: (seed: MysteryEggSeed) => void;
+      /**
+       * Free rotation e2e seed (docs/specs/workshop-engine.md AC-31): gives tray part `kind` of Workshop level `level` (a free-placement
+       * level) the snap angles `snapAngles`, in memory, until the page reloads. Seed only: no navigation; open the level afterwards. ?e2e=1 only.
+       */
+      seedWorkshopTrayRotation: (level: number, kind: string, snapAngles: number[]) => void;
       /** Goes through saveProgress (the stale-tab merge), unlike seedMysteryEggProgress which writes raw. */
       saveMysteryEggProgress: (seed: MysteryEggSeed | Record<string, unknown>) => void;
       /** Read-only snapshot of the active Mystery Egg scene (hub or mission); null when neither is active. Rectangles are page CSS px. */
@@ -658,6 +664,12 @@ export function createGame(parent: HTMLElement, context: AppContext, startScene?
     getMemoryInfo() {
       const scene = game.scene.getScene('MemoryScene') as MemoryScene | null;
       return scene && game.scene.isActive('MemoryScene') ? scene.getMemoryInfo() : null;
+    },
+    seedWorkshopTrayRotation(level, kind, snapAngles) {
+      const def = WORKSHOP_LEVELS[level];
+      const item = def?.tray.find((t) => t.part === kind);
+      if (!def || def.placement.mode !== 'free' || !item) throw new Error(`seedWorkshopTrayRotation: level ${String(level)} has no free tray part "${kind}"`);
+      item.rotation = { snapAngles: [...snapAngles] };
     },
     seedMysteryEggProgress(seed) {
       window.localStorage.setItem(mysteryEggKey(context.requireProfileId()), JSON.stringify(seedToSave(seed)));

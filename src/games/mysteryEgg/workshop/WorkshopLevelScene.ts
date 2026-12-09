@@ -6,7 +6,7 @@
 // unsocketed part (seesaw, dominoRow, catapult, ...) gets generic body views (art `ws-<kind>` or a placeholder card) that follow its bodies in a run; the body-less rope and pulley parts get link views (cords, the wheel). Hints
 // come from `pack-fail-plan` (`short-2`) or `full6-fail-plan` (`full-6`); the finale wakes the sleeper and offers Continue.
 import Phaser from 'phaser';
-import { allAssetsManifest, anchorOf, displaySize } from '../assets';
+import { allAssetsManifest, anchorOf, displaySize, WORKSHOP_FEATURE_ICON_IDS } from '../assets';
 import { eggArt } from '../art';
 import { playEggSfx } from '../eggSound';
 import { BALL_ART_SCALE } from '../layout';
@@ -24,7 +24,7 @@ import { WorkshopWorld } from './engine/world';
 import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperPose, trayViewsOf, viewPin, viewPoint, catapultSlices, wheelTurn, WHEEL_DISC_Y, WHEEL_RADIUS, WHEEL_SIZE, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
+import { sleeperKeepOuts, boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperPose, trayViewsOf, viewPin, viewPoint, catapultSlices, wheelTurn, WHEEL_DISC_Y, WHEEL_RADIUS, WHEEL_SIZE, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import { catapultFactory } from './parts/catapult';
 import type { PulleyHandle } from './parts/pulley';
@@ -139,6 +139,8 @@ export class WorkshopLevelScene extends WorkshopScene {
       ...this.def.art.extras,
       ...partViewArtIds(this.def),
       ...linkArtIds(this.def),
+      // The rotate / flip handle art (B1 of the #251 QA review): without these ids the handle drew its code-drawn cream disc.
+      ...WORKSHOP_FEATURE_ICON_IDS,
     ];
   }
 
@@ -159,7 +161,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   }
 
   protected freeKeepOuts(): readonly Placed[] {
-    return PACK_KEEP_OUTS;
+    return [...PACK_KEEP_OUTS, ...sleeperKeepOuts(this.def)];
   }
 
   protected resetLevelState(): void {
@@ -621,6 +623,7 @@ export class WorkshopLevelScene extends WorkshopScene {
       profileId: this.profileId,
       snapMagnet: this.snapMagnet,
       flipHandle: this.flipHandleInfo(),
+      rotateHandle: this.rotateHandleInfo(),
       rects,
       drawnRects: this.drawnRects(),
     };

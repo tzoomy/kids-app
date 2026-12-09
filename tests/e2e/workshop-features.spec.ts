@@ -271,3 +271,45 @@ test.describe('workshop-features: part-name queue dropped on Play', () => {
     expect(after.filter((l) => isPartName(l) && l.at >= playAt), `part-name after Play: ${JSON.stringify(after)}`).toEqual([]);
   });
 });
+
+// ------------------------------------------------------------------ free rotation (docs/specs/workshop-engine.md AC-31, default off)
+test.describe('workshop-features: free rotation handle', () => {
+  test('(workshop-engine AC-31) @single-orientation L2 (free) with a seeded rotatable ramp: placed on S1 it shows the rotate handle; a tap steps to the next snap angle and the Placement carries it', async ({ page }, testInfo) => {
+    landscapeOnly(testInfo);
+    test.setTimeout(120_000);
+    await enterMapByTap(page, 'profile-a');
+    // No shipped level is rotatable yet (default off): seed L2's ramp with three snap angles in memory, then open L2 by hash.
+    await page.evaluate(() => (window as unknown as { __testHooks__: { seedWorkshopTrayRotation: (l: number, k: string, a: number[]) => void } }).__testHooks__.seedWorkshopTrayRotation(2, 'ramp', [0, 30, 330]));
+    await page.evaluate(() => window.location.assign('#/workshop/2'));
+    await page.waitForFunction(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.().includes('WorkshopL2Scene') === true, undefined, { timeout: 30_000 });
+    const i = await l2(page, (x) => x.ready && x.phase === 'build' && Boolean(x.rects['part-ramp1']), 'L2 never became ready');
+    expect(i.rotateHandle.visible, 'no handle while the ramp waits in the tray').toBe(false);
+    const s1 = i.sockets.find((s) => s.id === 'S1')!;
+    await drag(page, centre(i.rects['part-ramp1'] as Rect), centre(s1.rect));
+    const placed = await l2(page, (x) => x.parts.find((p) => p.id === 'ramp1')?.socketId === 'S1' && x.rotateHandle.visible, 'the ramp never landed in S1 with its rotate handle');
+    // It arrives at the first snap angle, written into the Placement.
+    expect(placed.placement.S1?.angle).toBe(0);
+    expect(placed.flipHandle.visible, 'L2 ramps do not flip').toBe(false);
+    const handle = placed.rotateHandle.rect!;
+    expect(Math.min(handle.width, handle.height)).toBeGreaterThanOrEqual(48);
+    await page.mouse.click(centre(handle).x, centre(handle).y);
+    const turned = await l2(page, (x) => x.placement.S1?.angle === 30 && Math.abs((x.parts.find((p) => p.id === 'ramp1')?.angle ?? 0) - 30) < 1, 'a tap on the rotate handle never stepped the ramp to 30 degrees');
+    expect(turned.parts.find((p) => p.id === 'ramp1')?.socketId, 'the tap turns, it never lifts the part').toBe('S1');
+    expect(turned.rotateHandle.visible).toBe(true);
+    // B1 (#251 QA review): the delivered ui-rotate-handle art is drawn, not the code-drawn cream disc.
+    expect(turned.rotateHandle.artInUse, 'the rotate handle draws the delivered ui-rotate-handle art').toBe(true);
+
+    // L3's ramp also flips: its placed ramp shows the flip handle (top-right) and, seeded rotatable, the rotate handle (top-left). Both use delivered art.
+    await page.evaluate(() => (window as unknown as { __testHooks__: { seedWorkshopTrayRotation: (l: number, k: string, a: number[]) => void } }).__testHooks__.seedWorkshopTrayRotation(3, 'ramp', [0, 30, 330]));
+    await page.evaluate(() => window.location.assign('#/workshop/3'));
+    await page.waitForFunction(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.().includes('WorkshopL3Scene') === true, undefined, { timeout: 30_000 });
+    const l3 = (check: (x: WorkshopLevelInfo) => boolean, message: string): Promise<WorkshopLevelInfo> =>
+      waitFor<WorkshopLevelInfo>(page, (x) => x.scene === 'WorkshopL3Scene' && check(x), message);
+    const j = await l3((x) => x.ready && x.phase === 'build' && Boolean(x.rects['part-ramp']), 'L3 never became ready');
+    const a = j.sockets.find((s) => s.id === 'A')!;
+    await drag(page, centre(j.rects['part-ramp'] as Rect), centre(a.rect));
+    const l3placed = await l3((x) => x.parts.some((p) => p.socketId === 'A') && x.rotateHandle.visible && x.flipHandle.visible, 'L3 never showed both handles on the placed ramp');
+    expect(l3placed.rotateHandle.artInUse, 'L3: the rotate handle draws the delivered art').toBe(true);
+    expect(l3placed.flipHandle.artInUse, 'L3: the flip handle draws the delivered ui-flip-handle art').toBe(true);
+  });
+});
