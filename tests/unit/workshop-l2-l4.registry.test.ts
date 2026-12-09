@@ -7,9 +7,11 @@ import { describe, expect, it } from 'vitest';
 import { LAUNCH_STOP_SCENES } from '../../src/game/launchScenes';
 import { PREVIEW_LEVELS, WORKSHOP_LEVEL_SCENES, parsePreviewRoute } from '../../src/game/previewRoute';
 import { validateLevelDef } from '../../src/games/mysteryEgg/workshop/engine/loadDef';
+import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import { LEVELS, LEVEL_NUMBERS } from '../../src/games/mysteryEgg/workshop/levels';
 import { FINISHED_SCENE, advanceAfterWin, availableWorkshopLevels, nextAvailableLevel, resumeLevel, workshopHubScene, workshopLevelScenes, workshopSceneFor } from '../../src/games/mysteryEgg/workshopLevels';
 import { createProgress } from '../../src/games/mysteryEgg/progress';
+import { N, budgetOf, pct, table } from './helpers/packSim50';
 
 const LAST = LEVEL_NUMBERS.length;
 const sceneOf = (n: number) => `WorkshopL${n}Scene`;
@@ -59,5 +61,36 @@ describe('workshop level registry and progression', () => {
     expect(createGame).toMatch(/getWorkshopLevelInfo\(\)/);
     for (const key of [...Object.values(WORKSHOP_LEVEL_SCENES), FINISHED_SCENE]) expect(LAUNCH_STOP_SCENES).toContain(key);
     expect(readFileSync('src/main.ts', 'utf8')).toMatch(/for \(const key of Object\.values\(WORKSHOP_LEVEL_SCENES\)\) game\?\.scene\.stop\(key\)/);
+  });
+
+  it('[AC-04] difficulty curve from L7 on: placed-part count is non-decreasing and adjacent level signatures differ after L9', () => {
+    const placedCount = (def: LevelDef) => Object.keys(def.solutions[0]).length;
+    const signature = (def: LevelDef) => {
+      const trayKinds = def.tray.flatMap((t) => Array.from({ length: t.count }, () => t.part)).sort().join(',');
+      return `${trayKinds}|${placedCount(def)}|${def.goal.id}`;
+    };
+    for (let i = 0; i < LEVEL_NUMBERS.length - 1; i++) {
+      const a = LEVELS[LEVEL_NUMBERS[i]];
+      const b = LEVELS[LEVEL_NUMBERS[i + 1]];
+      if (a.id >= 7) expect(placedCount(b), `L${b.id} placed >= L${a.id} placed`).toBeGreaterThanOrEqual(placedCount(a));
+      if (b.id > 9) expect(signature(b), `L${b.id} signature !== L${a.id}`).not.toBe(signature(a));
+    }
+  });
+
+  it('[AC-04] L10-L13 50-seed sim with jitter 2: every solution wins 50/50 within timeBudget.maxSec and every wrong row wins 0/50', () => {
+    for (const id of [10, 11, 12, 13] as const) {
+      const def = LEVELS[id];
+      expect(def.timeBudget, `L${id} timeBudget`).toBeDefined();
+      for (const [idx, sol] of def.solutions.entries()) {
+        const row = table(def, sol);
+        expect(row.wins, `L${id} solutions[${idx}]`).toBe(N);
+        const p95 = pct(row.times, 0.95);
+        expect(budgetOf(p95), `L${id} budget (${p95.toFixed(2)}s p95)`).toBeLessThanOrEqual(def.timeBudget!.maxSec);
+      }
+      for (const wr of def.wrongRows) {
+        const row = table(def, wr.placement);
+        expect(row.wins, `L${id} wrong "${wr.name}"`).toBe(0);
+      }
+    }
   });
 });
