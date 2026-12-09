@@ -563,21 +563,17 @@ export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: 
         house(colorOf('orange'));
     }
 
-    if (locked) {
-      g.fillStyle(0xffffff, 0.55);
-      g.fillRoundedRect(-26, -8, 52, 44, 10);
-      g.fillStyle(PALETTE.outline, 1);
-      g.fillRoundedRect(-18, 0, 36, 28, 6);
-      g.lineStyle(OUTLINE, PALETTE.outline, 1);
-      g.beginPath();
-      g.arc(0, 0, 12, Phaser.Math.DegToRad(180), Phaser.Math.DegToRad(360), false);
-      g.strokePath();
-    }
-
     textureFromGraphics(scene, key, g, pad * 2, pad * 2);
   }
   const img = scene.make.image({ key, x: 0, y: 0, add: false });
   const container = scene.add.container(0, 0, [img]);
+  // Padlock overlay on a locked building (style A WebP, 72x96 file at 36x48, centred), at the old vector lock's centre (0, +14).
+  if (locked && scene.textures.exists('lock-overlay')) {
+    const lock = scene.make.image({ key: 'lock-overlay', x: 0, y: 14, add: false });
+    lock.setOrigin(0.5, 0.5);
+    lock.setDisplaySize(36, 48);
+    container.add(lock);
+  }
   container.setSize(size, size);
   return container;
 }

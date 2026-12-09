@@ -314,7 +314,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   // Number Garden — Number Bridge (docs/specs/number-bridge.md)
   { key: 'prop-bridge-stone', url: 'art/props/bridge-stone.webp', width: 320, height: 224 },
   { key: 'prop-stone-pile', url: 'art/props/stone-pile.webp', width: 420, height: 304 },
-  // Map buildings (style A WebP, 300x300 RGBA, ground line y=262; drawWorldBuilding falls back to procedural art for a locked world).
+  // Map buildings (style A WebP, 600x600 RGBA @2x files, ground line y=524/600 = 262/300; width/height stay the 300 logical size;
+  // drawWorldBuilding falls back to procedural art for a locked world).
   { key: 'building-language-house', url: 'art/buildings/language-house.webp', width: 300, height: 300 },
   { key: 'building-number-garden', url: 'art/buildings/number-garden.webp', width: 300, height: 300 },
   { key: 'building-nature-lab', url: 'art/buildings/nature-lab.webp', width: 300, height: 300 },
@@ -344,4 +345,21 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'prop-float-stone', url: 'art/props/float-stone.webp', width: 160, height: 160 },
   { key: 'prop-float-key', url: 'art/props/float-key.webp', width: 160, height: 160 },
   { key: 'prop-float-spoon', url: 'art/props/float-spoon.webp', width: 160, height: 160 },
+  // Game picker cards, batch 2 (style A WebP, 640x800 opaque): resolvePickerAsset prefers these over the CARD_PLACEHOLDERS.
+  { key: 'picker-card-sorting-beds', url: 'art/ui/picker/card-sorting-beds.webp', width: 640, height: 800 },
+  { key: 'picker-card-balloon-pop', url: 'art/ui/picker/card-balloon-pop.webp', width: 640, height: 800 },
+  { key: 'picker-card-picnic-train', url: 'art/ui/picker/card-picnic-train.webp', width: 640, height: 800 },
+  { key: 'picker-card-number-bridge', url: 'art/ui/picker/card-number-bridge.webp', width: 640, height: 800 },
+  { key: 'picker-card-who-is-hiding', url: 'art/ui/picker/card-who-is-hiding.webp', width: 640, height: 800 },
+  { key: 'picker-card-seed-to-flower', url: 'art/ui/picker/card-seed-to-flower.webp', width: 640, height: 800 },
+  { key: 'picker-card-who-lives-here', url: 'art/ui/picker/card-who-lives-here.webp', width: 640, height: 800 },
+  { key: 'picker-card-shadow-match', url: 'art/ui/picker/card-shadow-match.webp', width: 640, height: 800 },
+  { key: 'picker-card-potion-lab', url: 'art/ui/picker/card-potion-lab.webp', width: 640, height: 800 },
+  { key: 'picker-card-sink-or-float', url: 'art/ui/picker/card-sink-or-float.webp', width: 640, height: 800 },
+  { key: 'picker-card-magic-magnet', url: 'art/ui/picker/card-magic-magnet.webp', width: 640, height: 800 },
+  { key: 'picker-card-bubbles', url: 'art/ui/picker/card-bubbles.webp', width: 640, height: 800 },
+  // The Leisure colouring game id is leisure-colouring, but LEISURE_PICKER_GAMES uses assetKey picker-card-colouring.
+  { key: 'picker-card-colouring', url: 'art/ui/picker/card-leisure-colouring.webp', width: 640, height: 800 },
+  // Games room: padlock overlay on a locked building (72x96 RGBA file, drawn at 36x48, centred origin).
+  { key: 'lock-overlay', url: 'art/scenes/games-room/lock-overlay.webp', width: 72, height: 96 },
 ];
