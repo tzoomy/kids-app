@@ -152,13 +152,13 @@ test.describe("Who's Hiding? (Nature Lab)", () => {
     await page.mouse.click(wrong.cx, wrong.cy);
     await expect.poll(async () => (await getInfo(page)).tries).toBe(1);
     expect(await balanceSec(page)).toBeGreaterThanOrEqual(before);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
     expect(await recordedTrials(page)).toBe(1); // the miss, recorded once
 
     await page.waitForTimeout(500); // past the wrong-tap lock
     const correct = info.choiceCenters[info.correctIndex];
     await clickGame(page, correct.x, correct.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
     expect(await balanceSec(page)).toBeGreaterThanOrEqual(before);
     expect(await recordedTrials(page)).toBe(1); // exactly once per trial: the correct tap adds nothing
   });
@@ -169,7 +169,7 @@ test.describe("Who's Hiding? (Nature Lab)", () => {
     const info = await waitForReady(page);
     const c = info.choiceCenters[info.correctIndex];
     await clickGame(page, c.x, c.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
     expect(await recordedTrials(page)).toBe(1);
     await page.waitForFunction(
       () => {
@@ -215,7 +215,7 @@ test.describe("Who's Hiding? (Nature Lab)", () => {
 
     const c = info.choiceCenters[info.correctIndex];
     await clickGame(page, c.x, c.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
 
     await enterWorldByTap(page, 'profile-a', 'nature-lab', undefined, { beforeEnter: () => seedHidingLevel(page, 8) });
     info = await waitForReady(page);
@@ -227,7 +227,7 @@ test.describe("Who's Hiding? (Nature Lab)", () => {
     await expect(page.locator('.shell-prompt-bubble')).toHaveCount(0);
     const c8 = info.choiceCenters[info.correctIndex];
     await clickGame(page, c8.x, c8.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
   });
 
   test('[AC-07] [AC-27] age-5 profile starts at L5 and a correct tap completes the trial', async ({ page }) => {
@@ -239,6 +239,6 @@ test.describe("Who's Hiding? (Nature Lab)", () => {
     expect(info.speak).toBe('name');
     const c = info.choiceCenters[info.correctIndex];
     await clickGame(page, c.x, c.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
   });
 });

@@ -1,6 +1,6 @@
 // Wardrobe DOM chrome: back button, item buttons and the unlock toast. All Hebrew text lives here (shell rule).
 // Spec: docs/specs/wardrobe.md. Test ids are frozen there.
-import { el } from './dom';
+import { el, iconLabel } from './dom';
 import heStrings from '../content/i18n/he.json';
 import { assetUrl } from '../anim/assetLoader';
 import { findItem } from '../core/wardrobe/model';
@@ -37,7 +37,8 @@ export class WardrobeHud {
     root.replaceChildren();
     this.layer = el('div', 'wardrobe-layer');
     const bar = el('div', 'shell-top-bar');
-    const back = el('button', 'shell-pill', '⬅️');
+    const back = el('button', 'shell-pill');
+    iconLabel(back, 'ui-back', '');
     back.dataset.testid = 'hud-back';
     back.addEventListener('click', opts.onBack);
     bar.appendChild(back);

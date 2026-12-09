@@ -192,7 +192,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     expect(info).not.toBeNull();
     const correct = info!.choiceCenters[info!.correctIndex];
     await clickGame(page, correct.x, correct.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
     await page.waitForFunction(() => {
       const i = (window as unknown as { __testHooks__: { getRoundInfo: () => { ready?: boolean; correctCount?: number } | null } }).__testHooks__.getRoundInfo();
       return i !== null && i.ready === true && i.correctCount === 1;
@@ -423,7 +423,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
         const c = info.choiceCenters[info.correctIndex];
         await clickGame(page, c.x, c.y);
         stars += 1;
-        await expect(page.locator('[data-testid="star-count"]')).toHaveText(new RegExp(`⭐ ${stars}`), { timeout: 8000 });
+        await expect(page.locator('[data-testid="star-count"]')).toHaveText(new RegExp(`^${stars}`), { timeout: 8000 });
       }
     };
     // A clean engine round of 3 raises that language to L3. The next request may
@@ -451,7 +451,7 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     await clickGame(page, info!.choiceCenters[info!.correctIndex].x, info!.choiceCenters[info!.correctIndex].y);
     const found = await waitForSpokenLine(page, (l) => l.lineId.startsWith('hiding.found.'), 10_000);
     expect(found.lang).toBe(request.lang);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
     await page.locator('[data-testid="hud-back"]').click();
     await waitForScene(page, 'MapScene');
   });

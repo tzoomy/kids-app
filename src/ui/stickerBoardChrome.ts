@@ -1,7 +1,7 @@
 // Sticker Board DOM chrome: top bar, transparent board overlay, tray, backgrounds,
 // crayons, tools, age-5 request bubble, and inline-SVG album modal.
 // All Hebrew text lives here (shell rule). Geometry comes from the scene in game units.
-import { el, formatClock } from './dom';
+import { el, formatClock, iconLabel } from './dom';
 import { assetUrl } from '../anim/assetLoader';
 import { stickerBoardAssetPath } from '../assets/art/stickerBoardManifest';
 import heStrings from '../content/i18n/he.json';
@@ -123,7 +123,8 @@ export class StickerBoardHud {
     this.layer.appendChild(this.boardOverlay);
 
     const bar = el('div', 'shell-top-bar');
-    const back = el('button', 'shell-pill', '⬅️');
+    const back = el('button', 'shell-pill');
+    iconLabel(back, 'ui-back', '');
     back.type = 'button';
     back.dataset.testid = 'hud-back';
     back.setAttribute('aria-label', t.home);

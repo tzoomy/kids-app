@@ -190,7 +190,7 @@ test.describe('kitchen orchestra: map journey', () => {
     expect(await getActiveScenes(page)).not.toContain('MapScene');
 
     for (let trial = 1; trial <= 3; trial++) {
-      await expect(page.locator('[data-testid="star-count"]')).toHaveText(new RegExp(`⭐ ${trial - 1}$`));
+      await expect(page.locator('[data-testid="star-count"]')).toHaveText(new RegExp(`^${trial - 1}$`));
       const info = await waitForOrchestraEcho(page);
       expect(info.sequence.length).toBeGreaterThan(0);
       for (const id of info.sequence) {
@@ -198,7 +198,7 @@ test.describe('kitchen orchestra: map journey', () => {
         expect(center, `utensil ${id} on stage`).toBeDefined();
         await clickGame(page, center!.x, center!.y); // real click on the utensil
       }
-      await expect(page.locator('[data-testid="star-count"]')).toHaveText(new RegExp(`⭐ ${trial}$`), { timeout: 10_000 });
+      await expect(page.locator('[data-testid="star-count"]')).toHaveText(new RegExp(`^${trial}$`), { timeout: 10_000 });
     }
 
     await page.locator('[data-testid="hud-back"]').click();
