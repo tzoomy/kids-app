@@ -134,15 +134,18 @@ function buildFixedTargetRound(
   let target: ChoiceOption;
   let choices: ChoiceOption[];
   if (useCountVariant) {
-    const targetCount = itemCounts[Math.min(itemCounts.length - 1, Math.floor(random() * itemCounts.length))] as 1 | 2 | 3;
-    const otherCounts = shuffle(
-      itemCounts.filter((c) => c !== targetCount),
-      random,
-    ).slice(0, n - 1) as (1 | 2 | 3)[];
-    target = { item, count: targetCount };
-    choices = [target, ...otherCounts.map((count) => ({ item, count }))];
-    const extras = pickDistractors(item, items, n - choices.length, level.distractor, random);
-    choices.push(...extras.map((extra) => ({ item: extra, count: 1 as const })));
+    const [count, otherCount] = shuffle(itemCounts, random) as (1 | 2 | 3)[];
+    const pool = items.filter((i) => supportedCounts(i, language, [count, otherCount]).length === 2);
+    const [other] = pickDistractors(item, pool, 1, level.distractor, random);
+    target = { item, count };
+    // Two foods x two counts, so a repeated food says nothing about the answer. Four plates take the whole
+    // grid; three plates leave out one wrong corner at random, so the answer's food repeats 2 times in 3.
+    const wrong = [
+      { item, count: otherCount },
+      { item: other, count },
+      { item: other, count: otherCount },
+    ];
+    choices = [target, ...shuffle(wrong, random).slice(0, n - 1)];
   } else {
     target = { item, count: 1 };
     const others = pickDistractors(item, items, n - 1, level.distractor, random);
@@ -254,9 +257,10 @@ function supportsCountAttribute(item: RestaurantItem, level: ChoiceServeLevel): 
 
 /**
  * Colour + count request ("I want two green apples, please!", age 5). The plates always include the
- * colour look-alike (same count, other colour) and the count look-alike (same colour, other count), so
- * both words matter. `same-item-variant` fills the rest with the same food (other colour, other count);
- * any other distractor adds other foods at the asked count. One answer only.
+ * same food in the other colour and the count look-alike (same colour, other count). `same-item-variant`
+ * completes the 2x2 with the other colour at the other count. Any other distractor adds other foods; they
+ * and the other-colour plate carry the asked count (3 rounds in 4) or the other count (1 in 4, which leaves
+ * the answer as the only plate with its count). One answer only.
  */
 function buildCountAttributeRound(
   items: readonly RestaurantItem[],
@@ -279,10 +283,14 @@ function buildCountAttributeRound(
     random,
   );
   const target: ChoiceOption = { item, count, color: named.color };
-  const options: ChoiceOption[] = [target, { item, count, color: other.color }, { item, count: otherCount, color: named.color }];
-  if (level.distractor === 'same-item-variant') options.push({ item, count: otherCount, color: other.color });
+  const sameItem = level.distractor === 'same-item-variant';
+  // 1 round in 4 (not the 2x2 table) the asked count is the odd one out: the other plates all carry the other
+  // count, so "skip the odd plate" is no shortcut.
+  const decoyCount = !sameItem && random() < 0.25 ? otherCount : count;
+  const options: ChoiceOption[] = [target, { item, count: decoyCount, color: other.color }, { item, count: otherCount, color: named.color }];
+  if (sameItem) options.push({ item, count: otherCount, color: other.color });
   const rest = Math.max(0, level.choiceCount - options.length);
-  const others = pickDistractors(item, items, rest, 'near', random).map((d) => ({ item: d, count }));
+  const others = pickDistractors(item, items, rest, 'near', random).map((d) => ({ item: d, count: decoyCount }));
   const choices = shuffle([...options, ...others].slice(0, Math.max(level.choiceCount, 3)), random);
   return {
     language,
