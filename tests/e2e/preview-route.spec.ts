@@ -52,11 +52,11 @@ test.describe('preview route ?level=N', () => {
     await waitForScene(page, 'WorkshopL2Scene');
   });
 
-  test('[AC-11] a level that has no level config (?level=0, ?level=19) boots as before: the profile screen, no level scene, no page error', async ({ page }) => {
+  test('[AC-11] a level that has no level config (?level=0, ?level=31) boots as before: the profile screen, no level scene, no page error', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await seedSavedDevice(page);
-    for (const n of ['0', '19']) {
+    for (const n of ['0', '31']) {
       await page.goto(`./?level=${n}&e2e=1`);
       await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
       // The game (and its scene hooks) is only created after a profile is picked: none may exist yet.
