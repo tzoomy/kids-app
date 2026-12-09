@@ -37,9 +37,11 @@ export default defineConfig({
         // precached SVGs (Travel Suitcase, Who Lives Here? homes, Who's Hiding, Seed to Flower and others); fx, stickers,
         // wardrobe, Word Train and picker *.webp likewise; art/{foods,train,instruments,palette}/*.webp: the shared foods,
         // Picnic Train, Kitchen Orchestra and Potion Lab. art/flowers/*.webp: stems and blooms (Seed to Flower, Sorting
-        // Beds). art/scenes/**/*.webp: scene backgrounds. art/language-house/items: the 12 newer Travel Suitcase items.
+        // Beds). art/balloon-pop/*.webp: Balloon Pop balloons and pop burst. art/scenes/**/*.webp: scene backgrounds. art/language-house/items: the 12 newer Travel Suitcase items.
         // art/animals/** and art/characters/**: rig parts that are image-model WebPs (the animals and the chef). art/ui/hud: the HUD icons. art/game-shell/piece-*: the
         // five egg-hub nest pieces. (Avatars, the skip and continue faces and the rotate cover are in art/ui/*.webp.)
+        // art/mystery-egg/*.webp: the egg hub and the whole Workshop (ws-* part art, the prop-*, bg-* and char-* library packs, the L20 scene), so the
+        // first level runs offline: the Workshop loader tolerates a missing file by drawing a placeholder, it never waits for the network.
         // Other world webp stay on the runtime cache.
         globPatterns: [
           '**/*.{js,css,html,woff,woff2,json,svg,png,webmanifest,ico,mp3}',
@@ -56,12 +58,14 @@ export default defineConfig({
           'art/homes/*.webp',
           'art/buildings/*.webp',
           'art/{foods,train,instruments,palette}/*.webp',
+          'art/balloon-pop/*.webp',
           'art/scenes/**/*.webp',
           'art/language-house/items/*.webp',
           'art/animals/**/*.webp',
           'art/characters/**/*.webp',
           'art/ui/hud/*.webp',
           'art/game-shell/piece-*.webp',
+          'art/mystery-egg/*.webp',
         ],
         runtimeCaching: [
           {

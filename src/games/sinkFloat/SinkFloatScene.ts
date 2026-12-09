@@ -12,7 +12,7 @@ import { addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, tweenAsync, wait } from '../../anim/tweens';
-import { propArtKey } from '../../anim/artRegistry';
+import { propArtKey, sceneArtKey } from '../../anim/artRegistry';
 import type { TaskTrack } from '../../core/audio/taskInstruction';
 import { FR_ONLY, frenchOnly, frGuidance, praiseFr } from '../natureScience/frLines';
 import { setAppScreen } from '../../pwa';
@@ -55,7 +55,7 @@ function content(): SinkOrFloatContent {
   return cachedContent;
 }
 
-const DEPTH = { background: -10, table: -5, tank: 20, inTank: 25, props: 30, objects: 40, flying: 300 } as const;
+const DEPTH = { background: -10, tank: 20, inTank: 25, props: 30, objects: 40, flying: 300 } as const;
 const OUTLINE_COLOR = 0x3b2a22;
 
 const TANK_SIZE = 320;
@@ -242,12 +242,8 @@ export class SinkFloatScene extends Phaser.Scene {
   private paintBackground(): void {
     const w = this.scale.width;
     const h = this.scale.height;
-    // Same pale blue lab wall and wooden table band as Potion Lab.
-    this.cameras.main.setBackgroundColor('#d9f0ff');
-    const tableH = h - this.layout.tableY;
-    this.add.rectangle(w / 2, this.layout.tableY + tableH / 2, w, tableH, 0xd8a46f).setDepth(DEPTH.background);
-    this.add.rectangle(w / 2, this.layout.tableY + 5, w, 10, 0xb8814f).setDepth(DEPTH.table);
-    this.add.rectangle(w / 2, this.layout.tableY, w, 4, OUTLINE_COLOR).setDepth(DEPTH.table);
+    const key = sceneArtKey('sink-or-float', w >= h ? 'bg-landscape' : 'bg-portrait');
+    if (key) this.add.image(w / 2, h / 2, key).setDisplaySize(w, h).setDepth(DEPTH.background);
   }
 
   private buildTank(): void {

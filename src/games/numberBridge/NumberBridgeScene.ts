@@ -13,7 +13,6 @@ import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, squashStretch, wait, wobble } from '../../anim/tweens';
 import { propArtKey, sceneArtKey } from '../../anim/artRegistry';
-import { drawAnimal } from '../../assets/vectorArt';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import type { Lang } from '../templates/choiceServe';
@@ -70,7 +69,6 @@ interface Point {
 
 interface BridgeLayout {
   streamY: number;
-  streamH: number;
   nearBank: Point;
   farBank: Point;
   stones: Point[];
@@ -89,8 +87,12 @@ function computeLayout(w: number, h: number, stoneCount: number): BridgeLayout {
   const portrait = h > w;
   if (!portrait) {
     const streamY = h * 0.5;
-    const streamH = 190;
-    const bankY = h * 0.45;
+    const rabbitSize = 150;
+    // The river strip is a fixed height, so the rabbit's feet (bunny feet at 292/300 of its size) sit on the grass of the
+    // bank islands (strip y = streamY + 37) at any screen height; the islands are centred at 7.2% and 93.9% of the width.
+    const bankY = streamY + 37 - rabbitSize * (292 / 300 - 0.5);
+    const nearBankX = Math.round(w * 0.072);
+    const farBankX = w - Math.round(w * 0.061);
     const leftX = 290;
     const rightX = w - 290;
     const span = rightX - leftX;
@@ -104,9 +106,8 @@ function computeLayout(w: number, h: number, stoneCount: number): BridgeLayout {
     const lowerY = h * 0.8;
     return {
       streamY,
-      streamH,
-      nearBank: { x: 135, y: bankY },
-      farBank: { x: w - 135, y: bankY },
+      nearBank: { x: nearBankX, y: bankY },
+      farBank: { x: farBankX, y: bankY },
       stones,
       stoneW,
       stoneH,
@@ -120,13 +121,12 @@ function computeLayout(w: number, h: number, stoneCount: number): BridgeLayout {
       ],
       choiceW: 164,
       choiceH: 115,
-      rabbitSize: 150,
+      rabbitSize,
     };
   }
 
   // Portrait (800x1280): stream runs across the middle; choices sit under it.
   const streamY = h * 0.46;
-  const streamH = 220;
   const marginX = stoneCount >= 5 ? 120 : stoneCount === 4 ? 145 : 190;
   const span = w - marginX * 2;
   const stones: Point[] = [];
@@ -139,7 +139,6 @@ function computeLayout(w: number, h: number, stoneCount: number): BridgeLayout {
   const lowerY = h * 0.72;
   return {
     streamY,
-    streamH,
     nearBank: { x: 115, y: h * 0.32 },
     farBank: { x: w - 115, y: h * 0.32 },
     stones,
@@ -328,35 +327,26 @@ export class NumberBridgeScene extends Phaser.Scene {
       bg.fillStyle(0x98d886, 1).fillRect(0, h * 0.25, w, h * 0.75);
     }
 
-    // Procedural blue stream band across the middle of the garden.
-    const { streamY, streamH } = this.layout;
-    const g = this.add.graphics().setDepth(DEPTH.stream);
-    const half = streamH / 2;
-    g.fillStyle(0xdcc296, 1).fillRect(0, streamY - half - 14, w, streamH + 28);
-    g.lineStyle(4, OUTLINE_COLOR, 0.65);
-    g.lineBetween(0, streamY - half - 14, w, streamY - half - 14);
-    g.lineBetween(0, streamY + half + 14, w, streamY + half + 14);
-
-    g.fillStyle(0x5eb8ff, 1).fillRect(0, streamY - half, w, streamH);
-    g.fillStyle(0x7ecbff, 0.75).fillRect(0, streamY - half + 10, w, streamH * 0.32);
-    g.lineStyle(4, OUTLINE_COLOR, 0.75);
-    g.lineBetween(0, streamY - half, w, streamY - half);
-    g.lineBetween(0, streamY + half, w, streamY + half);
-
-    // Gentle water wave highlights along the stream.
-    g.lineStyle(4, 0xdcf4ff, 0.85);
-    for (let x = 60; x < w - 40; x += 190) {
-      const yOffset = (x % 380 === 60 ? -1 : 1) * (streamH * 0.2);
-      g.beginPath();
-      g.arc(x, streamY + yOffset, 28, Math.PI * 0.15, Math.PI * 0.85, false);
-      g.strokePath();
+    // River strip across the middle of the garden (the landscape strip carries the two bank islands).
+    const { streamY } = this.layout;
+    const landscape = w >= h;
+    const riverKey = sceneArtKey('number-bridge', landscape ? 'river-landscape' : 'river-portrait');
+    if (riverKey) {
+      this.add
+        .image(w / 2, streamY, riverKey)
+        .setOrigin(0.5, landscape ? 0.6 : 0.5)
+        .setDisplaySize(w, landscape ? 272 : 248)
+        .setDepth(DEPTH.stream);
     }
   }
 
   private buildRabbit(): void {
-    const rabbit = drawAnimal(this, 'rabbit', this.layout.rabbitSize);
-    rabbit.setPosition(this.layout.nearBank.x, this.layout.nearBank.y).setDepth(DEPTH.rabbit);
-    this.rabbit = rabbit;
+    const key = sceneArtKey('number-bridge', 'bunny');
+    if (!key) return;
+    // A container, so the hop and squash tweens (which set absolute scales) never fight the image's display size.
+    const size = this.layout.rabbitSize;
+    const image = this.add.image(0, 0, key).setDisplaySize(size, size);
+    this.rabbit = this.add.container(this.layout.nearBank.x, this.layout.nearBank.y, [image]).setDepth(DEPTH.rabbit);
   }
 
   private makeStoneView(x: number, y: number, w: number, h: number, labelNum: number | null, showDots: boolean): Phaser.GameObjects.Container {
