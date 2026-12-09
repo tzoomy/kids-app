@@ -27,11 +27,7 @@
     "path": "art/mystery-egg/ws-seesaw.webp",
     "kind": "webp",
     "w": 336,
-    "h": 30,
-    "anchor": [
-      169,
-      17.6
-    ]
+    "h": 30
   },
   "ws-sandbag": {
     "path": "art/mystery-egg/ws-sandbag.webp",
@@ -419,11 +415,7 @@
     "path": "art/mystery-egg/ws-seesaw.webp",
     "kind": "webp",
     "w": 336,
-    "h": 30,
-    "anchor": [
-      169,
-      17.6
-    ]
+    "h": 30
   },
   "ws-rope": {
     "path": "art/mystery-egg/ws-rope.webp",
@@ -482,11 +474,11 @@
   "ws-catapult": {
     "path": "art/mystery-egg/ws-catapult.webp",
     "kind": "webp",
-    "w": 368,
+    "w": 595,
     "h": 83,
     "anchor": [
-      194,
-      42
+      329.6,
+      39.6
     ]
   },
   "ws-tippingTray": {
