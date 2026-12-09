@@ -7,13 +7,17 @@ import { describe, expect, it } from 'vitest';
 import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, playButtonPlacement, ROBOT_BOX, TRAY_PANEL, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BOX, PLAY_BUTTON, ROBOT_POS, workshopBoardScale, BIP_HIT_BOUNDS, BOARD_BOX, clampCenteredBoxIn } from '../../src/games/mysteryEgg/workshop/hud';
 import { PACK_KEEP_OUTS } from '../../src/games/mysteryEgg/workshop/packLayout';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
-import { levelSceneConfig, SLEEPER_MIN_H, sleeperBox, sleeperPose } from '../../src/games/mysteryEgg/workshop/levelScene';
+import { clearSleeperX, levelSceneConfig, machineBoxes, SLEEPER_FREE_MAX_X, SLEEPER_MIN_H, sleeperBox, sleeperKeepOuts, sleeperPose } from '../../src/games/mysteryEgg/workshop/levelScene';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import type { Placement } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { HANDLE_ART_CSS, HANDLE_MIN_CSS, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import { minControlHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
+import { rectShape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
+import { checkPlacement } from '../../src/games/mysteryEgg/workshop/freePlacement/legality';
+import { freeLegalityContext } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
+import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 
 const VIEWPORTS = [...HUD_VIEWPORTS];
 const TABLET = { width: 1180, height: 820 };
@@ -182,7 +186,36 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
     }
   });
 
-  it('[AC-19] a sleeper moved out of Play\'s way stands clear of the level\'s walls, rails and parts (the engine\'s bodies, every socket filled)', () => {
+  /**
+   * Every placement a child can make on `def`: nothing, each official solution, and each part a socket accepts on its own with a variant
+   * that part has (a plank takes the socket's snap angles, any other part its tray item's variants). No placement here may fail to build.
+   */
+  function legitimatePlacements(def: LevelDef): Placement[] {
+    const placements: Placement[] = [{}, ...def.solutions];
+    for (const socket of def.placement.sockets) {
+      for (const part of socket.accepts) {
+        const variants = part === 'plank' && socket.snapAngles?.length ? socket.snapAngles : (def.tray.find((t) => t.part === part)?.variants ?? [undefined]);
+        for (const variant of variants) placements.push({ [socket.id]: { part, variant } });
+      }
+    }
+    return placements;
+  }
+
+  /** The engine's bodies of `placement`, each with its bounds; throws (naming the level and the placement) when the world does not build. */
+  function bodiesOf(def: LevelDef, placement: Placement): Array<{ label: string; bounds: { min: { x: number; y: number }; max: { x: number; y: number } } }> {
+    const M = MatterModule as unknown as WorkshopMatter;
+    let world: WorkshopWorld | null = null;
+    try {
+      world = new WorkshopWorld(M, def, placement, { jitter: 0 });
+      return M.Composite.allBodies(world.engine.world).map((b) => b as unknown as { label: string; bounds: { min: { x: number; y: number }; max: { x: number; y: number } } });
+    } catch (error) {
+      throw new Error(`L${String(def.id)} ${JSON.stringify(placement)}: the placement does not build: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      world?.destroy();
+    }
+  }
+
+  it('[AC-19] a sleeper moved out of Play\'s way stands clear of the level\'s walls, rails and parts (the engine\'s bodies, every legitimate placement builds and is checked)', () => {
     let moved = 0;
     for (const def of Object.values(LEVELS)) {
       const { x } = sleeperPose(def);
@@ -191,29 +224,80 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
       if (levelSceneConfig(def).sleeper.x + (box.x1 - box.x0) / 2 <= PLAY_BOX.x0) continue;
       expect(x, `L${String(def.id)}`).toBeLessThan(levelSceneConfig(def).sleeper.x);
       moved++;
-      const placements: Placement[] = [{}, ...def.solutions];
-      for (const socket of def.placement.sockets) {
-        for (const part of socket.accepts) {
-          for (const variant of socket.snapAngles?.length ? socket.snapAngles : [undefined]) placements.push({ [socket.id]: { part, variant } });
-        }
-      }
-      for (const placement of placements) {
-        let world: WorkshopWorld;
-        try {
-          world = new WorkshopWorld(MatterModule as unknown as WorkshopMatter, def, placement, { jitter: 0 });
-        } catch {
-          continue; // a snap angle that this part does not have
-        }
-        for (const body of (MatterModule as unknown as WorkshopMatter).Composite.allBodies(world.engine.world)) {
-          const { bounds, label } = body as unknown as { bounds: { min: { x: number; y: number }; max: { x: number; y: number } }; label: string };
+      for (const placement of legitimatePlacements(def)) {
+        for (const { bounds, label } of bodiesOf(def, placement)) {
           if (bounds.min.y >= box.y1 - 1) continue; // the floor
           const hit = box.x0 < bounds.max.x && box.x1 > bounds.min.x && box.y0 < bounds.max.y && box.y1 > bounds.min.y;
           expect(hit, `L${String(def.id)} ${JSON.stringify(placement)}: sleeper in front of ${label} (x ${String(bounds.min.x)}-${String(bounds.max.x)})`).toBe(false);
         }
-        world.destroy();
       }
     }
     expect(moved, 'the dog levels reach Play and must have moved').toBeGreaterThan(0);
+  });
+
+  it('[AC-19] the engine-body check fails (never skips) on a placement that does not build', () => {
+    const def = LEVELS[4];
+    // A ramp has no plank snap angle: the world throws, and the helper reports it instead of moving on.
+    expect(() => bodiesOf(def, { P1: { part: 'ramp', variant: '90' } })).toThrow(/L4 .*the placement does not build/);
+    expect(() => bodiesOf(def, { P1: { part: 'plank', variant: '90' } })).not.toThrow();
+  });
+
+  it('[AC-19] the sleeper fallback stays clear of the machine: a spot with no overlap when one exists, the least overlap when none', () => {
+    const wall = (x0: number, x1: number) => ({ x0, y0: 0, x1, y1: 800 });
+    // One wide box sits just left of the old "left of Play" spot: the sleeper (200 wide) must go left of the box, not stay beside Play.
+    const boxes = [wall(500, 880), wall(100, 140)];
+    const x = clearSleeperX(1000, 200, 180, boxes, 900);
+    for (const b of boxes) expect(x - 100 >= b.x1 || x + 100 <= b.x0, `x ${String(x)} overlaps ${JSON.stringify(b)}`).toBe(true);
+    expect(x).toBeGreaterThanOrEqual(100);
+    // A gap between two boxes that is wide enough is taken (nearest to the preferred spot).
+    expect(clearSleeperX(1000, 200, 180, [wall(0, 200), wall(700, 880)], 900)).toBe(596); // 700 - gap - 100: the 900 spot overlaps the right box
+    expect(clearSleeperX(1000, 200, 180, [wall(0, 100), wall(300, 900)], 900)).toBeGreaterThanOrEqual(100);
+    // No clear spot at all: the least-overlap candidate, not the blind spot next to Play (900 here overlaps the whole 200 px).
+    const blocked = [wall(0, 1000)];
+    expect(clearSleeperX(1000, 200, 180, blocked, 900)).toBeGreaterThanOrEqual(100);
+    const partly = [wall(150, 400), wall(620, 1000)];
+    const y = clearSleeperX(1000, 200, 180, partly, 900);
+    const over = (cx: number): number => partly.reduce((n, b) => n + Math.max(0, Math.min(cx + 100, b.x1) - Math.max(cx - 100, b.x0)), 0);
+    expect(over(y)).toBeLessThanOrEqual(over(900));
+    expect(over(y)).toBe(0); // the gap 400..620 (220 px) fits the 200 px sleeper plus its margins
+    // Every shipped level has a clear spot, so a new level that leaves none (the fallback would overlap) fails here.
+    for (const def of Object.values(LEVELS).filter((d) => d.placement.mode === 'sockets')) {
+      const box = sleeperBox(def);
+      const dh = box.y1 - box.y0;
+      const inBand = machineBoxes(def).filter((b) => b.y1 > box.y1 - dh && b.y0 < box.y1);
+      // The cats' art box meets the left wall's transparent margin (x 20-40) by design (#243 note); walls at x < 40 are not counted.
+      const hit = inBand.filter((b) => b.x1 > 40 && box.x0 < b.x1 && box.x1 > b.x0);
+      expect(hit, `L${String(def.id)}: the sleeper overlaps ${JSON.stringify(hit)}`).toEqual([]);
+    }
+  });
+
+  it('[AC-19] free mode (AC-31 contract): the sleeper is pinned far left, clear of the machine, and a free part cannot be dropped on it', () => {
+    const free = Object.values(LEVELS).filter((d) => d.placement.mode === 'free');
+    expect(free.length).toBeGreaterThan(0);
+    for (const def of free) {
+      const box = sleeperBox(def);
+      const where = `L${String(def.id)}`;
+      expect(sleeperPose(def).x, where).toBeLessThanOrEqual(SLEEPER_FREE_MAX_X);
+      expect(box.x1 <= PLAY_BOX.x0, `${where}: pinned sleeper reaches Play`).toBe(true);
+      expect(sleeperKeepOuts(def), where).toHaveLength(1);
+      const hit = machineBoxes(def).filter((b) => b.x1 > 40 && b.y1 > box.y0 && b.y0 < box.y1 && box.x0 < b.x1 && box.x1 > b.x0);
+      // L1 and L2: the moustache stands behind their pot (the basket at x 270-380): hand-painted, unchanged by this contract, and L1-L3 leave free mode in the data PR.
+      if (def.id > 2) expect(hit, `${where}: the pinned sleeper overlaps ${JSON.stringify(hit)}`).toEqual([]);
+      // Any part (here a 150x40 plank, a 60x60 spring, the ramp's box) dropped with its centre on the sleeper is illegal; clear air next to it is not.
+      const [keep] = sleeperKeepOuts(def);
+      for (const [w, h] of [[150, 40], [60, 60], [200, 120]]) {
+        const ctx = freeLegalityContext(def, rectShape(w, h), [], sleeperKeepOuts(def));
+        expect(checkPlacement(ctx, { x: keep.at.x, y: keep.at.y }).ok, `${where}: ${String(w)}x${String(h)} on the sleeper`).toBe(false);
+      }
+    }
+    // Sockets mode: a far-right config still goes through the Play / machine search, and nothing is added to the keep-outs.
+    const dog = LEVELS[10];
+    expect(dog.placement.mode).toBe('sockets');
+    expect(sleeperKeepOuts(dog)).toEqual([]);
+    expect(sleeperPose(dog).x).toBeGreaterThan(SLEEPER_FREE_MAX_X);
+    // A dog configured at x 980 in a free level is pinned to the left edge zone, never beside Play.
+    const dogFree = { ...dog, placement: { ...dog.placement, mode: 'free' as const } } as LevelDef;
+    expect(sleeperPose(dogFree).x).toBeLessThanOrEqual(SLEEPER_FREE_MAX_X);
   });
 
   it('[AC-19] the level scene draws, tweens and hands the reward from the sleeper pose (the same one that keeps out of Play), never the raw config scale', () => {

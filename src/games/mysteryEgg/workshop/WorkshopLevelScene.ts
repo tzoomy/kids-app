@@ -24,7 +24,7 @@ import { WorkshopWorld } from './engine/world';
 import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperPose, trayViewsOf, viewPin, viewPoint, catapultSlices, wheelTurn, WHEEL_DISC_Y, WHEEL_RADIUS, WHEEL_SIZE, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
+import { sleeperKeepOuts, boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperPose, trayViewsOf, viewPin, viewPoint, catapultSlices, wheelTurn, WHEEL_DISC_Y, WHEEL_RADIUS, WHEEL_SIZE, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import { catapultFactory } from './parts/catapult';
 import type { PulleyHandle } from './parts/pulley';
@@ -159,7 +159,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   }
 
   protected freeKeepOuts(): readonly Placed[] {
-    return PACK_KEEP_OUTS;
+    return [...PACK_KEEP_OUTS, ...sleeperKeepOuts(this.def)];
   }
 
   protected resetLevelState(): void {

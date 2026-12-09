@@ -13,6 +13,7 @@ import { tippingTrayFactory } from './parts/tippingTray';
 import type { TrayPartDef } from './WorkshopScene';
 import { type Box, PLAY_BOX, ROBOT_BOX, TRAY_PANEL } from './hud';
 import { BELL } from './engine/materials';
+import { rectShape, type Placed } from './freePlacement/geometry';
 import { rampFactory } from './parts/ramp';
 import type { VoLine } from './voice/voRegistry';
 
@@ -333,12 +334,34 @@ export function machineBoxes(def: LevelDef): Box[] {
   return out;
 }
 
+/** Free mode: the sleeper is pinned far left, never right of this x (the L14-L30 authoring value is 150; L1-L3 use 150-180). */
+export const SLEEPER_FREE_MAX_X = 200;
+
+/**
+ * The spot (centre x) for a sleeper `dw` wide and `dh` tall standing on the floor, in [dw/2, max]: the one nearest `preferred` that
+ * overlaps none of `boxes` (the machine boxes in its band). Candidates are just left / right of every box, `dw/2` and `max`. When no
+ * spot is clear it returns the candidate that overlaps the machine least (ties: the nearest to `preferred`), never a blind "left of Play".
+ */
+export function clearSleeperX(preferred: number, dw: number, dh: number, boxes: readonly Box[], max: number): number {
+  const inBand = boxes.filter((b) => b.y1 > SLEEPER_FLOOR - dh && b.y0 < SLEEPER_FLOOR);
+  const overlap = (x: number): number => inBand.reduce((sum, b) => sum + Math.max(0, Math.min(x + dw / 2, b.x1) - Math.max(x - dw / 2, b.x0)), 0);
+  const lo = dw / 2;
+  const candidates = [max, lo, ...inBand.flatMap((b) => [b.x0 - SLEEPER_GAP - dw / 2, b.x1 + SLEEPER_GAP + dw / 2])]
+    .filter((x) => x >= lo && x <= max)
+    .sort((p, q) => Math.abs(p - preferred) - Math.abs(q - preferred) || q - p);
+  let best = candidates[0] ?? max;
+  for (const x of candidates) if (overlap(x) < overlap(best)) best = x;
+  return best;
+}
+
 /**
  * Where and how big the sleeper is drawn: the config's x and scale (`decor.scene.sleeper`) with a floor on the size
  * (`SLEEPER_MIN_H`), standing on the floor line (`SLEEPER_FLOOR`, never floating or lifted: the config's y is not used), kept inside the
  * board, left of Bip and above the tray. Play never moves (hud.ts `playButtonPlacement`), so a sleeper that would reach into Play's
- * largest box (`PLAY_BOX`) moves left of it instead, on to the nearest spot clear of the machine (`machineBoxes`). Every sleeper draw
- * and `sleeperBox` read this.
+ * largest box (`PLAY_BOX`) moves left of it instead, on to the nearest spot clear of the machine (`machineBoxes`, `clearSleeperX`).
+ * In `placement.mode: 'free'` the sleeper is pinned far left instead (never right of `SLEEPER_FREE_MAX_X`): the child may put a part
+ * anywhere, so no spot computed from the level data can be trusted; the pinned box is also a free-mode keep-out (`sleeperKeepOuts`).
+ * Every sleeper draw and `sleeperBox` read this.
  */
 export function sleeperPose(def: LevelDef): { who: SleeperId; x: number; y: number; scale: number } {
   const cfg = levelSceneConfig(def).sleeper;
@@ -348,16 +371,20 @@ export function sleeperPose(def: LevelDef): { who: SleeperId; x: number; y: numb
   const dh = h * scale;
   // Standing on the floor line it would meet Bip (bottom right): stay left of Bip's box.
   let x = Math.min(Math.max(cfg.x, dw / 2), BOARD_W - dw / 2, ROBOT_BOX.x0 - dw / 2);
-  const left = PLAY_BOX.x0 - SLEEPER_GAP - dw / 2; // the rightmost spot that stays clear of Play
-  if (x > left) {
-    const inBand = machineBoxes(def).filter((b) => b.y1 > SLEEPER_FLOOR - dh && b.y0 < SLEEPER_FLOOR);
-    // One pass from the right: each box in the way sends the sleeper to its left.
-    let free = left;
-    for (const b of inBand.sort((p, q) => q.x1 - p.x1)) if (free - dw / 2 < b.x1 && free + dw / 2 > b.x0) free = b.x0 - SLEEPER_GAP - dw / 2;
-    // A level with no free spot on the floor keeps only the Play keep-out.
-    x = free >= dw / 2 ? free : left;
+  if (def.placement.mode === 'free') {
+    x = Math.max(dw / 2, Math.min(x, SLEEPER_FREE_MAX_X));
+  } else {
+    const left = PLAY_BOX.x0 - SLEEPER_GAP - dw / 2; // the rightmost spot that stays clear of Play
+    if (x > left) x = clearSleeperX(x, dw, dh, machineBoxes(def), left);
   }
   return { who: cfg.who, x, y: SLEEPER_FLOOR - dh / 2, scale };
+}
+
+/** Free mode: the sleeper's box as a keep-out (a part of any kind, at any pose, cannot rest on it); none in sockets mode. */
+export function sleeperKeepOuts(def: LevelDef): Placed[] {
+  if (def.placement.mode !== 'free') return [];
+  const b = sleeperBox(def);
+  return [{ shape: rectShape(b.x1 - b.x0, b.y1 - b.y0), at: { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 } }];
 }
 
 /** The board box (px) the asleep sleeper is drawn in: its art's display size times the pose's scale, centred on the pose's point. */
