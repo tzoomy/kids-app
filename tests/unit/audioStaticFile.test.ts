@@ -251,7 +251,7 @@ describe('voice clip coverage', () => {
     const MIN_RECORDED_FR: Record<string, number> = {
       'language-house': 19,
       'letter-monster': 48,
-      'word-train': 69,
+      'word-train': 72,
       'potion-lab': 32,
       'seed-to-flower': 3,
       'sink-or-float': 10,
