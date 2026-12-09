@@ -3,10 +3,16 @@
 import { z } from 'zod';
 import { allAssetsManifest, displaySize } from '../assets';
 import type { LevelDef } from './engine/levelDef';
+import type { PartHandle } from './engine/partTypes';
+import type { Point } from './engine/placement/sockets';
+import { LEVER } from './lever';
+import { basketFactory } from './parts/basket';
+import type { PulleyHandle } from './parts/pulley';
+import type { RopeHandle } from './parts/rope';
+import { tippingTrayFactory } from './parts/tippingTray';
 import type { TrayPartDef } from './WorkshopScene';
 import { type Box, PLAY_BOX, ROBOT_BOX, TRAY_PANEL } from './hud';
 import { BELL } from './engine/materials';
-import { basketFactory } from './parts/basket';
 import { rampFactory } from './parts/ramp';
 import type { VoLine } from './voice/voRegistry';
 
@@ -82,6 +88,187 @@ export function partViewParts(def: LevelDef): Array<Extract<LevelDef['build'][nu
 export function partViewArtIds(def: LevelDef): string[] {
   const manifest = allAssetsManifest();
   return [...new Set(partViewParts(def).map((p) => `ws-${p.kind}`))].filter((id) => id in manifest);
+}
+
+/**
+ * Part kinds pinned on a hinge: the view draws the `ws-<kind>` manifest anchor (the art's pivot mark: the seesaw's knob, the lever's pin, the
+ * catapult's ring) on the hinge's world point (the part's `params.pivot`, carried by the body), not on the body's centre of mass: the cup,
+ * the counterweight and unequal arms shift the centre of mass off the pivot. A kind not listed keeps the old rule (anchor on the centre of mass).
+ * A new hinged kind with art needs a row here and a manifest anchor on its pivot mark.
+ */
+export const PIVOT_ART_KINDS: ReadonlySet<string> = new Set(['seesaw', 'lever', 'catapult']);
+
+/** The hinge point of a pivot-anchored part in its body's own frame (un-rotated, from the body's centre of mass); {0,0} for every other part. */
+export function viewPin(part: { kind: string; params: unknown }, body: { position: Point; angle: number }): Point {
+  const pivot = (part.params as { pivot?: Point }).pivot;
+  if (!PIVOT_ART_KINDS.has(part.kind) || !pivot) return { x: 0, y: 0 };
+  const dx = pivot.x - body.position.x;
+  const dy = pivot.y - body.position.y;
+  const c = Math.cos(-body.angle);
+  const s = Math.sin(-body.angle);
+  return { x: dx * c - dy * s, y: dx * s + dy * c };
+}
+
+/** Where the art's anchor is drawn for a body at `pos` turned by `angle`: the pin carried with the body (the pin is {0,0} for an unpinned part: the centre of mass). */
+export function viewPoint(pin: Point, pos: Point, angle: number): Point {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return { x: pos.x + pin.x * c - pin.y * s, y: pos.y + pin.x * s + pin.y * c };
+}
+
+/**
+ * The catapult art is drawn in slices so its ends match the body for any arms: the art's ring (manifest anchor) sits on the pivot, the
+ * rod left of it is stretched to `armLeft`, the rod right of it and the cup are stretched to `armRight` (the cup to the body's cup, cupW + the
+ * 12 px of its walls), and the left end cap and the ring itself keep their size. All numbers are display px of `ws-catapult` (measured on the file).
+ */
+export const CATAPULT_ART = { left: 4.5, right: 363, cap: 12, ringHalf: 9.3, cupFrom: 287.5 } as const;
+export interface CatapultSlice {
+  /** The art columns [u0, u1] drawn ... */
+  u0: number;
+  u1: number;
+  /** ... on this span along the arm axis, from the pivot (negative = left of it). */
+  t0: number;
+  t1: number;
+}
+export function catapultSlices(arms: { armLeft: number; armRight: number; cupW: number }, ringX: number): CatapultSlice[] {
+  const { left, right, cap, ringHalf, cupFrom } = CATAPULT_ART;
+  const a = arms.armLeft;
+  const b = arms.armRight;
+  const cup = arms.cupW + 12;
+  return [
+    { u0: left, u1: left + cap, t0: -a, t1: -a + cap },
+    { u0: left + cap, u1: ringX - ringHalf, t0: -a + cap, t1: -ringHalf },
+    { u0: ringX - ringHalf, u1: ringX + ringHalf, t0: -ringHalf, t1: ringHalf },
+    { u0: ringX + ringHalf, u1: cupFrom, t0: ringHalf, t1: b - cup },
+    { u0: cupFrom, u1: right, t0: b - cup, t1: b },
+  ];
+}
+
+/** The art of a rope cord (a 10x64 twisted-rope tile, stretched along the cord); the pulley wheel reuses the library prop. */
+export const CORD_ART = 'ws-rope';
+export const PULLEY_ART = 'prop-pulley';
+
+/** The pulley wheel art's disc centre as a fraction of its height (the bracket sits above it), and its drawn height (board px). */
+export const WHEEL_DISC_Y = 0.65;
+export const WHEEL_SIZE = 96;
+/** The wheel disc's radius (board px): the cord travel over it is the wheel's turn. */
+export const WHEEL_RADIUS = 28;
+/** The beam's lower edge (board px): a wheel hung lower than its bracket reaches is tied up to it by a hanger cord. */
+const CEILING_Y = 70;
+
+/** The wheel's turn (rad) at step `n`: the cord travel of the Atwood lift (speedPx per step from the catch until the lift event) over the wheel's radius; the bucket side goes down, so it turns counter-clockwise. */
+export function wheelTurn(h: Pick<PulleyHandle, 'startStep' | 'liftSteps' | 'speedPx'>, n: number): number {
+  if (h.startStep === null || h.liftSteps === null || h.speedPx === null) return 0;
+  return -(h.speedPx * Math.max(0, Math.min(n - h.startStep, h.liftSteps))) / WHEEL_RADIUS;
+}
+
+/** A straight cord between two board points. */
+export interface CordSegment {
+  a: Point;
+  b: Point;
+}
+
+/**
+ * Where a scripted pulley (no body, no position param) is drawn, derived from the machine around it: the wheel hangs from the ceiling
+ * band, centred between the bucket's top and the tipping tray that names this pulley (`params.pulley`); one cord runs from the wheel
+ * down to the bucket's top centre and one to the tray's hinge end (its top-left corner, turned with the live tray body: the loaded ball
+ * rides on the middle of the tray and would hide a cord tied to its centre). Without a tray the wheel hangs straight above the bucket.
+ */
+export interface PulleyPlan {
+  wheel: Point;
+  bucket: Point;
+  /** The tipping tray's part id, its cord point at rest and in its own frame (from the body's centre), or null when no tray names this pulley. */
+  tray: { partId: string; rest: Point; local: Point } | null;
+  /** A short cord from the beam down to the wheel's bracket, or null when the wheel already reaches the beam. */
+  hanger: CordSegment | null;
+}
+
+/** The lowest the wheel hangs from (board px): the ceiling band sits at about y 40, the bracket of the wheel art reaches up from here. */
+const PULLEY_MIN_Y = 100;
+/** How far above the tray (or above the bucket, without a tray) the wheel hangs. */
+const PULLEY_RISE = 140;
+const PULLEY_NO_TRAY_RISE = 260;
+/** How far in from the tray's hinge end the cord is tied (board px). */
+const TRAY_CORD_INSET = 8;
+
+type DefPart = Extract<LevelDef['build'][number], { part: unknown }>['part'];
+
+/** Adds the hanger cord when the wheel's bracket top hangs more than a few px below the beam. */
+function withHanger(plan: Omit<PulleyPlan, 'hanger'>): PulleyPlan {
+  const top = plan.wheel.y - WHEEL_DISC_Y * WHEEL_SIZE;
+  return { ...plan, hanger: top > CEILING_Y + 6 ? { a: { x: plan.wheel.x, y: CEILING_Y }, b: { x: plan.wheel.x, y: top } } : null };
+}
+
+/** The plan of one `pulley` part, or null when its `bucket` is not a basket of the def. */
+export function pulleyPlan(def: LevelDef, pulley: DefPart): PulleyPlan | null {
+  const parts = def.build.flatMap((e) => ('part' in e ? [e.part] : []));
+  const bucketPart = parts.find((p) => p.kind === 'basket' && p.id === (pulley.params as { bucket?: unknown }).bucket);
+  if (!bucketPart) return null;
+  const b = basketFactory.params.parse(bucketPart.params);
+  const bucket = { x: (b.x0 + b.x1) / 2, y: b.top };
+  const trayPart = parts.find((p) => p.kind === 'tippingTray' && (p.params as { pulley?: unknown }).pulley === pulley.id);
+  if (!trayPart) return withHanger({ wheel: { x: bucket.x, y: Math.max(PULLEY_MIN_Y, b.top - PULLEY_NO_TRAY_RISE) }, bucket, tray: null });
+  const t = tippingTrayFactory.params.parse(trayPart.params);
+  const local = { x: -t.length / 2 + TRAY_CORD_INSET, y: -t.thickness / 2 };
+  const rest = { x: t.x0 + t.length / 2 + local.x, y: t.topY + t.startBelow + local.y };
+  const centreX = t.x0 + t.length / 2;
+  return withHanger({ wheel: { x: (bucket.x + centreX) / 2, y: Math.max(PULLEY_MIN_Y, t.topY - PULLEY_RISE) }, bucket, tray: { partId: trayPart.id, rest, local } });
+}
+
+/** What the level scene draws for a body-less rope or pulley part (no body, so the generic part view skips it). */
+export type LinkSpec =
+  | { kind: 'rope'; partId: string }
+  | { kind: 'pulley'; partId: string; plan: PulleyPlan }
+  /** A lever's cord: its `params.cord.polyline` (scene drawing data); the first point is replaced by the live right tip, the rest stay put. */
+  | { kind: 'leverCord'; partId: string; pivot: Point; points: Point[] };
+
+/** The def's unsocketed rope and pulley parts that get a link view (a pulley whose bucket is not a basket draws nothing). */
+export function linkSpecs(def: LevelDef): LinkSpec[] {
+  return partViewParts(def).flatMap((p): LinkSpec[] => {
+    if (p.kind === 'rope') return [{ kind: 'rope', partId: p.id }];
+    if (p.kind === 'lever') {
+      const { pivot, cord } = p.params as { pivot: Point; cord?: { polyline?: Point[] } };
+      const points = cord?.polyline ?? [];
+      return points.length > 0 ? [{ kind: 'leverCord', partId: p.id, pivot, points }] : [];
+    }
+    if (p.kind !== 'pulley') return [];
+    const plan = pulleyPlan(def, p);
+    return plan ? [{ kind: 'pulley', partId: p.id, plan }] : [];
+  });
+}
+
+/**
+ * The cords of a link for the world's current poses. A rope is its live constraint (world anchor to the hung body's centre) and has no
+ * cord once cut; a pulley is two cords from the wheel, the tray end following the live tray body.
+ */
+export function linkSegments(world: { handle(id: string): PartHandle }, spec: LinkSpec): CordSegment[] {
+  if (spec.kind === 'rope') {
+    const c = (world.handle(spec.partId) as RopeHandle).constraint;
+    return c?.bodyB ? [{ a: { x: c.pointA.x, y: c.pointA.y }, b: { x: c.bodyB.position.x, y: c.bodyB.position.y } }] : [];
+  }
+  if (spec.kind === 'leverCord') {
+    const body = world.handle(spec.partId).bodies.lever;
+    const half = LEVER.length / 2;
+    const tip = body ? { x: spec.pivot.x + half * Math.cos(body.angle), y: spec.pivot.y + half * Math.sin(body.angle) } : spec.points[0];
+    const path = [tip, ...spec.points.slice(1)];
+    return path.length === 1 ? [] : path.slice(1).map((b, i) => ({ a: path[i], b }));
+  }
+  const { wheel, bucket, tray } = spec.plan;
+  const segs: CordSegment[] = [{ a: wheel, b: bucket }];
+  if (tray) {
+    const body = world.handle(tray.partId).bodies.tray;
+    segs.push({ a: wheel, b: body ? viewPoint(tray.local, body.position, body.angle) : tray.rest });
+  }
+  if (spec.plan.hanger) segs.push(spec.plan.hanger);
+  return segs;
+}
+
+/** The art the link views need loaded: the cord for any rope or pulley, the wheel for a pulley (when the manifest has them). */
+export function linkArtIds(def: LevelDef): string[] {
+  const manifest = allAssetsManifest();
+  const specs = linkSpecs(def);
+  const wanted = [...(specs.length > 0 ? [CORD_ART] : []), ...(specs.some((s) => s.kind === 'pulley') ? [PULLEY_ART] : [])];
+  return wanted.filter((id) => id in manifest);
 }
 
 /** The smallest height (board px) a sleeper is drawn at: the config's scale is a floor on this, never a way to make the character tiny. */
