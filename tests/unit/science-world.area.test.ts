@@ -110,6 +110,20 @@ describe('Science World map area (separate area: pending Maor decision)', () => 
     expect(webpSize(fs.readFileSync(path.join('public', rows[0].url)))).toEqual({ width: 72, height: 96 });
   });
 
+  it('every world has its own padlock offset (mid-facade on the door), and the source falls back to (0, +14)', () => {
+    const source = fs.readFileSync('src/assets/vectorArt.ts', 'utf8');
+    const block = source.slice(source.indexOf('export const LOCK_OVERLAY_OFFSETS'));
+    const table = block.slice(0, block.indexOf('};'));
+    const offsets = new Map(
+      [...table.matchAll(/'([a-z-]+)': \{ x: (-?\d+), y: (-?\d+) \}/g)].map((m) => [m[1], { x: Number(m[2]), y: Number(m[3]) }]),
+    );
+    for (const w of list) expect(offsets.has(w.id), w.id).toBe(true);
+    expect(offsets.size).toBe(list.length);
+    // Every lock sits lower than the old (0, +14), on the door rather than up by the eaves.
+    for (const [id, o] of offsets) expect(o.y, id).toBeGreaterThan(14);
+    expect(source).toContain('const LOCK_OVERLAY_FALLBACK = { x: 0, y: 14 };');
+  });
+
   it('the world has potion-lab, then sink-or-float, then magic-magnet stations (registry + content world), with Hebrew labels and resolvable assets', () => {
     expect(loadPotionLab().world).toBe('science-world');
     expect(loadSinkOrFloat().world).toBe('science-world');

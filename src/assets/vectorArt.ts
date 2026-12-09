@@ -417,6 +417,31 @@ export function drawAnimal(scene: Phaser.Scene, kind: string, size = 260): Phase
 
 export const ANIMAL_KINDS = Object.keys(ANIMAL_BODY_COLORS);
 
+/**
+ * Padlock overlay position per world (building-container px; size 180 as MapScene draws it), measured on the 600x600
+ * house masters so the lock sits mid-facade on each door, below the eaves. Unknown ids use the old vector lock centre.
+ */
+export const LOCK_OVERLAY_OFFSETS: Readonly<Record<string, { x: number; y: number }>> = {
+  'language-house': { x: 0, y: 48 },
+  'number-garden': { x: 0, y: 40 },
+  'nature-lab': { x: 0, y: 46 },
+  'science-world': { x: 0, y: 48 },
+  'art-studio': { x: 0, y: 48 },
+  'memory-world': { x: 0, y: 52 },
+  'leisure-corner': { x: 0, y: 42 },
+};
+const LOCK_OVERLAY_FALLBACK = { x: 0, y: 14 };
+
+/** Adds the padlock overlay (style A WebP, 72x96 file at 36x48, centred) on top of a locked building. */
+function addLockOverlay(scene: Phaser.Scene, container: Phaser.GameObjects.Container, worldId: string, locked: boolean): void {
+  if (!locked || !scene.textures.exists('lock-overlay')) return;
+  const { x, y } = LOCK_OVERLAY_OFFSETS[worldId] ?? LOCK_OVERLAY_FALLBACK;
+  const lock = scene.make.image({ key: 'lock-overlay', x, y, add: false });
+  lock.setOrigin(0.5, 0.5);
+  lock.setDisplaySize(36, 48);
+  container.add(lock);
+}
+
 /** Distinct building / landmark per world, same outline style. */
 export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: boolean, size = 200): Phaser.GameObjects.Container {
   // Registered building art (open and locked buildings; a locked building gets the padlock overlay on top). The 600x600 (@2x) art has its ground line at
@@ -428,13 +453,7 @@ export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: 
     art.setDisplaySize(size * 1.5, size * 1.5);
     const box = scene.add.container(0, 0, [art]);
     box.setSize(size, size);
-    // Padlock overlay on a locked building (style A WebP, 72x96 file at 36x48, centred), at the old vector lock's centre (0, +14).
-    if (locked && scene.textures.exists('lock-overlay')) {
-      const lock = scene.make.image({ key: 'lock-overlay', x: 0, y: 14, add: false });
-      lock.setOrigin(0.5, 0.5);
-      lock.setDisplaySize(36, 48);
-      box.add(lock);
-    }
+    addLockOverlay(scene, box, worldId, locked);
     return box;
   }
   const key = `world-${worldId}-${locked ? 'locked' : 'open'}-${size}`;
@@ -574,13 +593,7 @@ export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: 
   }
   const img = scene.make.image({ key, x: 0, y: 0, add: false });
   const container = scene.add.container(0, 0, [img]);
-  // Padlock overlay on a locked building (style A WebP, 72x96 file at 36x48, centred), at the old vector lock's centre (0, +14).
-  if (locked && scene.textures.exists('lock-overlay')) {
-    const lock = scene.make.image({ key: 'lock-overlay', x: 0, y: 14, add: false });
-    lock.setOrigin(0.5, 0.5);
-    lock.setDisplaySize(36, 48);
-    container.add(lock);
-  }
+  addLockOverlay(scene, container, worldId, locked);
   container.setSize(size, size);
   return container;
 }
