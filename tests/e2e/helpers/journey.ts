@@ -1,7 +1,7 @@
 // Shared Playwright helpers for real-tap journeys (docs/PROCESS.md section 4).
 // Not a test file: Playwright only runs *.spec.ts / *.test.ts, so this folder is never collected.
 // Hooks are used only to READ state (hit rectangles, round info, speech log) or to seed it.
-import type { Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import type { SortingInfo } from '../../../src/games/sorting/types';
 import type { WordTrainInfo } from '../../../src/games/wordTrain/wordTrainTypes';
 import type { ShadowInfo } from '../../../src/games/hiding/shadowTypes';
@@ -15,6 +15,11 @@ import type { NumberBridgeInfo } from '../../../src/games/numberBridge/numberBri
 import type { SeedFlowerInfo } from '../../../src/games/seedFlower/seedFlowerTypes';
 import type { HabitatInfo } from '../../../src/games/habitat/types';
 import type { WardrobeInfo, WardrobeSeed } from '../../../src/games/wardrobe/wardrobeTypes';
+
+/** Smallest tap target in CSS px: 64, but 44 on the Fold cover in landscape (a phone), as in the *.landscape-phone specs. */
+export function minTapPx(): number {
+  return test.info().project.name === 'fold-cover-landscape' ? 44 : 64;
+}
 
 export type { SortingInfo, WordTrainInfo, ShadowInfo, PotionInfo, SinkFloatInfo, MagnetInfo, LetterMonsterInfo, BalloonInfo, NumberBridgeInfo, SeedFlowerInfo, HabitatInfo, SuitcaseInfo, WardrobeInfo, WardrobeSeed };
 

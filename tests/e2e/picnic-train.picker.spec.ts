@@ -45,8 +45,10 @@ test.describe('number garden game picker', () => {
     for (let i = 0; i < CARD_IDS.length - 1; i++) {
       const a = boxes[CARD_IDS[i]];
       const b = boxes[CARD_IDS[i + 1]];
-      if (landscape) expect(a.x, `${CARD_IDS[i]} should be to the right of ${CARD_IDS[i + 1]}`).toBeGreaterThan(b.x);
-      else expect(a.y, `${CARD_IDS[i]} should be above ${CARD_IDS[i + 1]}`).toBeLessThan(b.y);
+      // A near-square screen wraps the trail into rows (#228): there the next card may start the row below instead.
+      const nextRow = vp.width < vp.height * 1.3 && b.y >= a.y + a.height;
+      if (landscape && !nextRow) expect(a.x, `${CARD_IDS[i]} should be to the right of ${CARD_IDS[i + 1]}`).toBeGreaterThan(b.x);
+      else if (!landscape) expect(a.y, `${CARD_IDS[i]} should be above ${CARD_IDS[i + 1]}`).toBeLessThan(b.y);
     }
     const items = [...CARD_IDS, 'game-picker-close'];
     for (let i = 0; i < items.length; i++) {

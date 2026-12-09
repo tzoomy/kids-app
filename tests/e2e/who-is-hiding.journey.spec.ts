@@ -14,6 +14,7 @@ import {
   waitForSpokenLine,
   type PageRect,
   type SpokenLine,
+  minTapPx,
 } from './helpers/journey';
 
 /** Device-TTS mock duration (ms). Kept short enough to poll, long enough not to miss isListening. */
@@ -23,7 +24,6 @@ const SPOKEN_LINE_MAX_MS = 14_000;
 /** Age-2 idle auto-hint delay from who-is-hiding.json. */
 const HINT_DELAY_MS = 6000;
 const SPEAKER_RADIUS_GAME = 44;
-const MIN_HIT_PX = 64;
 
 /** Install a SpeechSynthesis stand-in with he/en/fr voices and a fixed utterance length. */
 async function installE2eTts(page: Page): Promise<void> {
@@ -280,9 +280,9 @@ test.describe("Who's Hiding? intro and help (Pass 1)", () => {
     const cardBox = await card.boundingBox();
     if (!cardBox) throw new Error('no help-card box');
     const speaker = await speakerPageRect(page);
-    expect(speaker.width, 'speaker width').toBeGreaterThanOrEqual(MIN_HIT_PX);
-    expect(speaker.height, 'speaker height').toBeGreaterThanOrEqual(MIN_HIT_PX);
-    expect(Math.min(cardBox.width, cardBox.height), 'help-card hit').toBeGreaterThanOrEqual(MIN_HIT_PX);
+    expect(speaker.width, 'speaker width').toBeGreaterThanOrEqual(minTapPx());
+    expect(speaker.height, 'speaker height').toBeGreaterThanOrEqual(minTapPx());
+    expect(Math.min(cardBox.width, cardBox.height), 'help-card hit').toBeGreaterThanOrEqual(minTapPx());
     expect(rectsOverlap(cardBox, speaker), `card ${JSON.stringify(cardBox)} overlaps speaker ${JSON.stringify(speaker)}`).toBe(false);
 
     const info = await getRoundInfo(page);
