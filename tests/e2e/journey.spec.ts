@@ -113,10 +113,10 @@ test.describe('kids-app journey', () => {
     expect(afterTick?.taps).toBe(taps);
     await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
 
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
     const c = info.choiceCenters[info.correctIndex];
     await clickGame(page, c.x, c.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
   });
 
   test('profile select -> map -> restaurant -> bubbles -> games room has no parent button', async ({ page }) => {
@@ -203,7 +203,7 @@ test.describe('kids-app journey', () => {
     });
     const c = info.choiceCenters[info.correctIndex];
     await clickGame(page, c.x, c.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
     expect(await balanceSec(page)).toBeGreaterThanOrEqual(before);
   });
 
@@ -274,12 +274,12 @@ test.describe('kids-app journey', () => {
     const mid = await getRoundInfo(page);
     expect(mid.tries).toBe(0);
     expect(mid.correctIndices).toEqual([b]);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
     expect(await recordedTrials(page)).toBe(0);
 
     const pointB = await gameClientPoint(page, mid.choiceCenters[b].x, mid.choiceCenters[b].y);
     await page.mouse.click(pointB.cx, pointB.cy);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
     expect(await recordedTrials(page)).toBe(1);
   });
 

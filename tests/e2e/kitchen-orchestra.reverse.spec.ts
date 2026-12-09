@@ -23,7 +23,7 @@ async function echoAnswer(page: Page, info: OrchestraInfo): Promise<void> {
 
 /** A completed echo adds a star (the celebrate phase itself can be over before a poll sees it). */
 async function expectStar(page: Page): Promise<void> {
-  await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1$/, { timeout: 10_000 });
+  await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1$/, { timeout: 10_000 });
 }
 
 test.describe('kitchen orchestra: age-5 stretch', () => {
@@ -36,7 +36,7 @@ test.describe('kitchen orchestra: age-5 stretch', () => {
     expect(info.sequence).toHaveLength(6);
     expect(info.instrumentCenters).toHaveLength(5);
     expect(info.answer).toEqual(info.sequence);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0$/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0$/);
     await echoAnswer(page, info);
   });
 
@@ -52,7 +52,7 @@ test.describe('kitchen orchestra: age-5 stretch', () => {
     expect(info.answer).not.toEqual(info.sequence);
     expect(info.litDots).toBe(4);
     await waitForSpokenLine(page, (l) => l.lineId === `orchestra.reverse.yourturn.${info.language}`, 15_000);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0$/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0$/);
 
     await tapInstrument(page, info, info.answer[0]);
     await expect.poll(async () => (await getOrchestraInfo(page))?.litDots, { timeout: 5000 }).toBe(3);

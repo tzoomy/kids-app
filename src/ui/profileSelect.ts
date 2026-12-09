@@ -37,8 +37,7 @@ export function renderProfileSelect(
       Object.assign(face.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block', pointerEvents: 'none' });
       avatar.appendChild(face);
     } else {
-      avatar.textContent = '⭐';
-      avatar.style.fontSize = 'clamp(40px, 10vmin, 90px)';
+      iconLabel(avatar, 'fx-star', '');
     }
     btn.appendChild(avatar);
     btn.appendChild(el('span', undefined, profile.name));

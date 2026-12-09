@@ -150,6 +150,8 @@ function setText(node: HTMLElement, text: string): void {
 /** Top bar of the restaurant. Built once; update() touches only what changed. */
 export class RestaurantHud {
   private readonly stars: HTMLElement;
+  /** The count text inside the star chip (the icon stays put). */
+  private readonly starsText: HTMLElement;
   private readonly balance: HTMLElement;
   /** The clock text inside the balance chip (the icon stays put). */
   private readonly balanceText: HTMLElement;
@@ -161,7 +163,8 @@ export class RestaurantHud {
     // `is-kit`: the chrome kit's back button owns the top-left corner, so the bar starts to its right (shell.css).
     const bar = el('div', `shell-top-bar shell-hud-bar${opts.backButton === false ? ' is-kit' : ''}`);
     if (opts.backButton !== false) {
-      const backBtn = el('button', 'shell-pill', '⬅️');
+      const backBtn = el('button', 'shell-pill');
+      iconLabel(backBtn, 'ui-back', '');
       backBtn.dataset.testid = 'hud-back';
       backBtn.addEventListener('click', opts.onBack);
       bar.appendChild(backBtn);
@@ -175,6 +178,7 @@ export class RestaurantHud {
     const right = el('div', 'shell-row');
     right.style.gap = '1vmin';
     this.stars = el('span', 'shell-pill');
+    this.starsText = iconLabel(this.stars, 'fx-star', '');
     this.stars.dataset.testid = 'star-count';
     right.appendChild(this.stars);
     this.balance = el('span', 'shell-pill');
@@ -194,7 +198,7 @@ export class RestaurantHud {
   }
 
   update(values: Partial<RestaurantHudValues>): void {
-    if (values.starCount !== undefined) setText(this.stars, `⭐ ${values.starCount}`);
+    if (values.starCount !== undefined) setText(this.starsText, String(values.starCount));
     if (values.balanceSec !== undefined) setText(this.balanceText, formatClock(values.balanceSec));
     if (values.earnedTodaySec !== undefined && values.dailyCapSec !== undefined) {
       const width = `${Math.min(100, (values.earnedTodaySec / Math.max(1, values.dailyCapSec)) * 100)}%`;
@@ -269,7 +273,8 @@ export class BubblesHud {
   constructor(root: HTMLElement, opts: BubblesChromeOptions) {
     clear(root);
     const bar = el('div', 'shell-top-bar');
-    const backBtn = el('button', 'shell-pill', '⬅️');
+    const backBtn = el('button', 'shell-pill');
+    iconLabel(backBtn, 'ui-back', '');
     backBtn.dataset.testid = 'hud-back';
     backBtn.addEventListener('click', opts.onBack);
     bar.appendChild(backBtn);

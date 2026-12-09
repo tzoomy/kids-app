@@ -152,12 +152,23 @@ body {
   justify-content: center;
 }
 
+/* The fallback avatar star (profiles without bunny/butterfly art) fills the circle like the old emoji did. */
+.shell-avatar > .shell-icon {
+  width: 78%;
+  height: 78%;
+}
+
 /* A label with an HUD icon (dom.ts iconLabel): the 40 CSS px clay icon, then the text. */
 .shell-icon-row {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+
+/* An icon with no text beside it (icon-only back button): no empty text box and no flex gap. */
+.shell-icon-row > span:empty {
+  display: none;
 }
 
 .shell-icon {
