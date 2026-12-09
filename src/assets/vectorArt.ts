@@ -417,17 +417,43 @@ export function drawAnimal(scene: Phaser.Scene, kind: string, size = 260): Phase
 
 export const ANIMAL_KINDS = Object.keys(ANIMAL_BODY_COLORS);
 
+/**
+ * Padlock overlay position per world (building-container px; size 180 as MapScene draws it), measured on the 600x600
+ * house masters so the lock sits mid-facade on each door, below the eaves. Unknown ids use the old vector lock centre.
+ */
+export const LOCK_OVERLAY_OFFSETS: Readonly<Record<string, { x: number; y: number }>> = {
+  'language-house': { x: 0, y: 48 },
+  'number-garden': { x: 0, y: 40 },
+  'nature-lab': { x: 0, y: 46 },
+  'science-world': { x: 0, y: 48 },
+  'art-studio': { x: 0, y: 48 },
+  'memory-world': { x: 0, y: 52 },
+  'leisure-corner': { x: 0, y: 42 },
+};
+const LOCK_OVERLAY_FALLBACK = { x: 0, y: 14 };
+
+/** Adds the padlock overlay (style A WebP, 72x96 file at 36x48, centred) on top of a locked building. */
+function addLockOverlay(scene: Phaser.Scene, container: Phaser.GameObjects.Container, worldId: string, locked: boolean): void {
+  if (!locked || !scene.textures.exists('lock-overlay')) return;
+  const { x, y } = LOCK_OVERLAY_OFFSETS[worldId] ?? LOCK_OVERLAY_FALLBACK;
+  const lock = scene.make.image({ key: 'lock-overlay', x, y, add: false });
+  lock.setOrigin(0.5, 0.5);
+  lock.setDisplaySize(36, 48);
+  container.add(lock);
+}
+
 /** Distinct building / landmark per world, same outline style. */
 export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: boolean, size = 200): Phaser.GameObjects.Container {
-  // Registered building art (open buildings only; the lock overlay stays procedural). The 300x300 art has its ground line at
-  // y = 262, so its origin is the bottom of the house: the ground sits at the bottom of the size x size box.
-  const artKey = locked ? undefined : buildingArtKey(worldId);
+  // Registered building art (open and locked buildings; a locked building gets the padlock overlay on top). The 600x600 (@2x) art has its ground line at
+  // y = 524/600 (262/300), so its origin is the bottom of the house: the ground sits at the bottom of the size x size box.
+  const artKey = buildingArtKey(worldId);
   if (artKey && scene.textures.exists(artKey)) {
     const art = scene.make.image({ key: artKey, x: 0, y: size / 2, add: false });
     art.setOrigin(0.5, 262 / 300);
     art.setDisplaySize(size * 1.5, size * 1.5);
     const box = scene.add.container(0, 0, [art]);
     box.setSize(size, size);
+    addLockOverlay(scene, box, worldId, locked);
     return box;
   }
   const key = `world-${worldId}-${locked ? 'locked' : 'open'}-${size}`;
@@ -563,21 +589,11 @@ export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: 
         house(colorOf('orange'));
     }
 
-    if (locked) {
-      g.fillStyle(0xffffff, 0.55);
-      g.fillRoundedRect(-26, -8, 52, 44, 10);
-      g.fillStyle(PALETTE.outline, 1);
-      g.fillRoundedRect(-18, 0, 36, 28, 6);
-      g.lineStyle(OUTLINE, PALETTE.outline, 1);
-      g.beginPath();
-      g.arc(0, 0, 12, Phaser.Math.DegToRad(180), Phaser.Math.DegToRad(360), false);
-      g.strokePath();
-    }
-
     textureFromGraphics(scene, key, g, pad * 2, pad * 2);
   }
   const img = scene.make.image({ key, x: 0, y: 0, add: false });
   const container = scene.add.container(0, 0, [img]);
+  addLockOverlay(scene, container, worldId, locked);
   container.setSize(size, size);
   return container;
 }
