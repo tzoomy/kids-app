@@ -12,8 +12,8 @@
 //   - core paths (engine, src/ui/shell+hud, audio, storage/save, main.ts, vite/playwright/package
 //     config, .github/**) select the full e2e suite;
 //   - any other unmapped path also selects the full suite;
-//   - docs-only changes (*.md, docs/**), root prototype files and unmapped unit-only tests
-//     select nothing.
+//   - docs-only changes (*.md, docs/**), root prototype files, the PWA web manifest
+//     (public/manifest.json) and unmapped unit-only tests select nothing.
 // A missing diff base or a failed `git diff` selects the full e2e suite with a `::warning::`
 // line, never zero specs.
 //
@@ -239,7 +239,6 @@ export const WORLD_PATHS = [
       /^src\/content\/(mysteryEgg|workshop|workshopLibrary|workshopVoice)Assets\.json$/,
       /^src\/content\/workshopFeatureIcons\.json$/,
       /^src\/game\/previewRoute\.ts$/,
-      /^public\/manifest\.json$/,
       /^tests\/e2e\/preview-route\.spec\.ts$/,
       /^src\/content\/workshop-levels\//,
       /^tests\/unit\/fixtures\/workshop-l20\//,
@@ -521,6 +520,8 @@ const NO_E2E = [
   /^docs\//,
   // Prototype files at the repository root (not built by Vite).
   /^(index\.html|app\.js|style\.css|sw\.js|manifest\.json|icon[^/]*)$/,
+  // PWA web manifest (install metadata: name, short_name, shortcuts); unit-tested only, no e2e reads it.
+  /^public\/manifest\.json$/,
   // Unit-only tests (game-mapped ones are handled by GAME_RULES / CORE_PATHS before this point).
   /^tests\/unit\//,
 ];

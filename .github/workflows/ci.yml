@@ -11,9 +11,10 @@ name: CI
 #     the fold-* projects; report-only for now: continue-on-error, not part of the gate), plus one `e2e` job that merges their reports and is the single
 #     check to require (green when nothing is selected). Playwright retries once in CI and the merged
 #     report lists flaky tests.
-#   - push to main: deploy follows build + related unit tests; e2e runs in separate jobs that
-#     deploy does not wait for.
-#   - workflow_dispatch (manual) and schedule (nightly): the full suite (all unit tests, all e2e, build,
+#   - push to main: deploy follows build + related unit tests; the e2e shards and Fold do not run on push
+#     (the PR run already tested the change; the nightly full suite covers main).
+#   - e2e-fold (report-only) runs only on schedule and workflow_dispatch, not on pull_request or push.
+#   - workflow_dispatch (manual) and schedule (nightly): the full suite (all unit tests, all e2e incl. Fold, build,
 #     check:ac). No deploy.
 
 on:
@@ -161,7 +162,9 @@ jobs:
   e2e-shard:
     name: e2e shard ${{ matrix.shard }}/4
     needs: select
-    if: needs.select.outputs.run == 'true'
+    # Pushes to main do not run e2e: the PR run already tested it, deploy does not wait for it, and the
+    # nightly / manual full suite covers main (CI cost, lead-approved 2026-12-09).
+    if: needs.select.outputs.run == 'true' && github.event_name != 'push'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -229,12 +232,12 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # The Galaxy Z Fold projects (playwright.config.ts): their fixed layout/smoke set runs on every e2e run, whatever specs the
-  # change selected, so a world-only change cannot skip them.
+  # The Galaxy Z Fold projects (playwright.config.ts): their fixed layout/smoke set runs only on the nightly (schedule)
+  # and manual (workflow_dispatch) full-suite runs, not on pull_request or push, to save CI runner-minutes.
   e2e-fold:
     name: e2e Fold devices
     needs: select
-    if: needs.select.outputs.run == 'true'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     # report-only until the layout lane lands
     continue-on-error: true
     runs-on: ubuntu-latest
@@ -301,21 +304,26 @@ jobs:
         if: needs.select.result == 'success' && needs.select.outputs.run != 'true'
         run: echo "e2e skipped (no affected specs or draft PR)"
 
+      - name: e2e not run on push to main
+        if: github.event_name == 'push'
+        run: |
+          echo "Push to main - e2e shards and Fold are not run here; the nightly full suite covers main."
+
       - uses: actions/checkout@v4
-        if: needs.select.outputs.run == 'true'
+        if: needs.select.outputs.run == 'true' && github.event_name != 'push'
 
       - uses: actions/setup-node@v4
-        if: needs.select.outputs.run == 'true'
+        if: needs.select.outputs.run == 'true' && github.event_name != 'push'
         with:
           node-version: 24
           cache: npm
 
       - name: Install dependencies
-        if: needs.select.outputs.run == 'true'
+        if: needs.select.outputs.run == 'true' && github.event_name != 'push'
         run: npm ci
 
       - name: Download shard blob reports
-        if: needs.select.outputs.run == 'true'
+        if: needs.select.outputs.run == 'true' && github.event_name != 'push'
         uses: actions/download-artifact@v4
         with:
           pattern: blob-report-*
@@ -323,7 +331,7 @@ jobs:
           merge-multiple: true
 
       - name: Merge reports (HTML + JSON)
-        if: always() && needs.select.outputs.run == 'true'
+        if: always() && needs.select.outputs.run == 'true' && github.event_name != 'push'
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/results.json
         run: |
@@ -334,7 +342,7 @@ jobs:
           npx playwright merge-reports --reporter=html,json all-blob-reports
 
       - name: Upload merged Playwright report
-        if: always() && needs.select.outputs.run == 'true'
+        if: always() && needs.select.outputs.run == 'true' && github.event_name != 'push'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -343,13 +351,14 @@ jobs:
           if-no-files-found: ignore
 
       - name: Flaky test summary
-        if: always() && needs.select.outputs.run == 'true'
+        if: always() && needs.select.outputs.run == 'true' && github.event_name != 'push'
         # Reports flaky tests (passed only on retry) as warnings and in the job summary; never fails.
         run: node scripts/e2e-flaky-summary.mjs playwright-report/results.json
 
       # e2e-fold is needed only so its blob report is merged above; its result does not gate this check (report-only).
+      # A skipped e2e-shard (no affected specs, draft PR, or push to main) is not a failure.
       - name: Fail unless every shard passed
-        if: always() && needs.select.outputs.run == 'true' && needs.e2e-shard.result != 'success'
+        if: always() && needs.select.outputs.run == 'true' && needs.e2e-shard.result != 'success' && needs.e2e-shard.result != 'skipped'
         run: |
           echo "::error::e2e shards result: ${{ needs.e2e-shard.result }}."
           exit 1
