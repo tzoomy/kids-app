@@ -474,11 +474,11 @@
   "ws-catapult": {
     "path": "art/mystery-egg/ws-catapult.webp",
     "kind": "webp",
-    "w": 595,
+    "w": 368,
     "h": 83,
     "anchor": [
-      329.6,
-      39.6
+      194,
+      42
     ]
   },
   "ws-tippingTray": {

@@ -162,20 +162,19 @@ describe('[AC-08] the pinned manifests keep their exact id sets', () => {
       'ws-dominoRow': ['ws-dominorow', 28, 114],
       'ws-heavyBall': ['ws-heavyball', 80, 80],
       'ws-book': ['ws-book', 56, 76],
-      'ws-catapult': ['ws-catapult', 595, 83],
+      'ws-catapult': ['ws-catapult', 368, 83],
       'ws-tippingTray': ['ws-tippingtray', 84, 16],
       'ws-peg': ['ws-peg', 16, 16],
       'ws-balloon': ['ws-balloon', 72, 72],
       'ws-plankHinge': ['ws-plankhinge', 180, 20],
     };
     // The art's point that sits on the body's centre of mass (display px; the default is the image centre). Measured on the files:
-    // lever = pin (106.4, 16.2) + the body's pin->COM (33, 0);
-    // catapult: the file is padded so the drawn pivot ring is the image centre (297.5, 41.5); anchor = ring + (COM - pivot), with
-    // COM - pivot = (32.1, -1.9) for the L22/L23 arms 170/210 (it is (61.9, -2.0) for the default arms 130/230);
-    // seesaw: recropped so the knob / plank axis is the image centre, so no anchor (its COM is the pivot only while armLeft === armRight).
+    // lever = pin (106.4, 16.2) + the body's pin->COM (33, 0); catapult = a fit of both arm ends and the cup to the body (the drawn ring is
+    // ~60px off the real pivot); seesaw = recropped so the knob / plank axis is the image centre, so no anchor (its COM is the pivot only
+    // while armLeft === armRight).
     expect(Object.fromEntries(Object.keys(want).filter((k) => all[k].anchor).map((k) => [k, all[k].anchor]))).toEqual({
       'ws-lever': [139.4, 16.2],
-      'ws-catapult': [329.6, 39.6],
+      'ws-catapult': [194, 42],
     });
     for (const [key, [file, w, h]] of Object.entries(want)) {
       expect(all[key], key).toMatchObject({ path: `art/mystery-egg/${file}.webp`, kind: 'webp', w, h });
@@ -184,25 +183,17 @@ describe('[AC-08] the pinned manifests keep their exact id sets', () => {
     }
   });
 
-  it('[AC-30] ws-seesaw knob and ws-catapult pivot ring sit on the image centre (pivot recrop)', () => {
-    const all = allAssetsManifest();
-    // Display px. seesaw: knob centre = plank axis at the knob. catapult: centre of the drawn pivot ring (collar).
-    const drawnPivot: Record<string, [number, number]> = { 'ws-seesaw': [168.15, 14.85], 'ws-catapult': [297.5, 41.25] };
-    // Body COM minus pivot in the body frame (world px = display px), from Matter: seesaw 160/160, catapult 170/210 (L22/L23).
-    const comMinusPivot: Record<string, [number, number]> = { 'ws-seesaw': [0, 0], 'ws-catapult': [32.12, -1.86] };
-    for (const key of Object.keys(drawnPivot)) {
-      const entry = all[key]!;
-      const [fw, fh] = webpSize(`public/art/mystery-egg/${key}.webp`);
-      expect([fw / 2, fh / 2], `${key}: manifest display size is half the 2x file`).toEqual([entry.w, entry.h]);
-      const centre: [number, number] = [entry.w! / 2, entry.h! / 2];
-      const [px, py] = drawnPivot[key]!;
-      expect(Math.hypot(px - centre[0], py - centre[1]), `${key}: drawn pivot vs image centre`).toBeLessThanOrEqual(0.5);
-      // On screen the anchor lands on the COM, so the drawn pivot lands at COM + (drawnPivot - anchor).
-      const [ax, ay] = anchorOf(entry);
-      const [cx, cy] = comMinusPivot[key]!;
-      const off = Math.hypot(px - ax + cx, py - ay + cy);
-      expect(off, `${key}: drawn pivot vs physics pivot on screen`).toBeLessThanOrEqual(0.5);
-    }
+  it('[AC-30] the ws-seesaw knob sits on the image centre (pivot recrop)', () => {
+    const entry = allAssetsManifest()['ws-seesaw'];
+    // Display px. Knob centre = plank axis at the knob, measured on the file.
+    const knob: [number, number] = [168.15, 14.85];
+    const [fw, fh] = webpSize('public/art/mystery-egg/ws-seesaw.webp');
+    expect([fw / 2, fh / 2], 'manifest display size is half the 2x file').toEqual([entry.w, entry.h]);
+    const centre: [number, number] = [entry.w! / 2, entry.h! / 2];
+    expect(Math.hypot(knob[0] - centre[0], knob[1] - centre[1]), 'knob vs image centre').toBeLessThanOrEqual(0.5);
+    // On screen the anchor (default: the image centre) lands on the COM, which is the pivot while armLeft === armRight (L17/L20/L28/L30).
+    const [ax, ay] = anchorOf(entry);
+    expect(Math.hypot(knob[0] - ax, knob[1] - ay), 'knob vs physics pivot on screen').toBeLessThanOrEqual(0.5);
   });
 });
 
