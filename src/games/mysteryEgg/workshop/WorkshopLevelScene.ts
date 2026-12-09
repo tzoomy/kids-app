@@ -6,7 +6,7 @@
 // unsocketed part (seesaw, dominoRow, catapult, ...) gets generic body views (art `ws-<kind>` or a placeholder card) that follow its bodies in a run; the body-less rope and pulley parts get link views (cords, the wheel). Hints
 // come from `pack-fail-plan` (`short-2`) or `full6-fail-plan` (`full-6`); the finale wakes the sleeper and offers Continue.
 import Phaser from 'phaser';
-import { allAssetsManifest, anchorOf, displaySize } from '../assets';
+import { allAssetsManifest, anchorOf, displaySize, WORKSHOP_FEATURE_ICON_IDS } from '../assets';
 import { eggArt } from '../art';
 import { playEggSfx } from '../eggSound';
 import { BALL_ART_SCALE } from '../layout';
@@ -139,6 +139,8 @@ export class WorkshopLevelScene extends WorkshopScene {
       ...this.def.art.extras,
       ...partViewArtIds(this.def),
       ...linkArtIds(this.def),
+      // The rotate / flip handle art (B1 of the #251 QA review): without these ids the handle drew its code-drawn cream disc.
+      ...WORKSHOP_FEATURE_ICON_IDS,
     ];
   }
 

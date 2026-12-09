@@ -1163,7 +1163,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private returnToTray(part: PartView, shake: boolean): void {
     const { def } = part;
-    this.partAngle.delete(def.id); // back in the tray it is unturned; the next placement starts at the arrival angle
+    // Back in the tray the part KEEPS its child angle (lead decision, N2 of the #251 QA review): the next placement arrives at it.
     part.flipped = def.startFlipped === true;
     part.container.setDepth(50);
     this.applyHit(part, def.trayScale);
@@ -1173,7 +1173,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       y: def.home.y,
       scaleX: this.traySign(part) * def.trayScale,
       scaleY: def.trayScale,
-      angle: 0,
+      angle: this.partAngle.get(def.id) ?? 0,
       duration: shake ? 320 : 220,
       ease: shake ? 'Bounce.easeOut' : 'Back.easeOut',
     });

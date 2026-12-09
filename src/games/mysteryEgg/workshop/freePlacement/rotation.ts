@@ -43,7 +43,7 @@ export function arrivalAngle(def: TrayOf, kind: string): number | undefined {
 
 /**
  * The angle a rotatable part has when it is placed: the angle it already carries (a part the child lifted off the board and puts down
- * again KEEPS it), else the first snap angle (its arrival angle). A part Bip places, or one that went back to the tray, carries none.
+ * again KEEPS it), else the first snap angle (its arrival angle). A part Bip places carries none (designed angle); one that went back to the tray keeps its angle (N2).
  */
 export function angleWhenPlaced(carried: number | undefined, snapAngles: readonly number[]): number {
   return carried ?? snapAngles[0];

@@ -296,5 +296,20 @@ test.describe('workshop-features: free rotation handle', () => {
     const turned = await l2(page, (x) => x.placement.S1?.angle === 30 && Math.abs((x.parts.find((p) => p.id === 'ramp1')?.angle ?? 0) - 30) < 1, 'a tap on the rotate handle never stepped the ramp to 30 degrees');
     expect(turned.parts.find((p) => p.id === 'ramp1')?.socketId, 'the tap turns, it never lifts the part').toBe('S1');
     expect(turned.rotateHandle.visible).toBe(true);
+    // B1 (#251 QA review): the delivered ui-rotate-handle art is drawn, not the code-drawn cream disc.
+    expect(turned.rotateHandle.artInUse, 'the rotate handle draws the delivered ui-rotate-handle art').toBe(true);
+
+    // L3's ramp also flips: its placed ramp shows the flip handle (top-right) and, seeded rotatable, the rotate handle (top-left). Both use delivered art.
+    await page.evaluate(() => (window as unknown as { __testHooks__: { seedWorkshopTrayRotation: (l: number, k: string, a: number[]) => void } }).__testHooks__.seedWorkshopTrayRotation(3, 'ramp', [0, 30, 330]));
+    await page.evaluate(() => window.location.assign('#/workshop/3'));
+    await page.waitForFunction(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.().includes('WorkshopL3Scene') === true, undefined, { timeout: 30_000 });
+    const l3 = (check: (x: WorkshopLevelInfo) => boolean, message: string): Promise<WorkshopLevelInfo> =>
+      waitFor<WorkshopLevelInfo>(page, (x) => x.scene === 'WorkshopL3Scene' && check(x), message);
+    const j = await l3((x) => x.ready && x.phase === 'build' && Boolean(x.rects['part-ramp']), 'L3 never became ready');
+    const a = j.sockets.find((s) => s.id === 'A')!;
+    await drag(page, centre(j.rects['part-ramp'] as Rect), centre(a.rect));
+    const l3placed = await l3((x) => x.parts.some((p) => p.socketId === 'A') && x.rotateHandle.visible && x.flipHandle.visible, 'L3 never showed both handles on the placed ramp');
+    expect(l3placed.rotateHandle.artInUse, 'L3: the rotate handle draws the delivered art').toBe(true);
+    expect(l3placed.flipHandle.artInUse, 'L3: the flip handle draws the delivered ui-flip-handle art').toBe(true);
   });
 });
