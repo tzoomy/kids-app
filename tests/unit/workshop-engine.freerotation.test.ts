@@ -129,6 +129,36 @@ describe('AC-31 plank and spring free pose', () => {
   });
 });
 
+describe('AC-31 bipPlace eviction uses the mapping as it was before any release', () => {
+  // L7 (ramps on A and B) turned into a free level with two free sockets that no build entry names.
+  const base = LEVELS[7];
+  const def = {
+    ...base,
+    placement: {
+      ...base.placement,
+      mode: 'free' as const,
+      sockets: [
+        ...base.placement.sockets,
+        { id: 'free-a', type: 'free', at: { x: 300, y: 600 }, accepts: ['ramp'], snapRadius: 100 },
+        { id: 'free-b', type: 'free', at: { x: 500, y: 600 }, accepts: ['ramp'], snapRadius: 100 },
+      ],
+    },
+  } as typeof base;
+
+  it('releasing the part Bip moves off a typed socket re-maps a free-socket part onto that socket (so the live mapping must not be read in the eviction loop)', () => {
+    const before: Placement = { A: { part: 'ramp' }, 'free-a': { part: 'ramp', at: { x: 300, y: 600 } } };
+    expect([...freeSocketTargets(def, before)]).toEqual([['free-a', 'B']]);
+    const afterRelease: Placement = { 'free-a': { part: 'ramp', at: { x: 300, y: 600 } } };
+    expect([...freeSocketTargets(def, afterRelease)]).toEqual([['free-a', 'A']]);
+  });
+
+  it('evicting one free-socket part re-maps the next one (cascade)', () => {
+    const both: Placement = { 'free-a': { part: 'ramp' }, 'free-b': { part: 'ramp' } };
+    expect([...freeSocketTargets(def, both)]).toEqual([['free-a', 'A'], ['free-b', 'B']]);
+    expect([...freeSocketTargets(def, { 'free-b': { part: 'ramp' } })]).toEqual([['free-b', 'A']]);
+  });
+});
+
 describe('AC-31 free-socket mapping rule (test level with a rotatable plank)', () => {
   const def = fixture('plankAt', { rotation: { snapAngles: [-20, 0, 20] } });
   const free: Placement = { 'free-a': { part: 'plank', at: { x: 600, y: 380 }, angle: 20 } };
@@ -155,6 +185,17 @@ describe('AC-31 free-socket mapping rule (test level with a rotatable plank)', (
       const ids = d.placement.sockets.map((s) => s.id);
       const all: Placement = Object.fromEntries(ids.map((id) => [id, { part: d.tray[0].part }]));
       expect(canonicalFreePlacement(d, all), `L${String(d.id)}`).toBe(all);
+    }
+  });
+
+  it('L01-L03 with only their free sockets filled (typed sockets empty) are still a no-op: every free socket has its own build entry', () => {
+    for (const n of [1, 2, 3] as const) {
+      const d = LEVELS[n];
+      const free = d.placement.sockets.filter((s) => s.type === 'free');
+      expect(free.length, `L${String(n)} has free sockets`).toBeGreaterThan(0);
+      const only: Placement = Object.fromEntries(free.map((s) => [s.id, { part: d.tray[0].part, at: s.at }]));
+      expect(freeSocketTargets(d, only).size, `L${String(n)}`).toBe(0);
+      expect(canonicalFreePlacement(d, only), `L${String(n)}`).toBe(only);
     }
   });
 

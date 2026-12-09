@@ -1,5 +1,6 @@
 // Workshop features AC-11 / AC-12 / AC-13: part rotation data, stepping, legality after a rotation and the handle layout
 // (docs/specs/workshop-features.md). Pure TS, no Phaser.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BOUNDS, type LegalityContext } from '../../src/games/mysteryEgg/workshop/freePlacement/legality';
 import { rectShape, type Shape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
@@ -224,5 +225,35 @@ describe('the part box around a socket', () => {
     const h = handleLayout({ rotation: { mode: 'flip' }, placed: true, box: centredBox({ x: 250, y: 360 }, 300, 120), cssPerBoard: 1 })!;
     expect(h.x).toBeCloseTo(400, 0);
     expect(h.y).toBeCloseTo(300, 0);
+  });
+});
+
+describe('a 1-entry snapAngles is a fixed arrival angle in the scene (Neon review)', () => {
+  const source = readFileSync('src/games/mysteryEgg/workshop/WorkshopScene.ts', 'utf8');
+  const body = (name: string): string => {
+    const m = new RegExp(`\\n\\s*(?:(?:private|protected|public)\\s+)?${name}\\([^)]*\\)(?::\\s*[\\w<>|\\[\\] .]+)?\\s*\\{`).exec(source);
+    if (!m) return '';
+    const open = source.indexOf('{', m.index);
+    let depth = 0;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '{') depth++;
+      else if (source[i] === '}' && --depth === 0) return source.slice(open, i + 1);
+    }
+    return '';
+  };
+
+  it('(workshop-engine AC-31) place() and the free drop check read the declared snap angles (1 entry included); only 2+ entries make the part the rotate handle\'s', () => {
+    const place = body('place');
+    expect(place).toMatch(/const snaps = this\.arrivalSnapAngles\(part\);\s*if \(snaps\) this\.partAngle\.set\(part\.def\.id, angleWhenPlaced\(/);
+    expect(place).toMatch(/if \(this\.rotationAngles\(part\)\) this\.rotateOwnerId = part\.def\.id;/);
+    expect(body('resolveDrop')).toMatch(/const snaps = this\.arrivalSnapAngles\(part\);/);
+    const arrival = body('arrivalSnapAngles');
+    expect(arrival).toMatch(/rotation\?\.snapAngles/);
+    expect(arrival).toMatch(/snapAngles\.length > 0/);
+  });
+
+  it('(workshop-engine AC-31) arrivalAngle returns the single entry of a 1-entry list', () => {
+    expect(arrivalAngle({ tray: [{ part: 'plank', rotation: { snapAngles: [20] } }] }, 'plank')).toBe(20);
+    expect(angleWhenPlaced(undefined, [20])).toBe(20);
   });
 });

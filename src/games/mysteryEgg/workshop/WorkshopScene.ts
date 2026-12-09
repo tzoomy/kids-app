@@ -572,6 +572,13 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return r.mode === 'angles' ? r.snapAngles : null;
   }
 
+  /** The snap angles a part's Placement entry is written with: its tray item's `rotation.snapAngles` (1 entry = a fixed arrival angle) in a free level, else none. */
+  private arrivalSnapAngles(part: PartView): readonly number[] | null {
+    if (this.def.placement.mode !== 'free') return null;
+    const snapAngles = this.def.tray.find((t) => t.part === part.def.kind)?.rotation?.snapAngles;
+    return snapAngles && snapAngles.length > 0 ? snapAngles : null;
+  }
+
   /** The placed rotatable part the rotate handle serves: the one last pointed at or placed, else the first placed one. */
   private rotateTarget(): PartView | undefined {
     return pickFlipPart([...this.parts.values()].filter((p) => p.socketId && this.rotationAngles(p)), (p) => p.def.id, this.rotateOwnerId);
@@ -1097,8 +1104,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       const others: Placed[] = [...this.parts.values()]
         .filter((o) => o !== part && o.socketId !== null)
         .map((o) => ({ shape: this.placedShape(o), at: { x: o.container.x, y: o.container.y } }));
-      const angles = this.rotationAngles(part);
-      const arrive = angles ? angleWhenPlaced(this.partAngle.get(part.def.id), angles) : undefined;
+      const snaps = this.arrivalSnapAngles(part);
+      const arrive = snaps ? angleWhenPlaced(this.partAngle.get(part.def.id), snaps) : undefined;
       // The typed sockets are hint slots with the parent's soft magnet (48 CSS px, magnetRadiusBoard); a def with only free sockets (L1) has none.
       const magnet = { radiusBoard: magnetRadiusBoard(this.touchScale), magnet: this.snapMagnet };
       return resolveFreeDropForDef(this.def, { kind: part.def.kind, shape: this.placedShape(part, arrive) }, at, occupied, others, this.freeKeepOuts(), magnet);
@@ -1129,12 +1136,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private place(part: PartView, socketId: string, x: number, y: number, duration = 160, ease = 'Back.easeOut'): Phaser.Tweens.Tween {
     part.socketId = socketId;
     if (this.isFlippable(part)) this.flipOwnerId = part.def.id;
-    // A rotatable part arrives at its first snap angle (AC-31); it is then the rotate handle's part.
-    const angles = this.rotationAngles(part);
-    if (angles) {
-      this.partAngle.set(part.def.id, angleWhenPlaced(this.partAngle.get(part.def.id), angles));
-      this.rotateOwnerId = part.def.id;
-    }
+    // The arrival angle: any declared `rotation.snapAngles`, also a single entry (a fixed angle, no handle).
+    const snaps = this.arrivalSnapAngles(part);
+    if (snaps) this.partAngle.set(part.def.id, angleWhenPlaced(this.partAngle.get(part.def.id), snaps));
+    if (this.rotationAngles(part)) this.rotateOwnerId = part.def.id;
     part.container.setDepth(14);
     playEggSfx('sfx-pop');
     // Turn to the board facing at once (a flip tween would pass through scale 0 and shrink the hit rect for a moment).
@@ -1242,10 +1247,13 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const socket = this.def.placement.sockets.find((s) => s.id === next.socketId);
     if (!part || !socket) return;
     this.hideBreakPoint();
+    // Snapshot the free-socket mapping BEFORE any release: a release recomputes it (syncPlacement), and a freed typed socket could
+    // re-map another free-socket part, which would then be evicted although it was not on the target.
+    const freeTarget = this.freeTarget;
     if (part.socketId) this.release(part);
     // Evict any other occupant of the target socket back to the tray so two parts never stack (a decoy, or a fixed-facing wrong variant nextNeeded skipped).
     for (const other of this.parts.values()) {
-      if (other !== part && other.socketId !== null && (this.freeTarget.get(other.socketId) ?? other.socketId) === socket.id) {
+      if (other !== part && other.socketId !== null && (freeTarget.get(other.socketId) ?? other.socketId) === socket.id) {
         this.release(other);
         this.returnToTray(other, false);
       }

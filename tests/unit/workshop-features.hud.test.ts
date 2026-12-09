@@ -260,6 +260,15 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
     const over = (cx: number): number => partly.reduce((n, b) => n + Math.max(0, Math.min(cx + 100, b.x1) - Math.max(cx - 100, b.x0)), 0);
     expect(over(y)).toBeLessThanOrEqual(over(900));
     expect(over(y)).toBe(0); // the gap 400..620 (220 px) fits the 200 px sleeper plus its margins
+    // No clear spot, and the overlap differs between spots: the least-overlap candidate wins, not the blind spot next to Play.
+    // The gaps (150 and 100 px) cannot fit the 200 px sleeper. The spot next to Play (900) overlaps 200 px; the chosen 204 overlaps 54 px.
+    const narrow = [wall(0, 100), wall(250, 700), wall(800, 1000)];
+    const nOver = (cx: number): number => narrow.reduce((n, b) => n + Math.max(0, Math.min(cx + 100, b.x1) - Math.max(cx - 100, b.x0)), 0);
+    const z = clearSleeperX(1000, 200, 180, narrow, 900);
+    expect(nOver(z)).toBeGreaterThan(0);
+    expect(nOver(z)).toBeLessThan(nOver(900));
+    expect(z).toBe(204);
+    expect(nOver(z)).toBe(54);
     // Every shipped level has a clear spot, so a new level that leaves none (the fallback would overlap) fails here.
     for (const def of Object.values(LEVELS).filter((d) => d.placement.mode === 'sockets')) {
       const box = sleeperBox(def);
