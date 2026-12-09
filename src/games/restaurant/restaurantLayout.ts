@@ -104,11 +104,17 @@ export function iconSizeFor(spacing: number, count: number): number {
   return Math.max(40, Math.min(MAX_ICON_SIZE, Math.floor(available / cols)));
 }
 
-/** Total plate width for `count` icons of `iconSize`. */
-export function plateWidthFor(iconSize: number, count: number): number {
-  const cols = columnsFor(count);
-  const foods = cols * iconSize + (cols - 1) * ICON_GAP;
-  return Math.max(iconSize * 1.7, foods + 40);
+/**
+ * Plate width at this plate spacing. Every plate on the table gets this one size, wide enough for the fullest
+ * arrangement: a plate sized by its own contents would show which one holds the asked count.
+ */
+export function plateWidthFor(spacing: number): number {
+  const widths = [1, 2, 3].map((count) => {
+    const iconSize = iconSizeFor(spacing, count);
+    const cols = columnsFor(count);
+    return Math.max(iconSize * 1.7, cols * iconSize + (cols - 1) * ICON_GAP + 40);
+  });
+  return Math.max(...widths);
 }
 
 /** Food centres relative to the plate centre (x, y), back-to-front draw order. */

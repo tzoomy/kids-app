@@ -83,7 +83,7 @@ function buildFood(scene: Phaser.Scene, choice: ChoiceOption, iconSize: number):
 /** `hit` is the plate tap rectangle in game coordinates; it is converted to plate-local space. */
 export function buildPlate(scene: Phaser.Scene, choice: ChoiceOption, spacing: number, hit: Rect, rootX: number, rootY: number): PlateView {
   const iconSize = iconSizeFor(spacing, choice.count);
-  const plateW = plateWidthFor(iconSize, choice.count);
+  const plateW = plateWidthFor(spacing);
   const plateH = plateW * PLATE_ASPECT;
   // Local origin = plate centre, so the plate sits on the counter surface at the root position.
   const root = scene.add.container(0, 0).setDepth(DEPTH.plates);
