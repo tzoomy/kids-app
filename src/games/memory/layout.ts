@@ -28,16 +28,27 @@ const SIDE = 24;
 const GAP_FRACTION = 0.1;
 const KIT_GAP = 12;
 
-/** The free rectangle for the play cards: below the back button, clear of Bip's corner. */
-export function memoryArea(width: number, height: number, kit: KitPlacement): GridRect {
-  const top = kit.back.y + kit.back.size / 2 + 8;
+/**
+ * The free rectangle for the play cards: below the back button and the DOM top bar (star pill), clear of Bip's corner.
+ * `hudBottom` is the measured bottom of that bar in game px from the canvas top. The bar is CSS sized, so on a small canvas
+ * scale it reaches lower than the back button; without a finite measurement only the back button counts.
+ */
+export function memoryArea(width: number, height: number, kit: KitPlacement, hudBottom?: number): GridRect {
+  const hud = hudBottom !== undefined && Number.isFinite(hudBottom) ? hudBottom : 0;
+  const top = Math.max(kit.back.y + kit.back.size / 2, hud) + 8;
   const right = Math.min(width - SIDE, kit.bip.x - kit.bip.size / 2 - KIT_GAP);
   return { x: SIDE, y: top, width: right - SIDE, height: height - SIDE - top };
 }
 
 /** Picks the column count that gives the biggest square card, then centres the grid in the area. */
-export function computeMemoryGrid(count: number, width: number, height: number, kit: KitPlacement): MemoryGridLayout {
-  const area = memoryArea(width, height, kit);
+export function computeMemoryGrid(
+  count: number,
+  width: number,
+  height: number,
+  kit: KitPlacement,
+  hudBottom?: number,
+): MemoryGridLayout {
+  const area = memoryArea(width, height, kit, hudBottom);
   let best = { cols: 1, rows: count, card: 0, gap: 0 };
   for (let cols = 2; cols <= count; cols++) {
     const rows = Math.ceil(count / cols);
@@ -161,22 +172,36 @@ export interface PickerSlot {
   h: number;
 }
 
-/** The narrowest a picker cell gets before a column is dropped. */
-const PICKER_CELL_MIN = 200;
+/** Room kept inside the scroll area for the selected glow (5 px) and the card shadow (4 px), which its mask would cut. */
+const PICKER_PAD = 5;
+/** Picker cell height / width. */
+const PICKER_CELL_ASPECT = 0.78;
 
-/** Uniform cells for every pair in the scroll area (positions relative to the area's top-left). */
+/**
+ * Uniform cells for every pair, with every row inside the scroll area (positions relative to the area's top-left): picks
+ * the column count that gives the biggest cell for the width and the height, then centres the grid.
+ */
 export function computePickerSlots(count: number, area: GridRect): { cols: number; rows: number; slot: PickerSlot[] } {
   const gap = 12;
-  const fit = Math.floor((area.width + gap) / (PICKER_CELL_MIN + gap));
-  const cols = Math.max(2, Math.min(fit, count));
-  const rows = Math.ceil(count / cols);
-  const slotW = Math.floor((area.width - gap * (cols - 1)) / cols);
-  const slotH = Math.round(slotW * 0.78);
+  const width = area.width - 2 * PICKER_PAD;
+  const height = area.height - 2 * PICKER_PAD;
+  let best = { cols: 1, rows: count, slotW: 0 };
+  for (let cols = 1; cols <= count; cols++) {
+    const rows = Math.ceil(count / cols);
+    const byW = Math.floor((width - gap * (cols - 1)) / cols);
+    const byH = Math.floor(Math.floor((height - gap * (rows - 1)) / rows) / PICKER_CELL_ASPECT);
+    const slotW = Math.min(byW, byH);
+    if (slotW > best.slotW) best = { cols, rows, slotW };
+  }
+  const { cols, rows, slotW } = best;
+  const slotH = Math.round(slotW * PICKER_CELL_ASPECT);
+  const x0 = PICKER_PAD + (width - (cols * slotW + (cols - 1) * gap)) / 2;
+  const y0 = PICKER_PAD + (height - (rows * slotH + (rows - 1) * gap)) / 2;
   const slots: PickerSlot[] = [];
   for (let i = 0; i < count; i++) {
     const r = Math.floor(i / cols);
     const c = i - r * cols;
-    slots.push({ x: c * (slotW + gap) + slotW / 2, y: r * (slotH + gap) + slotH / 2, w: slotW, h: slotH });
+    slots.push({ x: x0 + c * (slotW + gap) + slotW / 2, y: y0 + r * (slotH + gap) + slotH / 2, w: slotW, h: slotH });
   }
   return { cols, rows, slot: slots };
 }

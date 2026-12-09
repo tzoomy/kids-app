@@ -10,6 +10,7 @@ import { minHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placemen
 import { PACK_KEEP_OUTS, PACK_TRAYS, packBoardPose } from '../../src/games/mysteryEgg/workshop/packLayout';
 import { resolveFreeDropForDef } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
 import { rectShape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
+import { sleeperKeepOuts } from '../../src/games/mysteryEgg/workshop/levelScene';
 
 const PATH = 'src/games/mysteryEgg/workshop/WorkshopScene.ts';
 const source = existsSync(PATH) ? readFileSync(PATH, 'utf8') : '';
@@ -106,10 +107,10 @@ describe('workshop L2-L4 trays', () => {
       expect(resolveFreeDropForDef(def, ramp, { x: 1100, y: 130 }, new Set(), [], PACK_KEEP_OUTS)).toMatchObject({ accepted: false });
       expect(resolveFreeDropForDef(def, ramp, { x: 1100, y: 130 }, new Set(), [])).toMatchObject({ accepted: true }); // legal without them
       for (const s of def.placement.sockets.filter((x) => x.type === 'ramp')) {
-        expect(resolveFreeDropForDef(def, ramp, s.at, new Set(), [], PACK_KEEP_OUTS), `${s.id} stays legal`).toMatchObject({ accepted: true });
+        expect(resolveFreeDropForDef(def, ramp, s.at, new Set(), [], [...PACK_KEEP_OUTS, ...sleeperKeepOuts(def)]), `${s.id} stays legal with the sleeper box too`).toMatchObject({ accepted: true });
       }
     }
     const scene = readFileSync('src/games/mysteryEgg/workshop/WorkshopLevelScene.ts', 'utf8');
-    expect(scene).toMatch(/protected freeKeepOuts\(\): readonly Placed\[\] \{\s*return PACK_KEEP_OUTS;/);
+    expect(scene).toMatch(/protected freeKeepOuts\(\): readonly Placed\[\] \{\s*return \[\.\.\.PACK_KEEP_OUTS, \.\.\.sleeperKeepOuts\(this\.def\)\];/);
   });
 });

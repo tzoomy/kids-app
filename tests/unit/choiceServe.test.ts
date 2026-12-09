@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { buildRound, isCorrectChoice, pickDistractors, pickLanguage, shuffle, type ChoiceServeLevel } from '@/games/templates/choiceServe';
+import {
+  buildRound,
+  eligibleTargetIds,
+  isCorrectChoice,
+  pickDistractors,
+  pickLanguage,
+  shuffle,
+  type ChoiceOption,
+  type ChoiceServeLevel,
+  type RoundSpec,
+} from '@/games/templates/choiceServe';
 import { loadAnimalRestaurant } from '@/content/loadContent';
 
 const restaurant = loadAnimalRestaurant();
@@ -95,6 +105,20 @@ describe('buildRound target position', () => {
     }
     expect([...slots].sort()).toEqual([0, 1, 2, 3]);
   });
+
+  it('puts the correct answer in every slot at every level of the shipped game', () => {
+    const { adaptive, items, twoStepFrames, sequenceFrames, countAttributeFrames, countWords } = restaurant;
+    const extras = { sequenceFrames, countAttributeFrames, countWords };
+    (adaptive.levels as ChoiceServeLevel[]).forEach((level, index) => {
+      const random = seededRandom(index + 1);
+      const slots = new Set<number>();
+      for (let i = 0; i < 300; i++) {
+        const round = buildRound(items, level, 'fr', random, undefined, twoStepFrames, [], extras);
+        for (const target of round.targets) slots.add(round.choices.findIndex((c) => isCorrectChoice(c, target)));
+      }
+      expect([...slots].sort(), `L${index + 1}`).toEqual([...Array(level.choiceCount).keys()]);
+    });
+  });
 });
 
 describe('buildRound with targetId', () => {
@@ -138,7 +162,7 @@ describe('buildRound with targetId', () => {
         const round = buildRound(restaurant.items, level, 'en', seededRandom(seed), 'apple');
         if (round.choices.some((c) => c.count > 1)) {
           seen = true;
-          expect(round.choices.filter((c) => c.item.id === 'apple').length).toBeGreaterThan(1);
+          expect(new Set(round.choices.map((c) => c.item.id)).size).toBe(2);
           expect(round.promptText).toBe(round.target.item.prompts.en[String(round.target.count) as '1' | '2' | '3']);
         }
       }
@@ -184,6 +208,69 @@ describe('buildRound with targetId', () => {
       slots.add(round.choices.findIndex((c) => isCorrectChoice(c, round.target)));
     }
     expect(slots.size).toBe(3);
+  });
+});
+
+// No-giveaway strategies: what a child scores by looking at the plates without listening. Each one narrows
+// the plates to a set of candidates and picks one of them at random; the score is the chance it is right.
+const guess = (round: RoundSpec, candidates: readonly ChoiceOption[]) =>
+  candidates.some((c) => isCorrectChoice(c, round.target)) ? 1 / candidates.length : 0;
+
+/** Plates of any food that is on two or more plates (all of them when several foods repeat). */
+const repeatedFoodPlates = (round: RoundSpec) => round.choices.filter((c) => round.choices.filter((o) => o.item.id === c.item.id).length > 1);
+
+/** The one plate whose count no other plate shares, when all the others share one count. */
+const oddCountPlate = (round: RoundSpec) =>
+  new Set(round.choices.map((c) => c.count)).size === 2
+    ? round.choices.find((c) => round.choices.filter((o) => o.count === c.count).length === 1)
+    : undefined;
+
+const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+
+/** Many rounds of one shipped level, the target cycling through every eligible food. */
+function manyRounds(levelNumber: number): RoundSpec[] {
+  const { adaptive, items, countAttributeFrames, countWords } = restaurant;
+  const level = adaptive.levels[levelNumber - 1] as ChoiceServeLevel;
+  const ids = eligibleTargetIds(items, level);
+  const random = seededRandom(7);
+  return Array.from({ length: 6000 }, (_, i) =>
+    buildRound(items, level, 'fr', random, ids[i % ids.length], undefined, [], { countAttributeFrames, countWords }),
+  );
+}
+
+function expectOneCorrectPlate(rounds: readonly RoundSpec[]) {
+  for (const round of rounds) {
+    expect(round.choices.filter((c) => isCorrectChoice(c, round.target))).toHaveLength(1);
+    expect(new Set(round.choices.map((c) => `${c.item.id}:${c.count}:${c.color ?? ''}`)).size).toBe(round.choices.length);
+  }
+}
+
+describe('no giveaway: the plates alone do not point at the answer', () => {
+  for (const levelNumber of [4, 5]) {
+    it(`[AC-17] L${levelNumber} count rounds: two foods share two counts, so a repeated food is no shortcut`, () => {
+      const rounds = manyRounds(levelNumber);
+      expectOneCorrectPlate(rounds);
+      const countRounds = rounds.filter((r) => r.choices.some((c) => c.count > 1));
+      expect(countRounds.length).toBeGreaterThan(1500);
+      for (const round of countRounds) {
+        // Two foods and two counts on every count table: the food and the count both matter.
+        expect(new Set(round.choices.map((c) => c.item.id)).size).toBe(2);
+        expect(new Set(round.choices.map((c) => c.count)).size).toBe(2);
+      }
+      // "Pick the repeated food" (and "avoid the odd food") scores no better than a blind guess.
+      const score = average(countRounds.map((r) => guess(r, repeatedFoodPlates(r))));
+      expect(Math.abs(score - 1 / countRounds[0].choices.length)).toBeLessThan(0.02);
+    });
+  }
+
+  it('[AC-45] L10: the odd-count plate is the answer as often as chance, so skipping it is no shortcut', () => {
+    const rounds = manyRounds(10);
+    expectOneCorrectPlate(rounds);
+    const withOdd = rounds.filter((r) => oddCountPlate(r) !== undefined);
+    const oddIsAnswer = average(withOdd.map((r) => (isCorrectChoice(oddCountPlate(r)!, r.target) ? 1 : 0)));
+    expect(Math.abs(oddIsAnswer - 1 / 4)).toBeLessThan(0.03);
+    const avoidOdd = average(rounds.map((r) => guess(r, r.choices.filter((c) => c !== oddCountPlate(r)))));
+    expect(Math.abs(avoidOdd - 1 / 4)).toBeLessThan(0.02);
   });
 });
 

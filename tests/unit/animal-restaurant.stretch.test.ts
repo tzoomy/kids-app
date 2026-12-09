@@ -86,7 +86,7 @@ describe('[AC-45] L10 and L12: colour + count requests ("I want two green apples
   });
 
   for (const [name, level] of [['L10', L10], ['L12', L12]] as const) {
-    it(`[AC-45] ${name}: one answer; the colour look-alike and the count look-alike are always on the table`, () => {
+    it(`[AC-45] ${name}: one answer; the other colour and the count look-alike are always on the table`, () => {
       for (const id of eligible)
         for (const lang of ['en', 'fr'] as const)
           for (let seed = 1; seed <= 25; seed++) {
@@ -97,9 +97,18 @@ describe('[AC-45] L10 and L12: colour + count requests ("I want two green apples
             expect(r.target.item.id).toBe(id);
             expect(r.target.color).toBeDefined();
             expect(r.choices.filter((c) => isCorrectChoice(c, r.target))).toHaveLength(1);
-            // Colour look-alike: same food and count, other colour. Count look-alike: same food and colour, other count.
-            expect(r.choices.some((c) => c.item.id === id && c.count === r.target.count && c.color !== r.target.color)).toBe(true);
-            expect(r.choices.some((c) => c.item.id === id && c.color === r.target.color && c.count !== r.target.count)).toBe(true);
+            // Same food in the other colour; count look-alike: same food and colour, other count.
+            const colourDecoy = r.choices.find((c) => c.item.id === id && c.color !== r.target.color)!;
+            const countDecoy = r.choices.find((c) => c.item.id === id && c.color === r.target.color && c.count !== r.target.count)!;
+            expect(colourDecoy).toBeDefined();
+            expect(countDecoy).toBeDefined();
+            // The other-colour plate has the asked count, unless this is an L10 round where the asked count is the odd one.
+            if (r.choices.filter((c) => c.count === r.target.count).length > 1) {
+              expect(r.choices.some((c) => c.item.id === id && c.count === r.target.count && c.color !== r.target.color)).toBe(true);
+            } else {
+              expect(name).toBe('L10');
+              expect(r.choices.filter((c) => !isCorrectChoice(c, r.target)).every((c) => c.count === countDecoy.count)).toBe(true);
+            }
             if (name === 'L12') {
               // The whole table is the same food: both colours x both counts.
               expect(r.choices.every((c) => c.item.id === id)).toBe(true);

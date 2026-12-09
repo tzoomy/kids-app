@@ -212,6 +212,11 @@ test.describe('home-workshop', () => {
       if (!r || !(k.startsWith('world-') || k === 'gamesDoor')) continue;
       expect(overlaps(parent, r), `parent button overlaps ${k}`).toBe(false);
     }
+    // Top-start corner (RTL: the right edge), inside the viewport.
+    const vp = page.viewportSize()!;
+    expect(parent.x + parent.width, 'parent button inside the viewport').toBeLessThanOrEqual(vp.width + 0.5);
+    expect(parent.x + parent.width / 2, 'parent button in the start (right) half').toBeGreaterThan(vp.width / 2);
+    expect(parent.y, 'parent button at the top').toBeLessThan(vp.height / 4);
   });
 
   test('[AC-02] @single-orientation the door tap target is at least 96 CSS px and overlaps no world or the heart panel', async ({ page }, testInfo) => {

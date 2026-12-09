@@ -11,7 +11,10 @@ import type { PulleyHandle } from './parts/pulley';
 import type { RopeHandle } from './parts/rope';
 import { tippingTrayFactory } from './parts/tippingTray';
 import type { TrayPartDef } from './WorkshopScene';
-import { ROBOT_BOX, TRAY_PANEL } from './hud';
+import { type Box, PLAY_BOX, ROBOT_BOX, TRAY_PANEL } from './hud';
+import { BELL } from './engine/materials';
+import { rectShape, type Placed } from './freePlacement/geometry';
+import { rampFactory } from './parts/ramp';
 import type { VoLine } from './voice/voRegistry';
 
 // The closed lists a level config picks from. Extending one is a one-line change here plus what the new value needs elsewhere:
@@ -276,11 +279,89 @@ const SLEEPER_GAP = 4;
 const SLEEPER_FLOOR = TRAY_PANEL.y0 - SLEEPER_GAP;
 const BOARD_W = 1280;
 
+/** The axis-aligned box of a `w` x `h` rectangle centred on (x, y) and turned `angle` radians. */
+function turnedBox(x: number, y: number, w: number, h: number, angle: number): Box {
+  const c = Math.abs(Math.cos(angle));
+  const s = Math.abs(Math.sin(angle));
+  const hw = (w * c + h * s) / 2;
+  const hh = (w * s + h * c) / 2;
+  return { x0: x - hw, y0: y - hh, x1: x + hw, y1: y + hh };
+}
+
+/**
+ * The boxes (board px) the level's machine is drawn in, from the level data: its walls and rails, its unsocketed baskets and ramps,
+ * the bell, and every part a socket takes, as drawn once placed there (the tray art at `boardPoseOf`).
+ */
+export function machineBoxes(def: LevelDef): Box[] {
+  const out: Box[] = [];
+  const art = (id: string, x: number, y: number, scale = 1, angle = 0): void => {
+    const { w, h } = displaySize(id);
+    out.push(turnedBox(x, y, w * scale, h * scale, angle));
+  };
+  for (const entry of def.build) {
+    if ('fixture' in entry) {
+      const f = entry.fixture;
+      if (f.kind === 'box') out.push({ x0: f.x0, y0: f.y0, x1: f.x1, y1: f.y1 });
+      if (f.kind === 'chute') out.push({ x0: f.x - 52, y0: f.top, x1: f.x + 52, y1: f.bottom });
+      if (f.kind === 'rect') out.push(turnedBox(f.at.x, f.at.y, f.w, f.h, f.angle));
+      if (f.kind === 'seg') {
+        // The top surface runs a→b; the thickness hangs on one side of it (as the level scene draws it).
+        const len = Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y) || 1;
+        const n = { x: (-(f.b.y - f.a.y) / len) * f.thickness, y: ((f.b.x - f.a.x) / len) * f.thickness };
+        const pts = [f.a, f.b, { x: f.a.x + n.x, y: f.a.y + n.y }, { x: f.b.x + n.x, y: f.b.y + n.y }];
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y);
+        out.push({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+      }
+    } else if (entry.part.socket === undefined && entry.part.kind === 'basket') {
+      const { x0, x1, top, bottom } = basketFactory.params.parse(entry.part.params);
+      out.push({ x0: x0 - 12, y0: top, x1: x1 + 12, y1: bottom }); // the prop art is drawn 12 px wider on each side
+    } else if (entry.part.socket === undefined && entry.part.kind === 'ramp') {
+      const { x, y } = rampFactory.params.parse(entry.part.params);
+      art('part-ramp', x, y);
+    }
+  }
+  for (const s of def.sensors) art('part-bell', s.at.x, s.at.y, (BELL.r * 2 + 8) / displaySize('part-bell').w);
+  const tray = trayViewsOf(def);
+  for (const socket of def.placement.sockets) {
+    for (const kind of socket.accepts) {
+      const part = tray.find((t) => t.kind === kind);
+      if (!part) continue;
+      const pose = boardPoseOf(def, kind, socket.id, socket.at);
+      art(part.art, pose.x, pose.y, 1, (pose.angle * Math.PI) / 180);
+    }
+  }
+  return out;
+}
+
+/** Free mode: the sleeper is pinned far left, never right of this x (the L14-L30 authoring value is 150; L1-L3 use 150-180). */
+export const SLEEPER_FREE_MAX_X = 200;
+
+/**
+ * The spot (centre x) for a sleeper `dw` wide and `dh` tall standing on the floor, in [dw/2, max]: the one nearest `preferred` that
+ * overlaps none of `boxes` (the machine boxes in its band). Candidates are just left / right of every box, `dw/2` and `max`. When no
+ * spot is clear it returns the candidate that overlaps the machine least (ties: the nearest to `preferred`), never a blind "left of Play".
+ */
+export function clearSleeperX(preferred: number, dw: number, dh: number, boxes: readonly Box[], max: number): number {
+  const inBand = boxes.filter((b) => b.y1 > SLEEPER_FLOOR - dh && b.y0 < SLEEPER_FLOOR);
+  const overlap = (x: number): number => inBand.reduce((sum, b) => sum + Math.max(0, Math.min(x + dw / 2, b.x1) - Math.max(x - dw / 2, b.x0)), 0);
+  const lo = dw / 2;
+  const candidates = [max, lo, ...inBand.flatMap((b) => [b.x0 - SLEEPER_GAP - dw / 2, b.x1 + SLEEPER_GAP + dw / 2])]
+    .filter((x) => x >= lo && x <= max)
+    .sort((p, q) => Math.abs(p - preferred) - Math.abs(q - preferred) || q - p);
+  let best = candidates[0] ?? max;
+  for (const x of candidates) if (overlap(x) < overlap(best)) best = x;
+  return best;
+}
+
 /**
  * Where and how big the sleeper is drawn: the config's x and scale (`decor.scene.sleeper`) with a floor on the size
  * (`SLEEPER_MIN_H`), standing on the floor line (`SLEEPER_FLOOR`, never floating or lifted: the config's y is not used), kept inside the
- * board, left of Bip and above the tray. Play moves off it by itself (hud.ts `playButtonPlacement`, fed `sleeperBox`). Every sleeper draw and `sleeperBox`
- * read this, so the drawing and Play's keep-out never disagree.
+ * board, left of Bip and above the tray. Play never moves (hud.ts `playButtonPlacement`), so a sleeper that would reach into Play's
+ * largest box (`PLAY_BOX`) moves left of it instead, on to the nearest spot clear of the machine (`machineBoxes`, `clearSleeperX`).
+ * In `placement.mode: 'free'` the sleeper is pinned far left instead (never right of `SLEEPER_FREE_MAX_X`): the child may put a part
+ * anywhere, so no spot computed from the level data can be trusted; the pinned box is also a free-mode keep-out (`sleeperKeepOuts`).
+ * Every sleeper draw and `sleeperBox` read this.
  */
 export function sleeperPose(def: LevelDef): { who: SleeperId; x: number; y: number; scale: number } {
   const cfg = levelSceneConfig(def).sleeper;
@@ -289,12 +370,25 @@ export function sleeperPose(def: LevelDef): { who: SleeperId; x: number; y: numb
   const dw = w * scale;
   const dh = h * scale;
   // Standing on the floor line it would meet Bip (bottom right): stay left of Bip's box.
-  const x = Math.min(Math.max(cfg.x, dw / 2), BOARD_W - dw / 2, ROBOT_BOX.x0 - dw / 2);
+  let x = Math.min(Math.max(cfg.x, dw / 2), BOARD_W - dw / 2, ROBOT_BOX.x0 - dw / 2);
+  if (def.placement.mode === 'free') {
+    x = Math.max(dw / 2, Math.min(x, SLEEPER_FREE_MAX_X));
+  } else {
+    const left = PLAY_BOX.x0 - SLEEPER_GAP - dw / 2; // the rightmost spot that stays clear of Play
+    if (x > left) x = clearSleeperX(x, dw, dh, machineBoxes(def), left);
+  }
   return { who: cfg.who, x, y: SLEEPER_FLOOR - dh / 2, scale };
 }
 
+/** Free mode: the sleeper's box as a keep-out (a part of any kind, at any pose, cannot rest on it); none in sockets mode. */
+export function sleeperKeepOuts(def: LevelDef): Placed[] {
+  if (def.placement.mode !== 'free') return [];
+  const b = sleeperBox(def);
+  return [{ shape: rectShape(b.x1 - b.x0, b.y1 - b.y0), at: { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 } }];
+}
+
 /** The board box (px) the asleep sleeper is drawn in: its art's display size times the pose's scale, centred on the pose's point. */
-export function sleeperBox(def: LevelDef): { x0: number; y0: number; x1: number; y1: number } {
+export function sleeperBox(def: LevelDef): Box {
   const { who, x, y, scale } = sleeperPose(def);
   const { w, h } = displaySize(`char-${who}-asleep`);
   return { x0: x - (w * scale) / 2, y0: y - (h * scale) / 2, x1: x + (w * scale) / 2, y1: y + (h * scale) / 2 };

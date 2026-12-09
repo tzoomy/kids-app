@@ -26,14 +26,15 @@ export interface HandleLayout {
 /**
  * The handle of a selected part: a square at the top-right corner of the part's box. The hit matches the 48 CSS px drawn disc
  * at the live scale (`cssPerBoard`; 0.8 when unusable) and is clamped fully inside the board. Null for a fixed part or a part
- * still in the tray (hidden, never a locked cue).
+ * still in the tray (hidden, never a locked cue). `corner: 'left'` puts it on the top-LEFT corner (the rotate handle of a part that
+ * also flips, so it never covers the flip handle).
  */
-export function handleLayout(args: { rotation: PartRotation; placed: boolean; box: Box; cssPerBoard: number | undefined }): HandleLayout | null {
+export function handleLayout(args: { rotation: PartRotation; placed: boolean; box: Box; cssPerBoard: number | undefined; corner?: 'left' | 'right' }): HandleLayout | null {
   if (!isRotatable(args.rotation) || !args.placed) return null;
   const side = Math.ceil(cssToBoard(HANDLE_MIN_CSS + MARGIN_CSS, args.cssPerBoard));
   const art = Math.ceil(cssToBoard(HANDLE_ART_CSS + MARGIN_CSS, args.cssPerBoard));
   const half = side / 2;
-  const x = Math.min(BOARD_WIDTH - half, Math.max(half, args.box.maxX));
+  const x = Math.min(BOARD_WIDTH - half, Math.max(half, args.corner === 'left' ? args.box.minX : args.box.maxX));
   const y = Math.min(BOARD_HEIGHT - half, Math.max(half, args.box.minY));
   return { x, y, w: side, h: side, art };
 }

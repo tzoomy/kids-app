@@ -180,6 +180,8 @@ export interface WorkshopLevelInfo {
   profileId: string;
   snapMagnet: boolean;
   flipHandle: { visible: boolean; rect: EggPageRect | null; artInUse: boolean };
+  /** Free rotation (docs/specs/workshop-engine.md AC-31): the rotate handle of the placed rotatable part. */
+  rotateHandle: { visible: boolean; rect: EggPageRect | null; artInUse: boolean };
   rects: Partial<Record<EggTarget, EggPageRect>>;
   /** In-level Workshop scenes: page rect of the DRAWN home disc (`rects.backBtn` is its larger invisible hit; workshop-features AC-20). */
   drawnRects?: { backBtn?: EggPageRect };

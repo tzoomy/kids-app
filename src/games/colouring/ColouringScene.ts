@@ -24,6 +24,7 @@ import { effectiveColour, type ColouringRegionDef } from './regions';
 import { chooseTapPoint, createPageTester, parsePageSvg, VIEWBOX, type PageGeometry, type PageTester } from './pageGeometry';
 import { BACKGROUND_DECORATIONS } from './decorations';
 import { computeColouringLayout } from './layout';
+import { isPhoneLandscape, isPhonePortrait } from '../../ui/phoneChromeLayout';
 import { fillPulse } from './colouringMotion';
 import { COLOURING_VOICE } from './voice';
 import type { ColouringAgeTrack, ColouringInfo, PageRect, ColouringRegionInfo } from './types';
@@ -44,6 +45,13 @@ interface PageData {
 }
 
 type Fills = Record<string, string>;
+
+/** Uniform cover scale of the 1280x800 (landscape) or 800x1280 (portrait) background onto the canvas. */
+function backgroundCover(width: number, height: number): { scale: number; width: number; height: number } {
+  const vb = width >= height ? { width: 1280, height: 800 } : { width: 800, height: 1280 };
+  const scale = Math.max(width / vb.width, height / vb.height);
+  return { scale, width: vb.width * scale, height: vb.height * scale };
+}
 
 export class ColouringScene extends Phaser.Scene {
   private context!: AppContext;
@@ -171,7 +179,9 @@ export class ColouringScene extends Phaser.Scene {
         }
       }
     } else if (this.ready) {
-      this.positionChrome();
+      // Same base size but a different CSS scale (e.g. 832 -> 1024 wide): the unit spacing depends on it, so lay out again.
+      if (Math.abs(this.cssPerGameUnit() - this.layoutCssScale) > 1e-3) this.relayout();
+      else this.positionChrome();
     }
   }
 
@@ -205,7 +215,7 @@ export class ColouringScene extends Phaser.Scene {
 
   private buildChrome(): void {
     const palette = this.paletteForTrack();
-    this.geometry = computeColouringLayout(this.scale.width, this.scale.height, palette.length);
+    this.geometry = this.computeGeometry(palette.length);
     this.hud = this.context.shell.setColouringChrome({
       palette: palette.map((c) => ({ id: c.id, hex: c.hex })),
       selected: this.selectedColor,
@@ -229,7 +239,34 @@ export class ColouringScene extends Phaser.Scene {
       onNext: () => this.changePage(1),
       onPageTap: (x, y, w, h) => this.onPageTap(x, y, w, h),
     });
+    // The top bar only exists now: lay out again so the side columns start below its buttons.
+    this.geometry = this.computeGeometry(palette.length);
     this.positionChrome();
+  }
+
+  private layoutCssScale = 1;
+
+  private computeGeometry(swatchCount: number): ColouringGeometry {
+    this.layoutCssScale = this.cssPerGameUnit();
+    return computeColouringLayout(this.scale.width, this.scale.height, swatchCount, this.layoutCssScale, this.topBarInsetCss());
+  }
+
+  /** CSS px per game unit of the FIT canvas (the same factor the DOM chrome uses to place its buttons). */
+  private cssPerGameUnit(): number {
+    const cssWidth = this.game.canvas.getBoundingClientRect().width;
+    return cssWidth > 0 && this.scale.width > 0 ? cssWidth / this.scale.width : 1;
+  }
+
+  /** CSS px from the canvas top to the bottom of the top-bar buttons (back, help), so the side columns start below them. 0 on phones, which re-pack the chrome. */
+  private topBarInsetCss(): number {
+    if (isPhoneLandscape(window.innerWidth, window.innerHeight) || isPhonePortrait(window.innerWidth, window.innerHeight)) return 0;
+    const canvasTop = this.game.canvas.getBoundingClientRect().top;
+    let bottom = 0;
+    for (const el of document.querySelectorAll<HTMLElement>('.colouring-layer .shell-top-bar > *')) {
+      const b = el.getBoundingClientRect();
+      if (b.width > 0 && b.height > 0) bottom = Math.max(bottom, b.bottom);
+    }
+    return bottom > 0 ? Math.max(0, bottom - canvasTop) : 0;
   }
 
   private positionChrome(): void {
@@ -311,14 +348,16 @@ export class ColouringScene extends Phaser.Scene {
   private relayout(): void {
     if (!this.alive) return;
     const palette = this.paletteForTrack();
-    this.geometry = computeColouringLayout(this.scale.width, this.scale.height, palette.length);
+    this.geometry = this.computeGeometry(palette.length);
     for (const obj of this.visuals) obj.destroy();
     this.visuals = [];
     const { width, height } = this.scale;
     const landscape = width >= height;
     const bgKey = landscape ? 'leisure-colouring-bg-landscape' : 'leisure-colouring-bg-portrait';
     if (this.textures.exists(bgKey)) {
-      this.visuals.push(this.add.image(width / 2, height / 2, bgKey).setDisplaySize(width, height).setDepth(0));
+      // Cover-scaled (uniform, anchored top-left where the props are), never stretched.
+      const cover = backgroundCover(width, height);
+      this.visuals.push(this.add.image(0, 0, bgKey).setOrigin(0, 0).setDisplaySize(cover.width, cover.height).setDepth(0));
     }
     const p = this.geometry.page;
     if (this.fillCanvas) {
@@ -518,10 +557,9 @@ export class ColouringScene extends Phaser.Scene {
   private decorationRects(canvasRect: PageRect, size: { width: number; height: number }): Array<{ id: string; rect: PageRect }> {
     const landscape = size.width >= size.height;
     const key = landscape ? 'leisure-colouring-bg-landscape' : 'leisure-colouring-bg-portrait';
-    // The background image is stretched to the canvas; the prop boxes are in game units of the base sizes.
-    const vb = landscape ? { width: 1280, height: 800 } : { width: 800, height: 1280 };
-    const sx = size.width / vb.width;
-    const sy = size.height / vb.height;
+    // The background is cover-scaled (uniform, top-left anchored); the prop boxes are in game units of the base sizes.
+    const sx = backgroundCover(size.width, size.height).scale;
+    const sy = sx;
     return BACKGROUND_DECORATIONS[key].map(({ id, rect }) => ({
       id,
       rect: gameRectToPageRect({ x: rect.x * sx, y: rect.y * sy, width: rect.width * sx, height: rect.height * sy }, canvasRect, size),
