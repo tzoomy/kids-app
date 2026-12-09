@@ -7,6 +7,10 @@
 // - plankHinge (core.cjs plankHinge() l.44-45, L8 drawbridge): hinged at its left end (x = xl, y = top surface); a = (R ? -1 : 1) * deg; centre
 //   (xl + len/2*cos a - th/2*sin a, ytop + th/2*cos a + len/2*sin a); len 180, th 20. Not jittered. (The sim's unused cx/cy locals
 //   on l.44 are dropped: only the rect() arguments on l.45 build the body.)
+// Free pose (a Placement entry's `at` / `angle`, free mode only, docs/specs/workshop-engine.md AC-31): plankAt and plankFoot put the body
+// CENTRE on `at` (x still jittered once) and a numeric `angle` is the ABSOLUTE body angle (degrees, clockwise, = the view's angle); the
+// params deg/lean then only give plankFoot's foot side when `at` is absent. Without at/angle the formulas above are untouched. plankHinge
+// is a fixed machine part and ignores the free pose.
 import { z } from 'zod';
 import { MATERIALS } from '../engine/materials';
 import type { BuildCtx, PartFactory } from '../engine/partTypes';
@@ -47,8 +51,9 @@ export const plankAtFactory: PartFactory<PlankAtParams> = {
   build(ctx, inst) {
     const p = inst.params;
     const { deg: d, lean: l } = plankAngle(inst.id, p, inst.variant);
-    const a = ((l === 'R' ? -1 : 1) * d * Math.PI) / 180;
-    return { bodies: { plank: rect(ctx, ctx.j(p.x), p.y, p.len, p.thickness, a) } };
+    const free = typeof inst.angle === 'number';
+    const a = free ? (inst.angle! * Math.PI) / 180 : ((l === 'R' ? -1 : 1) * d * Math.PI) / 180;
+    return { bodies: { plank: rect(ctx, ctx.j(inst.at?.x ?? p.x), inst.at?.y ?? p.y, p.len, p.thickness, a) } };
   },
 };
 
@@ -60,8 +65,14 @@ export const plankFootFactory: PartFactory<PlankFootParams> = {
     const { deg: d, lean: l } = plankAngle(inst.id, p, inst.variant);
     const a = (d * Math.PI) / 180;
     const s = l === 'R' ? 1 : -1;
-    const xx = ctx.j(p.x);
     const len = p.len;
+    if (inst.at || typeof inst.angle === 'number') {
+      // Free pose: `angle` absolute (else the params angle, -s*a); centre on `at`, else the foot stays and the centre follows the angle.
+      const th = typeof inst.angle === 'number' ? (inst.angle * Math.PI) / 180 : -s * a;
+      if (inst.at) return { bodies: { plank: rect(ctx, ctx.j(inst.at.x), inst.at.y, len, p.thickness, th) } };
+      return { bodies: { plank: rect(ctx, ctx.j(p.x) + ((s * len) / 2) * Math.cos(th), p.y + ((s * len) / 2) * Math.sin(th), len, p.thickness, th) } };
+    }
+    const xx = ctx.j(p.x);
     return { bodies: { plank: rect(ctx, xx + ((s * len) / 2) * Math.cos(a), p.y - (len / 2) * Math.sin(a), len, p.thickness, -s * a) } };
   },
 };

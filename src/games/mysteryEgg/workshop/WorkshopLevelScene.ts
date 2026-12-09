@@ -627,6 +627,7 @@ export class WorkshopLevelScene extends WorkshopScene {
       profileId: this.profileId,
       snapMagnet: this.snapMagnet,
       flipHandle: this.flipHandleInfo(),
+      rotateHandle: this.rotateHandleInfo(),
       rects,
       drawnRects: this.drawnRects(),
     };

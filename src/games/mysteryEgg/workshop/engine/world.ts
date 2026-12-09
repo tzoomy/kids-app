@@ -8,6 +8,7 @@ import { bellHitBy, createBellSensor, type BellSensor } from '../parts/bell';
 import { partFactory } from '../parts';
 import type { LevelDef, Placement } from './levelDef';
 import { MATERIALS } from './materials';
+import { freeSocketBuildMap } from './placement/free';
 import { evaluateRun, evaluateRunSafe, shouldEmitGoal } from './rules';
 import type { WorkshopBody, WorkshopEngine, WorkshopMatter } from './matter';
 import type { Box, BuildCtx, PartHandle, StepCtx, WorldEvent, WorldRun } from './partTypes';
@@ -63,6 +64,8 @@ export class WorkshopWorld {
   /** The start object's handle (kept from release()); `run.bounds` looks at its bodies only. */
   private startHandle: PartHandle | null = null;
   private destroyed = false;
+  /** Free mode: build part id -> the free socket it is built for (freeSocketBuildMap, AC-31). */
+  private freeBuild: Map<string, string>;
   /** The single collisionStart listener (registered after settle); kept so destroy() can take it off the engine. */
   private collisionListener: ((e: { pairs: Array<{ bodyA: WorkshopBody; bodyB: WorkshopBody }> }) => void) | null = null;
 
@@ -99,6 +102,7 @@ export class WorkshopWorld {
       handle: (id) => this.handle(id),
     };
 
+    this.freeBuild = def.placement.mode === 'free' ? freeSocketBuildMap(def, placement) : new Map();
     // (1) Construction: def.build in order; jitter is drawn only by entries that exist.
     // def.start.buildBefore (default off): the start object is created at construction, right before the named build part (Composite order).
     for (const entry of def.build) {
@@ -338,7 +342,9 @@ export class WorkshopWorld {
     let at: { x: number; y: number } | undefined;
     let angle: number | undefined;
     if (inst.socket !== undefined) {
-      const put = this.placement[inst.socket];
+      // A free socket no build entry names builds this same-kind socketed entry at the free pose (AC-31; empty map for L01-L13).
+      const viaFree = this.freeBuild.get(inst.id);
+      const put = this.placement[inst.socket] ?? (viaFree === undefined ? undefined : this.placement[viaFree]);
       if (!put) return null;
       // Several build parts may share a socket (L4 P1: the plank or the ramp); `socketPart` builds only the one the child put there.
       if (inst.socketPart !== undefined && put.part !== inst.socketPart) return null;

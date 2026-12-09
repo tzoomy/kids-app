@@ -8,7 +8,8 @@ import {
   createDragAngleTracker,
   dragAngle,
   isRotatable,
-  levelRotation,
+  arrivalAngle,
+  trayRotation,
   nearestAngle,
   nextAngle,
   rotatePolygonShape,
@@ -17,6 +18,7 @@ import {
 } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
 import { HANDLE_MIN_CSS, centredBox, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import { BOARD_WIDTH } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
+import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
 
 const wall = (x: number, y: number, w: number, h: number) => ({ shape: rectShape(w, h), at: { x, y } });
 const ctx = (part: Shape, over: Partial<LegalityContext> = {}): LegalityContext => ({ part, fixtures: [], sensors: [], keepOuts: [], others: [], bounds: BOUNDS, ...over });
@@ -61,12 +63,26 @@ describe('rotation data and stepping', () => {
     expect(dragAngle([0, 45, 90], 0, c, start, { x: 170, y: 30 })).toBe(45); // the pointer swept 45 degrees clockwise
   });
 
-  it('[AC-11] levelRotation: the L1 ramp is fixed, the L20 ramp flips, anything unknown is fixed', () => {
-    expect(levelRotation(1, 'ramp')).toEqual({ mode: 'fixed' });
-    expect(levelRotation(20, 'ramp')).toEqual({ mode: 'flip' });
-    expect(levelRotation(20, 'domino')).toEqual({ mode: 'fixed' });
-    expect(levelRotation(20, 'scissors')).toEqual({ mode: 'fixed' });
-    expect(levelRotation(7, 'plank')).toEqual({ mode: 'fixed' });
+  it('[AC-11] trayRotation reads the level data: the live levels keep the old table (L1 ramp fixed, tap-flip ramps flip, everything else fixed)', () => {
+    expect(trayRotation(LEVELS[1], 'ramp')).toEqual({ mode: 'fixed' });
+    expect(trayRotation(LEVELS[3], 'ramp')).toEqual({ mode: 'flip' });
+    expect(trayRotation(LEVELS[4], 'plank')).toEqual({ mode: 'fixed' });
+    expect(trayRotation(LEVELS[4], 'scissors')).toEqual({ mode: 'fixed' });
+    for (const def of Object.values(LEVELS)) for (const t of def.tray) expect(arrivalAngle(def, t.part), `L${String(def.id)} ${t.part}`).toBeUndefined();
+  });
+
+  it('(workshop-engine AC-31) tray rotation.snapAngles: 2+ entries rotate (over a tap flip), 1 entry is a fixed arrival angle, the first entry is the arrival', () => {
+    const tray = (rotation?: { snapAngles: number[] }, flip: 'tap' | 'none' = 'none') => ({ tray: [{ part: 'plank', flip, rotation }] });
+    expect(trayRotation(tray({ snapAngles: [-15, 0, 15] }), 'plank')).toEqual({ mode: 'angles', snapAngles: [-15, 0, 15] });
+    expect(trayRotation(tray({ snapAngles: [-15, 0] }, 'tap'), 'plank')).toEqual({ mode: 'angles', snapAngles: [-15, 0] });
+    expect(trayRotation(tray({ snapAngles: [20] }), 'plank')).toEqual({ mode: 'fixed' });
+    expect(trayRotation(tray({ snapAngles: [20] }, 'tap'), 'plank')).toEqual({ mode: 'flip' });
+    expect(arrivalAngle(tray({ snapAngles: [20, 0] }), 'plank')).toBe(20);
+    expect(arrivalAngle(tray(), 'plank')).toBeUndefined();
+    // Stepping from the arrival angle walks the list in order and wraps.
+    const a = [-15, 0, 15];
+    expect(nextAngle(a, -15)).toBe(0);
+    expect(nextAngle(a, 15)).toBe(-15);
   });
 });
 
@@ -135,6 +151,13 @@ describe('the rotate handle layout', () => {
     }
     // the size is re-computed when the scale changes (a resize): a smaller scale means a bigger board-px handle
     expect(handleLayout({ rotation: angles, placed: true, box, cssPerBoard: 0.5 })!.w).toBeGreaterThan(handleLayout({ rotation: angles, placed: true, box, cssPerBoard: 1 })!.w);
+  });
+
+  it('(workshop-engine AC-31) corner left: the rotate handle of a part that also flips sits on the top-left corner (the flip handle keeps the top-right)', () => {
+    const h = handleLayout({ rotation: angles, placed: true, box, cssPerBoard: 1, corner: 'left' })!;
+    expect(h.x).toBeCloseTo(box.minX, 0);
+    expect(h.y).toBeCloseTo(box.minY, 0);
+    expect(handleLayout({ rotation: angles, placed: true, box: { ...box, minX: 2 }, cssPerBoard: 1, corner: 'left' })!.x).toBeGreaterThanOrEqual(h.w / 2);
   });
 
   it('[AC-13] it sits at the part\'s top-right corner and is clamped inside the board', () => {

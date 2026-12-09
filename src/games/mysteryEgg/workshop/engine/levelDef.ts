@@ -63,9 +63,15 @@ export const trayItem = z.object({
   count: z.number().int().positive(),
   variants: z.array(z.string()).optional(), // ramp: ['down-right','down-left']
   flip: z.enum(['tap', 'none']).default('none'), // L3+ teaches tap-to-flip; L2 = 'none'
+  /**
+   * Free rotation (default off): the child turns the placed part with the rotate handle through `snapAngles` (degrees, clockwise, the
+   * absolute body / view angle; the FIRST entry is the arrival angle, so author the designed angle first). One entry = a fixed angle,
+   * no handle. Free mode only (sockets mode never writes an angle). Absent = the part's own params, exactly as before.
+   */
+  rotation: z.object({ snapAngles: z.array(z.number().finite()).min(1) }).optional(),
 });
 
-// socketId → part. `at` / `angle` (degrees, clockwise, about the art centre) are a free pose: only a free-placement part reads them (ramp);
+// socketId → part. `at` / `angle` (degrees, clockwise) are a free pose: ramp (angle about the art), plank and spring (absolute angle) read them;
 // absent = the part's own params, exactly as before.
 export const placementSchema = z.record(z.object({ part: z.string(), variant: z.string().optional(), at: z.object({ x: z.number().finite(), y: z.number().finite() }).optional(), angle: z.number().finite().optional() }));
 
@@ -175,6 +181,9 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
         throw new Error(`${tag}: placement.mode is "free" but no socket of type "free" accepts tray part "${item.part}"`);
       }
     }
+  }
+  for (const item of def.tray) {
+    if (item.rotation && def.placement.mode !== 'free') throw new Error(`${tag}: tray part "${item.part}" has rotation but placement.mode is not "free"`);
   }
 
   if (def.start.buildBefore !== undefined) {
