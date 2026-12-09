@@ -248,6 +248,15 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'number-garden-bg-landscape', url: 'art/scenes/number-garden/bg-landscape.webp', width: 1600, height: 1000 },
   { key: 'number-garden-bg-portrait', url: 'art/scenes/number-garden/bg-portrait.webp', width: 1000, height: 1600 },
 
+  // Number Garden — Balloon Pop (320x560, body centre at (0.5, 190/560); the pop burst is 384x384)
+  { key: 'balloon-pop-red', url: 'art/balloon-pop/balloon-red.webp', width: 320, height: 560 },
+  { key: 'balloon-pop-yellow', url: 'art/balloon-pop/balloon-yellow.webp', width: 320, height: 560 },
+  { key: 'balloon-pop-orange', url: 'art/balloon-pop/balloon-orange.webp', width: 320, height: 560 },
+  { key: 'balloon-pop-purple', url: 'art/balloon-pop/balloon-purple.webp', width: 320, height: 560 },
+  { key: 'balloon-pop-green', url: 'art/balloon-pop/balloon-green.webp', width: 320, height: 560 },
+  { key: 'balloon-pop-blue', url: 'art/balloon-pop/balloon-blue.webp', width: 320, height: 560 },
+  { key: 'balloon-pop-burst', url: 'art/balloon-pop/balloon-pop-burst.webp', width: 384, height: 384 },
+
   // Language House / Travel Suitcase
   { key: 'suitcase-back', url: 'art/props/suitcase-back.webp', width: 1280, height: 880 },
   { key: 'suitcase-front', url: 'art/props/suitcase-front.webp', width: 1280, height: 880 },
@@ -291,7 +300,15 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'language-house-bg-landscape', url: 'art/scenes/language-house/bg-landscape.webp', width: 1600, height: 1000 },
   { key: 'language-house-bg-portrait', url: 'art/scenes/language-house/bg-portrait.webp', width: 1000, height: 1600 },
 
+  // Wardrobe
+  { key: 'wardrobe-bg-landscape', url: 'art/scenes/wardrobe/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'wardrobe-bg-portrait', url: 'art/scenes/wardrobe/bg-portrait.webp', width: 1000, height: 1600 },
+
   // Food colour variants (256x256)
+  { key: 'food-apple-green', url: 'art/foods/apple-green.webp', width: 256, height: 256 },
+  { key: 'food-banana-green', url: 'art/foods/banana-green.webp', width: 256, height: 256 },
+  { key: 'food-grapes-green', url: 'art/foods/grapes-green.webp', width: 256, height: 256 },
+  { key: 'food-pear-yellow', url: 'art/foods/pear-yellow.webp', width: 256, height: 256 },
   // Sorting Beds — flower basket prop (single-sprite fallback + layered back/front for sitting flowers)
   { key: 'flower-basket', url: 'art/props/flower-basket.svg', width: 520, height: 400 },
   { key: 'flower-basket-back', url: 'art/props/flower-basket-back.webp', width: 500, height: 384 },
@@ -299,6 +316,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   // Letter Monster (Language House)
   { key: 'prop-monster-closed', url: 'art/props/monster-closed.webp', width: 540, height: 540 },
   { key: 'prop-monster-open', url: 'art/props/monster-open.webp', width: 540, height: 540 },
+  { key: 'letter-monster-bg-landscape', url: 'art/scenes/letter-monster/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'letter-monster-bg-portrait', url: 'art/scenes/letter-monster/bg-portrait.webp', width: 1000, height: 1600 },
   // Language House Game Picker
   { key: 'picker-card-animal-restaurant', url: 'art/ui/picker/card-animal-restaurant.webp', width: 640, height: 800 },
   { key: 'picker-card-kitchen-orchestra', url: 'art/ui/picker/card-kitchen-orchestra.webp', width: 640, height: 800 },
@@ -314,6 +333,9 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   // Number Garden — Number Bridge (docs/specs/number-bridge.md)
   { key: 'prop-bridge-stone', url: 'art/props/bridge-stone.webp', width: 320, height: 224 },
   { key: 'prop-stone-pile', url: 'art/props/stone-pile.webp', width: 420, height: 304 },
+  { key: 'number-bridge-bunny', url: 'art/scenes/number-bridge/bunny.webp', width: 300, height: 300 },
+  { key: 'number-bridge-river-landscape', url: 'art/scenes/number-bridge/river-landscape.webp', width: 1600, height: 340 },
+  { key: 'number-bridge-river-portrait', url: 'art/scenes/number-bridge/river-portrait.webp', width: 1000, height: 310 },
   // Map buildings (style A WebP, 600x600 RGBA @2x files, ground line y=524/600 = 262/300; width/height stay the 300 logical size;
   // drawWorldBuilding uses it for open and locked worlds; procedural art only if the texture is missing).
   { key: 'building-language-house', url: 'art/buildings/language-house.webp', width: 300, height: 300 },
@@ -329,6 +351,8 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'magnet-nail', url: 'art/magnet/nail.webp', width: 256, height: 256 },
   { key: 'magnet-screw', url: 'art/magnet/screw.webp', width: 256, height: 256 },
   { key: 'magnet-bottle-cap', url: 'art/magnet/bottle-cap.webp', width: 256, height: 256 },
+  { key: 'magic-magnet-bg-landscape', url: 'art/scenes/magic-magnet/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'magic-magnet-bg-portrait', url: 'art/scenes/magic-magnet/bg-portrait.webp', width: 1000, height: 1600 },
   // Seed to Flower (docs/specs/seed-to-flower.md) — Pass-1 plant stages and tools
   { key: 'prop-seed', url: 'art/props/seed.webp', width: 224, height: 224 },
   { key: 'prop-sprout', url: 'art/props/sprout.webp', width: 368, height: 460 },
@@ -337,7 +361,11 @@ export const ART_MANIFEST: ArtManifestEntry[] = [
   { key: 'prop-sun', url: 'art/props/sun.webp', width: 384, height: 384 },
   // Science World — Potion Lab (docs/specs/potion-lab.md)
   { key: 'prop-mixing-bowl', url: 'art/props/mixing-bowl.webp', width: 320, height: 240 },
+  { key: 'potion-lab-bg-landscape', url: 'art/scenes/potion-lab/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'potion-lab-bg-portrait', url: 'art/scenes/potion-lab/bg-portrait.webp', width: 1000, height: 1600 },
   // Science World — Sink or Float (docs/specs/sink-or-float.md)
+  { key: 'sink-or-float-bg-landscape', url: 'art/scenes/sink-or-float/bg-landscape.webp', width: 1600, height: 1000 },
+  { key: 'sink-or-float-bg-portrait', url: 'art/scenes/sink-or-float/bg-portrait.webp', width: 1000, height: 1600 },
   { key: 'prop-water-tank', url: 'art/props/water-tank.webp', width: 640, height: 640 },
   { key: 'prop-float-ball', url: 'art/props/float-ball.webp', width: 160, height: 160 },
   { key: 'prop-float-leaf', url: 'art/props/float-leaf.webp', width: 160, height: 160 },

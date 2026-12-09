@@ -125,7 +125,7 @@ By default, Pass-1 criteria do not require polished animation or new recorded cl
 
 ### Pass 1 — working game
 
-- **Art:** the 8 accessory SVGs, `items.json`, `anchors.json` and `wardrobeManifest.ts` from `docs/contracts/wardrobe-art.md` (PR #72) are used as they are; no item id, slot order or SVG changes. The characters use their existing approved art (`public/art/animals/<kind>/`). Wardrobe art loads lazily when the scene opens, never at boot. The scene background is procedural (plain colour).
+- **Art:** the 8 accessory SVGs, `items.json`, `anchors.json` and `wardrobeManifest.ts` from `docs/contracts/wardrobe-art.md` (PR #72) are used as they are; no item id, slot order or SVG changes. The characters use their existing approved art (`public/art/animals/<kind>/`). Wardrobe art loads lazily when the scene opens, never at boot. The scene background is the image-model WebP `wardrobe-bg-*` (rug under the character's feet); it is in the boot manifest like the other scene backgrounds.
 - **Layout:** landscape and portrait. Item buttons are DOM buttons of at least 64 CSS px (**Decided by the owner (2026-11-13):** minimum 64 CSS px); if they do not fit they wrap or scroll, never shrink. The character stays visible in both orientations.
 - **RTL:** Hebrew chrome is RTL; the Wardrobe reuses the existing HUD back button.
 - **Animation:** basic only: a `popIn` of the item on the character (`src/anim/motion.ts`), Juice burst on unlock.
@@ -170,3 +170,4 @@ Item name voice lines in Hebrew and the learning language ("כובע", "hat"), p
 
 - `2026-11-14` — created (draft, Pass 1, tests-first) — substantive
 - `2026-11-14` — Pass 2 (tests-first): the bear wears the current profile's outfit on the map (new decorative mascot) and in learning games; bear only; outfit stays visible during animation; lazy art. Moved "outfit on map or game characters" out of Pass 1 out of scope; the old Pass 2 polish list is now "Later". Added AC-14 to AC-17. Added hooks `seedWardrobeStateForProfile`, `getVisibleBearOutfits`, `seedRestaurantKind` (minor handle additions). New defaults listed in Open decisions — substantive
+- 2026-12-09 — scene background is an image-model WebP (`art/scenes/wardrobe/bg-*.webp`), replacing the plain colour and the drawn floor; feet line unchanged — minor

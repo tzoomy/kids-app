@@ -31,7 +31,7 @@ A water tank stands on the lab table with a shelf of everyday objects next to it
 
 ## Mechanic
 
-**Scene.** The same procedural lab wall and table as Potion Lab, a glass water tank layout area in the middle (at least 64 CSS px, non-interactive), and a row of three objects next to it (in portrait: under the tank). Every object and both prediction buttons are tap targets of at least 64 CSS px.
+**Scene.** An image-model lab wall and table (`sink-or-float-bg-*`), a glass water tank layout area in the middle (at least 64 CSS px, non-interactive), and a row of three objects next to it (in portrait: under the tank). Every object and both prediction buttons are tap targets of at least 64 CSS px.
 
 **Objects** (Pass 1, content `objects`, each with Hebrew, English and French names and `floats: true|false`):
 
@@ -116,7 +116,7 @@ Profile → tap the Science World building → Science World picker (Sink or Flo
 
 ### Pass 1 — working game
 
-- **Reused:** Potion Lab's procedural lab background, HUD, Juice bursts, existing praise clip.
+- **Reused:** HUD, Juice bursts, existing praise clip.
 - **New art** (gemini-4-hydrogen-medium, flat map style, no faces or characters): `public/art/props/water-tank.svg` (`prop-water-tank`) and six object props under `public/art/props/float-*.svg` (`prop-float-ball`, `prop-float-leaf`, `prop-float-apple`, `prop-float-stone`, `prop-float-key`, `prop-float-spoon`). Procedural fallback for each. Same SVG contract as the other props (outline `#3B2A22` about 6 px, no gradients, filters, text or rasters, under 15 KB).
 - **Animation:** basic tweens only (`pressSquash`, a drop tween into the tank, a slow sink or a bob on the surface, a splash with Juice bursts).
 - **Success FX** (2026-12-07, procedural, no new assets, `src/games/sinkFloat/sinkFloatFx.ts`): on every drop, `splash` draws splash rings and droplets at the waterline; `celebrate` adds rising bubbles, a tank squash-and-bounce and a sparkle burst; when the drop earns a star it also adds a confetti, star and heart burst. Reduced motion (`isReducedMotion()`) uses fewer, shorter effects.
@@ -164,3 +164,4 @@ Only after Maor approves Pass 1: polished art, water ripples, picker card art an
 - `2026-11-14` — defer visit-start intro speech to `Phaser.Scenes.Events.CREATE` so first-entry intro plays, with e2e intro tests
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) intro and predict question (`sinkFloat.intro.*`, `sinkFloat.ask.*` `.en/.fr`) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; letsSee, result naming and help lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
 - 2026-12-05 — French-first (lane H): all lines French only; `extra.naming` is `learning`, `resultHe` removed, `linesHe` becomes `linesFr` — substantive
+- 2026-12-09 — scene background is an image-model WebP (`art/scenes/sink-or-float/bg-*.webp`); table line unchanged — minor

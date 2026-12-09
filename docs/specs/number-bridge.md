@@ -21,7 +21,7 @@ The rabbit (an existing animal rig, no new character) wants to cross a little st
 
 ## Mechanic
 
-**Scene.** The existing Number Garden background (`number-garden-bg-*`, reused) with a procedural blue stream band across the middle. A row of stepping stones crosses the stream; the rabbit (`drawAnimal(scene, 'rabbit')`, reused) waits on the near bank. Age 2: a small pile of stones on the bank. Age 5: the stones show numbers, one stone is missing (an empty ripple in its place), and 3 number stones wait on the bank to choose from. Every choice stone, the pile and the gap are tap targets of at least 64 CSS px.
+**Scene.** The existing Number Garden background (`number-garden-bg-*`, reused) with an image-model river strip across the middle (`number-bridge-river-landscape` / `-portrait`). A row of stepping stones crosses the stream; the bunny (`number-bridge-bunny`) waits on the near bank. Age 2: a small pile of stones on the bank. Age 5: the stones show numbers, one stone is missing (an empty ripple in its place), and 3 number stones wait on the bank to choose from. Every choice stone, the pile and the gap are tap targets of at least 64 CSS px.
 
 **State machine** (pure, `src/games/numberBridge/bridgeMachine.ts`, no Phaser):
 
@@ -100,7 +100,7 @@ Profile → Number Garden building → **Number Garden picker** (new: Sorting Be
 
 ### Pass 1 — working game
 
-- **Reused:** Number Garden background, the rabbit rig (`drawAnimal`), HUD, Juice bursts, the existing `he.praise.0` clip.
+- **Reused:** Number Garden background, HUD, Juice bursts, the existing `he.praise.0` clip.
 - **New art** (gemini-4-hydrogen-medium, flat prop style, no characters): `public/art/props/bridge-stone.svg` (`prop-bridge-stone`, a flat stepping stone seen from slightly above) and `public/art/props/stone-pile.svg` (`prop-stone-pile`). Numbers and dots are drawn by the scene on top of the stone. Procedural fallbacks. Same SVG contract as the other props.
 - **Animation:** basic tweens only (`pressSquash`, a fly arc from the pile or bank into the gap, a wobble back, rabbit hops with a squash, Juice bursts).
 - **Voice** (device TTS via `AudioManager.play({ lineId, lang, text })`; no new recordings):
@@ -152,3 +152,4 @@ Only after Maor approves Pass 1: polished bridge art and stream, the picker card
 - `2026-11-23` — age-5 stretch: equation levels L6–L8, age-5 max 8, number words 11–20, operator and intro lines (AC-10–AC-14), approved by Maor — substantive
 - `2026-12-05` — French-first (Maor): every kid-facing Number Bridge line is French on both age tracks (intros, wrong-stone, crossed, praise, help, counting and operator words), the round language is always `fr`, English is dropped (legacy EN/HE content stays), hud-help speaks `bridge.help.fr`; `introLine`, `notThisLine` and `crossedLine` no longer take the content argument; layout and tap sizes untouched — substantive
 - 2026-12-05 — scene backgrounds replaced by image-model WebPs (approved by the owner, T-75): `number-garden/bg-{landscape,portrait}.webp`; manifest keys unchanged, display code scales the art to the canvas — minor
+- 2026-12-09 — river strips and the bunny are image-model WebPs under `art/scenes/number-bridge/` (replace the procedural band and `drawAnimal('rabbit')`); landscape bank points follow the strip's islands — minor

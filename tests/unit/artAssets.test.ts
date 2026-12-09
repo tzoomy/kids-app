@@ -10,7 +10,12 @@ import { WARDROBE_ART_MANIFEST } from '@/assets/art/wardrobeManifest';
 import { ANIMAL_RIGS, ANIMAL_ART_KINDS, CHARACTER_RIGS, HABITAT_ANIMAL_RIGS, HABITAT_ANIMAL_KINDS } from '../../src/assets/art/rigs';
 import { registerAnimalRigs, registerArtManifest, resetArtRegistry, getArtManifest, rigTextureKeys, foodArtKey, propArtKey, sceneArtKey, fxArtKey, instrumentArtKey, flowerArtKey, itemArtKey, homeArtKey, trainArtKey } from '../../src/anim/artRegistry';
 
+import balloonPopJson from '../../src/content/games/balloon-pop.json';
+import restaurantJson from '../../src/content/games/animal-restaurant.json';
+import { DIGIT_BALLOON_COLORS } from '../../src/games/balloon/balloonRound';
+
 const PUBLIC_DIR = path.resolve(__dirname, '../../public');
+const ROOT_DIR = path.resolve(__dirname, '../..');
 // Mirrors ANIMAL_KINDS in src/assets/vectorArt.ts (not imported: it pulls in Phaser).
 const ANIMAL_KINDS = ['lion', 'rabbit', 'cat', 'bear', 'dog', 'panda'];
 const MAX_SVG_BYTES = 15 * 1024;
@@ -145,6 +150,43 @@ describe('real art manifest', () => {
     expect(foodArtKey('pear')).toBe('food-pear');
     // Image-model WebPs keep French file names and resolve by the food-<id> key.
     for (const id of ['broccoli', 'egg', 'pizza', 'kiwi', 'honey', 'pineapple', 'corn']) expect(foodArtKey(id), id).toBe(`food-${id}`);
+  });
+
+  it('registers the leftover art: scene backgrounds, Number Bridge pieces, balloons and the recoloured foods', () => {
+    for (const scene of ['letter-monster', 'potion-lab', 'sink-or-float', 'magic-magnet', 'wardrobe']) {
+      for (const name of ['bg-landscape', 'bg-portrait']) expect(sceneArtKey(scene, name), `${scene}/${name}`).toBe(`${scene}-${name}`);
+    }
+    for (const name of ['bunny', 'river-landscape', 'river-portrait']) expect(sceneArtKey('number-bridge', name), name).toBe(`number-bridge-${name}`);
+    // Every balloon colour (round colours and digit colours) has art, plus the pop burst; the files live under art/balloon-pop/.
+    const colours = new Set<string>([...balloonPopJson.colors.map((c) => c.color), ...DIGIT_BALLOON_COLORS]);
+    for (const c of colours) {
+      expect(getArtManifest().find((e) => e.key === `balloon-pop-${c}`)?.url, c).toBe(`art/balloon-pop/balloon-${c}.webp`);
+    }
+    expect(getArtManifest().find((e) => e.key === 'balloon-pop-burst')?.url).toBe('art/balloon-pop/balloon-pop-burst.webp');
+    // Every variant colour of every colour-variant food resolves: the item's own colour to food-<id>, the other to food-<id>-<colour>.
+    for (const item of restaurantJson.items.filter((i) => 'variants' in i && i.variants)) {
+      for (const v of item.variants!) {
+        const key = v.color === item.color ? `food-${item.id}` : `food-${item.id}-${v.color}`;
+        expect(foodArtKey(v.color === item.color ? item.id : `${item.id}-${v.color}`), `${item.id} ${v.color}`).toBe(key);
+      }
+    }
+    expect(fs.readFileSync(path.join(ROOT_DIR, 'vite.config.ts'), 'utf8')).toMatch(/art\/balloon-pop\/\*\.webp/);
+  });
+
+  it('leaves no code-drawn source behind for the balloons, the five scene backgrounds, the bunny, the river and the variant foods', () => {
+    const read = (f: string) => fs.readFileSync(path.join(ROOT_DIR, 'src/games', f), 'utf8');
+    expect(read('balloon/BalloonScene.ts')).not.toMatch(/fillEllipse|fillTriangle|strokeEllipse/);
+    const bridge = read('numberBridge/NumberBridgeScene.ts');
+    expect(bridge).not.toMatch(/drawAnimal|streamH/);
+    expect(bridge).toMatch(/sceneArtKey\('number-bridge', 'bunny'\)/);
+    const food = read('restaurant/restaurantArt.ts');
+    expect(food).not.toMatch(/TODO/);
+    expect(food).not.toMatch(/drawFoodIcon\(scene, choice\.item\.shape, choice\.color/);
+    for (const f of ['letterMonster/LetterMonsterScene.ts', 'potionLab/PotionScene.ts', 'sinkFloat/SinkFloatScene.ts', 'magicMagnet/MagnetScene.ts', 'wardrobe/WardrobeScene.ts']) {
+      const src = read(f);
+      expect(src, f).toMatch(/sceneArtKey\('[a-z-]+', \w+ >= \w+ \? 'bg-landscape' : 'bg-portrait'\)/);
+      expect(src, f).not.toMatch(/setBackgroundColor|paintFloor|0xd8a46f/);
+    }
   });
 
   it('registers Sorting Beds flower-basket and layered back/front props with matching dimensions', () => {

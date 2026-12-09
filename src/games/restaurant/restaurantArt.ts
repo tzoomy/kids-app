@@ -69,12 +69,10 @@ export interface PlateView {
 }
 
 function buildFood(scene: Phaser.Scene, choice: ChoiceOption, iconSize: number): Phaser.GameObjects.Container {
-  // A colour variant must show its own colour, so it skips the single-colour registered art.
-  // TODO: once real food art is registered, the two variant plates (drawn in code) will look
-  // different from the other plates and hint that the answer is one of them. Register per-colour
-  // art for variant items, or draw every plate procedurally in attribute/negation rounds.
-  if (choice.color) return drawFoodIcon(scene, choice.item.shape, choice.color, iconSize);
-  const key = foodArtKey(choice.item.id);
+  // A colour variant uses the item's own art for its default colour and `food-<id>-<colour>` for the other one,
+  // so every plate looks alike and only the colour differs.
+  const id = choice.item.id;
+  const key = foodArtKey(choice.color && choice.color !== choice.item.color ? `${id}-${choice.color}` : id);
   if (loaded(scene, key)) {
     const img = scene.make.image({ key, x: 0, y: 0, add: false }).setDisplaySize(iconSize * 1.05, iconSize * 1.05);
     return scene.add.container(0, 0, [img]);
