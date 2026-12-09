@@ -391,7 +391,7 @@ export async function tapGamesDoor(page: Page): Promise<void> {
 }
 
 /**
- * From the games room (map): home pill -> workshop hub -> system Back (the workshop draws no home button) -> profile select -> real tap
+ * From the games room (map): home button -> workshop hub -> system Back (the workshop draws no home button) -> profile select -> real tap
  * on `profile` -> the new profile's workshop hub. Call `tapGamesDoor` afterwards to get back into the games room.
  */
 export async function switchProfileByTap(page: Page, profile: ProfileTestId): Promise<void> {

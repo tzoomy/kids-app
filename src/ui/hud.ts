@@ -1,5 +1,9 @@
 import { el, formatClock, clear } from './dom';
 import heStrings from '../content/i18n/he.json';
+import { BUTTON, uiButtonUrl } from '../games/mysteryEgg/buttonArt';
+
+/** Side of the island's home button, CSS px: the owner's 64 px minimum tap target (the same as `.shell-pill`). */
+const HOME_ART_CSS = 64;
 
 export interface MapPin {
   id: string;
@@ -21,7 +25,7 @@ export interface MapChromeOptions {
   onSwitchProfile?: () => void;
   /** Opens the Wardrobe (docs/specs/wardrobe.md). The button is hidden when it is not given. */
   onWardrobe?: () => void;
-  /** The games room's one way home: a 🏠 pill at the start of the top bar, back to the workshop. Hidden when not given. */
+  /** The games room's one way home: the round house button (the shared `BUTTON.home` art) at the start of the top bar, back to the workshop. Hidden when not given. */
   onMysteryEgg?: () => void;
   pins: MapPin[];
   canvas: HTMLCanvasElement;
@@ -33,10 +37,18 @@ export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void
   clear(root);
   const bar = el('div', 'shell-top-bar');
   if (opts.onMysteryEgg) {
-    // Where the parent button used to be; the test id stays `mystery-egg-btn` (a spec handle), the picture is the 🏠 of the home pill.
-    const homeBtn = el('button', 'shell-pill', `🏠 ${heStrings.home}`);
+    // Where the parent button used to be, at the bar's edge: the same round pink house art as the Workshop's and the end screen's home
+    // button (`BUTTON.home`, art/ui/ui-home.webp), not an emoji. The test id stays `mystery-egg-btn` (a spec handle).
+    const homeBtn = el('button');
     homeBtn.dataset.testid = 'mystery-egg-btn';
     homeBtn.setAttribute('aria-label', heStrings.mysteryEgg.backToWorkshop);
+    Object.assign(homeBtn.style, { width: `${HOME_ART_CSS}px`, height: `${HOME_ART_CSS}px`, padding: '0', border: '0', background: 'none', cursor: 'pointer', flex: 'none' });
+    const face = el('img');
+    face.src = uiButtonUrl(BUTTON.home.id, import.meta.env.BASE_URL);
+    face.alt = '';
+    face.draggable = false;
+    Object.assign(face.style, { width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
+    homeBtn.appendChild(face);
     homeBtn.addEventListener('click', opts.onMysteryEgg);
     bar.appendChild(homeBtn);
   }

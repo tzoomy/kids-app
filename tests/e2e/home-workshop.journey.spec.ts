@@ -99,7 +99,7 @@ test.describe('home-workshop', () => {
     await waitForScene(page, 'MapScene');
     expect(await getActiveScenes(page)).not.toContain('MysteryEggScene');
     await expect(page.locator('[data-testid="switch-profile-btn"]')).toHaveCount(0);
-    // The games room has no parent button (it is on the home screen only) and no egg: its one way home is the 🏠 pill.
+    // The games room has no parent button (it is on the home screen only) and no egg: its one way home is the round house button.
     await expect(page.locator('[data-testid="parent-gate-btn"]')).toHaveCount(0);
     await expect(page.locator('.shell-egg-btn')).toHaveCount(0);
 
@@ -113,11 +113,11 @@ test.describe('home-workshop', () => {
     await expect.poll(async () => (await getBuildingHit(page, 'nature-lab'))?.width ?? 0).toBeGreaterThan(0);
     await expect(page.locator('[data-testid="station-trail"]')).toBeVisible();
     await expect(page.locator('[data-testid="game-picker-shadow-match"]')).toBeVisible();
-    // Closing the reopened trail shows the bare games room (the trail would cover the home pill).
+    // Closing the reopened trail shows the bare games room (the trail would cover the home button).
     await tapTestId(page, 'game-picker-close');
     await expect(page.locator('[data-testid="station-trail"]')).toHaveCount(0);
 
-    // The games room's home pill returns to the workshop.
+    // The games room home button returns to the workshop.
     await tapTestId(page, 'mystery-egg-btn');
     await waitForScene(page, 'MysteryEggScene');
     const back = await waitHub(page, (i) => i.ready && i.phase === 'map', 'the workshop never became interactive again');
@@ -153,7 +153,7 @@ test.describe('home-workshop', () => {
     await page.goBack();
     await expect(page.locator('[data-testid="station-trail"]')).toHaveCount(0);
     expect(await getActiveScenes(page)).toContain('MapScene');
-    // Back in the games room = the home pill: the workshop.
+    // Back in the games room = the home button: the workshop.
     await page.goBack();
     await waitForScene(page, 'MysteryEggScene');
     await waitHub(page, (i) => i.ready && i.phase === 'map', 'the workshop never became interactive again');

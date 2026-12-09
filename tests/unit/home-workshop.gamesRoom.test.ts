@@ -54,14 +54,16 @@ describe('games room chrome', () => {
     renderMapChrome(root, opts());
     expect(root.querySelector('[data-testid="switch-profile-btn"]')).toBeNull();
   });
-  it('[AC-07] the way back to the workshop is a 🏠 pill (no egg button), labelled so, and it is the first thing in the top bar', () => {
+  it('[AC-07] the way back to the workshop is the round pink house art (BUTTON.home, no egg, no emoji), labelled so, first in the top bar', () => {
     const root = document.createElement('div');
     const onMysteryEgg = vi.fn();
     renderMapChrome(root, opts({ onMysteryEgg }));
     const btn = root.querySelector<HTMLButtonElement>('[data-testid="mystery-egg-btn"]')!;
     expect(btn.getAttribute('aria-label')).toBe('חזרה לסדנה של ביפ');
-    expect(btn.classList.contains('shell-pill')).toBe(true);
-    expect(btn.textContent).toContain('🏠');
+    const face = btn.querySelector('img')!;
+    expect(face.getAttribute('src')).toMatch(/art\/ui\/ui-home\.webp$/);
+    expect(btn.textContent).toBe('');
+    expect(parseInt(btn.style.width, 10)).toBeGreaterThanOrEqual(64);
     expect(root.querySelector('.shell-egg-btn')).toBeNull();
     expect(root.querySelector('.shell-top-bar')!.firstElementChild).toBe(btn);
     btn.click();
