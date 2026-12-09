@@ -1,5 +1,5 @@
 // Colouring Time background craft props: the box of each prop drawn in the background WebP, in game units of the
-// base canvas (1280x800 landscape, 800x1280 portrait; the art is 16:10 and stretched to the canvas). The wood planks
+// base canvas (1280x800 landscape, 800x1280 portrait; the art is 16:10 and cover-scaled onto the canvas, anchored top-left). The wood planks
 // carry no prop, so they are never reported. Measured from public/art/scenes/leisure-colouring/bg-*.webp with a few
 // px of slack; re-measure when the art changes. Pure data, no Phaser and no DOM.
 import type { VuRect } from './pageGeometry';
