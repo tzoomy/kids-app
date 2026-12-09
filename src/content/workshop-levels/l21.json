@@ -1,7 +1,7 @@
 {
   "id": 21,
   "title": {
-    "fr": "La catapulte"
+    "fr": "Le pendule"
   },
   "markerBand": "advanced",
   "theme": "moustache",
@@ -15,7 +15,7 @@
     "restSpeed": 0.05,
     "restAngular": 0.005,
     "restGraceSteps": 60,
-    "timeoutSteps": 900,
+    "timeoutSteps": 600,
     "jitterDefault": 0,
     "endOnGoal": true,
     "endEvents": false
@@ -48,46 +48,35 @@
     {
       "fixture": {
         "kind": "chute",
-        "x": 380,
+        "x": 140,
         "top": 40,
         "bottom": 150
       }
     },
     {
-      "fixture": {
-        "kind": "box",
-        "x0": 870,
-        "y0": 500,
-        "x1": 890,
-        "y1": 585
-      }
-    },
-    {
       "part": {
-        "kind": "catapult",
-        "id": "catapult",
+        "kind": "heavyBall",
+        "id": "pendulum",
         "params": {
-          "pivot": {
-            "x": 900,
-            "y": 640
-          },
-          "armLeft": 170,
-          "armRight": 210,
-          "floorTop": 700,
-          "cupW": 56,
-          "density": 0.0003
+          "x": 540,
+          "y": 440,
+          "mass": 3,
+          "r": 32
         }
       }
     },
     {
       "part": {
-        "kind": "heavyBall",
-        "id": "payload",
+        "kind": "rope",
+        "id": "cord",
         "params": {
-          "x": 1074,
-          "y": 656,
-          "mass": 1.5,
-          "r": 22
+          "anchor": {
+            "x": 540,
+            "y": 180
+          },
+          "body": "pendulum",
+          "length": 260,
+          "jitterAnchor": false
         }
       }
     },
@@ -96,8 +85,8 @@
         "kind": "ramp",
         "id": "ramp-A",
         "params": {
-          "x": 365,
-          "y": 250
+          "x": 140,
+          "y": 260
         },
         "socket": "A"
       }
@@ -107,13 +96,14 @@
         "kind": "plankAt",
         "id": "plank-P1",
         "params": {
-          "x": 560,
+          "x": 340,
           "y": 390,
-          "deg": 12,
+          "deg": 15,
           "lean": "L",
           "len": 220
         },
-        "socket": "P1"
+        "socket": "P1",
+        "socketPart": "plank"
       }
     }
   ],
@@ -122,7 +112,7 @@
       "kind": "ball",
       "id": "heavy",
       "params": {
-        "x": 380,
+        "x": 140,
         "y": 95,
         "kind": "heavy"
       }
@@ -136,8 +126,8 @@
     {
       "id": "bell",
       "at": {
-        "x": 945,
-        "y": 445
+        "x": 680,
+        "y": 410
       },
       "r": 44,
       "minSpeed": 0.2,
@@ -146,7 +136,7 @@
   ],
   "goal": {
     "id": "goal:bell",
-    "when": "bell:bell:payload",
+    "when": "bell:bell:pendulum",
     "requires": []
   },
   "winWhen": {
@@ -167,8 +157,8 @@
         "id": "A",
         "type": "ramp",
         "at": {
-          "x": 365,
-          "y": 250
+          "x": 140,
+          "y": 260
         },
         "accepts": [
           "ramp"
@@ -179,7 +169,7 @@
         "id": "P1",
         "type": "plank",
         "at": {
-          "x": 560,
+          "x": 340,
           "y": 390
         },
         "accepts": [
@@ -232,15 +222,6 @@
           "part": "plank"
         }
       }
-    },
-    {
-      "name": "no-plank",
-      "placement": {
-        "A": {
-          "part": "ramp",
-          "variant": "down-right"
-        }
-      }
     }
   ],
   "hints": {
@@ -265,7 +246,7 @@
   "timeBudget": {
     "p95Factor": 1.5,
     "roundTo": 0.5,
-    "maxSec": 4
+    "maxSec": 3
   },
   "art": {
     "bg": [
@@ -294,19 +275,19 @@
           "kind": "ramp",
           "art": "part-ramp",
           "home": {
-            "x": 420,
+            "x": 360,
             "y": 752
           },
           "trayScale": 0.5,
           "minHit": 80,
-          "startFlipped": false
+          "startFlipped": true
         },
         {
           "id": "plank",
           "kind": "plank",
           "art": "prop-plank",
           "home": {
-            "x": 600,
+            "x": 510,
             "y": 752
           },
           "trayScale": 0.6,
@@ -317,7 +298,7 @@
         {
           "kind": "plank",
           "socket": "P1",
-          "angle": 12
+          "angle": 15
         }
       ],
       "startArt": "part-ball",
