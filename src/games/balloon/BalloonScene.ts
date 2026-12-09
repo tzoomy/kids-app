@@ -3,7 +3,6 @@ import type { AppContext } from '../../game/appContext';
 import { buildMeta, type SkillSession } from '../../core/adaptive';
 import type { LearningSession } from '../../core/leisure';
 import type { AgeTrackConfig } from '../../content/schema';
-import { colorOf } from '../../assets/colors';
 import { Juice, addFxImage } from '../../anim/juice';
 import { ANIM_PROFILE } from '../../anim/profiles';
 import { isReducedMotion } from '../../anim/motion';
@@ -75,7 +74,6 @@ const POPPED_MAX_WAIT_MS = 2200;
 const FOLLOWUP_MAX_WAIT_MS = 3500;
 const RISE_MS = 700;
 const RISE_STAGGER_MS = 110;
-const OUTLINE = 0x3b2a22;
 
 const DEPTH = { background: -10, balloon: 10, zone: 100, ui: 200, flying: 300 } as const;
 
@@ -370,27 +368,11 @@ export class BalloonScene extends Phaser.Scene {
     this.replayButton = undefined;
   }
 
-  /** Simple-shape balloon (Pass 1): string, body, knot, highlight, and the numeral on digit levels. */
+  /** Balloon art (`balloon-pop-<colour>`, body centre at (0.5, 190/560), body 2 * rx wide) plus the numeral on digit levels. */
   private drawBalloon(choice: BalloonChoice, slot: BalloonSlot): Phaser.GameObjects.Container {
-    const { rx, ry, stringLength } = slot;
-    const g = this.add.graphics();
-    g.lineStyle(3, OUTLINE, 0.8);
-    g.beginPath();
-    g.moveTo(0, ry + 8);
-    g.lineTo(-6, ry + 8 + stringLength * 0.5);
-    g.lineTo(4, ry + 8 + stringLength);
-    g.strokePath();
-    const fill = colorOf(choice.color);
-    g.fillStyle(fill, 1);
-    g.lineStyle(6, OUTLINE, 1);
-    g.fillEllipse(0, 0, rx * 2, ry * 2);
-    g.strokeEllipse(0, 0, rx * 2, ry * 2);
-    g.fillTriangle(-10, ry + 10, 10, ry + 10, 0, ry - 4);
-    g.lineStyle(4, OUTLINE, 1);
-    g.strokeTriangle(-10, ry + 10, 10, ry + 10, 0, ry - 4);
-    g.fillStyle(0xffffff, 0.45);
-    g.fillEllipse(-rx * 0.38, -ry * 0.42, rx * 0.34, ry * 0.42);
-    const parts: Phaser.GameObjects.GameObject[] = [g];
+    const { rx, ry } = slot;
+    const body = this.add.image(0, 0, `balloon-pop-${choice.color}`).setOrigin(0.5, 190 / 560).setScale((2 * rx) / 300);
+    const parts: Phaser.GameObjects.GameObject[] = [body];
     if (choice.label !== null) {
       const text = this.add
         .text(0, 0, choice.label, {
@@ -670,6 +652,21 @@ export class BalloonScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- success
 
+  /** The pop-burst sprite (`balloon-pop-burst`, about 2.6 * rx wide) at the pop point: grows and fades out. */
+  private popBurst(x: number, y: number, rx: number): void {
+    const full = (2.6 * rx) / 384;
+    const reduced = isReducedMotion();
+    const burst = this.add.image(x, y, 'balloon-pop-burst').setDepth(DEPTH.flying - 1).setScale(reduced ? full : full * 0.6);
+    this.tweens.add({
+      targets: burst,
+      scale: full,
+      alpha: 0,
+      duration: reduced ? 150 : 260,
+      ease: 'Quad.easeOut',
+      onComplete: () => burst.destroy(),
+    });
+  }
+
   private async onCorrect(view: BalloonView): Promise<void> {
     const token = this.roundToken;
     const alive = () => token === this.roundToken;
@@ -693,6 +690,7 @@ export class BalloonScene extends Phaser.Scene {
     view.bob?.stop();
     juice.burst('confetti', x, y);
     juice.burst('star', x, y);
+    this.popBurst(x, y, view.slot.rx);
     this.flyStarToCounter(x, y);
     const popped = tweenAsync(this, { targets: view.root, scale: 1.35, alpha: 0, duration: 220, ease: 'Quad.easeOut' });
     // The other balloons drift away up.

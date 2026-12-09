@@ -122,7 +122,7 @@ export interface BalloonRoundSpec {
 }
 
 /** Light balloon colours used on digit levels, where the colour must not be a cue. */
-export const DIGIT_BALLOON_COLORS = ['yellow', 'teal', 'pink', 'orange', 'green', 'blue'] as const;
+export const DIGIT_BALLOON_COLORS = ['yellow', 'orange', 'green', 'blue'] as const;
 
 function numberWord(content: BalloonPopContent, value: number, lang: Lang): string {
   const digit = content.digits.find((d) => d.value === value);

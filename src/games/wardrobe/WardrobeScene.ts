@@ -8,6 +8,7 @@ import Phaser from 'phaser';
 import type { AppContext } from '../../game/appContext';
 import { setAppScreen } from '../../pwa';
 import { Character } from '../../anim/Character';
+import { sceneArtKey } from '../../anim/artRegistry';
 import { queueArtManifest } from '../../anim/assetLoader';
 import { transitionTo } from '../../anim/transitions';
 import { popIn } from '../../anim/tweens';
@@ -45,8 +46,7 @@ export class WardrobeScene extends Phaser.Scene {
     this.drawn = new Set();
     this.character = undefined;
 
-    this.cameras.main.setBackgroundColor('#e6f3ff');
-    this.paintFloor();
+    this.paintBackground();
     this.buildCharacter();
     this.buildChrome();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -63,11 +63,10 @@ export class WardrobeScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- build
 
-  private paintFloor(): void {
+  private paintBackground(): void {
     const { width, height } = this.scale;
-    const feetY = this.feetY();
-    this.add.ellipse(width / 2, feetY + 10, Math.min(width * 0.6, 560), 70, 0xffd9a8);
-    this.add.rectangle(width / 2, (feetY + 10 + height) / 2 + 40, width, height - feetY, 0xfff1d6, 0.6);
+    const key = sceneArtKey('wardrobe', width >= height ? 'bg-landscape' : 'bg-portrait');
+    if (key) this.add.image(width / 2, height / 2, key).setDisplaySize(width, height).setDepth(-10);
   }
 
   private feetY(): number {
