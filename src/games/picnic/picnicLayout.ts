@@ -5,7 +5,7 @@
 // and at the bottom are the picnic basket and the go flag.
 // All values are game px; the game is FIT-scaled, so at the two supported sizes 1 game px = 1 CSS px.
 import { TRAIN_LAYOUT, planTrainCars, trainContentWidth, type TrainCarType } from '../../anim/trainLayout';
-import { replaySpot } from '../../ui/gameReplayStyle';
+import { fitReplaySpot, replaySpot } from '../../ui/gameReplayStyle';
 import { MAX_LOAD } from './picnicLogic';
 
 export interface LayoutRect {
@@ -85,6 +85,8 @@ export interface PicnicLayoutOptions {
   currentOffsetX?: number;
   /** Cargo shelf slots (default MAX_LOAD; the stretch load levels use 20). */
   shelfCapacity?: number;
+  /** Game units per CSS px (default 1); keeps shelf slots at least 64 CSS px when the canvas is scaled down. */
+  unitsPerCss?: number;
 }
 
 export interface TrainBand {
@@ -108,23 +110,27 @@ export function trainBand(width: number, height: number): TrainBand {
   return { trainTop, trainHeight, scale, seatTop, itemsTop: TOP_RESERVED + BAND_GAP, itemsBottom: seatTop - BAND_GAP };
 }
 
+function fittedReplaySpot(width: number, height: number, unitsPerCss: number) {
+  return fitReplaySpot(replaySpot(width, height), width, unitsPerCss, 76 * unitsPerCss);
+}
+
 /**
  * Left edge of a centred block of rows whose top is `top`. A block that rises into the replay button's band is centred in the
  * room left of the button instead, so no slot or card sits under it.
  */
-function rowsLeft(width: number, height: number, rowWidth: number, top: number): number {
-  const spot = replaySpot(width, height);
+function rowsLeft(width: number, height: number, rowWidth: number, top: number, unitsPerCss = 1): number {
+  const spot = fittedReplaySpot(width, height, unitsPerCss);
   if (top >= spot.y + spot.radius + BAND_GAP) return (width - rowWidth) / 2;
   const right = spot.x - spot.radius - BAND_GAP;
   return SIDE_MARGIN + (right - SIDE_MARGIN - rowWidth) / 2;
 }
 
 /** `count` square rects of `size` in rows of `perRow`, filled in index order, the last row on the items band bottom. */
-function bandRows(width: number, height: number, count: number, perRow: number, size: number, gap: number): LayoutRect[] {
+function bandRows(width: number, height: number, count: number, perRow: number, size: number, gap: number, unitsPerCss = 1): LayoutRect[] {
   const { itemsBottom } = trainBand(width, height);
   const rows = Math.ceil(count / perRow);
   const top = itemsBottom - rows * size - (rows - 1) * gap;
-  const left = rowsLeft(width, height, perRow * size + (perRow - 1) * gap, top);
+  const left = rowsLeft(width, height, perRow * size + (perRow - 1) * gap, top, unitsPerCss);
   return Array.from({ length: count }, (_, i) => {
     const row = Math.floor(i / perRow);
     const col = i % perRow;
@@ -143,9 +149,32 @@ const PORTRAIT_SHELF_ROWS = 2;
 const PORTRAIT_SHELF_GAP = 12;
 const PORTRAIT_SLOT_MAX = 140;
 
-function slotSize(width: number): number {
-  const fit = Math.floor((width - 2 * SIDE_MARGIN - (MAX_LOAD - 1) * SHELF_GAP) / MAX_LOAD);
-  return Math.max(MIN_TAP, Math.min(76, fit));
+function fitSlotSize(
+  width: number,
+  height: number,
+  perRow: number,
+  rows: number,
+  gap: number,
+  cap: number,
+  unitsPerCss: number,
+  clampHeight: boolean,
+): number {
+  const { itemsTop, itemsBottom } = trainBand(width, height);
+  const fullFitW = Math.floor((width - 2 * SIDE_MARGIN - (perRow - 1) * gap) / perRow);
+  const fitH = clampHeight ? Math.floor((itemsBottom - itemsTop - (rows - 1) * gap) / rows) : Infinity;
+  let size = Math.floor(Math.min(Math.max(MIN_TAP, 64 * unitsPerCss, Math.min(cap, fullFitW, fitH)), fullFitW, fitH));
+  const spot = fittedReplaySpot(width, height, unitsPerCss);
+  const replayBandBottom = spot.y + spot.radius + BAND_GAP;
+  if (itemsBottom - rows * size - (rows - 1) * gap < replayBandBottom) {
+    const replayFitW = Math.floor((spot.x - spot.radius - BAND_GAP - SIDE_MARGIN - (perRow - 1) * gap) / perRow);
+    const belowReplayMax = Math.floor((itemsBottom - replayBandBottom - (rows - 1) * gap) / rows);
+    size = Math.min(size, Math.max(replayFitW, belowReplayMax));
+  }
+  return size;
+}
+
+function slotSize(width: number, height: number, unitsPerCss = 1): number {
+  return fitSlotSize(width, height, MAX_LOAD, 1, SHELF_GAP, 76, unitsPerCss, false);
 }
 
 /**
@@ -153,16 +182,14 @@ function slotSize(width: number): number {
  * large as fits in the items band above the passengers, capped at the normal sizes. Portrait slots stay above 48 CSS px
  * on a 360 px phone (about 112 game px, see picnic-train.stretch.test.ts).
  */
-function stretchSlotRects(width: number, height: number, capacity: number): LayoutRect[] {
-  const { itemsTop, itemsBottom } = trainBand(width, height);
+function stretchSlotRects(width: number, height: number, capacity: number, unitsPerCss = 1): LayoutRect[] {
   const landscape = width >= height;
   const perRow = landscape ? MAX_LOAD : Math.ceil(MAX_LOAD / PORTRAIT_SHELF_ROWS);
   const rows = Math.ceil(capacity / perRow);
   const gap = landscape ? SHELF_GAP : PORTRAIT_SHELF_GAP;
-  const fitH = Math.floor((itemsBottom - itemsTop - (rows - 1) * gap) / rows);
-  const fitW = Math.floor((width - 2 * SIDE_MARGIN - (perRow - 1) * gap) / perRow);
-  const size = Math.max(MIN_TAP, Math.min(landscape ? 76 : PORTRAIT_SLOT_MAX, fitW, fitH));
-  return bandRows(width, height, capacity, perRow, size, gap);
+  const cap = landscape ? 76 : PORTRAIT_SLOT_MAX;
+  const size = fitSlotSize(width, height, perRow, rows, gap, cap, unitsPerCss, true);
+  return bandRows(width, height, capacity, perRow, size, gap, unitsPerCss);
 }
 
 /**
@@ -170,14 +197,12 @@ function stretchSlotRects(width: number, height: number, capacity: number): Layo
  * portrait. Filled in index order. `capacity` above MAX_LOAD (stretch levels) uses `stretchSlotRects`; the default keeps the
  * 10-slot shelf.
  */
-export function shelfSlotRects(width: number, height: number, capacity: number = MAX_LOAD): LayoutRect[] {
-  if (capacity > MAX_LOAD) return stretchSlotRects(width, height, capacity);
-  if (width >= height) return bandRows(width, height, MAX_LOAD, MAX_LOAD, slotSize(width), SHELF_GAP);
+export function shelfSlotRects(width: number, height: number, capacity: number = MAX_LOAD, unitsPerCss = 1): LayoutRect[] {
+  if (capacity > MAX_LOAD) return stretchSlotRects(width, height, capacity, unitsPerCss);
+  if (width >= height) return bandRows(width, height, MAX_LOAD, MAX_LOAD, slotSize(width, height, unitsPerCss), SHELF_GAP, unitsPerCss);
   const perRow = Math.ceil(MAX_LOAD / PORTRAIT_SHELF_ROWS);
-  const gap = PORTRAIT_SHELF_GAP;
-  const fit = Math.floor((width - 2 * SIDE_MARGIN - (perRow - 1) * gap) / perRow);
-  const size = Math.max(MIN_TAP, Math.min(PORTRAIT_SLOT_MAX, fit));
-  return bandRows(width, height, MAX_LOAD, perRow, size, gap);
+  const size = fitSlotSize(width, height, perRow, PORTRAIT_SHELF_ROWS, PORTRAIT_SHELF_GAP, PORTRAIT_SLOT_MAX, unitsPerCss, false);
+  return bandRows(width, height, MAX_LOAD, perRow, size, PORTRAIT_SHELF_GAP, unitsPerCss);
 }
 
 /** Number cards 1..count in one centred row in the items band above the passengers (same band as the cargo shelf). */
@@ -260,7 +285,7 @@ export function computePicnicLayout(width: number, height: number, options: Picn
   };
 
   // Cargo shelf: MAX_LOAD slots above the passengers (one row in landscape, two rows in portrait).
-  const slots = shelfSlotRects(width, height, options.shelfCapacity ?? MAX_LOAD);
+  const slots = shelfSlotRects(width, height, options.shelfCapacity ?? MAX_LOAD, options.unitsPerCss ?? 1);
 
   return {
     width,

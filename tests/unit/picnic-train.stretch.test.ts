@@ -178,6 +178,31 @@ describe('picnic-train age-5 stretch: 20-slot shelf layout', () => {
   });
 });
 
+describe('picnic-train shelf on Fold scales', () => {
+  // Game size and CSS scale k of the Fold projects: inner 832x750 (k 0.65), inner 1024x923 (k 0.8), cover 915x412 (k 0.515).
+  const FOLD = [
+    { w: 1280, h: 1154, k: 0.65, floor: 64 },
+    { w: 1280, h: 1154, k: 0.8, floor: 64 },
+    { w: 1777, h: 800, k: 0.515, floor: 44 },
+  ];
+  it('[AC-11][AC-30] 10- and 20-slot shelves reach the CSS tap floor, stay in the game and do not overlap; k = 1 is unchanged', () => {
+    for (const { w, h, k, floor } of FOLD) {
+      for (const cap of [MAX_LOAD, STRETCH_LOAD]) {
+        const slots = shelfSlotRects(w, h, cap, 1 / k);
+        slots.forEach((r, i) => {
+          expect(r.width * k, `${w}x${h} k=${k} cap=${cap} slot ${i}`).toBeGreaterThanOrEqual(floor - 0.5);
+          expect(r.x).toBeGreaterThanOrEqual(0);
+          expect(r.x + r.width).toBeLessThanOrEqual(w);
+          for (const t of slots.slice(i + 1)) expect(overlaps(r, t)).toBe(false);
+        });
+      }
+    }
+    for (const [w, h] of [[1280, 800], [800, 1280]]) {
+      for (const cap of [MAX_LOAD, STRETCH_LOAD]) expect(shelfSlotRects(w, h, cap, 1)).toEqual(shelfSlotRects(w, h, cap));
+    }
+  });
+});
+
 describe('picnic-train age-5 stretch: voice lines', () => {
   it('[AC-31] every stretch request has its own French line (tu form, spoken number words)', () => {
     const ids = levels.slice(8).flatMap((l) => roundCandidates(levelLevers(l)));
