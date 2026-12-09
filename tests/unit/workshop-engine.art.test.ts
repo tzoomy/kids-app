@@ -140,7 +140,7 @@ describe('[AC-08] anchor and scale defaults', () => {
 
 describe('[AC-08] the pinned manifests keep their exact id sets', () => {
   it('[AC-08] counts and the merged key set are exactly the six agreed lists, with no alias keys', () => {
-    expect(WORKSHOP_ASSET_IDS).toHaveLength(50);
+    expect(WORKSHOP_ASSET_IDS).toHaveLength(58);
     expect([...FREE_PLACEMENT_ASSET_IDS]).toEqual(['shadow-ramp-float', 'fx-reject-halo', 'fx-reject-puff', 'sfx-ws-nope']);
     expect([...WORKSHOP_FEATURE_ICON_IDS]).toEqual(['ui-rotate-handle', 'ui-flip-handle']);
     // The six agreed lists plus the merged library art and voice files (pinned key by key in fixtures/workshopMedia.ts).
@@ -152,6 +152,35 @@ describe('[AC-08] the pinned manifests keep their exact id sets', () => {
     expect(merged).toEqual(want);
     // No id is shipped twice (the merge would throw; the sorted list would repeat it).
     expect(new Set(merged).size).toBe(merged.length);
+  });
+
+  it('[AC-30] the generic part view finds art for every registered part kind that has a body: `ws-<kind>` keys, lowercase files, display sizes pinned (the file is 2x)', () => {
+    const all = allAssetsManifest();
+    const want: Record<string, [string, number, number]> = {
+      'ws-seesaw': ['ws-seesaw', 336, 30],
+      'ws-lever': ['ws-lever', 200, 32],
+      'ws-dominoRow': ['ws-dominorow', 28, 114],
+      'ws-heavyBall': ['ws-heavyball', 80, 80],
+      'ws-book': ['ws-book', 56, 76],
+      'ws-catapult': ['ws-catapult', 368, 83],
+      'ws-tippingTray': ['ws-tippingtray', 84, 16],
+      'ws-peg': ['ws-peg', 16, 16],
+      'ws-balloon': ['ws-balloon', 72, 72],
+      'ws-plankHinge': ['ws-plankhinge', 180, 20],
+    };
+    // The art's point that sits on the body's centre of mass (display px; the default is the image centre). Measured on the files:
+    // lever = pin (106.4, 16.2) + the body's pin->COM (33, 0); catapult = a fit of both arm ends and the cup to the body (the drawn ring is
+    // ~60px off the real pivot); seesaw = the knob and bar centre (its COM is the pivot only while armLeft === armRight).
+    expect(Object.fromEntries(Object.keys(want).filter((k) => all[k].anchor).map((k) => [k, all[k].anchor]))).toEqual({
+      'ws-seesaw': [169, 17.6],
+      'ws-lever': [139.4, 16.2],
+      'ws-catapult': [194, 42],
+    });
+    for (const [key, [file, w, h]] of Object.entries(want)) {
+      expect(all[key], key).toMatchObject({ path: `art/mystery-egg/${file}.webp`, kind: 'webp', w, h });
+      expect(isOneXArt(key), key).toBe(false);
+      expect(existsSync(`public/art/mystery-egg/${file}.webp`), key).toBe(true);
+    }
   });
 });
 
