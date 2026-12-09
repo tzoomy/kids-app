@@ -98,6 +98,8 @@ export const WORKSHOP_ASSET_IDS = [
   'ws-domino', 'ws-seesaw', 'ws-sandbag', 'ws-lantern', 'ws-rope', 'ws-scissors', 'ws-scissors-snip',
   'ws-bell-morning', 'ws-window-frame', 'ws-egg-piece',
   'ws-capybara-facepalm', 'ws-capybara-ring', 'ws-capybara-cheer',
+  // Generic part view art (WorkshopLevelScene.makePartBodyViews looks up `ws-<kind>`; the file names are lowercase).
+  'ws-dominoRow', 'ws-heavyBall', 'ws-book', 'ws-catapult', 'ws-tippingTray', 'ws-peg', 'ws-balloon', 'ws-plankHinge',
   ...WORKSHOP_SLEEPERS.flatMap((id) => [`ws-sleeper-${id}-asleep`, `ws-sleeper-${id}-awake`]),
   'sfx-ws-trapdoor', 'sfx-ws-snip', 'sfx-ws-rope-swish', 'sfx-ws-domino-clack', 'sfx-ws-sandbag-thump', 'sfx-ws-seesaw-creak',
   'sfx-ws-bell-morning', 'sfx-ws-lantern-clonk', 'sfx-ws-town-wake', 'sfx-ws-yawn', 'sfx-ws-snore',
