@@ -60,13 +60,28 @@ export function replaySpot(width: number, height: number): ReplaySpot {
   return { x: width - 72, y: Math.round(height * 0.155), radius: 44 };
 }
 
+/** The DOM top bar's Back pill: `min-height: 64px` with border-box (shell.css `.shell-pill`). */
+export const TOP_BAR_PILL_CSS = 64;
+
+/** Smallest gap (CSS px) between the speaker and the bottom of Back / the top bar, so a toddler aiming at the speaker does not hit Back. */
+export const REPLAY_TOP_GAP_CSS = 12;
+
 /**
- * Adjusts a replay button spot for the current CSS scale so the button stays at least 64 CSS px wide and clear of
- * the DOM top bar and right screen edge.
+ * Bottom edge of the DOM top bar (and of its Back pill) in page CSS px, the same formula as shell.css `.shell-top-bar`
+ * (`top: max(1.5vmin, env(safe-area-inset-top))`) plus the 64 CSS px pill.
+ */
+export function topBarBottomCss(viewportWidth: number, viewportHeight: number, safeAreaTopCss = 0): number {
+  const vmin = Math.min(viewportWidth, viewportHeight) * 0.01;
+  return Math.max(1.5 * vmin, safeAreaTopCss) + TOP_BAR_PILL_CSS;
+}
+
+/**
+ * Adjusts a replay button spot for the current CSS scale so the button stays at least 64 CSS px wide, at least
+ * `REPLAY_TOP_GAP_CSS` below the DOM top bar / Back, and clear of the right screen edge.
  */
 export function fitReplaySpot(spot: ReplaySpot, width: number, unitsPerCss: number, topBarBottomUnits: number): ReplaySpot {
   const radius = Math.max(spot.radius, 32 * unitsPerCss);
-  const y = Math.round(Math.max(spot.y, topBarBottomUnits + 4 * unitsPerCss + radius));
+  const y = Math.ceil(Math.max(spot.y, topBarBottomUnits + REPLAY_TOP_GAP_CSS * unitsPerCss + radius));
   const x = Math.round(Math.min(spot.x, width - 28 * unitsPerCss - radius));
   return { x, y, radius };
 }
