@@ -11,12 +11,15 @@ import {
   GAME_INK,
   REPLAY_GAME_IDS,
   REPLAY_STYLES,
+  REPLAY_TOP_GAP_CSS,
   canReplay,
   fitReplaySpot,
+  topBarBottomCss,
   replaySpot,
   type ReplayGameId,
   type ReplayGameState,
 } from '@/ui/gameReplayStyle';
+import { baseSizeFor } from '@/game/baseSize';
 
 const ROOT = path.resolve(__dirname, '../..');
 const SRC = path.join(ROOT, 'src');
@@ -109,15 +112,43 @@ describe('games-room replay control', () => {
     expect(landscape.y).toBe(Math.round(800 * 0.155));
     expect(landscape.radius).toBe(44);
   });
-  it('[AC-34] the fitted spot is unchanged at 1280x800 and clears the top bar with a 64 CSS px disc on Fold scales', () => {
-    expect(fitReplaySpot(replaySpot(1280, 800), 1280, 1, 76)).toEqual(replaySpot(1280, 800));
-    for (const k of [0.65, 0.8, 0.515]) {
+  it('[AC-34] the fitted spot keeps a 64 CSS px disc clear of the top bar on Fold scales', () => {
+    for (const k of [1, 0.65, 0.8, 0.515]) {
       const u = 1 / k;
       const barBottom = 76 * u;
       const s = fitReplaySpot(replaySpot(1280, 800), 1280, u, barBottom);
       expect(2 * s.radius * k, `k=${k} diameter`).toBeGreaterThanOrEqual(64 - 0.01);
-      expect(s.y - s.radius, `k=${k} top`).toBeGreaterThanOrEqual(barBottom);
+      expect(s.y - s.radius, `k=${k} top`).toBeGreaterThanOrEqual(barBottom + REPLAY_TOP_GAP_CSS * u - 1e-6);
       expect(s.x + s.radius, `k=${k} right`).toBeLessThanOrEqual(1280);
     }
+  });
+
+  // Speaker gap under Back / the top bar (toddler mis-tap): at least 12 CSS px on every supported size, canvas centred (FIT).
+  it('[AC-34] the speaker is at least 12 CSS px below Back / the top bar on every supported size', () => {
+    expect(REPLAY_TOP_GAP_CSS).toBe(12);
+    const sizes: Array<[number, number]> = [
+      [832, 750],
+      [1024, 923],
+      [915, 412],
+      [1280, 800],
+      [1180, 820],
+    ];
+    for (const [w, h] of sizes) {
+      const game = baseSizeFor(w, h);
+      const k = Math.min(w / game.width, h / game.height);
+      const canvasTop = (h - game.height * k) / 2;
+      const u = 1 / k;
+      const barBottom = topBarBottomCss(w, h);
+      const s = fitReplaySpot(replaySpot(game.width, game.height), game.width, u, (barBottom - canvasTop) * u);
+      const speakerTopCss = canvasTop + (s.y - s.radius) * k;
+      expect(speakerTopCss - barBottom, `${w}x${h} gap`).toBeGreaterThanOrEqual(12 - 1e-6);
+      expect(2 * s.radius * k, `${w}x${h} diameter`).toBeGreaterThanOrEqual(64 - 0.01);
+    }
+  });
+
+  it('the top bar bottom follows shell.css: max(1.5vmin, safe-area-inset-top) + 64', () => {
+    expect(topBarBottomCss(1280, 800)).toBeCloseTo(76, 6);
+    expect(topBarBottomCss(915, 412)).toBeCloseTo(64 + 6.18, 6);
+    expect(topBarBottomCss(915, 412, 24)).toBeCloseTo(88, 6);
   });
 });

@@ -7,7 +7,7 @@ import { assetUrl } from '../anim/assetLoader';
 import { pressSquash } from '../anim/tweens';
 import { gameRectToPageRect, type Rect } from '../testing/pageRect';
 import { REPLAY_ART_DISPLAY_PX, REPLAY_ART_TO_QUEUE, replayArtKey } from './gameReplayArt';
-import { GAME_INK, REPLAY_STYLES, fitReplaySpot, type ReplayGameId, type ReplaySpot } from './gameReplayStyle';
+import { GAME_INK, REPLAY_STYLES, fitReplaySpot, topBarBottomCss, type ReplayGameId, type ReplaySpot } from './gameReplayStyle';
 
 const OUTLINE = 5;
 
@@ -59,12 +59,26 @@ function addFallbackDisc(scene: Phaser.Scene, game: ReplayGameId): Phaser.GameOb
   return g;
 }
 
+/**
+ * `env(safe-area-inset-top)` in CSS px, read through a hidden probe (0 where the browser has no inset). Some games create the
+ * replay button before their DOM top bar exists, so the bar itself cannot be measured here.
+ */
+function safeAreaInsetTopCss(): number {
+  if (typeof document === 'undefined' || !document.body) return 0;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top, 0px)';
+  document.body.appendChild(probe);
+  const value = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+  probe.remove();
+  return value;
+}
+
 /** Draws the replay button of `game` at the fitted `spot` and wires `onTap`. The tap circle is the spot's radius at least. */
 export function createReplayButton(scene: Phaser.Scene, opts: ReplayButtonOptions): ReplayButtonHandle {
   const canvasRect = scene.game.canvas?.getBoundingClientRect();
   const unitsPerCss = canvasRect && canvasRect.width > 0 ? scene.scale.width / canvasRect.width : 1;
-  const topBarBottomCss = 64 + Math.max(0.015 * Math.min(window.innerWidth, window.innerHeight), 8);
-  const topBarBottomUnits = (topBarBottomCss - (canvasRect?.top ?? 0)) * unitsPerCss;
+  const barBottomCss = topBarBottomCss(window.innerWidth, window.innerHeight, safeAreaInsetTopCss());
+  const topBarBottomUnits = (barBottomCss - (canvasRect?.top ?? 0)) * unitsPerCss;
   const spot = fitReplaySpot(opts.spot, scene.scale.width, unitsPerCss, topBarBottomUnits);
   const { x, y, radius } = spot;
   const key = replayArtKey(opts.game);
