@@ -21,14 +21,48 @@ async function enterColouring(page: Page, profile: 'profile-a' | 'profile-b' = '
   });
 }
 
+/**
+ * The page is the largest square that fits: it is square, and it is stopped either by the bottom of the viewport
+ * (landscape, height-bound), or by the gap between the tool column and the palette (width-bound), or by the side margins
+ * (portrait). The slack must be at most the layout gap (8 game units, <= 8 CSS px at k <= 1) plus rounding.
+ */
+async function expectLargestSquare(page: Page): Promise<void> {
+  const info = (await getColouringInfo(page))!;
+  const r = info.pageRect;
+  expect(Math.abs(r.width - r.height), 'page is a square').toBeLessThan(1);
+  const vp = page.viewportSize()!;
+  const SLACK = 20;
+  const PORTRAIT_SLACK = 40; // the portrait page keeps its 720-unit cap (800x1280: 40 px margins)
+  if (vp.width >= vp.height) {
+    const vertical = vp.height - (r.y + r.height);
+    const undo = await page.locator('[data-testid="colouring-undo"]').boundingBox();
+    const palette = await page.locator('[data-testid="colouring-palette"]').boundingBox();
+    const horizontal = undo && palette ? palette.x - (r.x + r.width) : Infinity;
+    expect(horizontal, 'page does not run under the palette').toBeGreaterThanOrEqual(-0.5);
+    expect(vertical, 'page does not run off the bottom').toBeGreaterThanOrEqual(-0.5);
+    expect(Math.min(vertical, horizontal), `page ${r.width}px leaves slack v=${vertical} h=${horizontal}`).toBeLessThanOrEqual(SLACK);
+  } else {
+    expect(Math.min(r.x, vp.width - (r.x + r.width)), 'portrait page spans the width').toBeLessThanOrEqual(PORTRAIT_SLACK);
+  }
+  expect(r.x, 'page inside the viewport').toBeGreaterThanOrEqual(-0.5);
+  expect(r.y, 'page inside the viewport').toBeGreaterThanOrEqual(-0.5);
+  expect(r.x + r.width, 'page inside the viewport').toBeLessThanOrEqual(vp.width + 0.5);
+  expect(r.y + r.height, 'page inside the viewport').toBeLessThanOrEqual(vp.height + 0.5);
+}
+
+function overlaps(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }, eps = 0.5): boolean {
+  return Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > eps && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > eps;
+}
+
 const COLOURING_ASSET = /art\/colouring\/|leisure-colouring-bg-/;
 
 test.describe('leisure-colouring platform', () => {
-  test('[AC-11] Colouring Time is playable at 1280x800 and 1280x853: page side >= 680, palette and tools visible, a fill works, and a resize keeps the fills', async ({ page }) => {
+  test('[AC-11] Colouring Time is playable at 1280x800 and 1280x853: the page is the largest square that fits, palette and tools visible, a fill works, and a resize keeps the fills', async ({ page }) => {
     test.setTimeout(90_000);
     await enterColouring(page);
     const info = await waitForColouringReady(page);
-    expect(info.pageSide).toBeGreaterThanOrEqual(680);
+    expect(info.pageSide).toBeGreaterThan(0);
+    await expectLargestSquare(page);
     await expect(page.locator('[data-testid="colouring-palette"]')).toBeVisible();
     await expect(page.locator('[data-testid="colouring-undo"]')).toBeVisible();
     await expect(page.locator('[data-testid="colouring-clear"]')).toBeVisible();
@@ -38,7 +72,8 @@ test.describe('leisure-colouring platform', () => {
 
     await page.setViewportSize({ width: 1280, height: 853 });
     const after = await getColouringInfo(page);
-    expect(after?.pageSide).toBeGreaterThanOrEqual(680);
+    await expectLargestSquare(page);
+    expect(after?.pageSide).toBeGreaterThan(0);
     expect(after?.fills).toEqual(filled);
   });
 
@@ -54,6 +89,12 @@ test.describe('leisure-colouring platform', () => {
     for (const b of buttons) {
       expect(b.rect.width, `${b.id} width`).toBeGreaterThanOrEqual(63.5);
       expect(b.rect.height, `${b.id} height`).toBeGreaterThanOrEqual(63.5);
+    }
+    // Buttons keep their natural size and never overlap each other (nothing is inflated into a neighbour).
+    for (let i = 0; i < buttons.length; i++) {
+      for (let j = i + 1; j < buttons.length; j++) {
+        expect(overlaps(buttons[i].rect, buttons[j].rect), `${buttons[i].id} overlaps ${buttons[j].id}`).toBe(false);
+      }
     }
     const eps = 0.5;
     for (const d of decorations) {
@@ -102,11 +143,11 @@ test.describe('leisure-colouring platform', () => {
     await expect(page.locator('[data-testid="colouring-parent"]')).toHaveCount(0);
   });
 
-  test('[AC-22] tap targets (swatches, tools, back, help) are at least 64 CSS px; pageSide >= 680; region hit boxes are not expanded', async ({ page }) => {
+  test('[AC-22] tap targets (swatches, tools, back, help) are at least 64 CSS px; the page is the largest square that fits; region hit boxes are not expanded', async ({ page }) => {
     test.setTimeout(90_000);
     await enterColouring(page);
     const info = await waitForColouringReady(page);
-    expect(info.pageSide).toBeGreaterThanOrEqual(680);
+    await expectLargestSquare(page);
     for (const id of ['hud-back', 'hud-help', 'colouring-undo', 'colouring-clear', 'colouring-prev', 'colouring-next', 'colouring-swatch-red']) {
       const box = await page.locator(`[data-testid="${id}"]`).boundingBox();
       expect(box, id).toBeTruthy();
@@ -141,7 +182,7 @@ test.describe('leisure-colouring platform', () => {
     expect(outbound, outbound.join('\n')).toEqual([]);
   });
 
-  test('[AC-31] landscape uses a side-column palette (RTL start = right) with pageSide ~704 and >= 680; portrait uses a bottom bar; rotation keeps fills', async ({ page }, testInfo) => {
+  test('[AC-31] landscape uses a side-column palette (RTL start = right) with the largest square that fits (704 at 1280x800); portrait uses a bottom bar; rotation keeps fills', async ({ page }, testInfo) => {
     test.setTimeout(90_000);
     await enterColouring(page);
     const info = await waitForColouringReady(page);
@@ -149,7 +190,7 @@ test.describe('leisure-colouring platform', () => {
     const fills = (await getColouringInfo(page))!.fills;
     const palette = await page.locator('[data-testid="colouring-palette"]').boundingBox();
     const pageBox = (await getColouringInfo(page))!.pageRect;
-    expect((await getColouringInfo(page))!.pageSide).toBeGreaterThanOrEqual(680);
+    await expectLargestSquare(page);
     if (testInfo.project.name === LANDSCAPE) {
       expect((await getColouringInfo(page))!.pageSide).toBeGreaterThanOrEqual(690);
       expect((await getColouringInfo(page))!.pageSide).toBeLessThanOrEqual(720);

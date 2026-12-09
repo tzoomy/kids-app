@@ -23,9 +23,8 @@ import type { Point } from './engine/placement/sockets';
 import { WorkshopWorld } from './engine/world';
 import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
-import type { Box } from './hud';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperBox, sleeperPose, trayViewsOf, viewPin, viewPoint, catapultSlices, wheelTurn, WHEEL_DISC_Y, WHEEL_RADIUS, WHEEL_SIZE, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
+import { boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperPose, trayViewsOf, viewPin, viewPoint, catapultSlices, wheelTurn, WHEEL_DISC_Y, WHEEL_RADIUS, WHEEL_SIZE, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import { catapultFactory } from './parts/catapult';
 import type { PulleyHandle } from './parts/pulley';
@@ -149,11 +148,6 @@ export class WorkshopLevelScene extends WorkshopScene {
 
   protected layout(): WorkshopLayout {
     return PACK_LAYOUT;
-  }
-
-  /** The asleep sleeper's drawn box: Play must not cover the character. */
-  protected playAvoid(): Box | null {
-    return sleeperBox(this.def);
   }
 
   protected partViews(): readonly TrayPartDef[] {

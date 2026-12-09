@@ -41,7 +41,7 @@ import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
-import { BOARD_BOX, clampCenteredBoxIn, type Box, hudHomePlacement, playButtonPlacement } from './hud';
+import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement, playButtonPlacement } from './hud';
 import { RotateHandleView } from './rotateHandleView';
 import { createVoiceChainPlayer, helpKeyFor, playChain, playFinaleQueue, VoiceEpoch, type VoiceChainPlayer } from './voice/voiceChain';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -349,11 +349,6 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** Where a strip socket's dot marker sits (the glow is on the socket centre). */
   protected stripMarkerY(socket: SocketDef): number {
     return socket.at.y;
-  }
-
-  /** The board box of the level's sleeper (or null): Play moves off it so it never covers a character (hud.ts `playButtonPlacement`). */
-  protected playAvoid(): Box | null {
-    return null;
   }
 
   /** The hook module the def names for `slot`, from the registry; a missing one is a bug. */
@@ -785,7 +780,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private drawTrayAndButtons(): void {
     const { tray } = this.layout();
-    const play = playButtonPlacement(this.touchScale, this.playAvoid());
+    const play = playButtonPlacement(this.touchScale);
     panel(this, tray.x, tray.y, tray.w, tray.h).setDepth(20);
     this.partDefs = this.partViews();
     for (const item of this.def.tray) {
@@ -871,7 +866,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   /** Play at the live board scale: at least 60 CSS px tall in portrait, aspect from ui-play.webp, clear of the tray and Bip. */
   private fitPlayButton(): void {
     if (!this.playBtn) return;
-    const play = playButtonPlacement(this.touchScale, this.playAvoid());
+    const play = playButtonPlacement(this.touchScale);
     this.playBtn.setArtSize(play.w, play.h);
     this.playBtn.container.setPosition(play.x, play.y);
   }
