@@ -10,7 +10,7 @@ import { MATERIALS } from '../../src/games/mysteryEgg/workshop/engine/materials'
 import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import type { PartKind } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
-import { allAssetsManifest } from '../../src/games/mysteryEgg/assets';
+import { allAssetsManifest, anchorOf } from '../../src/games/mysteryEgg/assets';
 import { linkArtIds, linkSegments, linkSpecs, catapultSlices, partViewArtIds, PIVOT_ART_KINDS, viewPin, viewPoint, wheelTurn } from '../../src/games/mysteryEgg/workshop/levelScene';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { atwood } from '../../src/games/mysteryEgg/workshop/parts/pulley';
@@ -703,7 +703,8 @@ describe('generic part view: which kinds have bodies, and their art keys', () =>
       const pin = viewPin({ kind, params }, body);
       // The art's anchor (the ring / the knob, art `ws-${kind}`) lands on the pivot at rest ...
       expect(dist(viewPoint(pin, body.position, body.angle), pivot), `${name} rest`).toBeLessThan(2);
-      expect(manifest[`ws-${kind}`].anchor ?? null, `${name} anchor is in the manifest`).not.toBeNull();
+      // The pivot mark: the manifest anchor, or the image centre when the entry has none (ws-seesaw after #239's recrop).
+      expect(anchorOf(manifest[`ws-${kind}`]), `${name} pivot mark`).toHaveLength(2);
       // ... and when the body turns about the pivot; the old rule (anchor on the centre of mass) misses by the centre-of-mass offset.
       Matter.Body.rotate(body, 0.35, pivot);
       expect(dist(viewPoint(pin, body.position, body.angle), pivot), `${name} turned`).toBeLessThan(2);

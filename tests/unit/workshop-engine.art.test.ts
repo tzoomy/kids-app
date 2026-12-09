@@ -169,9 +169,8 @@ describe('[AC-08] the pinned manifests keep their exact id sets', () => {
       'ws-plankHinge': ['ws-plankhinge', 180, 20],
     };
     // The art's pivot mark, drawn on the part's hinge (display px; the default is the image centre). Measured on the files:
-    // lever = the pin, catapult = the ring, seesaw = the knob (levelScene.ts PIVOT_ART_KINDS).
+    // lever = the pin, catapult = the ring; seesaw = recropped so the knob is the image centre, so no anchor (levelScene.ts PIVOT_ART_KINDS).
     expect(Object.fromEntries(Object.keys(want).filter((k) => all[k].anchor).map((k) => [k, all[k].anchor]))).toEqual({
-      'ws-seesaw': [169, 17.6],
       'ws-lever': [106.4, 16.2],
       'ws-catapult': [71.3, 43.2],
     });
@@ -181,7 +180,32 @@ describe('[AC-08] the pinned manifests keep their exact id sets', () => {
       expect(existsSync(`public/art/mystery-egg/${file}.webp`), key).toBe(true);
     }
   });
+
+  it('[AC-30] the ws-seesaw knob sits on the image centre (pivot recrop)', () => {
+    const entry = allAssetsManifest()['ws-seesaw'];
+    // Display px. Knob centre = plank axis at the knob, measured on the file.
+    const knob: [number, number] = [168.15, 14.85];
+    const [fw, fh] = webpSize('public/art/mystery-egg/ws-seesaw.webp');
+    expect([fw / 2, fh / 2], 'manifest display size is half the 2x file').toEqual([entry.w, entry.h]);
+    const centre: [number, number] = [entry.w! / 2, entry.h! / 2];
+    expect(Math.hypot(knob[0] - centre[0], knob[1] - centre[1]), 'knob vs image centre').toBeLessThanOrEqual(0.5);
+    // On screen the anchor (default: the image centre) lands on the COM, which is the pivot while armLeft === armRight (L17/L20/L28/L30).
+    const [ax, ay] = anchorOf(entry);
+    expect(Math.hypot(knob[0] - ax, knob[1] - ay), 'knob vs physics pivot on screen').toBeLessThanOrEqual(0.5);
+  });
 });
+
+/** Canvas size from a WebP header (VP8X, VP8L or VP8 lossy), no image library needed. */
+function webpSize(path: string): [number, number] {
+  const b = readFileSync(path);
+  const chunk = b.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (chunk === 'VP8L') {
+    const bits = b.readUIntLE(21, 4);
+    return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
+  }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
 
 describe('[AC-08] every bg-* id is 1x', () => {
   it('[AC-08] isOneXArt: bg-* and the existing 1x ids are true, a normal 2x id is false', () => {
