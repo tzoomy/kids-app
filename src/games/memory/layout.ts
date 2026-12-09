@@ -161,22 +161,36 @@ export interface PickerSlot {
   h: number;
 }
 
-/** The narrowest a picker cell gets before a column is dropped. */
-const PICKER_CELL_MIN = 200;
+/** Room kept inside the scroll area for the selected glow (5 px) and the card shadow (4 px), which its mask would cut. */
+const PICKER_PAD = 5;
+/** Picker cell height / width. */
+const PICKER_CELL_ASPECT = 0.78;
 
-/** Uniform cells for every pair in the scroll area (positions relative to the area's top-left). */
+/**
+ * Uniform cells for every pair, with every row inside the scroll area (positions relative to the area's top-left): picks
+ * the column count that gives the biggest cell for the width and the height, then centres the grid.
+ */
 export function computePickerSlots(count: number, area: GridRect): { cols: number; rows: number; slot: PickerSlot[] } {
   const gap = 12;
-  const fit = Math.floor((area.width + gap) / (PICKER_CELL_MIN + gap));
-  const cols = Math.max(2, Math.min(fit, count));
-  const rows = Math.ceil(count / cols);
-  const slotW = Math.floor((area.width - gap * (cols - 1)) / cols);
-  const slotH = Math.round(slotW * 0.78);
+  const width = area.width - 2 * PICKER_PAD;
+  const height = area.height - 2 * PICKER_PAD;
+  let best = { cols: 1, rows: count, slotW: 0 };
+  for (let cols = 1; cols <= count; cols++) {
+    const rows = Math.ceil(count / cols);
+    const byW = Math.floor((width - gap * (cols - 1)) / cols);
+    const byH = Math.floor(Math.floor((height - gap * (rows - 1)) / rows) / PICKER_CELL_ASPECT);
+    const slotW = Math.min(byW, byH);
+    if (slotW > best.slotW) best = { cols, rows, slotW };
+  }
+  const { cols, rows, slotW } = best;
+  const slotH = Math.round(slotW * PICKER_CELL_ASPECT);
+  const x0 = PICKER_PAD + (width - (cols * slotW + (cols - 1) * gap)) / 2;
+  const y0 = PICKER_PAD + (height - (rows * slotH + (rows - 1) * gap)) / 2;
   const slots: PickerSlot[] = [];
   for (let i = 0; i < count; i++) {
     const r = Math.floor(i / cols);
     const c = i - r * cols;
-    slots.push({ x: c * (slotW + gap) + slotW / 2, y: r * (slotH + gap) + slotH / 2, w: slotW, h: slotH });
+    slots.push({ x: x0 + c * (slotW + gap) + slotW / 2, y: y0 + r * (slotH + gap) + slotH / 2, w: slotW, h: slotH });
   }
   return { cols, rows, slot: slots };
 }

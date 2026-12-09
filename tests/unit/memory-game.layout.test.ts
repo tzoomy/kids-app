@@ -1,7 +1,9 @@
 // Memory Game grid layout (docs/specs/memory-game.md AC-09, AC-17).
 import { describe, expect, it } from 'vitest';
+import { loadMemoryGame } from '@/content/loadContent';
+import { baseSizeFor } from '@/game/baseSize';
 import { kitPlacement } from '@/ui/chromeKit';
-import { MEMORY_PAIR_COUNTS } from '@/games/memory/deck';
+import { MEMORY_PAIR_COUNTS, pairsOfKind } from '@/games/memory/deck';
 import { PICKER_HUD_RIGHT, computeMemoryGrid, computePickerChrome, computePickerSlots } from '@/games/memory/layout';
 
 /** The game sizes of the three tablet shapes (game-shell AC-33). */
@@ -131,12 +133,53 @@ describe('memory-game layout', () => {
     expect(huge.modes.related.y).toBe(kit.back.y);
   });
 
-  it('[AC-09] the picker takes its column count from the width, so cells stay about the same size', () => {
-    const cols = (width: number): number => computePickerSlots(30, { x: 0, y: 0, width, height: 500 }).cols;
-    expect(cols(1232)).toBe(5);
-    expect(cols(1286)).toBe(6);
-    expect(cols(500)).toBe(2);
-    expect(computePickerSlots(3, { x: 0, y: 0, width: 1232, height: 500 }).cols).toBe(3);
+  /** The viewports of the fixed devices and tablet shapes, with the smallest tap target (CSS px) each one allows. */
+  const DEVICES = [
+    { name: 'landscape-1280x800', w: 1280, h: 800, minTap: 64 },
+    { name: 'fold-inner-832', w: 832, h: 750, minTap: 64 },
+    { name: 'fold-inner-1024', w: 1024, h: 923, minTap: 64 },
+    { name: 'fold-cover-landscape', w: 915, h: 412, minTap: 44 },
+    { name: 'tablet-1024x768', w: 1024, h: 768, minTap: 64 },
+    { name: 'tablet-1334x800', w: 1334, h: 800, minTap: 64 },
+    { name: 'tablet-1280x853', w: 1280, h: 853, minTap: 64 },
+  ];
+
+  it('[AC-09] every picker row of both modes is inside the scroll area on every device, with no overlap', () => {
+    const pairs = loadMemoryGame().pairs;
+    for (const d of DEVICES) {
+      const game = baseSizeFor(d.w, d.h);
+      const cssScale = d.w / game.width;
+      const kit = kitPlacement({ gameWidth: game.width, gameHeight: game.height });
+      for (const timeChips of [false, true]) {
+        const { scroll } = computePickerChrome(game.width, game.height, kit, timeChips, cssScale);
+        for (const mode of ['identical', 'related'] as const) {
+          const count = pairsOfKind(pairs, mode).length;
+          const label = `${d.name} ${mode}(${count}) time=${timeChips}`;
+          const { slot } = computePickerSlots(count, scroll);
+          expect(slot, label).toHaveLength(count);
+          const boxes = slot.map(rect);
+          for (const [i, b] of boxes.entries()) {
+            // The selected glow (5 px) and the card shadow (4 px) are drawn outside the cell; the scroll mask must not cut them.
+            expect(b.left, label).toBeGreaterThanOrEqual(5);
+            expect(b.top, label).toBeGreaterThanOrEqual(5);
+            expect(b.right, label).toBeLessThanOrEqual(scroll.width - 5);
+            expect(b.bottom, label).toBeLessThanOrEqual(scroll.height - 5);
+            for (let j = i + 1; j < boxes.length; j++) expect(overlap(b, boxes[j]), `${label}: cells ${i} and ${j}`).toBe(false);
+          }
+          expect(Math.min(slot[0].w, slot[0].h) * cssScale, `${label} tap size`).toBeGreaterThanOrEqual(d.minTap);
+        }
+      }
+    }
+  });
+
+  it('[AC-09] the picker takes its column count from the width and the height, for the biggest cell that fits', () => {
+    const grid = (width: number, height: number) => computePickerSlots(30, { x: 0, y: 0, width, height });
+    // A short, wide area spreads into more columns than a tall one of the same width.
+    expect(grid(1232, 500).cols).toBeGreaterThan(grid(1232, 900).cols);
+    expect(grid(1232, 900).slot[0].w).toBeGreaterThan(grid(1232, 500).slot[0].w);
+    const few = computePickerSlots(3, { x: 0, y: 0, width: 1232, height: 500 });
+    expect(few.cols).toBe(3);
+    expect(few.rows).toBe(1);
   });
 
   it('[AC-17] the two mode cards sit on screen, RTL (identical right), clear of the kit, each other, the count chips and Start/Surprise', () => {
