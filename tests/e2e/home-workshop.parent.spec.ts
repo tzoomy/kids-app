@@ -68,12 +68,16 @@ test.describe('home-workshop parent button', () => {
     expect(await page.evaluate(() => (window as unknown as { __chromeMountedReady?: boolean }).__chromeMountedReady)).toBe(true);
   });
 
-  test('[AC-08] @single-orientation a short press on the parent button during the first-visit intro (no seeded intro) opens the gate', async ({ page }, testInfo) => {
+  test('[AC-08] @single-orientation the parent button is hidden during the first-visit intro (no seeded intro); once the intro is skipped a short press opens the gate', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await page.goto('./');
     await page.locator('[data-testid="profile-a"]').click();
-    await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
+    // The bar is mounted (the art is decoded) but kept hidden so the intro slides are not covered.
+    await expect(page.locator(HOME)).toBeAttached({ timeout: 15_000 });
+    await expect(page.locator(HOME)).toBeHidden();
     await waitForMainThreadQuiet(page);
+    await page.goBack(); // system Back during the intro = its skip button
+    await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
     const c = await settledCentre(page);
     await page.mouse.click(c.x, c.y);
     await expect(page.locator(PARENT_GATE)).toBeVisible();
@@ -165,7 +169,8 @@ test.describe('home-workshop parent button', () => {
     expect(afterReset?.worlds?.workshop?.completed ?? []).toEqual([]);
     await page.locator('[data-testid="parent-profile-back"]').click();
     await page.locator(SETTINGS_EXIT).click();
-    await expect(page.locator(HOME)).toBeVisible({ timeout: 15_000 });
+    // The reset cleared the intro flags, so the workshop restarts on its intro slides: the bar is mounted but hidden.
+    await expect(page.locator(HOME)).toBeAttached({ timeout: 15_000 });
 
     // The real save path (not a raw setItem): a stale epoch-0 workshopLevel 4 must not come back.
     await enterHomeByTap(page, 'profile-a');

@@ -54,14 +54,24 @@ describe('games room chrome', () => {
     renderMapChrome(root, opts());
     expect(root.querySelector('[data-testid="switch-profile-btn"]')).toBeNull();
   });
-  it('[AC-07] the egg button goes back to the workshop and is labelled so', () => {
+  it('[AC-07] the way back to the workshop is a 🏠 pill (no egg button), labelled so, and it is the first thing in the top bar', () => {
     const root = document.createElement('div');
     const onMysteryEgg = vi.fn();
     renderMapChrome(root, opts({ onMysteryEgg }));
     const btn = root.querySelector<HTMLButtonElement>('[data-testid="mystery-egg-btn"]')!;
     expect(btn.getAttribute('aria-label')).toBe('חזרה לסדנה של ביפ');
+    expect(btn.classList.contains('shell-pill')).toBe(true);
+    expect(btn.textContent).toContain('🏠');
+    expect(root.querySelector('.shell-egg-btn')).toBeNull();
+    expect(root.querySelector('.shell-top-bar')!.firstElementChild).toBe(btn);
     btn.click();
     expect(onMysteryEgg).toHaveBeenCalledOnce();
+  });
+  it('[AC-08] the games room has no parent button (it lives on the home screen only), with or without an onParent callback', () => {
+    const root = document.createElement('div');
+    renderMapChrome(root, opts({ onMysteryEgg: vi.fn() }));
+    expect(root.querySelector('[data-testid="parent-gate-btn"]')).toBeNull();
+    expect(root.textContent).not.toContain('🔒');
   });
 });
 

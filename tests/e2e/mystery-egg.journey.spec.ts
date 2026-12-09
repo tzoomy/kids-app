@@ -5,7 +5,8 @@ import { test, expect } from '@playwright/test';
 import { enterMapByTap, getActiveScenes, getBuildingHit } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
-const MIN_TAP_PX = 96;
+// The home pill is a shell pill: the owner's 64 CSS px minimum tap target (shell.css .shell-pill).
+const MIN_TAP_PX = 64;
 const WORLD_IDS = ['language-house', 'number-garden', 'nature-lab', 'science-world', 'art-studio', 'leisure-corner'];
 
 function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
@@ -15,9 +16,10 @@ function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
 type Rect = { x: number; y: number; width: number; height: number };
 
 test.describe('mystery-egg', () => {
-  test('[AC-16] @single-orientation the egg button is additive: big, clear of every world building, and the map still works', async ({ page }, testInfo) => {
+  test('[AC-16] @single-orientation the games room way home is a 🏠 pill in the top bar (no egg button): a real tap target, clear of every world building, and the map still works', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await enterMapByTap(page, 'profile-a');
+    await expect(page.locator('.shell-egg-btn')).toHaveCount(0);
     const egg = await page.locator('[data-testid="mystery-egg-btn"]').boundingBox();
     expect(egg).not.toBeNull();
     const e = egg as Rect;

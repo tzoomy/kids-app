@@ -60,7 +60,7 @@ async function doorRectAfterIntro(page: Page): Promise<PageRect> {
     const s = centre(first.rects.skipBtn!);
     await page.mouse.click(s.x, s.y);
   }
-  const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor && !!x.rects.backBtn, 'the door never appeared');
+  const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor, 'the door never appeared');
   return i.rects.gamesDoor!;
 }
 
@@ -99,6 +99,9 @@ test.describe('home-workshop', () => {
     await waitForScene(page, 'MapScene');
     expect(await getActiveScenes(page)).not.toContain('MysteryEggScene');
     await expect(page.locator('[data-testid="switch-profile-btn"]')).toHaveCount(0);
+    // The games room has no parent button (it is on the home screen only) and no egg: its one way home is the 🏠 pill.
+    await expect(page.locator('[data-testid="parent-gate-btn"]')).toHaveCount(0);
+    await expect(page.locator('.shell-egg-btn')).toHaveCount(0);
 
     // Shadow Match is reached from the games room (Nature Lab trail), and its back returns to the games room with that trail reopened.
     await tapBuildingOnMap(page, 'nature-lab');
@@ -110,11 +113,11 @@ test.describe('home-workshop', () => {
     await expect.poll(async () => (await getBuildingHit(page, 'nature-lab'))?.width ?? 0).toBeGreaterThan(0);
     await expect(page.locator('[data-testid="station-trail"]')).toBeVisible();
     await expect(page.locator('[data-testid="game-picker-shadow-match"]')).toBeVisible();
-    // Closing the reopened trail shows the bare games room (the trail would cover the egg button).
+    // Closing the reopened trail shows the bare games room (the trail would cover the home pill).
     await tapTestId(page, 'game-picker-close');
     await expect(page.locator('[data-testid="station-trail"]')).toHaveCount(0);
 
-    // The games room's egg button returns to the workshop.
+    // The games room's home pill returns to the workshop.
     await tapTestId(page, 'mystery-egg-btn');
     await waitForScene(page, 'MysteryEggScene');
     const back = await waitHub(page, (i) => i.ready && i.phase === 'map', 'the workshop never became interactive again');
@@ -150,11 +153,11 @@ test.describe('home-workshop', () => {
     await page.goBack();
     await expect(page.locator('[data-testid="station-trail"]')).toHaveCount(0);
     expect(await getActiveScenes(page)).toContain('MapScene');
-    // Back in the games room = the egg button: the workshop.
+    // Back in the games room = the home pill: the workshop.
     await page.goBack();
     await waitForScene(page, 'MysteryEggScene');
     await waitHub(page, (i) => i.ready && i.phase === 'map', 'the workshop never became interactive again');
-    // Back on the workshop = its home button: the profile select.
+    // Back on the workshop = the profile select (the workshop draws no home button).
     await page.goBack();
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     // The profile select is the root: more Backs stay in the app, on the same URL.
@@ -194,27 +197,24 @@ test.describe('home-workshop', () => {
     expect((await getActiveScenes(page)).some((s) => /^WorkshopL\d+Scene$/.test(s))).toBe(false);
   });
 
-  test('[AC-08] the workshop parent button overlaps neither the intro skip button nor the home button, the door or any world', async ({ page }) => {
+  test('[AC-08] the workshop parent button is hidden during the intro slides, then overlaps neither the door nor any world', async ({ page }) => {
     await enterHomeByTap(page, 'profile-a');
     const intro = await waitHub(page, (i) => i.ready && i.phase === 'intro' && !!i.rects.skipBtn, 'the intro never started');
-    const parentRect = async (): Promise<PageRect> => {
-      const box = await page.locator('[data-testid="home-chrome"] [data-testid="parent-gate-btn"]').boundingBox();
-      if (!box) throw new Error('the parent button has no box');
-      return box;
-    };
-    const skip = intro.rects.skipBtn!;
-    expect(overlaps(await parentRect(), skip), 'parent button overlaps skipBtn').toBe(false);
-    const s = centre(skip);
+    // The slides are the whole picture: the parent button (and the balance chip) stay out of them.
+    await expect(page.locator('[data-testid="parent-gate-btn"]')).toBeHidden();
+    const s = centre(intro.rects.skipBtn!);
     await page.mouse.click(s.x, s.y);
-    const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor && !!x.rects.backBtn, 'the door never appeared');
-    const parent = await parentRect();
+    const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor, 'the door never appeared');
+    await expect(page.locator('[data-testid="home-chrome"] [data-testid="parent-gate-btn"]')).toBeVisible();
+    const parent = await page.locator('[data-testid="home-chrome"] [data-testid="parent-gate-btn"]').boundingBox();
+    if (!parent) throw new Error('the parent button has no box');
     for (const [k, r] of Object.entries(i.rects)) {
-      if (!r || !(k.startsWith('world-') || k === 'backBtn' || k === 'gamesDoor')) continue;
+      if (!r || !(k.startsWith('world-') || k === 'gamesDoor')) continue;
       expect(overlaps(parent, r), `parent button overlaps ${k}`).toBe(false);
     }
   });
 
-  test('[AC-02] @single-orientation the door tap target is at least 96 CSS px and overlaps no world, the home button or the heart panel', async ({ page }, testInfo) => {
+  test('[AC-02] @single-orientation the door tap target is at least 96 CSS px and overlaps no world or the heart panel', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await enterHomeByTap(page, 'profile-a');
     const first = await waitHub(page, (i) => i.ready && i.phase !== 'hub', 'the workshop never became ready');
@@ -222,13 +222,13 @@ test.describe('home-workshop', () => {
       const s = centre(first.rects.skipBtn!);
       await page.mouse.click(s.x, s.y);
     }
-    const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor && !!x.rects.backBtn, 'the door never appeared');
+    const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor, 'the door never appeared');
     const door = i.rects.gamesDoor!;
     expect(door.width).toBeGreaterThanOrEqual(MIN_TAP_PX);
     expect(door.height).toBeGreaterThanOrEqual(MIN_TAP_PX);
     expect(door.x + door.width).toBeLessThanOrEqual(1280);
     for (const [k, r] of Object.entries(i.rects)) {
-      if (!r || k === 'gamesDoor' || !(k.startsWith('world-') || k === 'backBtn')) continue;
+      if (!r || k === 'gamesDoor' || !k.startsWith('world-')) continue;
       expect(overlaps(door, r), `door overlaps ${k}`).toBe(false);
     }
   });
@@ -272,7 +272,7 @@ test.describe('home-workshop', () => {
     await waitForScene(page, 'MapScene');
   });
 
-  test('[AC-07] @single-orientation the workshop home button returns to the profile select', async ({ page }, testInfo) => {
+  test('[AC-07] @single-orientation the workshop draws no home button: system Back is its way to the profile select', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await enterHomeByTap(page, 'profile-a');
     const first = await waitHub(page, (i) => i.ready && i.phase !== 'hub', 'the workshop never became ready');
@@ -280,9 +280,12 @@ test.describe('home-workshop', () => {
       const s = centre(first.rects.skipBtn!);
       await page.mouse.click(s.x, s.y);
     }
-    const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.backBtn, 'the home button never appeared');
-    const b = centre(i.rects.backBtn!);
-    await page.mouse.click(b.x, b.y);
+    const i = await waitHub(page, (x) => x.phase === 'map' && !!x.rects.gamesDoor, 'the workshop never became interactive');
+    expect(i.rects.backBtn).toBeUndefined();
+    await expect(page.locator('[data-testid="switch-profile-btn"]')).toHaveCount(0);
+    // The parent button stays (it is only on this screen and the profile select).
+    await expect(page.locator('[data-testid="home-chrome"] [data-testid="parent-gate-btn"]')).toBeVisible();
+    await page.goBack();
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
   });
 

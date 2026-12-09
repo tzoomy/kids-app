@@ -15,13 +15,13 @@ export interface MapChromeOptions {
   balanceSec: number;
   /** False while time earning is paused: no balance chip. Defaults to true. */
   showTime?: boolean;
-  /** A tap on the parent button: opens the multiplication gate (docs/specs/parent-gate.md). */
-  onParent: () => void;
+  /** Ignored: the parent button lives on the home screen only (docs/specs/home-workshop.md AC-08), never on the games room. */
+  onParent?: () => void;
   /** Omitted in the games room: the pill is not drawn. */
   onSwitchProfile?: () => void;
   /** Opens the Wardrobe (docs/specs/wardrobe.md). The button is hidden when it is not given. */
   onWardrobe?: () => void;
-  /** Opens the Mystery Egg prototype (docs/specs/mystery-egg.md): one big egg button, picture only. Hidden when not given. */
+  /** The games room's one way home: a 🏠 pill at the start of the top bar, back to the workshop. Hidden when not given. */
   onMysteryEgg?: () => void;
   pins: MapPin[];
   canvas: HTMLCanvasElement;
@@ -32,10 +32,14 @@ export interface MapChromeOptions {
 export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void {
   clear(root);
   const bar = el('div', 'shell-top-bar');
-  const parentBtn = el('button', 'shell-pill', `🔒 ${heStrings.parentArea}`);
-  parentBtn.dataset.testid = 'parent-gate-btn';
-  parentBtn.addEventListener('click', opts.onParent);
-  bar.appendChild(parentBtn);
+  if (opts.onMysteryEgg) {
+    // Where the parent button used to be; the test id stays `mystery-egg-btn` (a spec handle), the picture is the 🏠 of the home pill.
+    const homeBtn = el('button', 'shell-pill', `🏠 ${heStrings.home}`);
+    homeBtn.dataset.testid = 'mystery-egg-btn';
+    homeBtn.setAttribute('aria-label', heStrings.mysteryEgg.backToWorkshop);
+    homeBtn.addEventListener('click', opts.onMysteryEgg);
+    bar.appendChild(homeBtn);
+  }
   bar.appendChild(el('span', 'shell-map-title', opts.title));
   const right = el('div', 'shell-row');
   right.style.gap = '1vmin';
@@ -56,13 +60,6 @@ export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void
   if (opts.showTime !== false) right.appendChild(balance);
   bar.appendChild(right);
   root.appendChild(bar);
-  if (opts.onMysteryEgg) {
-    const eggBtn = el('button', 'shell-egg-btn', '🥚');
-    eggBtn.dataset.testid = 'mystery-egg-btn';
-    eggBtn.setAttribute('aria-label', heStrings.mysteryEgg.backToWorkshop);
-    eggBtn.addEventListener('click', opts.onMysteryEgg);
-    root.appendChild(eggBtn);
-  }
   renderMapPins(root, opts);
 }
 

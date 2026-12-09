@@ -22,8 +22,9 @@ import type { Point } from './engine/placement/sockets';
 import type { WorkshopWorld } from './engine/world';
 import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
+import type { Box } from './hud';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, levelSceneConfig, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
+import { boardPoseOf, levelSceneConfig, sleeperBox, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -99,6 +100,11 @@ export class WorkshopLevelScene extends WorkshopScene {
 
   protected layout(): WorkshopLayout {
     return PACK_LAYOUT;
+  }
+
+  /** The asleep sleeper's drawn box: Play must not cover the character. */
+  protected playAvoid(): Box | null {
+    return sleeperBox(this.def);
   }
 
   protected partViews(): readonly TrayPartDef[] {
