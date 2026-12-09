@@ -84,11 +84,13 @@ const COUNTER_TOP_FRONT = 0.655;
 
 function computeLayout(w: number, h: number): Layout {
   if (w >= h) {
+    // The monster stays clear of the foods' tap boxes on the counter top (lifted on short canvases, 295 when there is room).
+    const monsterY = Math.min(295, Math.round(h * COUNTER_TOP_FRONT - FOOD_IMG_SIZE / 2 - FOOD_HIT_SIZE / 2 - MONSTER_SIZE_LANDSCAPE / 2));
     return {
       counterY: h * 0.575,
-      monster: { x: w / 2 - 40, y: 295 },
+      monster: { x: w / 2 - 40, y: monsterY },
       monsterSize: MONSTER_SIZE_LANDSCAPE,
-      sign: { x: w / 2 + 205, y: 270 },
+      sign: { x: w / 2 + 205, y: monsterY - 25 },
       // The foods stand on the counter's top surface: the food's bottom and its coaster's bottom on the front edge, the
       // coaster no taller than the surface (both scale with the stretched art). 5-6 foods share that one row.
       foodY: h * COUNTER_TOP_FRONT - FOOD_IMG_SIZE / 2,
