@@ -1,0 +1,320 @@
+{
+  "id": 19,
+  "title": {
+    "fr": "Le gros livre"
+  },
+  "markerBand": "advanced",
+  "theme": "moustache",
+  "world": {
+    "width": 1280,
+    "height": 800
+  },
+  "run": {
+    "settleSteps": 60,
+    "restSteps": 60,
+    "restSpeed": 0.05,
+    "restAngular": 0.005,
+    "restGraceSteps": 60,
+    "timeoutSteps": 750,
+    "jitterDefault": 0,
+    "endOnGoal": true,
+    "endEvents": false
+  },
+  "build": [
+    {
+      "fixture": {
+        "kind": "floor",
+        "y": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 20,
+        "y0": 40,
+        "x1": 40,
+        "y1": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 1240,
+        "y0": 40,
+        "x1": 1260,
+        "y1": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "chute",
+        "x": 140,
+        "top": 40,
+        "bottom": 150
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 490,
+        "y0": 420,
+        "x1": 640,
+        "y1": 444
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 490,
+        "y0": 444,
+        "x1": 510,
+        "y1": 700
+      }
+    },
+    {
+      "part": {
+        "kind": "book",
+        "id": "book",
+        "params": {
+          "x": 620,
+          "y": 381.5
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-A",
+        "params": {
+          "x": 140,
+          "y": 260
+        },
+        "socket": "A"
+      }
+    },
+    {
+      "part": {
+        "kind": "plankAt",
+        "id": "plank-P1",
+        "params": {
+          "x": 360,
+          "y": 380,
+          "deg": 15,
+          "lean": "L",
+          "len": 240
+        },
+        "socket": "P1"
+      }
+    }
+  ],
+  "start": {
+    "part": {
+      "kind": "ball",
+      "id": "heavy",
+      "params": {
+        "x": 140,
+        "y": 95,
+        "kind": "heavy"
+      }
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "sensors": [
+    {
+      "id": "bell",
+      "at": {
+        "x": 685,
+        "y": 590
+      },
+      "r": 44,
+      "minSpeed": 0.2,
+      "minAngular": 0.01
+    }
+  ],
+  "goal": {
+    "id": "goal:bell",
+    "when": "bell:bell:book",
+    "requires": []
+  },
+  "winWhen": {
+    "all": [
+      "goal:bell"
+    ],
+    "order": []
+  },
+  "failReasons": [
+    {
+      "reason": "no-goal"
+    }
+  ],
+  "placement": {
+    "mode": "sockets",
+    "sockets": [
+      {
+        "id": "A",
+        "type": "ramp",
+        "at": {
+          "x": 140,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "P1",
+        "type": "plank",
+        "at": {
+          "x": 360,
+          "y": 380
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90
+      }
+    ]
+  },
+  "tray": [
+    {
+      "part": "ramp",
+      "count": 1,
+      "variants": [
+        "down-right",
+        "down-left"
+      ],
+      "flip": "tap"
+    },
+    {
+      "part": "plank",
+      "count": 1,
+      "flip": "none"
+    }
+  ],
+  "solutions": [
+    {
+      "A": {
+        "part": "ramp",
+        "variant": "down-right"
+      },
+      "P1": {
+        "part": "plank"
+      }
+    }
+  ],
+  "wrongRows": [
+    {
+      "name": "empty",
+      "placement": {}
+    },
+    {
+      "name": "wrong-facing",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-left"
+        },
+        "P1": {
+          "part": "plank"
+        }
+      }
+    },
+    {
+      "name": "no-plank",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-right"
+        }
+      }
+    }
+  ],
+  "hints": {
+    "ladder": "full-6",
+    "glowOrder": [
+      "A",
+      "P1"
+    ]
+  },
+  "vo": {
+    "intro": [],
+    "help": [
+      "l1-help",
+      "help-slot"
+    ],
+    "ear": "hint-goal",
+    "win": [
+      "win-bravo"
+    ],
+    "failByReason": {}
+  },
+  "timeBudget": {
+    "p95Factor": 1.5,
+    "roundTo": 0.5,
+    "maxSec": 5
+  },
+  "art": {
+    "bg": [
+      "bg-moustache-sky",
+      "bg-moustache-back",
+      "bg-moustache-mid"
+    ],
+    "extras": [
+      "char-moustache-asleep",
+      "char-moustache-stir",
+      "char-moustache-awake",
+      "prop-plank"
+    ]
+  },
+  "decor": {
+    "scene": {
+      "sleeper": {
+        "who": "moustache",
+        "x": 150,
+        "y": 640,
+        "scale": 0.5
+      },
+      "tray": [
+        {
+          "id": "ramp",
+          "kind": "ramp",
+          "art": "part-ramp",
+          "home": {
+            "x": 420,
+            "y": 752
+          },
+          "trayScale": 0.5,
+          "minHit": 80,
+          "startFlipped": false
+        },
+        {
+          "id": "plank",
+          "kind": "plank",
+          "art": "prop-plank",
+          "home": {
+            "x": 600,
+            "y": 752
+          },
+          "trayScale": 0.6,
+          "minHit": 70
+        }
+      ],
+      "poses": [
+        {
+          "kind": "plank",
+          "socket": "P1",
+          "angle": 15
+        }
+      ],
+      "startArt": "part-ball",
+      "releaseSfx": "sfx-ball-roll"
+    }
+  },
+  "hooks": {
+    "failPlan": "full6-fail-plan"
+  }
+}

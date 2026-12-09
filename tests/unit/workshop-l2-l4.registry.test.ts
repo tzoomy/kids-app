@@ -63,7 +63,7 @@ describe('workshop level registry and progression', () => {
     expect(readFileSync('src/main.ts', 'utf8')).toMatch(/for \(const key of Object\.values\(WORKSHOP_LEVEL_SCENES\)\) game\?\.scene\.stop\(key\)/);
   });
 
-  it('[AC-04] difficulty curve from L7 on: placed-part count is non-decreasing and adjacent level signatures differ after L9', () => {
+  it('[AC-04] difficulty curve: placed-part count is non-decreasing over L7-L13 (each later band restarts at 1-2 with a new part kind) and adjacent level signatures differ after L9', () => {
     const placedCount = (def: LevelDef) => Object.keys(def.solutions[0]).length;
     const signature = (def: LevelDef) => {
       const trayKinds = def.tray.flatMap((t) => Array.from({ length: t.count }, () => t.part)).sort().join(',');
@@ -72,7 +72,7 @@ describe('workshop level registry and progression', () => {
     for (let i = 0; i < LEVEL_NUMBERS.length - 1; i++) {
       const a = LEVELS[LEVEL_NUMBERS[i]];
       const b = LEVELS[LEVEL_NUMBERS[i + 1]];
-      if (a.id >= 7) expect(placedCount(b), `L${b.id} placed >= L${a.id} placed`).toBeGreaterThanOrEqual(placedCount(a));
+      if (a.id >= 7 && b.id <= 13) expect(placedCount(b), `L${b.id} placed >= L${a.id} placed`).toBeGreaterThanOrEqual(placedCount(a));
       if (b.id > 9) expect(signature(b), `L${b.id} signature !== L${a.id}`).not.toBe(signature(a));
     }
   });
@@ -93,4 +93,50 @@ describe('workshop level registry and progression', () => {
       }
     }
   });
+});
+
+// L17-L30 (one new fixed machine part kind per level, odd levels the cat, even levels the dog): rising difficulty by band, solutions win
+// 50/50 under jitter 2, every wrong row loses 50/50. L14-L16 belong to the fan-part PR.
+describe('workshop levels L17-L30', () => {
+  const IDS = Array.from({ length: 14 }, (_, i) => i + 17);
+  const placedCount = (def: LevelDef) => Object.keys(def.solutions[0]).length;
+
+  it('[AC-04] structure: advanced band, sockets mode, <=4 tray / placed parts, sockets >=150 px apart, snapRadius <=100, glow order = solution', () => {
+    for (const id of IDS) {
+      const def = LEVELS[id];
+      expect(def.markerBand, `L${id} band`).toBe('advanced');
+      expect(def.placement.mode, `L${id} mode`).toBe('sockets');
+      expect(def.tray.reduce((n, t) => n + t.count, 0), `L${id} tray`).toBeLessThanOrEqual(4);
+      expect(placedCount(def), `L${id} placed`).toBeLessThanOrEqual(4);
+      expect(def.hints.glowOrder, `L${id} glow`).toEqual(Object.keys(def.solutions[0]));
+      const sockets = def.placement.sockets ?? [];
+      for (const [i, a] of sockets.entries()) {
+        expect(a.snapRadius, `L${id} ${a.id} snapRadius`).toBeLessThanOrEqual(100);
+        for (const b of sockets.slice(i + 1)) expect(Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y), `L${id} ${a.id}-${b.id}`).toBeGreaterThanOrEqual(150);
+      }
+    }
+  });
+
+  it('[AC-04] the sleeper alternates cat (odd levels) and dog (even levels), and adjacent level signatures differ', () => {
+    const sig = (def: LevelDef) => `${def.build.map((b) => ('part' in b ? b.part.kind : '')).sort().join(',')}|${placedCount(def)}`;
+    for (const id of IDS) {
+      const who = (readFileSync(`src/content/workshop-levels/l${id}.json`, 'utf8').match(/"who": "(\w+)"/) ?? [])[1];
+      expect(who, `L${id} sleeper`).toBe(id % 2 ? 'moustache' : 'bruno');
+      if (id > 17) expect(sig(LEVELS[id]), `L${id} signature !== L${id - 1}`).not.toBe(sig(LEVELS[id - 1]));
+    }
+  });
+
+  it('[AC-04] L17-L30 50-seed sim with jitter 2: every solution wins 50/50 within timeBudget.maxSec and every wrong row wins 0/50', () => {
+    for (const id of IDS) {
+      const def = LEVELS[id];
+      expect(def.timeBudget, `L${id} timeBudget`).toBeDefined();
+      for (const [idx, sol] of def.solutions.entries()) {
+        const row = table(def, sol);
+        expect(row.wins, `L${id} solutions[${idx}]`).toBe(N);
+        const p95 = pct(row.times, 0.95);
+        expect(budgetOf(p95), `L${id} budget (${p95.toFixed(2)}s p95)`).toBeLessThanOrEqual(def.timeBudget!.maxSec);
+      }
+      for (const wr of def.wrongRows) expect(table(def, wr.placement).wins, `L${id} wrong "${wr.name}"`).toBe(0);
+    }
+  }, 120_000);
 });
