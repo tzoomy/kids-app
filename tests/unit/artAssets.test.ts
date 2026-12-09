@@ -235,7 +235,7 @@ describe('real animal rigs', () => {
   it('matches every rig part size to its manifest entry', () => {
     for (const rig of Object.values(ANIMAL_RIGS)) {
       for (const part of Object.values(rig.parts)) {
-        const entry = ART_MANIFEST.find((e) => e.url === `art/animals/${rig.kind}/${part.key}.svg`);
+        const entry = ART_MANIFEST.find((e) => e.url === `art/animals/${rig.kind}/${part.key}.webp` || e.url === `art/animals/${rig.kind}/${part.key}.svg`);
         expect(entry, `${rig.kind}/${part.key}`).toBeDefined();
         expect([entry?.width, entry?.height], `${rig.kind}/${part.key} size`).toEqual([part.width, part.height]);
       }
@@ -280,7 +280,7 @@ describe('chef rig', () => {
   it('matches every chef part size to its manifest entry', () => {
     const rig = CHARACTER_RIGS.chef;
     for (const part of Object.values(rig.parts)) {
-      const entry = ART_MANIFEST.find((e) => e.url === `art/characters/${rig.kind}/${part.key}.svg`);
+      const entry = ART_MANIFEST.find((e) => e.url === `art/characters/${rig.kind}/${part.key}.webp` || e.url === `art/characters/${rig.kind}/${part.key}.svg`);
       expect(entry, `chef/${part.key}`).toBeDefined();
       expect([entry?.width, entry?.height], `chef/${part.key} size`).toEqual([part.width, part.height]);
     }
@@ -302,7 +302,7 @@ describe('habitat animal rigs', () => {
   it('matches every habitat rig part size to its manifest entry', () => {
     for (const rig of Object.values(HABITAT_ANIMAL_RIGS)) {
       for (const part of Object.values(rig.parts)) {
-        const entry = ART_MANIFEST.find((e) => e.url === `art/animals/${rig.kind}/${part.key}.svg`);
+        const entry = ART_MANIFEST.find((e) => e.url === `art/animals/${rig.kind}/${part.key}.webp` || e.url === `art/animals/${rig.kind}/${part.key}.svg`);
         expect(entry, `${rig.kind}/${part.key}`).toBeDefined();
         expect([entry?.width, entry?.height], `${rig.kind}/${part.key} size`).toEqual([part.width, part.height]);
       }

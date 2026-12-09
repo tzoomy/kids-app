@@ -1,6 +1,6 @@
 // Colouring Time DOM chrome: top bar, tool buttons, palette and the transparent page overlay.
 // All Hebrew text lives here (shell rule). Geometry comes from the scene in canvas (game) units.
-import { el, formatClock } from './dom';
+import { el, formatClock, iconLabel } from './dom';
 import heStrings from '../content/i18n/he.json';
 import { COLOURING_ARIA_LABELS, COLOURING_TEST_IDS, swatchTestId } from '../games/colouring/chrome';
 import {
@@ -91,7 +91,8 @@ export class ColouringHud {
     this.layer.appendChild(this.pageOverlay);
 
     const bar = el('div', 'shell-top-bar');
-    const back = el('button', 'shell-pill', '⬅️');
+    const back = el('button', 'shell-pill');
+    iconLabel(back, 'ui-back', '');
     back.type = 'button';
     back.dataset.testid = 'hud-back';
     back.setAttribute('aria-label', COLOURING_ARIA_LABELS.home);

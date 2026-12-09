@@ -1,6 +1,7 @@
 // Game shell (docs/specs/game-shell.md): the world table, path geometry, friends and the walk. Pure modules only.
 import { describe, expect, it } from 'vitest';
 import { FRIEND_HOMES, MAP_FRIENDS, NEST, PIECE_ART, PIECE_NEST_SPOTS, WORLDS, WORLD_IDS, worldArtId, worldDef } from '../../src/games/mysteryEgg/worlds';
+import { displaySize } from '../../src/games/mysteryEgg/assets';
 import { friendRoute, pointAtDistance, polylineLength, walkFrame } from '../../src/games/mysteryEgg/walk';
 import { EGG_BOX, inNestKeepOut } from './helpers/nestKeepOut';
 
@@ -74,9 +75,12 @@ describe('game-shell world table', () => {
 });
 
 describe('game-shell nest pieces', () => {
-  it('[AC-25] the nest art is a whole painted egg with no blanket or feather, so every earned piece (the feather too) is drawn by code, never from an art id', () => {
+  it('[AC-25] the nest art is a whole painted egg with no blanket or feather, so every earned piece (the feather too) is its own art id, in the shell manifest at 120x120', () => {
     expect(Object.keys(PIECE_ART).sort()).toEqual(['feather', 'flower', 'knit-square', 'leaf', 'pebble']);
-    for (const [piece, art] of Object.entries(PIECE_ART)) expect(art, piece).toBeNull();
+    for (const [piece, art] of Object.entries(PIECE_ART)) {
+      expect(art, piece).toBe(`piece-${piece}`);
+      expect(displaySize(art as string), piece).toEqual({ w: 120, h: 120 });
+    }
   });
 
   it('[AC-25] the five piece spots rest on the rim of the nest bowl: inside its silhouette, never on the painted egg, and not on each other', () => {

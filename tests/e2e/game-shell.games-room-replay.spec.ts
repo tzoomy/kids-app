@@ -79,7 +79,7 @@ test.describe('games-room replay control', () => {
     if (after?.choiceCenters && after.correctIndex !== undefined && after.choiceCenters[after.correctIndex]) {
       const c = after.choiceCenters[after.correctIndex];
       await clickGame(page, c.x, c.y);
-      await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8_000 });
+      await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8_000 });
     }
   });
 });
