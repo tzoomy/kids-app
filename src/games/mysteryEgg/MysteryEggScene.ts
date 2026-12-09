@@ -11,7 +11,6 @@ import { floatIdle } from '../../anim/tweens';
 import { ensureSpriteAnim, eggArt } from './art';
 import { displaySize } from './assets';
 import { FRIEND_SPRITES, displayedVisibleWidth, friendArtY, friendBoxScale } from './friendSprites';
-import { backButtonPlacementForView } from './backButton';
 import { boardRectToPage, fitBoard } from './boardView';
 import { loadEggAssets, mapArtIds } from './eggAssetLoader';
 import { DOOR_OPEN_HOLD_MS, HOME_DOOR, HOME_DOOR_ART_IDS, HomeDoorState, doorHitRect, doorRect, doorTapAllowed } from './homeDoor';
@@ -39,8 +38,8 @@ import { resumeLevel, workshopHubScene } from './workshopLevels';
 import { SlideOverlay, type SlideEnd } from './slideView';
 import { ENTRY_SLIDES, INTRO_SLIDES, entrySlides } from './slides';
 import { drawPieceShape } from './shellArt';
-import type { EggPageRect, EggPhase, EggTarget, MysteryEggInfo, WorldInfo } from './types';
-import { BUTTON, MIN_TAP, makeButton, type EggButton } from './ui';
+import type { EggPageRect, EggPhase, MysteryEggInfo, WorldInfo } from './types';
+import { MIN_TAP } from './ui';
 import { bindSceneBack } from '../../game/backNav';
 import { WALK_OPTIONS, facingFor, planWalk, walkDurationMs, walkFrame } from './walk';
 import {
@@ -90,7 +89,8 @@ export class MysteryEggScene extends Phaser.Scene {
   private alive = false;
   private phase: EggPhase = 'hub';
   private overlay: SlideOverlay | null = null;
-  private readonly buttons = new Map<EggTarget, EggButton>();
+  /** The home's intro or entry slides are showing (or about to): the top bar (parent button) stays hidden meanwhile. */
+  private slidesActive = false;
   private readonly worldViews = new Map<WorldId, WorldView>();
   private readonly friends = new Map<FriendId, Friend>();
   private nest: Phaser.GameObjects.Container | null = null;
@@ -124,7 +124,7 @@ export class MysteryEggScene extends Phaser.Scene {
     // `hub`: not interactive yet (assets loading, or a nest piece flying in); `map` only once the child can tap a world.
     this.phase = 'hub';
     this.overlay = null;
-    this.buttons.clear();
+    this.slidesActive = false;
     this.worldViews.clear();
     this.friends.clear();
     this.nest = null;
@@ -183,6 +183,8 @@ export class MysteryEggScene extends Phaser.Scene {
       showTime: context.isTimeEarningEnabled(),
       onParent: () => context.onRequestParent?.(),
     });
+    // The first-visit intro starts before this runs (build() comes first): its slides must not be covered by the top bar.
+    if (this.slidesActive) context.shell.setHomeChromeVisible(false);
   }
 
   // ---------------------------------------------------------------- building the map
@@ -204,8 +206,7 @@ export class MysteryEggScene extends Phaser.Scene {
     this.addFriends();
     this.addDoor();
 
-    // The home button keeps 96 CSS px even when the board is scaled down (portrait), in the visible canvas corner.
-    this.placeBackButton();
+    // No home button on the home screen (Maor, 2026-12-09): the only way back to the profile select is system Back (`goBack`).
 
     if (!this.progress.introSeen) this.startSlides('intro', null, INTRO_SLIDES, () => {
       this.progress = markIntroSeen(this.progress);
@@ -256,23 +257,9 @@ export class MysteryEggScene extends Phaser.Scene {
     });
   }
 
-  /** (Re)builds the home button for the canvas' current size: its CSS size per board px changes when the window is resized or rotated. */
-  private placeBackButton(): void {
-    const old = this.buttons.get('backBtn');
-    if (old) {
-      this.tweens.killTweensOf(old.container);
-      old.container.destroy();
-    }
-    const spot = backButtonPlacementForView({ gameWidth: this.scale.width, gameHeight: this.scale.height, canvasCssWidth: this.game.canvas.getBoundingClientRect().width });
-    const back = makeButton(this, spot.x, spot.y, spot.size, spot.size, BUTTON.home, () => this.goBack());
-    back.container.setDepth(40);
-    this.buttons.set('backBtn', back);
-  }
-
   private onResize(): void {
-    if (!this.alive || !this.buttons.has('backBtn')) return;
+    if (!this.alive || !this.ready) return;
     fitBoard(this, '#fdeee0');
-    this.placeBackButton();
   }
 
   /** The one guard of every map tap (a world, a friend, the nest): only on a live, loaded map in phase `map`. */
@@ -341,10 +328,14 @@ export class MysteryEggScene extends Phaser.Scene {
     this.eggShownLevel = level;
   }
 
-  /** A nest piece: the feather has art, the other pieces are drawn placeholders (no art id yet). */
+  /** A nest piece: its art, or the drawn shape while the file is missing. */
   private pieceView(piece: string, x: number, y: number): Phaser.GameObjects.Container {
     const art = PIECE_ART[piece];
-    if (art) return eggArt(this, art, x, y);
+    if (art) {
+      const view = eggArt(this, art, x, y);
+      if (!view.getData('placeholder')) return view;
+      view.destroy();
+    }
     const g = this.add.graphics();
     drawPieceShape(g, piece, 120);
     return this.add.container(x, y, [g]);
@@ -449,6 +440,9 @@ export class MysteryEggScene extends Phaser.Scene {
   // ---------------------------------------------------------------- slides
 
   private startSlides(kind: 'intro' | 'entry', world: WorldId | null, slides: typeof INTRO_SLIDES, done: (end: SlideEnd) => void): void {
+    // The parent button (home top bar) is hidden for as long as the slides show; hiding it, not clearChrome(), keeps system Back bound.
+    this.slidesActive = true;
+    this.context.shell.setHomeChromeVisible(false);
     // The phase flips to `intro` / `entry` only once the overlay exists, so it always comes with a slide in the read hook.
     // The slide images are loaded on demand (the map itself never needs them).
     loadEggAssets(
@@ -463,6 +457,8 @@ export class MysteryEggScene extends Phaser.Scene {
           slides,
           onDone: (end) => {
             this.overlay = null;
+            this.slidesActive = false;
+            this.context.shell.setHomeChromeVisible(true);
             done(end);
           },
         });
@@ -622,7 +618,6 @@ export class MysteryEggScene extends Phaser.Scene {
   /** ?e2e=1 read hook. */
   getMysteryEggInfo(): MysteryEggInfo {
     const rects: MysteryEggInfo['rects'] = {};
-    for (const [target, b] of this.buttons) if (b.ready) rects[target] = boardRectToPage(this, b.container.x, b.container.y, b.width, b.height);
     if (this.ready) {
       const hit = doorHitRect();
       rects.gamesDoor = boardRectToPage(this, hit.x, hit.y, hit.w, hit.h);

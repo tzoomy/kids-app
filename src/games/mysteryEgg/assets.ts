@@ -80,6 +80,7 @@ export const GAME_SHELL_ASSET_IDS = [
   'map-world-detective-open', 'map-world-detective-closed', 'map-world-jungle-open', 'map-world-jungle-closed',
   'map-world-garden-open', 'map-world-garden-closed',
   'map-bunny-idle', 'map-bunny-walk', 'map-robot-idle', 'map-robot-walk', 'map-capybara-idle', 'map-capybara-walk', 'map-frog-idle', 'map-frog-walk',
+  'piece-feather', 'piece-knit-square', 'piece-pebble', 'piece-leaf', 'piece-flower',
   'vo-shell-intro-1-hero', 'vo-shell-intro-1-narr', 'vo-shell-intro-2-hero', 'vo-shell-intro-2-robot',
   'vo-shell-intro-3-hero', 'vo-shell-intro-3-robot', 'vo-shell-intro-4-hero', 'vo-shell-intro-4-narr',
   'vo-shell-ws-1-hero', 'vo-shell-ws-1-narr', 'vo-shell-ws-2-robot',
@@ -97,6 +98,8 @@ export const WORKSHOP_ASSET_IDS = [
   'ws-domino', 'ws-seesaw', 'ws-sandbag', 'ws-lantern', 'ws-rope', 'ws-scissors', 'ws-scissors-snip',
   'ws-bell-morning', 'ws-window-frame', 'ws-egg-piece',
   'ws-capybara-facepalm', 'ws-capybara-ring', 'ws-capybara-cheer',
+  // Generic part view art (WorkshopLevelScene.makePartBodyViews looks up `ws-<kind>`; the file names are lowercase).
+  'ws-dominoRow', 'ws-heavyBall', 'ws-book', 'ws-catapult', 'ws-tippingTray', 'ws-peg', 'ws-balloon', 'ws-plankHinge',
   ...WORKSHOP_SLEEPERS.flatMap((id) => [`ws-sleeper-${id}-asleep`, `ws-sleeper-${id}-awake`]),
   'sfx-ws-trapdoor', 'sfx-ws-snip', 'sfx-ws-rope-swish', 'sfx-ws-domino-clack', 'sfx-ws-sandbag-thump', 'sfx-ws-seesaw-creak',
   'sfx-ws-bell-morning', 'sfx-ws-lantern-clonk', 'sfx-ws-town-wake', 'sfx-ws-yawn', 'sfx-ws-snore',

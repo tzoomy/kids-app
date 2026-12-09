@@ -53,7 +53,13 @@ export function keyForUrl(url: string): string | undefined {
 
 /** Part keys are file names ("ear-left") and repeat across kinds, so resolve by path. */
 export function animalPartKey(kind: string, partKey: string): string | undefined {
-  return keyForUrl(`art/animals/${kind}/${partKey}.svg`) ?? keyForUrl(`art/characters/${kind}/${partKey}.svg`);
+  // Rig parts migrate to image-model WebPs one animal at a time; the SVG lookup stays for animals that still ship vector parts.
+  return (
+    keyForUrl(`art/animals/${kind}/${partKey}.webp`) ??
+    keyForUrl(`art/animals/${kind}/${partKey}.svg`) ??
+    keyForUrl(`art/characters/${kind}/${partKey}.webp`) ??
+    keyForUrl(`art/characters/${kind}/${partKey}.svg`)
+  );
 }
 
 export function foodArtKey(foodId: string): string | undefined {

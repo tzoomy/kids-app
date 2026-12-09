@@ -29,18 +29,22 @@ test.describe('time economy flag', () => {
     await seedTimeEarningEnabled(page, true);
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
     await expect(page.locator('[data-testid="profile-a"]')).not.toContainText('⏳');
+    await expect(page.locator('[data-testid="profile-a"] img[src*="hud-time"]')).toHaveCount(0);
     await expect(page.locator(BALANCE)).toHaveCount(0);
 
     await enterHomeByTap(page, 'profile-a', { timeEconomy: false });
-    await expect(page.locator('[data-testid="home-chrome"]')).toBeVisible();
+    // Attached, not visible: a fresh profile's first-visit intro hides the bar while its slides show.
+    await expect(page.locator('[data-testid="home-chrome"]')).toBeAttached();
     await expect(page.locator(BALANCE)).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('⏳');
+    await expect(page.locator('img[src*="hud-time"]')).toHaveCount(0);
 
     await tapGamesDoor(page);
     await waitForScene(page, 'MapScene');
     await expect(page.locator('[data-testid="mystery-egg-btn"]')).toBeVisible();
     await expect(page.locator(BALANCE)).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('⏳');
+    await expect(page.locator('img[src*="hud-time"]')).toHaveCount(0);
   });
 
   test('flag off: a leisure game has no countdown or time-up, and stays playable past the grace period at balance 0', async ({ page }) => {
@@ -83,16 +87,18 @@ test.describe('time economy flag', () => {
     expect(await getActiveScenes(page)).toContain('RestaurantScene');
     await expect(page.locator(BALANCE)).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('⏳');
+    await expect(page.locator('img[src*="hud-time"]')).toHaveCount(0);
   });
 
   test('flag on via ?e2e=1&timeEconomy=1: the balance chip and the countdown are back (the override works)', async ({ page }) => {
     test.setTimeout(90_000);
     await page.goto(e2eUrl(true));
     await seedTimeEarningEnabled(page, true);
-    await expect(page.locator('[data-testid="profile-a"]')).toContainText('⏳');
+    await expect(page.locator('[data-testid="profile-a"] img[src*="hud-time"]')).toBeVisible();
 
     await enterHomeByTap(page, 'profile-a', { timeEconomy: true });
-    await expect(page.locator(BALANCE)).toBeVisible();
+    // Attached, not visible: the first-visit intro hides the home bar while its slides show.
+    await expect(page.locator(BALANCE)).toBeAttached();
 
     await enterWorldByTap(page, 'profile-a', 'leisure-corner', 'leisure-colouring', {
       timeEconomy: true,

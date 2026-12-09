@@ -103,6 +103,8 @@ test.describe('game-shell', () => {
     // Intro: 4 slides, one real tap each.
     expect(first.phase).toBe('intro');
     expect(first.map?.slide).toMatchObject({ kind: 'intro', index: 0, count: 4 });
+    // The parent button is only on the home screen, and not over its intro slides.
+    await expect(page.locator('[data-testid="parent-gate-btn"]')).toBeHidden();
     for (let n = 1; n <= 4; n++) {
       await waitInfo(page, (i) => i.map?.slide?.index === n - 1, `slide ${n} never showed`);
       await tap(page, 'slideTap');
@@ -112,6 +114,9 @@ test.describe('game-shell', () => {
     expect(map.map?.slide).toBeNull();
     expect(map.heartsLit).toEqual([]);
     expect(map.eggLevel).toBe(0);
+    // The home screen proper: the parent button is back, and there is no home button.
+    await expect(page.locator('[data-testid="parent-gate-btn"]')).toBeVisible();
+    expect(map.rects).not.toHaveProperty('backBtn');
 
     // Tap the Workshop: the friends walk, then the 2 entry slides, then the game.
     await tap(page, 'world-workshop');
@@ -119,6 +124,7 @@ test.describe('game-shell', () => {
     expect(walking.map?.walkingTo).toBe('workshop');
     const entry = await waitInfo(page, (i) => i.phase === 'entry', 'the entry slides never showed', 20_000);
     expect(entry.map?.slide).toMatchObject({ kind: 'entry', world: 'workshop', index: 0, count: 2 });
+    await expect(page.locator('[data-testid="parent-gate-btn"]')).toBeHidden();
     await tap(page, 'slideTap');
     await waitInfo(page, (i) => i.map?.slide?.index === 1, 'entry slide 2 never showed');
     await tap(page, 'slideTap');
@@ -126,6 +132,7 @@ test.describe('game-shell', () => {
     // The scene is `ready` one frame before its buttons are reported (the hook lists a button once it can take a tap): wait for Play.
     const level = await waitInfo(page, (i) => (i.scene as string) === 'WorkshopL1Scene' && i.ready && i.phase === 'build' && Boolean(i.rects.playBtn), 'the Workshop L1 never showed its Play button');
     expect(await getActiveScenes(page)).toContain('WorkshopL1Scene');
+    await expect(page.locator('[data-testid="parent-gate-btn"]')).toHaveCount(0);
 
     // The Workshop game (the L1 level config): drag the ramp into S1, play, win.
     const levelRects = level.rects as Record<string, Rect | undefined>;
@@ -145,13 +152,13 @@ test.describe('game-shell', () => {
     expect(back.heartsLit).toEqual([0]);
     expect(back.eggLevel).toBe(1);
     expect(back.map?.worlds.workshop).toMatchObject({ completed: [1], fill: 1 });
-    // No intro or entry slides this time, and the home button goes back to the profile select.
+    // No intro or entry slides this time, and system Back (the home screen has no home button) goes back to the profile select.
     expect(back.map?.slide).toBeNull();
-    await tap(page, 'backBtn');
+    await page.goBack();
     await expect(page.locator('[data-testid="profile-a"]')).toBeVisible();
   });
 
-  test('[AC-03] @single-orientation the map shows the nest, the heart panel, the back button and five worlds (Workshop open, four locked) with big tap rectangles that overlap nothing', async ({ page }, testInfo) => {
+  test('[AC-03] @single-orientation the map shows the nest, the heart panel and five worlds (Workshop open, four locked) with big tap rectangles that overlap nothing, and no home button', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     await enterMapByTap(page, 'profile-b');
     await seed(page, SEEN);
@@ -165,8 +172,7 @@ test.describe('game-shell', () => {
       expect(r.height, id).toBeGreaterThanOrEqual(MIN_TAP_PX);
       rects[id] = r;
     }
-    rects.backBtn = m.rects.backBtn as Rect;
-    expect(rects.backBtn.width).toBeGreaterThanOrEqual(MIN_TAP_PX);
+    expect(m.rects).not.toHaveProperty('backBtn');
     const names = Object.keys(rects);
     for (let i = 0; i < names.length; i++) {
       for (let j = i + 1; j < names.length; j++) {
@@ -502,8 +508,8 @@ test.describe('game-shell', () => {
     expect(map.map?.pieces).toEqual(['feather']);
     expect(map.map?.entrySeen).toEqual(['workshop']);
 
-    // Not again: back to the profile select and in again, then after a full reload of the app.
-    await tap(page, 'backBtn');
+    // Not again: back to the profile select (system Back) and in again, then after a full reload of the app.
+    await page.goBack();
     await page.locator('[data-testid="profile-a"]').click();
     const again = await openShellByTap(page);
     expect(again.phase).toBe('map');

@@ -1,5 +1,9 @@
-import { el, formatClock, clear } from './dom';
+import { el, formatClock, clear, iconLabel } from './dom';
 import heStrings from '../content/i18n/he.json';
+import { BUTTON, uiButtonUrl } from '../games/mysteryEgg/buttonArt';
+
+/** Side of the island's home button, CSS px: the owner's 64 px minimum tap target (the same as `.shell-pill`). */
+const HOME_ART_CSS = 64;
 
 export interface MapPin {
   id: string;
@@ -15,13 +19,13 @@ export interface MapChromeOptions {
   balanceSec: number;
   /** False while time earning is paused: no balance chip. Defaults to true. */
   showTime?: boolean;
-  /** A tap on the parent button: opens the multiplication gate (docs/specs/parent-gate.md). */
-  onParent: () => void;
+  /** Ignored: the parent button lives on the home screen only (docs/specs/home-workshop.md AC-08), never on the games room. */
+  onParent?: () => void;
   /** Omitted in the games room: the pill is not drawn. */
   onSwitchProfile?: () => void;
   /** Opens the Wardrobe (docs/specs/wardrobe.md). The button is hidden when it is not given. */
   onWardrobe?: () => void;
-  /** Opens the Mystery Egg prototype (docs/specs/mystery-egg.md): one big egg button, picture only. Hidden when not given. */
+  /** The games room's one way home: the round house button (the shared `BUTTON.home` art) at the start of the top bar, back to the workshop. Hidden when not given. */
   onMysteryEgg?: () => void;
   pins: MapPin[];
   canvas: HTMLCanvasElement;
@@ -32,37 +36,45 @@ export interface MapChromeOptions {
 export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void {
   clear(root);
   const bar = el('div', 'shell-top-bar');
-  const parentBtn = el('button', 'shell-pill', `🔒 ${heStrings.parentArea}`);
-  parentBtn.dataset.testid = 'parent-gate-btn';
-  parentBtn.addEventListener('click', opts.onParent);
-  bar.appendChild(parentBtn);
+  if (opts.onMysteryEgg) {
+    // Where the parent button used to be, at the bar's edge: the same round pink house art as the Workshop's and the end screen's home
+    // button (`BUTTON.home`, art/ui/ui-home.webp), not an emoji. The test id stays `mystery-egg-btn` (a spec handle).
+    const homeBtn = el('button');
+    homeBtn.dataset.testid = 'mystery-egg-btn';
+    homeBtn.setAttribute('aria-label', heStrings.mysteryEgg.backToWorkshop);
+    Object.assign(homeBtn.style, { width: `${HOME_ART_CSS}px`, height: `${HOME_ART_CSS}px`, padding: '0', border: '0', background: 'none', cursor: 'pointer', flex: 'none' });
+    const face = el('img');
+    face.src = uiButtonUrl(BUTTON.home.id, import.meta.env.BASE_URL);
+    face.alt = '';
+    face.draggable = false;
+    Object.assign(face.style, { width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
+    homeBtn.appendChild(face);
+    homeBtn.addEventListener('click', opts.onMysteryEgg);
+    bar.appendChild(homeBtn);
+  }
   bar.appendChild(el('span', 'shell-map-title', opts.title));
   const right = el('div', 'shell-row');
   right.style.gap = '1vmin';
   if (opts.onWardrobe) {
-    const wardrobeBtn = el('button', 'shell-pill', `👗 ${heStrings.wardrobe.button}`);
+    const wardrobeBtn = el('button', 'shell-pill');
+    iconLabel(wardrobeBtn, 'hud-wardrobe', heStrings.wardrobe.button);
     wardrobeBtn.dataset.testid = 'wardrobe-btn';
     wardrobeBtn.addEventListener('click', opts.onWardrobe);
     right.appendChild(wardrobeBtn);
   }
   if (opts.onSwitchProfile) {
-    const homeBtn = el('button', 'shell-pill', `🏠 ${heStrings.home}`);
+    const homeBtn = el('button', 'shell-pill');
+    iconLabel(homeBtn, 'hud-home', heStrings.home);
     homeBtn.dataset.testid = 'switch-profile-btn';
     homeBtn.addEventListener('click', opts.onSwitchProfile);
     right.appendChild(homeBtn);
   }
-  const balance = el('span', 'shell-pill', `⏳ ${formatClock(opts.balanceSec)}`);
+  const balance = el('span', 'shell-pill');
+  iconLabel(balance, 'hud-time', formatClock(opts.balanceSec));
   balance.dataset.testid = 'leisure-balance';
   if (opts.showTime !== false) right.appendChild(balance);
   bar.appendChild(right);
   root.appendChild(bar);
-  if (opts.onMysteryEgg) {
-    const eggBtn = el('button', 'shell-egg-btn', '🥚');
-    eggBtn.dataset.testid = 'mystery-egg-btn';
-    eggBtn.setAttribute('aria-label', heStrings.mysteryEgg.backToWorkshop);
-    eggBtn.addEventListener('click', opts.onMysteryEgg);
-    root.appendChild(eggBtn);
-  }
   renderMapPins(root, opts);
 }
 
@@ -81,12 +93,14 @@ export function renderHomeChrome(root: HTMLElement, opts: HomeChromeOptions): vo
   bar.dataset.testid = 'home-chrome';
   const group = el('div', 'shell-row');
   group.style.gap = '1vmin';
-  const parentBtn = el('button', 'shell-pill', `🔒 ${heStrings.parentArea}`);
+  const parentBtn = el('button', 'shell-pill');
+  iconLabel(parentBtn, 'hud-parent', heStrings.parentArea);
   parentBtn.dataset.testid = 'parent-gate-btn';
   parentBtn.addEventListener('click', opts.onParent);
   group.appendChild(parentBtn);
   if (opts.showTime !== false) {
-    const balance = el('span', 'shell-pill', `⏳ ${formatClock(opts.balanceSec)}`);
+    const balance = el('span', 'shell-pill');
+    iconLabel(balance, 'hud-time', formatClock(opts.balanceSec));
     balance.dataset.testid = 'leisure-balance';
     group.appendChild(balance);
   }
@@ -136,7 +150,11 @@ function setText(node: HTMLElement, text: string): void {
 /** Top bar of the restaurant. Built once; update() touches only what changed. */
 export class RestaurantHud {
   private readonly stars: HTMLElement;
+  /** The count text inside the star chip (the icon stays put). */
+  private readonly starsText: HTMLElement;
   private readonly balance: HTMLElement;
+  /** The clock text inside the balance chip (the icon stays put). */
+  private readonly balanceText: HTMLElement;
   private readonly fill: HTMLElement;
 
   constructor(root: HTMLElement, opts: RestaurantChromeOptions) {
@@ -145,7 +163,8 @@ export class RestaurantHud {
     // `is-kit`: the chrome kit's back button owns the top-left corner, so the bar starts to its right (shell.css).
     const bar = el('div', `shell-top-bar shell-hud-bar${opts.backButton === false ? ' is-kit' : ''}`);
     if (opts.backButton !== false) {
-      const backBtn = el('button', 'shell-pill', '⬅️');
+      const backBtn = el('button', 'shell-pill');
+      iconLabel(backBtn, 'ui-back', '');
       backBtn.dataset.testid = 'hud-back';
       backBtn.addEventListener('click', opts.onBack);
       bar.appendChild(backBtn);
@@ -159,13 +178,16 @@ export class RestaurantHud {
     const right = el('div', 'shell-row');
     right.style.gap = '1vmin';
     this.stars = el('span', 'shell-pill');
+    this.starsText = iconLabel(this.stars, 'fx-star', '');
     this.stars.dataset.testid = 'star-count';
     right.appendChild(this.stars);
     this.balance = el('span', 'shell-pill');
+    this.balanceText = iconLabel(this.balance, 'hud-time', '');
     this.balance.dataset.testid = 'leisure-balance';
     if (opts.showTime !== false) right.appendChild(this.balance);
     if (opts.helpButton !== false) {
-      const helpBtn = el('button', 'shell-pill', `❓ ${heStrings.restaurant.helpButton}`);
+      const helpBtn = el('button', 'shell-pill');
+      iconLabel(helpBtn, 'hud-help', heStrings.restaurant.helpButton);
       helpBtn.dataset.testid = 'hud-help';
       helpBtn.addEventListener('click', opts.onHelp);
       right.appendChild(helpBtn);
@@ -176,8 +198,8 @@ export class RestaurantHud {
   }
 
   update(values: Partial<RestaurantHudValues>): void {
-    if (values.starCount !== undefined) setText(this.stars, `⭐ ${values.starCount}`);
-    if (values.balanceSec !== undefined) setText(this.balance, `⏳ ${formatClock(values.balanceSec)}`);
+    if (values.starCount !== undefined) setText(this.starsText, String(values.starCount));
+    if (values.balanceSec !== undefined) setText(this.balanceText, formatClock(values.balanceSec));
     if (values.earnedTodaySec !== undefined && values.dailyCapSec !== undefined) {
       const width = `${Math.min(100, (values.earnedTodaySec / Math.max(1, values.dailyCapSec)) * 100)}%`;
       if (this.fill.style.width !== width) this.fill.style.width = width;
@@ -246,15 +268,18 @@ export interface BubblesChromeOptions {
 /** Bubbles top bar. Built once; update() changes only the countdown text and low flag. */
 export class BubblesHud {
   private readonly countdown: HTMLElement;
+  private readonly countdownText: HTMLElement;
 
   constructor(root: HTMLElement, opts: BubblesChromeOptions) {
     clear(root);
     const bar = el('div', 'shell-top-bar');
-    const backBtn = el('button', 'shell-pill', '⬅️');
+    const backBtn = el('button', 'shell-pill');
+    iconLabel(backBtn, 'ui-back', '');
     backBtn.dataset.testid = 'hud-back';
     backBtn.addEventListener('click', opts.onBack);
     bar.appendChild(backBtn);
     this.countdown = el('span', 'shell-countdown');
+    this.countdownText = iconLabel(this.countdown, 'hud-time', '');
     this.countdown.dataset.testid = 'bubbles-countdown';
     if (opts.showTime !== false) bar.appendChild(this.countdown);
     root.appendChild(bar);
@@ -262,7 +287,7 @@ export class BubblesHud {
   }
 
   update(values: Pick<BubblesChromeOptions, 'balanceSec' | 'low'>): void {
-    setText(this.countdown, `⏳ ${formatClock(values.balanceSec)}`);
+    setText(this.countdownText, formatClock(values.balanceSec));
     this.countdown.classList.toggle('low', values.low);
   }
 }
@@ -273,9 +298,11 @@ export function renderBubblesEndScreen(root: HTMLElement, onRestaurant: () => vo
   screen.appendChild(el('h1', 'shell-title', t.endTitle));
   screen.appendChild(el('p', 'shell-title', t.endMessage));
   const row = el('div', 'shell-row');
-  const toRestaurant = el('button', 'shell-btn', `🍽️ ${t.goToRestaurant}`);
+  const toRestaurant = el('button', 'shell-btn');
+  iconLabel(toRestaurant, 'hud-restaurant', t.goToRestaurant);
   toRestaurant.addEventListener('click', onRestaurant);
-  const toHome = el('button', 'shell-btn', `🏠 ${t.goHome}`);
+  const toHome = el('button', 'shell-btn');
+  iconLabel(toHome, 'hud-home', t.goHome);
   toHome.addEventListener('click', onHome);
   row.appendChild(toRestaurant);
   row.appendChild(toHome);

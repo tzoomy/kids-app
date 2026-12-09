@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The parent button is a plain tap into the multiplication gate (docs/specs/parent-gate.md).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderHomeChrome, renderMapChrome } from '../../src/ui/hud';
+import { renderHomeChrome } from '../../src/ui/hud';
 import { renderProfileSelect, type ProfileSelectEntry } from '../../src/ui/profileSelect';
 vi.mock('../../src/pwa', () => ({ applyPwaUpdate: vi.fn(), pwaNeedsRefresh: () => false }));
 import { renderParentGate } from '../../src/ui/parent';
@@ -15,15 +15,10 @@ const ENTRIES: ProfileSelectEntry[] = [
   },
 ];
 
-/** Renders one of the three screens that show the parent button, with `onParent` wired. */
+/** Renders one of the two screens that show the parent button (the games room and every game have none), with `onParent` wired. */
 const SCREENS: Record<string, (root: HTMLElement, onParent: () => void) => void> = {
   'profile select': (root, onParent) => renderProfileSelect(root, ENTRIES, vi.fn(), onParent),
   'workshop home top bar': (root, onParent) => renderHomeChrome(root, { balanceSec: 0, onParent }),
-  'games-room HUD': (root, onParent) => {
-    const canvas = document.createElement('canvas');
-    document.body.appendChild(canvas);
-    renderMapChrome(root, { title: 'map', balanceSec: 0, onParent, pins: [], canvas, gameWidth: 1280, gameHeight: 800 });
-  },
 };
 
 function firePointer(target: EventTarget, type: string): void {

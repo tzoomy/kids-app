@@ -128,11 +128,20 @@ export const ROBOT_DRAW = { w: 140 * 0.55, h: 180 * 0.55 } as const;
 /** Gap, board px, kept between Play and the tray / Bip. */
 const PLAY_GAP = 10;
 
+/** Overlap area of a box centred on (x, y) with `b`, board px squared. */
+function overlapArea(x: number, y: number, w: number, h: number, b: Box): number {
+  const ox = Math.min(x + w / 2, b.x1) - Math.max(x - w / 2, b.x0);
+  const oy = Math.min(y + h / 2, b.y1) - Math.max(y - h / 2, b.y0);
+  return ox > 0 && oy > 0 ? ox * oy : 0;
+}
+
 /**
  * Live Play placement: at least `PLAY_MIN_CSS` tall, width from the pill's aspect, bottom pinned to
  * the board edge, centred in the tray–Bip gap when the grown plaque would overlap either.
+ * `avoid` (the level's sleeper, board px): when Play would cover it, Play takes the spot with the least overlap among the gap's two
+ * ends and the strip left of the tray; a spot that clears it wins, and with no overlap Play stays where it is.
  */
-export function playButtonPlacement(cssPerWorld: number): ButtonSpot {
+export function playButtonPlacement(cssPerWorld: number, avoid?: Box | null): ButtonSpot {
   const s = Number.isFinite(cssPerWorld) && cssPerWorld > 0 ? cssPerWorld : 1;
   const h = Math.max(PLAY_BUTTON.h, PLAY_MIN_CSS / s);
   const w = h * PLAY_ART_ASPECT;
@@ -141,7 +150,18 @@ export function playButtonPlacement(cssPerWorld: number): ButtonSpot {
   const maxX = ROBOT_POS.x - ROBOT_DRAW.w / 2 - PLAY_GAP - w / 2;
   const x = minX <= maxX ? Math.min(maxX, Math.max(minX, PLAY_BUTTON.x)) : (TRAY_PANEL.x1 + ROBOT_POS.x - ROBOT_DRAW.w / 2) / 2;
   const at = clampCenteredBox(x, y, w, h);
-  return { x: at.x, y: at.y, w, h };
+  if (!avoid || overlapArea(at.x, at.y, w, h, avoid) === 0) return { x: at.x, y: at.y, w, h };
+  const candidates = [...(minX <= maxX ? [minX, maxX] : []), TRAY_PANEL.x0 - PLAY_GAP - w / 2].map((cx) => clampCenteredBox(cx, y, w, h));
+  let best = at;
+  let bestArea = overlapArea(at.x, at.y, w, h, avoid);
+  for (const c of candidates) {
+    const area = overlapArea(c.x, c.y, w, h, avoid);
+    if (area < bestArea) {
+      best = c;
+      bestArea = area;
+    }
+  }
+  return { x: best.x, y: best.y, w, h };
 }
 
 /** The keep-out that covers every live Bip hit (the 48 CSS px floor or the art, whichever is larger, at every supported scale), already inside `BIP_HIT_BOUNDS`. */

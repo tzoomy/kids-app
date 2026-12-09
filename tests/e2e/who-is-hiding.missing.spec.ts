@@ -45,10 +45,10 @@ test.describe("who's hiding: age-5 who is missing", () => {
     await waitForSpokenLine(page, (l) => l.lineId === `hiding.missing.ask.${info!.language}`, 15_000);
     await waitForSpokenLine(page, (l) => l.lineId === 'hiding.missing.intro.fr', 5000);
 
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
     const c = info.choiceCenters[info.correctIndex];
     await clickGame(page, c.x, c.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 10_000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 10_000 });
   });
 
   test('[AC-44] L10: six animals, voice only; a wrong card is a miss, then the runaway earns a star', async ({ page }) => {
@@ -64,13 +64,13 @@ test.describe("who's hiding: age-5 who is missing", () => {
     const w = info.choiceCenters[wrong];
     await clickGame(page, w.x, w.y);
     await expect.poll(async () => (await getRoundInfo(page))?.tries ?? 0, { timeout: 8000 }).toBeGreaterThan(info.tries);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
 
     await page.waitForTimeout(600); // the scene ignores taps for a moment after a miss
     const again = await waitForAnswer(page, 20_000);
     expect(again.targetId).toBe(info.targetId);
     const c = again.choiceCenters[again.correctIndex];
     await clickGame(page, c.x, c.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 10_000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 10_000 });
   });
 });

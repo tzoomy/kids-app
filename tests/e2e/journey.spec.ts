@@ -113,13 +113,13 @@ test.describe('kids-app journey', () => {
     expect(afterTick?.taps).toBe(taps);
     await expect(page.locator('[data-testid="prompt-bubble"]')).toHaveCount(0);
 
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
     const c = info.choiceCenters[info.correctIndex];
     await clickGame(page, c.x, c.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
   });
 
-  test('profile select -> map -> restaurant -> bubbles -> parent gate', async ({ page }) => {
+  test('profile select -> map -> restaurant -> bubbles -> games room has no parent button', async ({ page }) => {
     await page.goto('/?e2e=1&timeEconomy=1');
     await seedTimeEarningEnabled(page, true);
 
@@ -137,8 +137,9 @@ test.describe('kids-app journey', () => {
     await page.waitForFunction(() => (window as unknown as { __testHooks__: { getActiveScenes: () => string[] } }).__testHooks__.getActiveScenes().includes('BubblesScene'));
 
     await goToScreen(page, 'map');
-    await page.locator('[data-testid="parent-gate-btn"]').click();
-    await expect(page.locator('[data-testid="parent-exit-btn"]')).toBeVisible();
+    // The parent button is on the home screen and the profile select only (2026-12-09), never on the games room.
+    await expect(page.locator('[data-testid="mystery-egg-btn"]')).toBeVisible();
+    await expect(page.locator('[data-testid="parent-gate-btn"]')).toHaveCount(0);
   });
 
   test('wrong choices in the restaurant never reduce the leisure balance', async ({ page }) => {
@@ -202,7 +203,7 @@ test.describe('kids-app journey', () => {
     });
     const c = info.choiceCenters[info.correctIndex];
     await clickGame(page, c.x, c.y);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
     expect(await balanceSec(page)).toBeGreaterThanOrEqual(before);
   });
 
@@ -273,12 +274,12 @@ test.describe('kids-app journey', () => {
     const mid = await getRoundInfo(page);
     expect(mid.tries).toBe(0);
     expect(mid.correctIndices).toEqual([b]);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 0/);
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^0/);
     expect(await recordedTrials(page)).toBe(0);
 
     const pointB = await gameClientPoint(page, mid.choiceCenters[b].x, mid.choiceCenters[b].y);
     await page.mouse.click(pointB.cx, pointB.cy);
-    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
+    await expect(page.locator('[data-testid="star-count"]')).toHaveText(/^1/, { timeout: 8000 });
     expect(await recordedTrials(page)).toBe(1);
   });
 

@@ -20,6 +20,18 @@ import { selectAffectedE2e } from '../../scripts/affected-e2e.mjs';
 type World = { id: string; nameHe: string; status: string; earnsLeisure?: boolean; entryGameId?: string };
 const list = (worlds as { worlds: World[] }).worlds;
 
+function webpSize(buf: Buffer): { width: number; height: number } | undefined {
+  if (buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') return undefined;
+  const chunk = buf.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
+  if (chunk === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+  if (chunk === 'VP8L') {
+    const b = buf.readUInt32LE(21);
+    return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 };
+  }
+  return undefined;
+}
+
 describe('Science World map area (separate area: pending Maor decision)', () => {
   beforeAll(() => registerArtManifest(ART_MANIFEST));
   afterAll(() => resetArtRegistry());
@@ -57,6 +69,59 @@ describe('Science World map area (separate area: pending Maor decision)', () => 
       const entry = ART_MANIFEST.find((e) => e.key === `building-${id}`)!;
       expect(fs.existsSync(path.join('public', entry.url)), id).toBe(true);
     }
+  });
+
+  it('the 7 building files are the 600x600 @2x masters (ground line y=524/600 = 262/300), manifest width/height stay 300 logical', () => {
+    for (const id of ['language-house', 'number-garden', 'nature-lab', 'science-world', 'art-studio', 'memory-world', 'leisure-corner']) {
+      const entry = ART_MANIFEST.find((e) => e.key === `building-${id}`)!;
+      expect([entry.width, entry.height], id).toEqual([300, 300]);
+      expect(webpSize(fs.readFileSync(path.join('public', entry.url))), id).toEqual({ width: 600, height: 600 });
+    }
+  });
+
+  it('every picker card key resolves to its style A card art from the manifest (640x800), colouring via picker-card-colouring', () => {
+    const cards: Array<[string, string]> = [
+      ['picker-card-sorting-beds', 'card-sorting-beds'],
+      ['picker-card-balloon-pop', 'card-balloon-pop'],
+      ['picker-card-picnic-train', 'card-picnic-train'],
+      ['picker-card-number-bridge', 'card-number-bridge'],
+      ['picker-card-who-is-hiding', 'card-who-is-hiding'],
+      ['picker-card-seed-to-flower', 'card-seed-to-flower'],
+      ['picker-card-who-lives-here', 'card-who-lives-here'],
+      ['picker-card-shadow-match', 'card-shadow-match'],
+      ['picker-card-potion-lab', 'card-potion-lab'],
+      ['picker-card-sink-or-float', 'card-sink-or-float'],
+      ['picker-card-magic-magnet', 'card-magic-magnet'],
+      ['picker-card-bubbles', 'card-bubbles'],
+      ['picker-card-colouring', 'card-leisure-colouring'],
+    ];
+    for (const [key, file] of cards) {
+      const asset = resolvePickerAsset(key);
+      expect(asset, key).toEqual({ key, kind: 'manifest', url: `art/ui/picker/${file}.webp` });
+      const entry = ART_MANIFEST.find((e) => e.key === key)!;
+      expect([entry.width, entry.height], key).toEqual([640, 800]);
+      expect(webpSize(fs.readFileSync(path.join('public', entry.url))), key).toEqual({ width: 640, height: 800 });
+    }
+  });
+
+  it('registers the locked-building padlock overlay (72x96 RGBA file, drawn at 36x48)', () => {
+    const rows = ART_MANIFEST.filter((e) => e.key === 'lock-overlay');
+    expect(rows).toEqual([{ key: 'lock-overlay', url: 'art/scenes/games-room/lock-overlay.webp', width: 72, height: 96 }]);
+    expect(webpSize(fs.readFileSync(path.join('public', rows[0].url)))).toEqual({ width: 72, height: 96 });
+  });
+
+  it('every world has its own padlock offset (mid-facade on the door), and the source falls back to (0, +14)', () => {
+    const source = fs.readFileSync('src/assets/vectorArt.ts', 'utf8');
+    const block = source.slice(source.indexOf('export const LOCK_OVERLAY_OFFSETS'));
+    const table = block.slice(0, block.indexOf('};'));
+    const offsets = new Map(
+      [...table.matchAll(/'([a-z-]+)': \{ x: (-?\d+), y: (-?\d+) \}/g)].map((m) => [m[1], { x: Number(m[2]), y: Number(m[3]) }]),
+    );
+    for (const w of list) expect(offsets.has(w.id), w.id).toBe(true);
+    expect(offsets.size).toBe(list.length);
+    // Every lock sits lower than the old (0, +14), on the door rather than up by the eaves.
+    for (const [id, o] of offsets) expect(o.y, id).toBeGreaterThan(14);
+    expect(source).toContain('const LOCK_OVERLAY_FALLBACK = { x: 0, y: 14 };');
   });
 
   it('the world has potion-lab, then sink-or-float, then magic-magnet stations (registry + content world), with Hebrew labels and resolvable assets', () => {

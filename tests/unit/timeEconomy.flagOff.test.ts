@@ -137,6 +137,7 @@ describe('time economy build flag off', () => {
     renderProfileSelect(root, entries, vi.fn(), vi.fn());
     expect(root.querySelector('[data-testid="profile-p1"]')).not.toBeNull();
     expect(root.textContent).not.toContain('⏳');
+    expect(root.querySelector('img[src*="hud-time"]')).toBeNull();
     // main.ts must keep deriving showTime from the gate.
     expect(fs.readFileSync(path.join(ROOT, 'src/main.ts'), 'utf8')).toContain('showTime: isTimeEarningEnabled(state.settings)');
   });

@@ -111,10 +111,14 @@ export class WorkshopFinishedScene extends Phaser.Scene {
     this.playBtn.container.setPosition(640, play.y);
   }
 
-  /** Play again from the first level; the resume point stays past the last level (a replay once finished changes nothing). */
+  /**
+   * Play again: the level just finished (the last one), not level 1. The resume point stays past the last level (finished: a replay
+   * changes nothing, `advanceAfterWin`), and the replayed level's Continue goes to the home hub, like every level's Continue.
+   */
   private replay(): void {
-    const first = availableWorkshopLevels()[0];
-    const scene = first === undefined ? undefined : workshopLevelScenes()[first];
+    const available = availableWorkshopLevels();
+    const last = available[available.length - 1];
+    const scene = last === undefined ? undefined : workshopLevelScenes()[last];
     if (!scene) return;
     this.context.sfx.tap();
     this.context.audio.stopAll();
