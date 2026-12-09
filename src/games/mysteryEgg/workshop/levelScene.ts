@@ -86,6 +86,32 @@ export function partViewArtIds(def: LevelDef): string[] {
   return [...new Set(partViewParts(def).map((p) => `ws-${p.kind}`))].filter((id) => id in manifest);
 }
 
+/**
+ * Part kinds pinned on a hinge: the view draws the `ws-<kind>` manifest anchor (the art's pivot mark: the seesaw's knob, the lever's pin, the
+ * catapult's ring) on the hinge's world point (the part's `params.pivot`, carried by the body), not on the body's centre of mass: the cup,
+ * the counterweight and unequal arms shift the centre of mass off the pivot. A kind not listed keeps the old rule (anchor on the centre of mass).
+ * A new hinged kind with art needs a row here and a manifest anchor on its pivot mark.
+ */
+export const PIVOT_ART_KINDS: ReadonlySet<string> = new Set(['seesaw', 'lever', 'catapult']);
+
+/** The hinge point of a pivot-anchored part in its body's own frame (un-rotated, from the body's centre of mass); {0,0} for every other part. */
+export function viewPin(part: { kind: string; params: unknown }, body: { position: Point; angle: number }): Point {
+  const pivot = (part.params as { pivot?: Point }).pivot;
+  if (!PIVOT_ART_KINDS.has(part.kind) || !pivot) return { x: 0, y: 0 };
+  const dx = pivot.x - body.position.x;
+  const dy = pivot.y - body.position.y;
+  const c = Math.cos(-body.angle);
+  const s = Math.sin(-body.angle);
+  return { x: dx * c - dy * s, y: dx * s + dy * c };
+}
+
+/** Where the art's anchor is drawn for a body at `pos` turned by `angle`: the pin carried with the body (the pin is {0,0} for an unpinned part: the centre of mass). */
+export function viewPoint(pin: Point, pos: Point, angle: number): Point {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return { x: pos.x + pin.x * c - pin.y * s, y: pos.y + pin.x * s + pin.y * c };
+}
+
 /** The art of a rope cord (a 10x64 twisted-rope tile, stretched along the cord); the pulley wheel reuses the library prop. */
 export const CORD_ART = 'ws-rope';
 export const PULLEY_ART = 'prop-pulley';

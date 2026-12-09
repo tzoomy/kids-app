@@ -11,7 +11,7 @@ import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/wo
 import type { PartKind } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { allAssetsManifest } from '../../src/games/mysteryEgg/assets';
-import { linkArtIds, linkSegments, linkSpecs, partViewArtIds } from '../../src/games/mysteryEgg/workshop/levelScene';
+import { linkArtIds, linkSegments, linkSpecs, partViewArtIds, PIVOT_ART_KINDS, viewPin, viewPoint } from '../../src/games/mysteryEgg/workshop/levelScene';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { atwood } from '../../src/games/mysteryEgg/workshop/parts/pulley';
 import { trayPegBox } from '../../src/games/mysteryEgg/workshop/parts/tippingTray';
@@ -665,5 +665,34 @@ describe('generic part view: which kinds have bodies, and their art keys', () =>
     const [lone] = linkSpecs(bare);
     expect(lone.kind === 'pulley' && lone.plan.wheel).toEqual({ x: 515, y: 120 });
     expect(linkSpecs(mkDef({ build: [floor, part('pulley', 'lift', { bucket: 'nope' })] }))).toEqual([]);
+  });
+
+  it('[AC-30] a hinged part is drawn on its pivot: the catapult ring (both arm sets), an unequal-arm seesaw knob and the lever pin (the manifest anchors) sit within 2 px of the hinge, at rest and turned; the old centre-of-mass anchoring was far off', () => {
+    const pivot = { x: 400, y: 640 };
+    const dist = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
+    const manifest = allAssetsManifest();
+    const cases: Array<[string, string, Record<string, unknown>]> = [
+      ['catapult 130/230', 'catapult', { pivot, armLeft: 130, armRight: 230 }],
+      ['catapult 170/210', 'catapult', { pivot, armLeft: 170, armRight: 210 }],
+      ['seesaw 120/200', 'seesaw', { pivot, armLeft: 120, armRight: 200, thickness: 16, ledgeTop: 660 }],
+      ['seesaw 160/160', 'seesaw', { pivot, armLeft: 160, armRight: 160, thickness: 16, ledgeTop: 660 }],
+      ['lever', 'lever', { pivot, cord: cordOf }],
+    ];
+    for (const [name, kind, params] of cases) {
+      const w = new WorkshopWorld(Matter, mkDef({ build: [floor, part(kind as PartKind, 'p', params)] }), {});
+      const body = w.handle('p').bodies[kind];
+      expect(PIVOT_ART_KINDS.has(kind), name).toBe(true);
+      const pin = viewPin({ kind, params }, body);
+      // The art's anchor (the ring / the knob, art `ws-${kind}`) lands on the pivot at rest ...
+      expect(dist(viewPoint(pin, body.position, body.angle), pivot), `${name} rest`).toBeLessThan(2);
+      expect(manifest[`ws-${kind}`].anchor ?? null, `${name} anchor is in the manifest`).not.toBeNull();
+      // ... and when the body turns about the pivot; the old rule (anchor on the centre of mass) misses by the centre-of-mass offset.
+      Matter.Body.rotate(body, 0.35, pivot);
+      expect(dist(viewPoint(pin, body.position, body.angle), pivot), `${name} turned`).toBeLessThan(2);
+      if (name !== 'seesaw 160/160') expect(dist(body.position, pivot), `${name} old rule`).toBeGreaterThan(5);
+      w.destroy();
+    }
+    // An unhinged part keeps the centre of mass.
+    expect(viewPin({ kind: 'book', params: { x: 900, y: 662 } }, { position: { x: 900, y: 662 }, angle: 0.4 })).toEqual({ x: 0, y: 0 });
   });
 });

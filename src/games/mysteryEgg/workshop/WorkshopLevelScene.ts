@@ -25,7 +25,7 @@ import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import type { Box } from './hud';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperBox, sleeperPose, trayViewsOf, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
+import { boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperBox, sleeperPose, trayViewsOf, viewPin, viewPoint, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -52,6 +52,8 @@ interface PartBodyView {
   body: string;
   view: Phaser.GameObjects.Container;
   rest: { x: number; y: number; angle: number };
+  /** The hinge point in the body's frame (viewPin): the art's anchor is drawn on it; {0,0} (the centre of mass) for an unhinged part. */
+  pin: Point;
 }
 
 /** A rope's cord, or a pulley's wheel and two cords: drawn from the part's live cord segments (rope / pulley have no body). */
@@ -273,7 +275,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   /**
    * The generic part views: every body of every unsocketed part the scene does not draw
    * itself (STATIC_VIEW_KINDS; kid parts are the tray views) gets art `ws-<kind>` when the manifest has it, else a rounded placeholder
-   * card the size of the body. A `params.flip === true` mirrors the art. The art's manifest `anchor` (display px, default the image centre) is the point drawn on the body's centre of mass. The rest poses come from a throwaway world
+   * card the size of the body. A `params.flip === true` mirrors the art. The art's manifest `anchor` (display px, default the image centre) is the point drawn on the body's centre of mass, or on the hinge for a PIVOT_ART_KINDS part (seesaw, catapult: the anchor is the knob / ring). The rest poses come from a throwaway world
    * built with an empty placement (the run's world builds the same unsocketed bodies); syncViews then follows the bodies.
    */
   private makePartBodyViews(): PartBodyView[] {
@@ -288,7 +290,7 @@ export class WorkshopLevelScene extends WorkshopScene {
         let view: Phaser.GameObjects.Container;
         if (art in manifest) {
           view = eggArt(this, art, 0, 0).setScale((part.params as { flip?: unknown }).flip === true ? -1 : 1, 1);
-          // The manifest `anchor` is the art's point that sits on the body's centre of mass (default: the image centre).
+          // The manifest `anchor` is the art's point that sits on the view's point (the hinge for PIVOT_ART_KINDS, else the centre of mass; default: the image centre).
           const { w: aw, h: ah } = displaySize(art);
           const [ax, ay] = anchorOf(manifest[art]);
           for (const child of view.list) (child as Phaser.GameObjects.Image).setPosition(aw / 2 - ax, ah / 2 - ay);
@@ -301,8 +303,10 @@ export class WorkshopLevelScene extends WorkshopScene {
           g.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 8);
           view = this.add.container(0, 0, [g]);
         }
-        view.setPosition(rest.x, rest.y).setRotation(rest.angle).setDepth(8);
-        return { partId: part.id, body: name, view, rest };
+        const pin = viewPin(part, body);
+        const at = viewPoint(pin, rest, rest.angle);
+        view.setPosition(at.x, at.y).setRotation(rest.angle).setDepth(8);
+        return { partId: part.id, body: name, view, rest, pin };
       }));
     } finally {
       w.destroy();
@@ -405,7 +409,10 @@ export class WorkshopLevelScene extends WorkshopScene {
   protected restViews(): void {
     const { x, y } = this.startPos();
     this.ballView.setPosition(x, y).setRotation(0).setVisible(true);
-    for (const p of this.partBodyViews) p.view.setPosition(p.rest.x, p.rest.y).setRotation(p.rest.angle);
+    for (const p of this.partBodyViews) {
+      const at = viewPoint(p.pin, p.rest, p.rest.angle);
+      p.view.setPosition(at.x, at.y).setRotation(p.rest.angle);
+    }
     for (const l of this.linkViews) this.poseCords(l, l.rest);
     this.bellView?.setAngle(0);
     if (this.phase !== 'success') this.setSleeper('asleep');
@@ -421,7 +428,9 @@ export class WorkshopLevelScene extends WorkshopScene {
     if (ball) this.ballView.setPosition(ball.position.x, ball.position.y).setRotation(ball.angle);
     for (const p of this.partBodyViews) {
       const body = w.handle(p.partId).bodies[p.body];
-      if (body) p.view.setPosition(body.position.x, body.position.y).setRotation(body.angle);
+      if (!body) continue;
+      const at = viewPoint(p.pin, body.position, body.angle);
+      p.view.setPosition(at.x, at.y).setRotation(body.angle);
     }
     for (const l of this.linkViews) this.poseCords(l, linkSegments(w, l.spec));
   }
