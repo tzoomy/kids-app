@@ -1,5 +1,9 @@
 import { el, formatClock, clear } from './dom';
 import heStrings from '../content/i18n/he.json';
+import { BUTTON, uiButtonUrl } from '../games/mysteryEgg/buttonArt';
+
+/** Side of the island's home button, CSS px: the owner's 64 px minimum tap target (the same as `.shell-pill`). */
+const HOME_ART_CSS = 64;
 
 export interface MapPin {
   id: string;
@@ -15,13 +19,13 @@ export interface MapChromeOptions {
   balanceSec: number;
   /** False while time earning is paused: no balance chip. Defaults to true. */
   showTime?: boolean;
-  /** A tap on the parent button: opens the multiplication gate (docs/specs/parent-gate.md). */
-  onParent: () => void;
+  /** Ignored: the parent button lives on the home screen only (docs/specs/home-workshop.md AC-08), never on the games room. */
+  onParent?: () => void;
   /** Omitted in the games room: the pill is not drawn. */
   onSwitchProfile?: () => void;
   /** Opens the Wardrobe (docs/specs/wardrobe.md). The button is hidden when it is not given. */
   onWardrobe?: () => void;
-  /** Opens the Mystery Egg prototype (docs/specs/mystery-egg.md): one big egg button, picture only. Hidden when not given. */
+  /** The games room's one way home: the round house button (the shared `BUTTON.home` art) at the start of the top bar, back to the workshop. Hidden when not given. */
   onMysteryEgg?: () => void;
   pins: MapPin[];
   canvas: HTMLCanvasElement;
@@ -32,10 +36,22 @@ export interface MapChromeOptions {
 export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void {
   clear(root);
   const bar = el('div', 'shell-top-bar');
-  const parentBtn = el('button', 'shell-pill', `🔒 ${heStrings.parentArea}`);
-  parentBtn.dataset.testid = 'parent-gate-btn';
-  parentBtn.addEventListener('click', opts.onParent);
-  bar.appendChild(parentBtn);
+  if (opts.onMysteryEgg) {
+    // Where the parent button used to be, at the bar's edge: the same round pink house art as the Workshop's and the end screen's home
+    // button (`BUTTON.home`, art/ui/ui-home.webp), not an emoji. The test id stays `mystery-egg-btn` (a spec handle).
+    const homeBtn = el('button');
+    homeBtn.dataset.testid = 'mystery-egg-btn';
+    homeBtn.setAttribute('aria-label', heStrings.mysteryEgg.backToWorkshop);
+    Object.assign(homeBtn.style, { width: `${HOME_ART_CSS}px`, height: `${HOME_ART_CSS}px`, padding: '0', border: '0', background: 'none', cursor: 'pointer', flex: 'none' });
+    const face = el('img');
+    face.src = uiButtonUrl(BUTTON.home.id, import.meta.env.BASE_URL);
+    face.alt = '';
+    face.draggable = false;
+    Object.assign(face.style, { width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
+    homeBtn.appendChild(face);
+    homeBtn.addEventListener('click', opts.onMysteryEgg);
+    bar.appendChild(homeBtn);
+  }
   bar.appendChild(el('span', 'shell-map-title', opts.title));
   const right = el('div', 'shell-row');
   right.style.gap = '1vmin';
@@ -56,13 +72,6 @@ export function renderMapChrome(root: HTMLElement, opts: MapChromeOptions): void
   if (opts.showTime !== false) right.appendChild(balance);
   bar.appendChild(right);
   root.appendChild(bar);
-  if (opts.onMysteryEgg) {
-    const eggBtn = el('button', 'shell-egg-btn', '🥚');
-    eggBtn.dataset.testid = 'mystery-egg-btn';
-    eggBtn.setAttribute('aria-label', heStrings.mysteryEgg.backToWorkshop);
-    eggBtn.addEventListener('click', opts.onMysteryEgg);
-    root.appendChild(eggBtn);
-  }
   renderMapPins(root, opts);
 }
 
