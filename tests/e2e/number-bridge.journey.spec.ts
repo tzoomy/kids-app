@@ -15,10 +15,10 @@ import {
   waitForNumberBridgeReady,
   waitForScene,
   type NumberBridgeInfo,
+  minTapPx,
 } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
-const MIN_HIT_PX = 64;
 
 /** @single-orientation tests run in the landscape project only (docs/PROCESS.md section 4). */
 function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
@@ -68,8 +68,8 @@ async function waitForBuildingStable(page: Page, worldId: string): Promise<void>
 }
 
 function expectInsideMinTap(rect: { x: number; y: number; width: number; height: number }, vp: { width: number; height: number }): void {
-  expect(rect.width).toBeGreaterThanOrEqual(MIN_HIT_PX);
-  expect(rect.height).toBeGreaterThanOrEqual(MIN_HIT_PX);
+  expect(rect.width).toBeGreaterThanOrEqual(minTapPx());
+  expect(rect.height).toBeGreaterThanOrEqual(minTapPx());
   expect(rect.x).toBeGreaterThanOrEqual(0);
   expect(rect.y).toBeGreaterThanOrEqual(0);
   expect(rect.x + rect.width).toBeLessThanOrEqual(vp.width + 0.5);

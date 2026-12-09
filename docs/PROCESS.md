@@ -88,7 +88,7 @@ Default split of verification:
 | Verified by | Use for |
 |---|---|
 | `unit` | Adaptive rules, start levels, leisure accrual and no penalty, content and language selection |
-| `e2e` | Map entry, correct and wrong feedback, exit, voice (speech spy), a smoke test at both viewports, offline, the parent gate |
+| `e2e` | Map entry, correct and wrong feedback, exit, voice (speech spy), a smoke test on the device projects, offline, the parent gate |
 | `e2e+seed` | High levels, plus one real-tap level change at a low level |
 | `device` | Touch, rotation, audible voice, visuals (Maor's tablet check, §7) |
 
@@ -100,7 +100,7 @@ Default split of verification:
 - `__testHooks__.goToScreen` is not allowed in journey or AC tests. Screenshot and preview scripts may use it. Existing `goToScreen` tests are legacy: a PR that touches a game replaces that game's ones with map-entry journeys.
 - **Parent-gate** tests run without `?e2e=1`, because `?e2e=1` bypasses the gate.
 - **Voice:** assert through a speech spy that the correct line id and language were requested. Whether it is audible is checked on the device.
-- **Orientation:** the game must be playable in both Playwright projects (`landscape-1280x800`, `portrait-800x1280`). Orientation-independent criteria may run in one project only; tag the title `@single-orientation`. Mid-game rotation is a device check.
+- **Devices:** the main Playwright project is `landscape-1280x800`. `fold-inner-832` (832x750), `fold-inner-1024` (1024x923) and `fold-cover-landscape` (915x412) run the layout/smoke tests selected in `playwright.config.ts`; `fold-cover-portrait` (412x915) checks the rotate cover, as the game is landscape only. A new layout or smoke test goes into an existing spec with a title the Fold filter matches. Tag a test `@single-orientation` (and skip it outside `landscape-1280x800`) when it does not depend on the screen. Mid-game rotation is a device check.
 - Implementers add `data-testid`s and hooks the tests need and never remove ones that tests rely on.
 
 ## 5. Ready-for-merge gate
@@ -128,7 +128,7 @@ CI (`.github/workflows/ci.yml`) runs only what the change affects. PRs that touc
   - the parent screen (`src/ui/parent.ts`) maps to every e2e spec that reaches it: specs that use its test ids, the gate title/question copy, or the `parentGate` helper (including `parent-gate.spec.ts`, `home-workshop.parent.spec.ts`, `credits.spec.ts`, and journey/platform tests that open the gate), plus `time-economy-flag.spec.ts`.
   - A unit test (`tests/unit/affectedE2e.test.ts`) fails if a `tests/e2e/*.spec.ts` is not reachable from the map, so add every new spec to `WORLD_PATHS` / `GAME_RULES` (or the named smoke pair, which is no longer a fallback).
   - Try it locally: `node scripts/affected-e2e.mjs --base origin/main`, or `node scripts/affected-e2e.mjs --files src/games/sorting/sortingLogic.ts`.
-- **E2E jobs:** `select` (the selection above) → `e2e-shard` (a 4-way matrix, `npx playwright test <specs> --shard=N/4`, `fail-fast: false`) → `e2e`. The **`e2e` job is the single check to require**: it merges the shards' blob reports, publishes the report and flaky summary, and fails unless every shard passed. When e2e is not needed (draft PR, or no affected specs) it prints "e2e skipped (no affected specs or draft PR)" and is green. A shard that gets no tests from a small selection passes.
+- **E2E jobs:** `select` (the selection above) → `e2e-shard` (a 4-way matrix, `npx playwright test <specs> --project=landscape-1280x800 --shard=N/4`, `fail-fast: false`) and `e2e-fold` (`--project='fold-*'`, the fixed Fold layout/smoke set, run whenever e2e runs) → `e2e`. The **`e2e` job is the single check to require**: it merges the blob reports (Fold included), publishes the report and flaky summary, and fails unless every shard passed. **`e2e-fold` is report-only until the layout lane lands** (`continue-on-error: true`): read its failures, but they do not block. When e2e is not needed (draft PR, or no affected specs) it prints "e2e skipped (no affected specs or draft PR)" and is green. A shard that gets no tests from a small selection passes.
 - **Draft PRs:** only `test-and-build` runs (unit tests, check:ac, build); e2e is skipped. Marking the PR ready for review (`ready_for_review`) triggers the real e2e run.
 - **Retries and failures:** in CI Playwright retries a failed test once (`retries: 1`) and stops after 10 failures (`maxFailures: 10`); locally both are off. A test that fails and then passes on the retry is **flaky**: the run stays green but the test is reported, never hidden.
 - **Reading the results:** open the run's **`e2e`** job. Its summary shows the final counts (passed, failed, flaky, skipped) and a table of flaky tests (`file:line`, project, title), or "No flaky tests"; each flaky test is also a `::warning::` annotation on the run. The merged HTML report (traces of failed tests included) is the **`playwright-report`** artifact (14 days): download it and open `index.html`, or run `npx playwright show-report <folder>`. Each shard also uploads `screenshots-<N>`. Fix or report a flaky test instead of relying on the retry.

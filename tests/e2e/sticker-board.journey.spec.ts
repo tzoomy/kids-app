@@ -1,6 +1,6 @@
 // Real-tap journeys for Sticker Board Pass 1 (docs/specs/sticker-board.md). Hooks only seed or read.
 import { test, expect, type Page } from '@playwright/test';
-import { enterWorldByTap, getActiveScenes, seedLanguageSetting, tapTestId, waitForScene } from './helpers/journey';
+import { enterWorldByTap, getActiveScenes, seedLanguageSetting, tapTestId, waitForScene, minTapPx } from './helpers/journey';
 import type { StickerBoardInfo, StickerBoardSeed } from '../../src/games/stickers/types';
 
 const LANDSCAPE = 'landscape-1280x800';
@@ -296,8 +296,8 @@ test.describe('sticker-board journeys', () => {
     }
     for (const b of now.chromeButtons) {
       if (b.id === 'sticker-board' || b.id.startsWith('sticker-album-')) continue;
-      expect(b.rect.width, b.id).toBeGreaterThanOrEqual(63.5);
-      expect(b.rect.height, b.id).toBeGreaterThanOrEqual(63.5);
+      expect(b.rect.width, b.id).toBeGreaterThanOrEqual(minTapPx() - 0.5);
+      expect(b.rect.height, b.id).toBeGreaterThanOrEqual(minTapPx() - 0.5);
     }
   });
 });

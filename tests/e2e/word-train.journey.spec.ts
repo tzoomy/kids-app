@@ -16,10 +16,10 @@ import {
   waitForScene,
   waitForWordTrainReady,
   type WordTrainInfo,
+  minTapPx,
 } from './helpers/journey';
 
 const LANDSCAPE = 'landscape-1280x800';
-const MIN_HIT_PX = 64;
 
 /** @single-orientation tests run in the landscape project only (docs/PROCESS.md section 4). */
 function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
@@ -241,8 +241,8 @@ test.describe('word train', () => {
     test.setTimeout(60_000);
     const vp = page.viewportSize()!;
     const checkRect = (rect: { x: number; y: number; width: number; height: number }, label: string) => {
-      expect(rect.width, `${label} width`).toBeGreaterThanOrEqual(MIN_HIT_PX);
-      expect(rect.height, `${label} height`).toBeGreaterThanOrEqual(MIN_HIT_PX);
+      expect(rect.width, `${label} width`).toBeGreaterThanOrEqual(minTapPx());
+      expect(rect.height, `${label} height`).toBeGreaterThanOrEqual(minTapPx());
       expect(rect.x, `${label} left`).toBeGreaterThanOrEqual(0);
       expect(rect.y, `${label} top`).toBeGreaterThanOrEqual(0);
       expect(rect.x + rect.width, `${label} right`).toBeLessThanOrEqual(vp.width + 0.5);
@@ -379,15 +379,15 @@ test.describe('word train', () => {
       expect(info.slots.length).toBeLessThanOrEqual(6);
       expect(info.tiles).toHaveLength(info.slots.length + 2);
       for (const slot of info.slots) {
-        expect(slot.rect.width, `L${level} wagon ${slot.index} width`).toBeGreaterThanOrEqual(MIN_HIT_PX);
-        expect(slot.rect.height, `L${level} wagon ${slot.index} height`).toBeGreaterThanOrEqual(MIN_HIT_PX);
+        expect(slot.rect.width, `L${level} wagon ${slot.index} width`).toBeGreaterThanOrEqual(minTapPx());
+        expect(slot.rect.height, `L${level} wagon ${slot.index} height`).toBeGreaterThanOrEqual(minTapPx());
         expect(slot.rect.x).toBeGreaterThanOrEqual(0);
         expect(slot.rect.x + slot.rect.width).toBeLessThanOrEqual(vp.width + 0.5);
       }
       for (const tile of info.tiles) {
         const r = tile.rect;
-        expect(r.width, `L${level} tile ${tile.index}`).toBeGreaterThanOrEqual(MIN_HIT_PX);
-        expect(r.height).toBeGreaterThanOrEqual(MIN_HIT_PX);
+        expect(r.width, `L${level} tile ${tile.index}`).toBeGreaterThanOrEqual(minTapPx());
+        expect(r.height).toBeGreaterThanOrEqual(minTapPx());
         expect(r.x).toBeGreaterThanOrEqual(0);
         expect(r.y).toBeGreaterThanOrEqual(0);
         expect(r.x + r.width).toBeLessThanOrEqual(vp.width + 0.5);
