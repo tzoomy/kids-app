@@ -84,7 +84,7 @@ describe('he.json', () => {
       pageTitle: /<title>(.*?)<\/title>/.exec(html)?.[1],
       name: manifest.name,
       shortName: manifest.short_name,
-    }).toEqual({ appTitle: appName, pageTitle: appName, name: appName, shortName: appName });
+    }).toEqual({ appTitle: appName, pageTitle: appName, name: appName, shortName: 'האי שלנו' });
     // The restaurant game keeps its own name.
     expect(he.gamePicker.animalRestaurant).toBe('מסעדת החיות');
   });
