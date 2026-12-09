@@ -58,6 +58,7 @@ import type { SortingInfo, SortRule } from './types';
 import { homeGameHintRequest } from '../homeGameHint';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
 import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
+import { lineSettled } from '../../core/audio/manager';
 
 export type { SortingInfo, SortingBedInfo, SortingCurrentItem, SortRule, SortAttribute, FlowerColor, FlowerShape, FlowerSize, PageRect } from './types';
 
@@ -308,7 +309,8 @@ export class SortingScene extends Phaser.Scene {
     this.linePlaying = true;
     this.session.reportListening(true);
     const text = line.text || (SORTING_LINE_TEXT[line.lineId] ?? '');
-    const played = this.context.audio.play({ lineId: line.lineId, lang: line.lang, text, afterCurrent: line.afterCurrent });
+    const request = { lineId: line.lineId, lang: line.lang, text, afterCurrent: line.afterCurrent };
+    const played = this.context.audio.play(request);
     const done = () => {
       if (seq === this.speakSeq) {
         this.speaking = false;
@@ -319,7 +321,7 @@ export class SortingScene extends Phaser.Scene {
       if (seq === this.speakSeq) this.linePlaying = false;
       done();
     });
-    return Promise.race([played.then(() => undefined), wait(this, maxMs)]).then(done);
+    return lineSettled(this.context.audio, request, played, () => wait(this, maxMs)).then(done);
   }
 
   private async sayAll(lines: readonly LineRequest[], token: number): Promise<void> {

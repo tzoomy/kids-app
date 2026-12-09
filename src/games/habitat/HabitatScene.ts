@@ -41,6 +41,7 @@ import { homeGameHintRequest } from '../homeGameHint';
 import { FR_ONLY, frenchOnly } from '../natureScience/frLines';
 import { createReplayButton, type ReplayButtonHandle } from '../../ui/gameReplayButton';
 import { canReplay, replaySpot } from '../../ui/gameReplayStyle';
+import { lineSettled } from '../../core/audio/manager';
 
 export type { HabitatInfo, HabitatHomeInfo, HabitatCurrentAnimal } from './types';
 
@@ -302,7 +303,8 @@ export class HabitatScene extends Phaser.Scene {
     this.speaking = true;
     this.linePlaying = true;
     this.session.reportListening(true);
-    const played = this.context.audio.play({ lineId: line.lineId, lang: line.lang, text: line.text, afterCurrent: line.afterCurrent });
+    const request = { lineId: line.lineId, lang: line.lang, text: line.text, afterCurrent: line.afterCurrent };
+    const played = this.context.audio.play(request);
     const done = () => {
       if (seq === this.speakSeq) {
         this.speaking = false;
@@ -313,7 +315,7 @@ export class HabitatScene extends Phaser.Scene {
       if (seq === this.speakSeq) this.linePlaying = false;
       done();
     });
-    return Promise.race([played.then(() => undefined), wait(this, maxMs)]).then(done);
+    return lineSettled(this.context.audio, request, played, () => wait(this, maxMs)).then(done);
   }
 
   private async sayAll(lines: readonly SpeechLine[], token: number): Promise<void> {

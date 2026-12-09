@@ -60,6 +60,11 @@ export class AudioManager {
     for (const l of [...this.lineListeners]) l.onLineEnd(line);
   }
 
+  /** True when a recorded clip exists for the line, so it plays for its real length (device TTS speaks at an unknown pace). */
+  hasClip(lineId: string): boolean {
+    return this.providers.some((p) => p.has?.(lineId) === true);
+  }
+
   warmup(): void {
     for (const p of this.providers) p.warmup();
   }
@@ -124,4 +129,13 @@ export class AudioManager {
       if (this.activeLine === request) this.endActiveLine();
     }
   }
+}
+
+/**
+ * What a scene awaits after audio.play(): a recorded clip is awaited until it ENDS (a cap would let the next line cut it mid-sentence),
+ * and `cap()` (the scene's timed wait) only bounds the device-TTS fallback, whose length is unknown.
+ */
+export function lineSettled(audio: AudioManager, request: SpeechRequest, played: Promise<boolean>, cap: () => Promise<void>): Promise<void> {
+  const ended = played.then(() => undefined);
+  return audio.hasClip(request.lineId) ? ended : Promise.race([ended, cap()]);
 }
