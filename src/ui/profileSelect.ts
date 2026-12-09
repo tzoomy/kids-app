@@ -1,5 +1,4 @@
-import { el } from './dom';
-import { formatClock } from './dom';
+import { el, formatClock, iconLabel } from './dom';
 import type { ProfileSettings, ProfileState } from '../core/storage/schema';
 import heStrings from '../content/i18n/he.json';
 
@@ -10,10 +9,8 @@ export interface ProfileSelectEntry {
   showTime?: boolean;
 }
 
-const AVATAR_EMOJI: Record<string, string> = {
-  bunny: '🦄',
-  butterfly: '🦋',
-};
+/** Avatars with image-model art at `art/ui/avatar-<id>.webp` (280 px files, shown at up to 140 CSS px); any other id keeps the star. */
+const AVATAR_ART: ReadonlySet<string> = new Set(['bunny', 'butterfly']);
 
 export function renderProfileSelect(
   root: HTMLElement,
@@ -30,18 +27,33 @@ export function renderProfileSelect(
   for (const { profile, state, showTime } of entries) {
     const btn = el('button', 'shell-btn shell-profile-btn');
     btn.dataset.testid = `profile-${profile.id}`;
-    const avatar = el('div', 'shell-avatar', AVATAR_EMOJI[profile.avatar] ?? '⭐');
-    avatar.style.fontSize = 'clamp(40px, 10vmin, 90px)';
+    const avatar = el('div', 'shell-avatar');
     avatar.style.background = '#fff';
+    if (AVATAR_ART.has(profile.avatar)) {
+      const face = el('img');
+      face.src = `${import.meta.env.BASE_URL}art/ui/avatar-${profile.avatar}.webp`;
+      face.alt = '';
+      face.draggable = false;
+      Object.assign(face.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block', pointerEvents: 'none' });
+      avatar.appendChild(face);
+    } else {
+      avatar.textContent = '⭐';
+      avatar.style.fontSize = 'clamp(40px, 10vmin, 90px)';
+    }
     btn.appendChild(avatar);
     btn.appendChild(el('span', undefined, profile.name));
-    if (showTime !== false) btn.appendChild(el('span', undefined, `⏳ ${formatClock(state.balanceSec)}`));
+    if (showTime !== false) {
+      const balance = el('span');
+      iconLabel(balance, 'hud-time', formatClock(state.balanceSec));
+      btn.appendChild(balance);
+    }
     btn.addEventListener('click', () => onPick(profile.id));
     row.appendChild(btn);
   }
   screen.appendChild(row);
 
-  const parentBtn = el('button', 'shell-pill', `🔒 ${heStrings.parentArea}`);
+  const parentBtn = el('button', 'shell-pill');
+  iconLabel(parentBtn, 'hud-parent', heStrings.parentArea);
   parentBtn.dataset.testid = 'parent-gate-btn';
   parentBtn.style.position = 'absolute';
   parentBtn.style.insetInlineStart = 'max(2vmin, env(safe-area-inset-left))';

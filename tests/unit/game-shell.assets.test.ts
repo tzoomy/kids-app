@@ -18,7 +18,7 @@ import {
   spriteSpec,
 } from '../../src/games/mysteryEgg/assets';
 
-/** Gemini's 37 ids, pinned here (the contract: a spec change is needed to add one). */
+/** The 42 ids (Gemini's 37 plus the 5 nest `piece-*` ids, spec change 2026-12-09), pinned here (a spec change is needed to add one). */
 const SHELL_IDS = [
   'shell-intro-1', 'shell-intro-2', 'shell-intro-3', 'shell-intro-4', 'shell-ws-1', 'shell-ws-2',
   'map-bg', 'map-nest-home',
@@ -26,6 +26,7 @@ const SHELL_IDS = [
   'map-world-detective-open', 'map-world-detective-closed', 'map-world-jungle-open', 'map-world-jungle-closed',
   'map-world-garden-open', 'map-world-garden-closed',
   'map-bunny-idle', 'map-bunny-walk', 'map-robot-idle', 'map-robot-walk', 'map-capybara-idle', 'map-capybara-walk', 'map-frog-idle', 'map-frog-walk',
+  'piece-feather', 'piece-knit-square', 'piece-pebble', 'piece-leaf', 'piece-flower',
   'vo-shell-intro-1-hero', 'vo-shell-intro-1-narr', 'vo-shell-intro-2-hero', 'vo-shell-intro-2-robot',
   'vo-shell-intro-3-hero', 'vo-shell-intro-3-robot', 'vo-shell-intro-4-hero', 'vo-shell-intro-4-narr',
   'vo-shell-ws-1-hero', 'vo-shell-ws-1-narr', 'vo-shell-ws-2-robot',
@@ -34,12 +35,12 @@ const SHELL_IDS = [
 const publicDir = path.resolve(__dirname, '..', '..', 'public');
 
 describe('game-shell asset manifest', () => {
-  it('[AC-17] gameShellAssets.json has exactly Gemini\'s 37 ids and parses; the combined manifest has the 41 prototype ids plus them (78)', () => {
-    expect(SHELL_IDS).toHaveLength(37);
+  it('[AC-17] gameShellAssets.json has exactly the 42 shell ids (Gemini\'s 37 plus the 5 nest pieces) and parses; the combined manifest has the 41 prototype ids plus them (83)', () => {
+    expect(SHELL_IDS).toHaveLength(42);
     expect([...GAME_SHELL_ASSET_IDS].sort()).toEqual([...SHELL_IDS].sort());
     expect(Object.keys(parseGameShellManifest(rawShell)).sort()).toEqual([...SHELL_IDS].sort());
-    expect(Object.keys(mysteryEggManifest())).toHaveLength(78);
-    expect([...MYSTERY_EGG_ASSET_IDS]).toHaveLength(78);
+    expect(Object.keys(mysteryEggManifest())).toHaveLength(83);
+    expect([...MYSTERY_EGG_ASSET_IDS]).toHaveLength(83);
     // mysteryEggAssets.json is untouched by the shell: no shell id lives in it.
     for (const id of SHELL_IDS) expect(Object.keys(rawProto), id).not.toContain(id);
     expect(Object.keys(parseAssetManifest(rawProto))).toHaveLength(41);

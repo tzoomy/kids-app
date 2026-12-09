@@ -47,18 +47,18 @@ body {
   inset: 0;
 }
 
-/* The game is landscape-only: held upright, a cover asks to turn the tablet (a glyph, no words to read). */
+/* The game is landscape-only: held upright, a cover asks to turn the tablet (a picture, no words to read). */
 @media (orientation: portrait) {
   body::after {
-    content: '\1F504';
+    content: '';
     position: fixed;
     inset: 0;
     z-index: 2147483000;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 40vmin;
-    background: #fde9d9;
+    font-size: 0; /* the art is the background, not a glyph */
+    background: #fde9d9 url('/art/ui/rotate-device.webp') center / min(60vmin, 320px) no-repeat;
   }
 }
 
@@ -150,6 +150,22 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* A label with an HUD icon (dom.ts iconLabel): the 40 CSS px clay icon, then the text. */
+.shell-icon-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.shell-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: block;
+  pointer-events: none;
 }
 
 .shell-pill {
