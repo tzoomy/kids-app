@@ -419,8 +419,8 @@ export const ANIMAL_KINDS = Object.keys(ANIMAL_BODY_COLORS);
 
 /** Distinct building / landmark per world, same outline style. */
 export function drawWorldBuilding(scene: Phaser.Scene, worldId: string, locked: boolean, size = 200): Phaser.GameObjects.Container {
-  // Registered building art (open and locked buildings; a locked building gets the padlock overlay on top). The 300x300 art has its ground line at
-  // y = 262, so its origin is the bottom of the house: the ground sits at the bottom of the size x size box.
+  // Registered building art (open and locked buildings; a locked building gets the padlock overlay on top). The 600x600 (@2x) art has its ground line at
+  // y = 524/600 (262/300), so its origin is the bottom of the house: the ground sits at the bottom of the size x size box.
   const artKey = buildingArtKey(worldId);
   if (artKey && scene.textures.exists(artKey)) {
     const art = scene.make.image({ key: artKey, x: 0, y: size / 2, add: false });
