@@ -10,6 +10,7 @@ const LANDSCAPE = 'landscape-1280x800';
 // Every registered level, read from the configs on disk (the e2e runner cannot evaluate Vite's import.meta.glob).
 interface LevelConfig {
   id: number;
+  placement: { mode: string };
   solutions: Array<Record<string, { part: string; variant?: string }>>;
   decor: { scene: { tray: Array<{ id: string; kind: string; startFlipped?: boolean }> } };
 }
@@ -105,6 +106,11 @@ async function placeSolution(page: Page, level: LevelConfig): Promise<void> {
     const part = free.find((t) => Boolean(t.startFlipped) === (want.variant === 'down-left')) ?? free[0];
     expect(part, `L${String(level.id)}: no tray part for ${want.part} in ${socketId}`).toBeDefined();
     used.add(part.id);
+    // In `sockets` mode a part can only rest on a socket, so the child must be able to see it before the first drop (L13 sprang every drop back with hidden markers).
+    if (level.placement.mode === 'sockets') {
+      const seen = await waitInfo(page, (x) => x.phase === 'build' && Boolean(x.sockets?.some((s) => s.id === socketId)), `socket ${socketId} never appeared`);
+      expect(seen.sockets?.find((s) => s.id === socketId)?.markerVisible, `L${String(level.id)}: socket ${socketId} marker must be visible before the first drop`).toBe(true);
+    }
     const placed = await dragPartToSocket(page, part.id, socketId);
     if (want.variant && placed.placement?.[socketId]?.variant !== want.variant) {
       await tap(page, `part-${part.id}`);
