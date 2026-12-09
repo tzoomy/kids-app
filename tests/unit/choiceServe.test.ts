@@ -95,6 +95,20 @@ describe('buildRound target position', () => {
     }
     expect([...slots].sort()).toEqual([0, 1, 2, 3]);
   });
+
+  it('puts the correct answer in every slot at every level of the shipped game', () => {
+    const { adaptive, items, twoStepFrames, sequenceFrames, countAttributeFrames, countWords } = restaurant;
+    const extras = { sequenceFrames, countAttributeFrames, countWords };
+    (adaptive.levels as ChoiceServeLevel[]).forEach((level, index) => {
+      const random = seededRandom(index + 1);
+      const slots = new Set<number>();
+      for (let i = 0; i < 300; i++) {
+        const round = buildRound(items, level, 'fr', random, undefined, twoStepFrames, [], extras);
+        for (const target of round.targets) slots.add(round.choices.findIndex((c) => isCorrectChoice(c, target)));
+      }
+      expect([...slots].sort(), `L${index + 1}`).toEqual([...Array(level.choiceCount).keys()]);
+    });
+  });
 });
 
 describe('buildRound with targetId', () => {

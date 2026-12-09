@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   COUNTER_SRC_HEIGHT,
   MAX_ICON_SIZE,
@@ -11,6 +11,15 @@ import {
   plateWidthFor,
   rectsIntersect,
 } from '../../src/games/restaurant/restaurantLayout';
+import { buildPlate } from '../../src/games/restaurant/restaurantArt';
+import { registerArtManifest } from '../../src/anim/artRegistry';
+import { ART_MANIFEST } from '../../src/assets/art/manifest';
+import { loadAnimalRestaurant } from '../../src/content/loadContent';
+import type { ChoiceOption } from '../../src/games/templates/choiceServe';
+
+// buildPlate only needs the hit-area shape from Phaser at runtime; the scene is faked below.
+vi.mock('phaser', () => ({ default: { Geom: { Rectangle: class { static Contains() {} } } } }));
+vi.mock('../../src/assets/vectorArt', () => ({ drawFoodIcon: vi.fn(), paintRestaurantKitchen: vi.fn() }));
 
 const SIZES: [number, number][] = [
   [1280, 800],
@@ -28,7 +37,7 @@ describe('restaurant layout', () => {
         it('keeps plates and the animal on screen and in order', () => {
           expect(l.landscape).toBe(w >= h);
           expect(l.plates.xs).toHaveLength(n);
-          const widest = plateWidthFor(iconSizeFor(l.plates.spacing, 3), 3);
+          const widest = plateWidthFor(l.plates.spacing);
           expect(widest).toBeLessThanOrEqual(l.plates.spacing);
           for (const x of l.plates.xs) {
             expect(x - widest / 2).toBeGreaterThanOrEqual(0);
@@ -50,13 +59,12 @@ describe('restaurant layout', () => {
         it('puts the plate centre line on the cream countertop surface', () => {
           // Surface rows are 6..84 of counter.svg; the front lip runs to row 100. A plate may rest
           // on the lip edge but must not hang over the wooden front below it.
-          const surfaceTop = l.counter.top;
-          const surfaceBottom = l.counter.top + 90 * l.counter.scaleY;
+          const lipBottom = l.counter.top + 100 * l.counter.scaleY;
           expect(l.plates.y).toBeCloseTo(l.counter.top + PLATE_SURFACE_ROW * l.counter.scaleY);
-          // The whole plate (widest case) fits vertically on the surface.
-          const plateH = plateWidthFor(iconSizeFor(l.plates.spacing, 1), 1) * PLATE_ASPECT;
-          expect(l.plates.y - plateH / 2).toBeGreaterThanOrEqual(surfaceTop);
-          expect(l.plates.y + plateH / 2).toBeLessThanOrEqual(surfaceBottom);
+          // Its back rim may rise a little above the counter edge, but stays inside the plate's tap area.
+          const plateH = plateWidthFor(l.plates.spacing) * PLATE_ASPECT;
+          expect(l.plates.y - plateH / 2).toBeGreaterThanOrEqual(l.counter.top - PLATE_HIT_OVERHANG);
+          expect(l.plates.y + plateH / 2).toBeLessThanOrEqual(lipBottom);
         });
 
         it('never lets a plate hit area overlap the animal tap zone or another plate', () => {
@@ -97,7 +105,7 @@ describe('restaurant layout', () => {
       const gaps = l.plates.xs.slice(1).map((x, i) => x - l.plates.xs[i]);
       gaps.forEach((g) => expect(g).toBeCloseTo(gaps[0]));
       expect(l.plates.xs[0] + l.plates.xs[3]).toBeCloseTo(w); // symmetric around the centre
-      expect(plateWidthFor(iconSizeFor(l.plates.spacing, 3), 3)).toBeLessThanOrEqual(l.plates.spacing);
+      expect(plateWidthFor(l.plates.spacing)).toBeLessThanOrEqual(l.plates.spacing);
       expect(iconSizeFor(l.plates.spacing, 1)).toBeGreaterThanOrEqual(40);
     }
   });
@@ -135,4 +143,85 @@ describe('restaurant layout', () => {
     expect(foodOffsets(80, 2).map((o) => o.y)).toEqual([foodOffsets(80, 2)[0].y, foodOffsets(80, 2)[0].y]);
     expect(COUNTER_SRC_HEIGHT).toBe(260);
   });
+});
+
+interface Drawn {
+  key?: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  list: Drawn[];
+}
+
+/** Just enough of a Phaser scene to record the size and place of everything buildPlate draws. */
+function recordingScene(): Parameters<typeof buildPlate>[0] {
+  const node = (init: Partial<Drawn> = {}) => ({
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    list: [] as Drawn[],
+    ...init,
+    add(child: Drawn) {
+      this.list.push(child);
+      return this;
+    },
+    setDisplaySize(width: number, height: number) {
+      Object.assign(this, { width, height });
+      return this;
+    },
+    setPosition(x: number, y: number) {
+      Object.assign(this, { x, y });
+      return this;
+    },
+    setDepth() {
+      return this;
+    },
+    setInteractive() {
+      return this;
+    },
+  });
+  return {
+    textures: { exists: () => true },
+    make: { image: (cfg: { key: string; x: number; y: number }) => node({ key: cfg.key, x: cfg.x, y: cfg.y }) },
+    add: { container: (x: number, y: number, children: Drawn[] = []) => node({ x, y, list: [...children] }) },
+  } as unknown as Parameters<typeof buildPlate>[0];
+}
+
+describe('restaurant plates never hint at the answer', () => {
+  registerArtManifest(ART_MANIFEST);
+  const apple = loadAnimalRestaurant().items.find((i) => i.id === 'apple')!;
+  const choices: ChoiceOption[] = [
+    { item: apple, count: 1 },
+    { item: apple, count: 2 },
+    { item: apple, count: 3 },
+    { item: apple, count: 3, color: 'green' },
+  ];
+
+  for (const [w, h] of SIZES) {
+    for (const n of COUNTS) {
+      it(`draws one plate and shadow for every count and colour (${n} plates in ${w}x${h})`, () => {
+        const { xs, y, spacing, hits } = computeRestaurantLayout(w, h, n).plates;
+        const views = choices.map((choice) => buildPlate(recordingScene(), choice, spacing, hits[0], xs[0], y));
+        const tables = views.map((view) =>
+          (view.body as unknown as Drawn).list.slice(0, 2).map(({ key, x, y, width, height }) => ({ key, x, y, width, height })),
+        );
+        expect(tables[0].map((d) => d.key)).toEqual(['prop-plate-shadow', 'prop-plate']);
+        tables.forEach((table) => expect(table).toEqual(tables[0]));
+
+        // The food is the content: all pieces are there and they stay on the one plate size.
+        const plateWidth = tables[0][1].width;
+        expect(plateWidth).toBeLessThanOrEqual(spacing);
+        views.forEach((view, i) => {
+          const foods = view.foods as unknown as Drawn[];
+          expect(foods).toHaveLength(choices[i].count);
+          for (const food of foods) {
+            const iconSize = food.list[0].width / 1.05;
+            expect(Math.abs(food.x) + iconSize / 2).toBeLessThanOrEqual(plateWidth / 2);
+          }
+        });
+      });
+    }
+  }
 });
