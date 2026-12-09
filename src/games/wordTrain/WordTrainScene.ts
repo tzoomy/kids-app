@@ -14,6 +14,7 @@ import { transitionTo } from '../../anim/transitions';
 import { flyArc, hintPulse, popIn, pressSquash, tweenAsync, wait, wobble } from '../../anim/tweens';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
+import { lineSettled } from '../../core/audio/manager';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
 import {
@@ -732,7 +733,7 @@ export class WordTrainScene extends Phaser.Scene {
       if (seq === this.speakSeq) this.session.reportListening(false);
     };
     void played.finally(done);
-    return Promise.race([played.then(() => undefined), wait(this, maxMs)]).then(done);
+    return lineSettled(this.context.audio, request, played, () => wait(this, maxMs)).then(done);
   }
 
   private async speakSequence(requests: readonly SpeechRequest[], token: number, allowInactiveFirst = false): Promise<void> {

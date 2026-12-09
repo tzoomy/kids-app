@@ -18,6 +18,7 @@ import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
 import type { Lang } from '../templates/choiceServe';
+import { lineSettled } from '../../core/audio/manager';
 import type { SpeechRequest } from '../../core/audio/types';
 import {
   createMagnetRound,
@@ -529,7 +530,7 @@ export class MagnetScene extends Phaser.Scene {
       if (seq === this.speakSeq) this.session.reportListening(false);
     };
     void played.finally(done);
-    return Promise.race([played.then(() => undefined), wait(this, maxMs)]).then(done);
+    return lineSettled(this.context.audio, request, played, () => wait(this, maxMs)).then(done);
   }
 
   private async speakSequence(requests: readonly SpeechRequest[], token: number): Promise<void> {
