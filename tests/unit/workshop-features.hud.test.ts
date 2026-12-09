@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { boardFitScale, buttonBox, clampCenteredBox, HOME_BUTTON, playButtonPlacement, ROBOT_BOX, TRAY_PANEL, HUD_DISC_CSS, HUD_HIT_CSS, HUD_VIEWPORTS, hudButtonSize, hudHomePlacement, PLAY_BUTTON, ROBOT_POS, workshopBoardScale, BIP_HIT_BOUNDS, BOARD_BOX, clampCenteredBoxIn } from '../../src/games/mysteryEgg/workshop/hud';
 import { PACK_KEEP_OUTS } from '../../src/games/mysteryEgg/workshop/packLayout';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
-import { sleeperBox } from '../../src/games/mysteryEgg/workshop/levelScene';
+import { SLEEPER_MIN_H, sleeperBox, sleeperPose } from '../../src/games/mysteryEgg/workshop/levelScene';
 import { HANDLE_ART_CSS, HANDLE_MIN_CSS, handleLayout } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import { minControlHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
 
@@ -157,11 +157,29 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
         const overlapsX = x0 < avoid.x1 && x1 > avoid.x0;
         const overlapsY = p.y - p.h / 2 < avoid.y1 && p.y + p.h / 2 > avoid.y0;
         expect(overlapsX && overlapsY, `${where}: Play covers the sleeper`).toBe(false);
+        // The sleeper itself: big enough to see at every device, inside the board, standing on the floor above the tray, clear of Bip.
+        const s = sleeperPose(def);
+        expect(avoid.y1 - avoid.y0, `${where}: sleeper too small`).toBeGreaterThanOrEqual(SLEEPER_MIN_H);
+        expect(avoid.x0, `${where}: sleeper left of the board`).toBeGreaterThanOrEqual(0);
+        expect(avoid.x1, `${where}: sleeper right of the board`).toBeLessThanOrEqual(1280);
+        expect(avoid.y1, `${where}: sleeper over the tray`).toBeLessThanOrEqual(TRAY_PANEL.y0);
+        expect(avoid.y1, `${where}: sleeper floats above the floor line`).toBeGreaterThanOrEqual(TRAY_PANEL.y0 - 8);
+        expect(avoid.x1 <= ROBOT_BOX.x0 || avoid.y1 <= ROBOT_BOX.y0, `${where}: sleeper over Bip`).toBe(true);
+        expect(s.scale, where).toBeGreaterThan(0);
         expect(x0, where).toBeGreaterThanOrEqual(0);
         // Right of the tray (up to Bip) or left of it: never over the tray panel.
         expect(x1 <= TRAY_PANEL.x0 || (x0 >= TRAY_PANEL.x1 && x1 <= ROBOT_BOX.x0), `${where}: Play over the tray or Bip`).toBe(true);
       }
     }
+  });
+
+  it('[AC-19] the level scene draws, tweens and hands the reward from the sleeper pose (the same one Play avoids), never the raw config scale', () => {
+    const src = readFileSync(resolve(__dirname, '../../src/games/mysteryEgg/workshop/WorkshopLevelScene.ts'), 'utf8');
+    expect(src.match(/sleeperPose\(this\.def\)/g)?.length).toBe(3);
+    expect(src).not.toMatch(/setScale\(this\.cfg\.sleeper/);
+    expect(src).not.toMatch(/const s = this\.cfg\.sleeper/);
+    expect(src).toMatch(/anchorOf\(manifest\[art\]\)/);
+    expect(src).toMatch(/\.\.\.partViewArtIds\(this\.def\)/);
   });
 
   it('[AC-19] without a sleeper in the way Play keeps its centred spot between the tray and Bip', () => {

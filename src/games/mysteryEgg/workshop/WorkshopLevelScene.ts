@@ -2,10 +2,11 @@
 // src/content/workshop-levels/lNN.json (physics in the LevelDef, scene-only bits in `decor.scene`, see levelScene.ts). createGame adds
 // one instance per config under the key `WorkshopL<n>Scene`. Born as the L2-L4 pack scene (docs/specs/workshop-l2-l4.md).
 // The level art is the shared library (bg-moustache-* / bg-bruno-*, the sleepers, the props); the machine's fixtures are drawn in code
-// from the def (floor, boxes, chute, slide, shelf) so the board always matches the physics. Kid parts are static once placed: only the
-// ball (L4: the parcel) moves in a run. Hints come from `pack-fail-plan` (`short-2`) or `full6-fail-plan` (`full-6`); the finale wakes the sleeper and offers Continue.
+// from the def (floor, boxes, chute, slide, shelf) so the board always matches the physics. Kid parts are static once placed. Every other
+// unsocketed part (seesaw, dominoRow, catapult, ...) gets generic body views (art `ws-<kind>` or a placeholder card) that follow its bodies in a run. Hints
+// come from `pack-fail-plan` (`short-2`) or `full6-fail-plan` (`full-6`); the finale wakes the sleeper and offers Continue.
 import Phaser from 'phaser';
-import { displaySize } from '../assets';
+import { allAssetsManifest, anchorOf, displaySize } from '../assets';
 import { eggArt } from '../art';
 import { playEggSfx } from '../eggSound';
 import { BALL_ART_SCALE } from '../layout';
@@ -16,15 +17,15 @@ import { BUTTON, makeButton, type EggButton } from '../ui';
 import type { BaseFailInput, SceneFailPlan } from './engine/hooks/sceneHooks';
 import type { LevelDef } from './engine/levelDef';
 import { BALL_KINDS, BELL } from './engine/materials';
-import type { WorkshopBody } from './engine/matter';
+import type { WorkshopBody, WorkshopMatter } from './engine/matter';
 import type { WorldEvent } from './engine/partTypes';
 import type { Point } from './engine/placement/sockets';
-import type { WorkshopWorld } from './engine/world';
+import { WorkshopWorld } from './engine/world';
 import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import type { Box } from './hud';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, levelSceneConfig, sleeperBox, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
+import { boardPoseOf, levelSceneConfig, partViewArtIds, partViewParts, sleeperBox, sleeperPose, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -43,6 +44,33 @@ const BASKET_ART: Record<string, string> = { pot: 'prop-paint-pot', basket: 'pro
 /** Code-drawn fixtures in the style A pastels (Glossy Plastic): colours only, the geometry is the level def's. */
 const FIXTURE = { fill: 0x8fdcc8, edge: 0x4fa892, floor: 0xb9a0dc };
 const WALL = '#f1dcc2';
+const matterLib = (): WorkshopMatter => (Phaser.Physics.Matter as unknown as { Matter: WorkshopMatter }).Matter;
+
+/** One generic view per body of an unsocketed part: art `ws-<kind>` (or a rounded placeholder card) that follows the body. */
+interface PartBodyView {
+  partId: string;
+  body: string;
+  view: Phaser.GameObjects.Container;
+  rest: { x: number; y: number; angle: number };
+}
+
+/** A body's size in its own frame (its vertices un-rotated about its position); 60x60 when Matter gives no vertices. */
+function bodySize(body: WorkshopBody): { w: number; h: number } {
+  const verts = (body as unknown as { vertices?: ReadonlyArray<{ x: number; y: number }> }).vertices ?? [];
+  if (verts.length === 0) return { w: 60, h: 60 };
+  const c = Math.cos(-body.angle);
+  const s = Math.sin(-body.angle);
+  let hw = 0;
+  let hh = 0;
+  for (const v of verts) {
+    const dx = v.x - body.position.x;
+    const dy = v.y - body.position.y;
+    hw = Math.max(hw, Math.abs(dx * c - dy * s));
+    hh = Math.max(hh, Math.abs(dx * s + dy * c));
+  }
+  return { w: hw * 2, h: hh * 2 };
+}
+
 /** The pause between the finale's lines (the sleeper's reaction, then Bip's bravo). */
 const FINALE_GAP_MS = 350;
 
@@ -63,6 +91,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   protected readonly level: number;
   private readonly cfg: LevelSceneConfig;
   private ballView!: Phaser.GameObjects.Container;
+  private partBodyViews: PartBodyView[] = [];
   private bellView: Phaser.GameObjects.Container | null = null;
   private sleeperView!: Phaser.GameObjects.Container;
   private sleeperState: SleeperState = 'asleep';
@@ -91,6 +120,7 @@ export class WorkshopLevelScene extends WorkshopScene {
       ...this.def.art.bg,
       `bg-${sleeper}-fg`,
       ...this.def.art.extras,
+      ...partViewArtIds(this.def),
     ];
   }
 
@@ -121,6 +151,7 @@ export class WorkshopLevelScene extends WorkshopScene {
 
   protected resetLevelState(): void {
     this.bellView = null;
+    this.partBodyViews = [];
     this.sleeperState = 'asleep';
     this.reward = false;
     this.continueBtn = null;
@@ -213,12 +244,52 @@ export class WorkshopLevelScene extends WorkshopScene {
   protected drawLevel(): void {
     const sensor = this.def.sensors[0];
     if (sensor) this.bellView = eggArt(this, 'part-bell', sensor.at.x, sensor.at.y).setDepth(12).setScale((BELL.r * 2 + 8) / displaySize('part-bell').w);
-    const s = this.cfg.sleeper;
+    const s = sleeperPose(this.def);
     this.sleeperView = eggArt(this, `char-${s.who}-asleep`, s.x, s.y).setDepth(9).setScale(s.scale);
     this.tweens.add({ targets: this.sleeperView, scaleY: s.scale * 1.03, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.ballView = this.makeBallView();
+    this.partBodyViews = this.makePartBodyViews();
     // The foreground frame sits under the ghost (13) and the placed parts (14): a part parked near the edge is never hidden by it.
     eggArt(this, `bg-${s.who}-fg`, 640, 400).setDepth(12.5);
+  }
+
+  /**
+   * The generic part views: every body of every unsocketed part the scene does not draw
+   * itself (STATIC_VIEW_KINDS; kid parts are the tray views) gets art `ws-<kind>` when the manifest has it, else a rounded placeholder
+   * card the size of the body. A `params.flip === true` mirrors the art. The art's manifest `anchor` (display px, default the image centre) is the point drawn on the body's centre of mass. The rest poses come from a throwaway world
+   * built with an empty placement (the run's world builds the same unsocketed bodies); syncViews then follows the bodies.
+   */
+  private makePartBodyViews(): PartBodyView[] {
+    const parts = partViewParts(this.def);
+    if (parts.length === 0) return [];
+    const manifest = allAssetsManifest();
+    const w = new WorkshopWorld(matterLib(), this.def, {});
+    try {
+      return parts.flatMap((part) => Object.entries(w.handle(part.id).bodies).map(([name, body]): PartBodyView => {
+        const rest = { x: body.position.x, y: body.position.y, angle: body.angle };
+        const art = `ws-${part.kind}`;
+        let view: Phaser.GameObjects.Container;
+        if (art in manifest) {
+          view = eggArt(this, art, 0, 0).setScale((part.params as { flip?: unknown }).flip === true ? -1 : 1, 1);
+          // The manifest `anchor` is the art's point that sits on the body's centre of mass (default: the image centre).
+          const { w: aw, h: ah } = displaySize(art);
+          const [ax, ay] = anchorOf(manifest[art]);
+          for (const child of view.list) (child as Phaser.GameObjects.Image).setPosition(aw / 2 - ax, ah / 2 - ay);
+        } else {
+          const { w: bw, h: bh } = bodySize(body);
+          const g = this.add.graphics();
+          g.fillStyle(FIXTURE.fill, 1);
+          g.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 8);
+          g.lineStyle(3, FIXTURE.edge, 1);
+          g.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 8);
+          view = this.add.container(0, 0, [g]);
+        }
+        view.setPosition(rest.x, rest.y).setRotation(rest.angle).setDepth(8);
+        return { partId: part.id, body: name, view, rest };
+      }));
+    } finally {
+      w.destroy();
+    }
   }
 
   /** The start object's view (`decor.scene.startArt`: the ball, Bruno's parcel), sized to its body. */
@@ -257,6 +328,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   protected restViews(): void {
     const { x, y } = this.startPos();
     this.ballView.setPosition(x, y).setRotation(0).setVisible(true);
+    for (const p of this.partBodyViews) p.view.setPosition(p.rest.x, p.rest.y).setRotation(p.rest.angle);
     this.bellView?.setAngle(0);
     if (this.phase !== 'success') this.setSleeper('asleep');
   }
@@ -269,6 +341,10 @@ export class WorkshopLevelScene extends WorkshopScene {
   protected syncViews(w: WorkshopWorld): void {
     const ball = this.ballBody(w);
     if (ball) this.ballView.setPosition(ball.position.x, ball.position.y).setRotation(ball.angle);
+    for (const p of this.partBodyViews) {
+      const body = w.handle(p.partId).bodies[p.body];
+      if (body) p.view.setPosition(body.position.x, body.position.y).setRotation(body.angle);
+    }
   }
 
   protected onRelease(): void {
@@ -305,7 +381,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   private setSleeper(state: SleeperState): void {
     if (state === this.sleeperState || !this.sleeperView) return;
     this.sleeperState = state;
-    const s = this.cfg.sleeper;
+    const s = sleeperPose(this.def);
     const old = this.sleeperView;
     this.tweens.killTweensOf(old);
     this.sleeperView = eggArt(this, `char-${s.who}-${state}`, s.x, s.y).setDepth(9).setScale(s.scale);
@@ -348,7 +424,7 @@ export class WorkshopLevelScene extends WorkshopScene {
 
   /** The sleeper hands Bip a reward (L3: Monsieur Moustache's whisk; cosmetic, not saved). */
   private flyReward(art: string, token: number): void {
-    const s = this.cfg.sleeper;
+    const s = sleeperPose(this.def);
     const whisk = eggArt(this, art, s.x + 40, s.y - 60).setDepth(40).setScale(0.8);
     this.tweens.add({
       targets: whisk,
