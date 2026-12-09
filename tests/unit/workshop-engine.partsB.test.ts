@@ -647,7 +647,7 @@ describe('generic part view: which kinds have bodies, and their art keys', () =>
     if (spec.kind !== 'pulley') throw new Error('unreachable');
     expect(spec.plan.bucket).toEqual({ x: 560, y: 530 });
     expect(spec.plan.tray?.partId).toBe('tray');
-    expect(spec.plan.tray?.rest).toEqual({ x: 758, y: 251 });
+    expect(spec.plan.tray?.rest).toEqual({ x: 724, y: 251 }); // the tray's hinge end (top-left, 8 px in), not its middle where the loaded ball rides
     expect(spec.plan.wheel).toEqual({ x: 659, y: 100 }); // centred between the bucket and the tray, hung from the ceiling band
     expect(linkArtIds(def).sort()).toEqual(['prop-pulley', 'ws-rope']);
     const w = new WorkshopWorld(Matter, def, {});
@@ -655,10 +655,14 @@ describe('generic part view: which kinds have bodies, and their art keys', () =>
     expect(segs).toHaveLength(2);
     expect(segs[0]).toEqual({ a: spec.plan.wheel, b: spec.plan.bucket });
     expect(segs[1].a).toEqual(spec.plan.wheel);
-    expect(segs[1].b.x).toBeCloseTo(758, 5);
+    expect(segs[1].b.x).toBeCloseTo(724, 5);
     expect(segs[1].b.y).toBeCloseTo(251, 5);
     Matter.Body.setPosition(w.handle('tray').bodies.tray, { x: 758, y: 226 });
     expect(linkSegments(w, spec)[1].b.y).toBeCloseTo(221, 5); // the tray end follows the tray
+    Matter.Body.setAngle(w.handle('tray').bodies.tray, 0.3);
+    const tipped = linkSegments(w, spec)[1].b; // and turns with it: (758, 226) + R(0.3) * (-34, -5)
+    expect(tipped.x).toBeCloseTo(758 - 34 * Math.cos(0.3) + 5 * Math.sin(0.3), 5);
+    expect(tipped.y).toBeCloseTo(226 - 34 * Math.sin(0.3) - 5 * Math.cos(0.3), 5);
     w.destroy();
     // A pulley without a tray hangs straight above its bucket; one whose bucket is no basket draws nothing.
     const bare = mkDef({ build: [floor, part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('pulley', 'lift', { bucket: 'bucket' })] });

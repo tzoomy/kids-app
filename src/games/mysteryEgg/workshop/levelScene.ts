@@ -125,14 +125,14 @@ export interface CordSegment {
 /**
  * Where a scripted pulley (no body, no position param) is drawn, derived from the machine around it: the wheel hangs from the ceiling
  * band, centred between the bucket's top and the tipping tray that names this pulley (`params.pulley`); one cord runs from the wheel
- * down to the bucket's top centre and one to the tray (the live tray body moves, so that end follows it). Without a tray the wheel
- * hangs straight above the bucket.
+ * down to the bucket's top centre and one to the tray's hinge end (its top-left corner, turned with the live tray body: the loaded ball
+ * rides on the middle of the tray and would hide a cord tied to its centre). Without a tray the wheel hangs straight above the bucket.
  */
 export interface PulleyPlan {
   wheel: Point;
   bucket: Point;
-  /** The tipping tray's part id its rest cord point (top centre), half its thickness, or null when no tray names this pulley. */
-  tray: { partId: string; rest: Point; half: number } | null;
+  /** The tipping tray's part id, its cord point at rest and in its own frame (from the body's centre), or null when no tray names this pulley. */
+  tray: { partId: string; rest: Point; local: Point } | null;
 }
 
 /** The lowest the wheel hangs from (board px): the ceiling band sits at about y 40, the bracket of the wheel art reaches up from here. */
@@ -140,6 +140,8 @@ const PULLEY_MIN_Y = 100;
 /** How far above the tray (or above the bucket, without a tray) the wheel hangs. */
 const PULLEY_RISE = 140;
 const PULLEY_NO_TRAY_RISE = 260;
+/** How far in from the tray's hinge end the cord is tied (board px). */
+const TRAY_CORD_INSET = 8;
 
 type DefPart = Extract<LevelDef['build'][number], { part: unknown }>['part'];
 
@@ -153,8 +155,10 @@ export function pulleyPlan(def: LevelDef, pulley: DefPart): PulleyPlan | null {
   const trayPart = parts.find((p) => p.kind === 'tippingTray' && (p.params as { pulley?: unknown }).pulley === pulley.id);
   if (!trayPart) return { wheel: { x: bucket.x, y: Math.max(PULLEY_MIN_Y, b.top - PULLEY_NO_TRAY_RISE) }, bucket, tray: null };
   const t = tippingTrayFactory.params.parse(trayPart.params);
-  const rest = { x: t.x0 + t.length / 2, y: t.topY + t.startBelow - t.thickness / 2 };
-  return { wheel: { x: (bucket.x + rest.x) / 2, y: Math.max(PULLEY_MIN_Y, t.topY - PULLEY_RISE) }, bucket, tray: { partId: trayPart.id, rest, half: t.thickness / 2 } };
+  const local = { x: -t.length / 2 + TRAY_CORD_INSET, y: -t.thickness / 2 };
+  const rest = { x: t.x0 + t.length / 2 + local.x, y: t.topY + t.startBelow + local.y };
+  const centreX = t.x0 + t.length / 2;
+  return { wheel: { x: (bucket.x + centreX) / 2, y: Math.max(PULLEY_MIN_Y, t.topY - PULLEY_RISE) }, bucket, tray: { partId: trayPart.id, rest, local } };
 }
 
 /** What the level scene draws for a body-less rope or pulley part (no body, so the generic part view skips it). */
@@ -183,7 +187,7 @@ export function linkSegments(world: { handle(id: string): PartHandle }, spec: Li
   const segs: CordSegment[] = [{ a: wheel, b: bucket }];
   if (tray) {
     const body = world.handle(tray.partId).bodies.tray;
-    segs.push({ a: wheel, b: body ? { x: body.position.x, y: body.position.y - tray.half } : tray.rest });
+    segs.push({ a: wheel, b: body ? viewPoint(tray.local, body.position, body.angle) : tray.rest });
   }
   return segs;
 }
