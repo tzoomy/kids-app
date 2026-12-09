@@ -305,29 +305,35 @@ export class MemoryScene extends Phaser.Scene {
   }
 
   /**
-   * Right edge of the DOM top bar beside the kit back button (the star pill, plus the time chips when they show), in game px
-   * from the canvas's left edge. Undefined when there is no measurable DOM bar (hidden, not built yet, or no DOM).
+   * The canvas CSS scale (computed like the kit overlay's --kit-back-reach, chromeKitOverlay syncCanvasInset) and how far the
+   * DOM top bar beside the kit back button (the star pill, plus the time chips when they show) reaches right and down, in
+   * game px from the canvas's top-left. `right` and `bottom` are undefined when there is no measurable DOM bar.
    */
-  private measuredHudRight(box: DOMRect, cssScale: number): number | undefined {
-    if (!(cssScale > 0) || typeof document === 'undefined') return undefined;
-    const rects = [document.querySelector<HTMLElement>('.shell-top-bar.is-kit')?.getBoundingClientRect(), this.context.shell.starPillRect?.()];
-    const edges = rects.filter((r): r is DOMRect => !!r && r.width > 0 && r.height > 0).map((r) => r.right);
-    if (edges.length === 0) return undefined;
-    return (Math.max(...edges) - box.left) / cssScale;
+  private measureHud(): { cssScale: number; right?: number; bottom?: number } {
+    const box = this.game.canvas.getBoundingClientRect();
+    const cssScale = box.width > 0 && this.scale.width > 0 ? box.width / this.scale.width : 1;
+    const rects = [
+      document.querySelector<HTMLElement>('.shell-top-bar.is-kit')?.getBoundingClientRect(),
+      this.context.shell.starPillRect?.(),
+    ].filter((r): r is DOMRect => !!r && r.width > 0 && r.height > 0);
+    if (rects.length === 0) return { cssScale };
+    return {
+      cssScale,
+      right: (Math.max(...rects.map((r) => r.right)) - box.left) / cssScale,
+      bottom: (Math.max(...rects.map((r) => r.bottom)) - box.top) / cssScale,
+    };
   }
 
   private layoutPicker(): void {
     this.clearPicker();
-    // Canvas CSS scale, computed like the kit overlay's --kit-back-reach (chromeKitOverlay syncCanvasInset).
-    const box = this.game.canvas.getBoundingClientRect();
-    const cssScale = box.width > 0 && this.scale.width > 0 ? box.width / this.scale.width : 1;
+    const hud = this.measureHud();
     const chrome = computePickerChrome(
       this.scale.width,
       this.scale.height,
       sceneKitPlacement(this),
       this.context.isTimeEarningEnabled(),
-      cssScale,
-      this.measuredHudRight(box, cssScale),
+      hud.cssScale,
+      hud.right,
     );
     this.pickerChrome = chrome;
     const layer = this.add.container(0, 0).setDepth(DEPTH.ui);
@@ -671,7 +677,13 @@ export class MemoryScene extends Phaser.Scene {
 
   private layoutCards(keepState: boolean): void {
     if (!this.board) return;
-    this.layout = computeMemoryGrid(this.board.cards.length, this.scale.width, this.scale.height, sceneKitPlacement(this));
+    this.layout = computeMemoryGrid(
+      this.board.cards.length,
+      this.scale.width,
+      this.scale.height,
+      sceneKitPlacement(this),
+      this.measureHud().bottom,
+    );
     if (!keepState || this.views.length !== this.board.cards.length) {
       for (const v of this.views) v.container.destroy();
       this.views = this.board.cards.map((card, i) => this.makeCard(card, this.layout!.slots[i]));

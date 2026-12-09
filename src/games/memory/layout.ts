@@ -28,16 +28,27 @@ const SIDE = 24;
 const GAP_FRACTION = 0.1;
 const KIT_GAP = 12;
 
-/** The free rectangle for the play cards: below the back button, clear of Bip's corner. */
-export function memoryArea(width: number, height: number, kit: KitPlacement): GridRect {
-  const top = kit.back.y + kit.back.size / 2 + 8;
+/**
+ * The free rectangle for the play cards: below the back button and the DOM top bar (star pill), clear of Bip's corner.
+ * `hudBottom` is the measured bottom of that bar in game px from the canvas top. The bar is CSS sized, so on a small canvas
+ * scale it reaches lower than the back button; without a finite measurement only the back button counts.
+ */
+export function memoryArea(width: number, height: number, kit: KitPlacement, hudBottom?: number): GridRect {
+  const hud = hudBottom !== undefined && Number.isFinite(hudBottom) ? hudBottom : 0;
+  const top = Math.max(kit.back.y + kit.back.size / 2, hud) + 8;
   const right = Math.min(width - SIDE, kit.bip.x - kit.bip.size / 2 - KIT_GAP);
   return { x: SIDE, y: top, width: right - SIDE, height: height - SIDE - top };
 }
 
 /** Picks the column count that gives the biggest square card, then centres the grid in the area. */
-export function computeMemoryGrid(count: number, width: number, height: number, kit: KitPlacement): MemoryGridLayout {
-  const area = memoryArea(width, height, kit);
+export function computeMemoryGrid(
+  count: number,
+  width: number,
+  height: number,
+  kit: KitPlacement,
+  hudBottom?: number,
+): MemoryGridLayout {
+  const area = memoryArea(width, height, kit, hudBottom);
   let best = { cols: 1, rows: count, card: 0, gap: 0 };
   for (let cols = 2; cols <= count; cols++) {
     const rows = Math.ceil(count / cols);

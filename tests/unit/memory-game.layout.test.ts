@@ -172,6 +172,48 @@ describe('memory-game layout', () => {
     }
   });
 
+  /**
+   * The DOM top bar on each device, CSS px from the canvas's top-left, measured in the browser with the time chips on (the
+   * widest bar: it contains the production star pill, and has the same height).
+   */
+  const TOP_BAR: Record<string, { left: number; top: number; right: number; bottom: number }> = {
+    'landscape-1280x800': { left: 100, top: 12, right: 458, bottom: 76 },
+    'fold-inner-832': { left: 69.3, top: 11.3, right: 422.3, bottom: 75.3 },
+    'fold-inner-1024': { left: 82.6, top: 13.8, right: 452.9, bottom: 77.8 },
+    'fold-cover-landscape': { left: 57.3, top: 6.2, right: 354.5, bottom: 70.2 },
+    'tablet-1024x768': { left: 82.4, top: 11.5, right: 437.2, bottom: 75.5 },
+    'tablet-1334x800': { left: 100, top: 12, right: 458, bottom: 76 },
+    'tablet-1280x853': { left: 100, top: 12.8, right: 463.2, bottom: 76.8 },
+  };
+
+  it('[AC-09] no play card is under the DOM star pill or top bar on any device, for every pair count, and cards stay tappable', () => {
+    for (const d of DEVICES) {
+      const game = baseSizeFor(d.w, d.h);
+      const cssScale = d.w / game.width;
+      const kit = kitPlacement({ gameWidth: game.width, gameHeight: game.height });
+      const css = TOP_BAR[d.name];
+      const bar: Box = { left: css.left / cssScale, top: css.top / cssScale, right: css.right / cssScale, bottom: css.bottom / cssScale };
+      for (const n of MEMORY_PAIR_COUNTS) {
+        const label = `${d.name} ${n} pairs`;
+        const grid = computeMemoryGrid(n * 2, game.width, game.height, kit, bar.bottom);
+        for (const [i, s] of grid.slots.entries()) {
+          const b = box(s.x, s.y, s.size);
+          expect(overlap(b, bar), `${label}: card ${i} is under the top bar`).toBe(false);
+          expect(b.bottom, label).toBeLessThanOrEqual(game.height);
+        }
+        expect(grid.card * cssScale, `${label} tap size`).toBeGreaterThanOrEqual(d.minTap);
+      }
+    }
+  });
+
+  it('[AC-09] an unmeasurable or higher-than-back DOM top bar leaves the play area below the back button', () => {
+    const kit = kitPlacement({ gameWidth: 1280, gameHeight: 800 });
+    const fallback = computeMemoryGrid(32, 1280, 800, kit);
+    for (const hudBottom of [undefined, Number.NaN, -20, 0, 76]) {
+      expect(computeMemoryGrid(32, 1280, 800, kit, hudBottom), String(hudBottom)).toEqual(fallback);
+    }
+  });
+
   it('[AC-09] the picker takes its column count from the width and the height, for the biggest cell that fits', () => {
     const grid = (width: number, height: number) => computePickerSlots(30, { x: 0, y: 0, width, height });
     // A short, wide area spreads into more columns than a tall one of the same width.
