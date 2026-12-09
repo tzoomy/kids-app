@@ -1,7 +1,7 @@
 {
   "id": 11,
   "title": {
-    "fr": "Tourne la rampe"
+    "fr": "Boing et pont"
   },
   "markerBand": "early",
   "theme": "moustache",
@@ -30,65 +30,74 @@
     {
       "fixture": {
         "kind": "chute",
-        "x": 640,
+        "x": 300,
         "top": 40,
         "bottom": 150
       }
     },
     {
-      "part": {
-        "kind": "basket",
-        "id": "pot",
-        "params": {
-          "x0": 360,
-          "x1": 470,
-          "top": 430,
-          "bottom": 520
-        }
+      "fixture": {
+        "kind": "box",
+        "x0": 660,
+        "y0": 470,
+        "x1": 800,
+        "y1": 494,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 1000,
+        "y0": 474,
+        "x1": 1220,
+        "y1": 498,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 1220,
+        "y0": 320,
+        "x1": 1244,
+        "y1": 498,
+        "material": "staticWood"
       }
     },
     {
       "part": {
         "kind": "ramp",
-        "id": "ramp-A",
+        "id": "ramp-R1",
         "params": {
-          "x": 640,
-          "y": 290
+          "x": 300,
+          "y": 260
         },
-        "socket": "A"
+        "socket": "R1"
       }
     },
     {
       "part": {
-        "kind": "ramp",
-        "id": "ramp-B",
+        "kind": "spring",
+        "id": "spring-S1",
         "params": {
-          "x": 920,
-          "y": 540
+          "x": 525,
+          "top": 590,
+          "tilt": 12
         },
-        "socket": "B"
+        "socket": "S1"
       }
     },
     {
       "part": {
-        "kind": "ramp",
-        "id": "ramp-free-a",
+        "kind": "plankAt",
+        "id": "plank-P1",
         "params": {
-          "x": 640,
-          "y": 290
+          "x": 900,
+          "y": 482,
+          "len": 240
         },
-        "socket": "ramp-a"
-      }
-    },
-    {
-      "part": {
-        "kind": "ramp",
-        "id": "ramp-free-b",
-        "params": {
-          "x": 920,
-          "y": 540
-        },
-        "socket": "ramp-b"
+        "socket": "P1"
       }
     }
   ],
@@ -97,7 +106,7 @@
       "kind": "ball",
       "id": "std",
       "params": {
-        "x": 640,
+        "x": 300,
         "y": 95
       }
     },
@@ -110,8 +119,8 @@
     {
       "id": "bell",
       "at": {
-        "x": 753,
-        "y": 666
+        "x": 1140,
+        "y": 430
       },
       "r": 44,
       "minSpeed": 0.2,
@@ -131,86 +140,82 @@
   },
   "failReasons": [
     {
-      "reason": "pot",
-      "if": "basket:pot:*"
-    },
-    {
       "reason": "no-goal"
     }
   ],
   "placement": {
-    "mode": "free",
+    "mode": "sockets",
     "sockets": [
       {
-        "id": "A",
+        "id": "R1",
         "type": "ramp",
         "at": {
-          "x": 640,
-          "y": 290
+          "x": 300,
+          "y": 260
         },
         "accepts": [
           "ramp"
         ],
-        "snapRadius": 120
+        "snapRadius": 90
       },
       {
-        "id": "B",
-        "type": "ramp",
+        "id": "S1",
+        "type": "spring",
         "at": {
-          "x": 920,
-          "y": 540
+          "x": 525,
+          "y": 645
         },
         "accepts": [
-          "ramp"
+          "spring"
         ],
-        "snapRadius": 120
+        "snapRadius": 90
       },
       {
-        "id": "ramp-a",
-        "type": "free",
+        "id": "P1",
+        "type": "plank",
         "at": {
-          "x": 640,
-          "y": 290
+          "x": 900,
+          "y": 482
         },
         "accepts": [
-          "ramp"
+          "plank"
         ],
-        "snapRadius": 120
-      },
-      {
-        "id": "ramp-b",
-        "type": "free",
-        "at": {
-          "x": 920,
-          "y": 540
-        },
-        "accepts": [
-          "ramp"
-        ],
-        "snapRadius": 120
+        "snapRadius": 90
       }
     ]
   },
   "tray": [
     {
       "part": "ramp",
-      "count": 2,
+      "count": 1,
       "variants": [
         "down-right",
         "down-left"
       ],
       "flip": "tap"
+    },
+    {
+      "part": "spring",
+      "count": 1,
+      "flip": "none"
+    },
+    {
+      "part": "plank",
+      "count": 1,
+      "flip": "none"
     }
   ],
   "solutions": [
     {
-      "A": {
+      "R1": {
         "part": "ramp",
         "variant": "down-right"
       },
-      "B": {
-        "part": "ramp",
-        "variant": "down-left"
+      "S1": {
+        "part": "spring"
+      },
+      "P1": {
+        "part": "plank"
       }
     }
   ],
@@ -220,77 +225,41 @@
       "placement": {}
     },
     {
-      "name": "A - B ↘",
+      "name": "ramp left",
       "placement": {
-        "B": {
-          "part": "ramp",
-          "variant": "down-right"
-        }
-      }
-    },
-    {
-      "name": "A - B ↙",
-      "placement": {
-        "B": {
-          "part": "ramp",
-          "variant": "down-left"
-        }
-      }
-    },
-    {
-      "name": "A ↘ B -",
-      "placement": {
-        "A": {
-          "part": "ramp",
-          "variant": "down-right"
-        }
-      }
-    },
-    {
-      "name": "A ↘ B ↘",
-      "placement": {
-        "A": {
-          "part": "ramp",
-          "variant": "down-right"
-        },
-        "B": {
-          "part": "ramp",
-          "variant": "down-right"
-        }
-      }
-    },
-    {
-      "name": "A ↙ B -",
-      "placement": {
-        "A": {
-          "part": "ramp",
-          "variant": "down-left"
-        }
-      }
-    },
-    {
-      "name": "A ↙ B ↘",
-      "placement": {
-        "A": {
+        "R1": {
           "part": "ramp",
           "variant": "down-left"
         },
-        "B": {
-          "part": "ramp",
-          "variant": "down-right"
+        "S1": {
+          "part": "spring"
+        },
+        "P1": {
+          "part": "plank"
         }
       }
     },
     {
-      "name": "A ↙ B ↙",
+      "name": "no plank bridge",
       "placement": {
-        "A": {
+        "R1": {
           "part": "ramp",
-          "variant": "down-left"
+          "variant": "down-right"
         },
-        "B": {
+        "S1": {
+          "part": "spring"
+        }
+      }
+    },
+    {
+      "name": "no spring",
+      "placement": {
+        "R1": {
           "part": "ramp",
-          "variant": "down-left"
+          "variant": "down-right"
+        },
+        "P1": {
+          "part": "plank"
         }
       }
     }
@@ -298,20 +267,21 @@
   "timeBudget": {
     "p95Factor": 1.5,
     "roundTo": 0.5,
-    "maxSec": 3
+    "maxSec": 4.5
   },
   "hints": {
     "ladder": "full-6",
     "glowOrder": [
-      "A",
-      "B"
+      "R1",
+      "S1",
+      "P1"
     ]
   },
   "vo": {
     "intro": [],
     "help": [
       "l1-help",
-      "l3-help"
+      "help-slot"
     ],
     "ear": "hint-goal",
     "win": [
@@ -329,7 +299,8 @@
       "char-moustache-asleep",
       "char-moustache-stir",
       "char-moustache-awake",
-      "prop-paint-pot"
+      "part-spring",
+      "prop-plank"
     ]
   },
   "decor": {
@@ -342,32 +313,49 @@
       },
       "tray": [
         {
-          "id": "ramp1",
+          "id": "ramp",
           "kind": "ramp",
           "art": "part-ramp",
           "home": {
-            "x": 410,
+            "x": 340,
             "y": 752
           },
           "trayScale": 0.5,
           "minHit": 80,
-          "startFlipped": false
+          "startFlipped": true
         },
         {
-          "id": "ramp2",
-          "kind": "ramp",
-          "art": "part-ramp",
+          "id": "spring",
+          "kind": "spring",
+          "art": "part-spring",
           "home": {
-            "x": 600,
+            "x": 500,
             "y": 752
           },
-          "trayScale": 0.5,
-          "minHit": 80,
-          "startFlipped": false
+          "trayScale": 0.7,
+          "minHit": 80
+        },
+        {
+          "id": "plank",
+          "kind": "plank",
+          "art": "prop-plank",
+          "home": {
+            "x": 660,
+            "y": 752
+          },
+          "trayScale": 0.6,
+          "minHit": 70
         }
       ],
       "startArt": "part-ball",
-      "releaseSfx": "sfx-ball-roll"
+      "releaseSfx": "sfx-ball-roll",
+      "poses": [
+        {
+          "kind": "spring",
+          "socket": "S1",
+          "angle": 12
+        }
+      ]
     }
   },
   "hooks": {
