@@ -30,12 +30,12 @@ import type { LevelDef, Placement } from './engine/levelDef';
 import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
 import { facingOf, flipToggle, pickFlipPart } from './engine/placement/facing';
-import { freeLegalityContext, notePlacedPose, resolveFreeDropForDef } from './engine/placement/free';
+import { canonicalFreePlacement, freeLegalityContext, freeSocketTargets, notePlacedPose, resolveFreeDropForDef } from './engine/placement/free';
 import { configFromPlacements, flippedFor, placedPartsOf, resolveSocketDrop, socketMarkerKind, socketZoneSize, variantOf, type Point, type SocketDef, type SocketDrop } from './engine/placement/sockets';
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { boundingBox, rectShape, type Placed, type Shape } from './freePlacement/geometry';
-import { arrivalAngle, createDragAngleTracker, nextAngle, rotatePolygonShape, rotateTo, trayRotation, type DragAngleTracker } from './freePlacement/rotation';
+import { angleWhenPlaced, createDragAngleTracker, nextAngle, rotatePolygonShape, rotateTo, trayRotation, type DragAngleTracker } from './freePlacement/rotation';
 import { markersVisible } from './freePlacement/markers';
 import { magnetRadiusBoard } from './freePlacement/scale';
 import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
@@ -235,6 +235,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
    * clockwise), the rotate handle (top-left when the part also flips), its owner and a live handle drag. Written as Placement.angle.
    */
   private readonly partAngle = new Map<string, number>();
+  /** Free mode (AC-31): free socket id -> the typed socket its part counts as (canonicalFreePlacement); empty in sockets mode and for L01-L03. */
+  private freeTarget = new Map<string, string>();
   private rotateHandle: RotateHandleView | null = null;
   private rotateLayout: HandleLayout | null = null;
   private rotateKey = '';
@@ -392,6 +394,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.rotateOwnerId = null;
     this.rotateDrag = null;
     this.partAngle.clear();
+    this.freeTarget = new Map();
     this.freeAt.clear();
     this.accumulator = 0;
     const settings = this.context.store.getState().settings;
@@ -1056,7 +1059,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       // Lifting a placed part opens its socket again; every lifted part is drawn at board size (1:1 with the physics).
       if (part.socketId) this.release(part);
       this.tweens.killTweensOf(part.container);
-      part.container.setAngle(0).setScale(1.04 * Math.sign(this.boardScaleX(part)), 1.04);
+      // A lifted rotatable part keeps its child angle (AC-31): re-placing it does not reset it to the arrival angle.
+      part.container.setAngle(this.partAngle.get(part.def.id) ?? 0).setScale(1.04 * Math.sign(this.boardScaleX(part)), 1.04);
       this.applyHit(part, 1);
     }
     if (drag.moved) drag.part.container.setPosition(p.x + drag.dx, p.y + drag.dy);
@@ -1098,7 +1102,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       const others: Placed[] = [...this.parts.values()]
         .filter((o) => o !== part && o.socketId !== null)
         .map((o) => ({ shape: this.placedShape(o), at: { x: o.container.x, y: o.container.y } }));
-      const arrive = this.rotationAngles(part) ? arrivalAngle(this.def, part.def.kind) : undefined;
+      const angles = this.rotationAngles(part);
+      const arrive = angles ? angleWhenPlaced(this.partAngle.get(part.def.id), angles) : undefined;
       // The typed sockets are hint slots with the parent's soft magnet (48 CSS px, magnetRadiusBoard); a def with only free sockets (L1) has none.
       const magnet = { radiusBoard: magnetRadiusBoard(this.touchScale), magnet: this.snapMagnet };
       return resolveFreeDropForDef(this.def, { kind: part.def.kind, shape: this.placedShape(part, arrive) }, at, occupied, others, this.freeKeepOuts(), magnet);
@@ -1114,13 +1119,14 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return [];
   }
 
+  /** The sockets taken: where a part sits, plus the typed socket a free-socket part counts as (AC-31; no extra in sockets mode and L01-L03). */
   private occupiedSockets(): string[] {
-    return [...this.parts.values()].map((p) => p.socketId).filter((s): s is string => s !== null);
+    const own = [...this.parts.values()].map((p) => p.socketId).filter((s): s is string => s !== null);
+    return this.freeTarget.size === 0 ? own : [...own, ...this.freeTarget.values()];
   }
 
   private release(part: PartView): void {
     if (part.socketId) this.freeAt.delete(part.socketId);
-    this.partAngle.delete(part.def.id);
     part.socketId = null;
     this.syncPlacement();
   }
@@ -1131,7 +1137,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // A rotatable part arrives at its first snap angle (AC-31); it is then the rotate handle's part.
     const angles = this.rotationAngles(part);
     if (angles) {
-      if (!this.partAngle.has(part.def.id)) this.partAngle.set(part.def.id, angles[0]);
+      this.partAngle.set(part.def.id, angleWhenPlaced(this.partAngle.get(part.def.id), angles));
       this.rotateOwnerId = part.def.id;
     }
     part.container.setDepth(14);
@@ -1157,6 +1163,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private returnToTray(part: PartView, shake: boolean): void {
     const { def } = part;
+    this.partAngle.delete(def.id); // back in the tray it is unturned; the next placement starts at the arrival angle
     part.flipped = def.startFlipped === true;
     part.container.setDepth(50);
     this.applyHit(part, def.trayScale);
@@ -1185,7 +1192,10 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private syncPlacement(): void {
     const views = [...this.parts.values()].map((view) => ({ kind: view.def.kind, socketId: view.socketId, flipped: view.flipped, view }));
     const placed = placedPartsOf(this.def, views, this.freeAt, (p) => this.placedAngle(p.view));
-    this.placement = this.normalizePlacement(configFromPlacements(placed));
+    const made = this.normalizePlacement(configFromPlacements(placed));
+    // A part on a free socket counts as its typed socket's part for the fail rules, hints, glow and Bip (AC-31); the same object when nothing maps.
+    this.freeTarget = freeSocketTargets(this.def, made);
+    this.placement = canonicalFreePlacement(this.def, made);
     this.refreshMarkers();
     this.scheduleTrajectory();
   }
@@ -1240,12 +1250,13 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     if (part.socketId) this.release(part);
     // Evict any other occupant of the target socket back to the tray so two parts never stack (a decoy, or a fixed-facing wrong variant nextNeeded skipped).
     for (const other of this.parts.values()) {
-      if (other !== part && other.socketId === socket.id) {
+      if (other !== part && other.socketId !== null && (this.freeTarget.get(other.socketId) ?? other.socketId) === socket.id) {
         this.release(other);
         this.returnToTray(other, false);
       }
     }
     part.flipped = flippedFor(this.def, part.def.kind, next.orientation);
+    this.partAngle.delete(part.def.id); // Bip places the designed (arrival) angle, never the child's turn
     this.tweens.killTweensOf(part.container);
     part.container.setAngle(0);
     this.applyHit(part, 1);
@@ -1441,7 +1452,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // Every tray part with its variant (the ramp: down-right unflipped, down-left flipped): the engine's next-needed compares variants.
     const parts: PartState[] = [...this.parts.values()].map((p) => {
       const variant = variantOf(this.def, p.def.kind, p.flipped);
-      return variant === undefined ? { id: p.def.id, kind: p.def.kind, socketId: p.socketId } : { id: p.def.id, kind: p.def.kind, socketId: p.socketId, variant };
+      // A part on a free socket counts as sitting in its typed socket (AC-31), so next-needed does not ask for it again.
+      const socketId = p.socketId === null ? null : (this.freeTarget.get(p.socketId) ?? p.socketId);
+      return variant === undefined ? { id: p.def.id, kind: p.def.kind, socketId } : { id: p.def.id, kind: p.def.kind, socketId, variant };
     });
     const input = this.failInput(w, { failedRuns: this.failedRuns, reason, parts });
     const plan = this.hook<FailPlanHook<unknown, P>>('failPlan').planFailure(input);

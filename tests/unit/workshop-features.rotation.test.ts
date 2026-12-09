@@ -8,6 +8,7 @@ import {
   createDragAngleTracker,
   dragAngle,
   isRotatable,
+  angleWhenPlaced,
   arrivalAngle,
   trayRotation,
   nearestAngle,
@@ -79,6 +80,10 @@ describe('rotation data and stepping', () => {
     expect(trayRotation(tray({ snapAngles: [20] }, 'tap'), 'plank')).toEqual({ mode: 'flip' });
     expect(arrivalAngle(tray({ snapAngles: [20, 0] }), 'plank')).toBe(20);
     expect(arrivalAngle(tray(), 'plank')).toBeUndefined();
+    // Re-lifting and re-placing KEEPS the carried angle; only a part that carries none (first placement, Bip, back from the tray) arrives at the first entry.
+    expect(angleWhenPlaced(undefined, [20, 0, -20])).toBe(20);
+    expect(angleWhenPlaced(-20, [20, 0, -20])).toBe(-20);
+    expect(angleWhenPlaced(0, [20, 0, -20])).toBe(0);
     // Stepping from the arrival angle walks the list in order and wraps.
     const a = [-15, 0, 15];
     expect(nextAngle(a, -15)).toBe(0);

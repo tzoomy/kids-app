@@ -41,6 +41,14 @@ export function arrivalAngle(def: TrayOf, kind: string): number | undefined {
   return def.tray.find((t) => t.part === kind)?.rotation?.snapAngles[0];
 }
 
+/**
+ * The angle a rotatable part has when it is placed: the angle it already carries (a part the child lifted off the board and puts down
+ * again KEEPS it), else the first snap angle (its arrival angle). A part Bip places, or one that went back to the tray, carries none.
+ */
+export function angleWhenPlaced(carried: number | undefined, snapAngles: readonly number[]): number {
+  return carried ?? snapAngles[0];
+}
+
 const norm = (deg: number): number => ((deg % 360) + 360) % 360;
 /** Circular distance between two angles, 0..180. */
 const gap = (a: number, b: number): number => {

@@ -87,17 +87,28 @@ export function freeLegalityContext(def: FreeBoardDef, shape: Shape, others: rea
 }
 
 /**
- * Free-socket build rule (docs/specs/workshop-engine.md AC-31): a `type: 'free'` socket in the Placement that NO build entry names builds
- * the first socketed entry of the same part kind (its socket accepts the part, `socketPart` matches) whose own socket is empty, so a
- * level needs no duplicate build entry per free socket. Returns build part id -> the free socket id it is built for. A def whose free
- * sockets all have their own entries (L01-L03) gets an empty map: nothing changes.
+ * Free-socket mapping rule (docs/specs/workshop-engine.md AC-31): a `type: 'free'` socket in the Placement that NO build entry names is
+ * the same part as the first socketed entry of its kind (its typed socket accepts the part, `socketPart` matches) whose typed socket is
+ * still empty. Returns the Placement with that entry moved under the typed socket id (pose, angle and variant kept), so the world builds
+ * it and every reader keyed by typed socket id (`ifSocketsEmpty`, solutions, next-needed, glowSatisfied, Bip's step 6) sees it as filled;
+ * the free key is dropped. Free mode only. A def whose free sockets all have their own entries (L01-L03), a sockets-mode def and a
+ * Placement with nothing to map return the SAME object: nothing changes.
  */
-export function freeSocketBuildMap(def: Pick<LevelDef, 'build' | 'placement'>, placement: Placement): Map<string, string> {
-  const out = new Map<string, string>();
+export function canonicalFreePlacement(def: Pick<LevelDef, 'build' | 'placement'>, placement: Placement): Placement {
+  const moved = freeSocketTargets(def, placement);
+  if (moved.size === 0) return placement;
+  const out: Placement = {};
+  for (const [id, put] of Object.entries(placement)) out[moved.get(id) ?? id] = put;
+  return out;
+}
+
+/** The free sockets of `placement` that map to a typed socket (free socket id -> typed socket id); empty outside free mode and for L01-L03. */
+export function freeSocketTargets(def: Pick<LevelDef, 'build' | 'placement'>, placement: Placement): Map<string, string> {
+  const moved = new Map<string, string>();
+  if (def.placement.mode !== 'free') return moved;
   const entries = def.build.flatMap((b): PartEntry[] => ('part' in b && b.part.socket !== undefined ? [b.part] : []));
   const named = new Set(entries.map((e) => e.socket));
   const byId = new Map(def.placement.sockets.map((s) => [s.id, s]));
-  const claimed = new Set<string>();
   for (const free of def.placement.sockets.filter((s) => s.type === 'free')) {
     const put = placement[free.id];
     if (!put || named.has(free.id)) continue;
@@ -109,14 +120,12 @@ export function freeSocketBuildMap(def: Pick<LevelDef, 'build' | 'placement'>, p
         socket.accepts.includes(put.part) &&
         (e.socketPart === undefined || e.socketPart === put.part) &&
         placement[socket.id] === undefined &&
-        !claimed.has(socket.id)
+        ![...moved.values()].includes(socket.id)
       );
     });
-    if (!entry) continue;
-    claimed.add(entry.socket!);
-    out.set(entry.id, free.id);
+    if (entry) moved.set(free.id, entry.socket!);
   }
-  return out;
+  return moved;
 }
 
 /** The soft magnet onto the def's typed (non-`free`) sockets: the radius in board px, and the parent's snap switch. */

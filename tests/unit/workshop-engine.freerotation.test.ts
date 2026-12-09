@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import MatterModule from 'phaser/src/physics/matter-js/CustomMain.js';
 import { parseLevelDef, type LevelDef, type Placement } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
-import { freeSocketBuildMap } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
+import { nextNeeded } from '../../src/games/mysteryEgg/workshop/engine/hints';
+import { canonicalFreePlacement, freeSocketTargets } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
 import { SPRING_VIEW_BELOW_TOP } from '../../src/games/mysteryEgg/workshop/parts/spring';
@@ -128,29 +129,70 @@ describe('AC-31 plank and spring free pose', () => {
   });
 });
 
-describe('AC-31 free-socket build rule (test level with a rotatable plank)', () => {
+describe('AC-31 free-socket mapping rule (test level with a rotatable plank)', () => {
   const def = fixture('plankAt', { rotation: { snapAngles: [-20, 0, 20] } });
+  const free: Placement = { 'free-a': { part: 'plank', at: { x: 600, y: 380 }, angle: 20 } };
 
-  it('[AC-31] a free socket with no build entry builds the same-kind socketed entry at the free pose; empty or typed placements are as before', () => {
-    expect(freeSocketBuildMap(def, { 'free-a': { part: 'plank' } })).toEqual(new Map([['part-P1', 'free-a']]));
-    expect(freeSocketBuildMap(def, { 'free-a': { part: 'plank' }, P1: { part: 'plank' } }).size).toBe(0);
-    expect(bodyOf(def, {})).toBeNull();
-    const [b] = bodyOf(def, { 'free-a': { part: 'plank', at: { x: 600, y: 380 }, angle: 20 } })!;
+  it('a free socket with no build entry of its own is moved under the same-kind typed socket (pose, angle, variant kept); the world builds it there', () => {
+    expect(freeSocketTargets(def, free)).toEqual(new Map([['free-a', 'P1']]));
+    expect(canonicalFreePlacement(def, free)).toEqual({ P1: free['free-a'] });
+    const [b] = bodyOf(def, free)!;
     expect([b.x, b.y, b.angle]).toEqual([expect.closeTo(600, 6), expect.closeTo(380, 6), expect.closeTo(rad(20), 12)]);
-    // Sockets mode never maps (the rule is free-mode only).
-    const sockets = fixture('plankAt', { mode: 'sockets' });
-    expect(bodyOf(sockets, { 'free-a': { part: 'plank' } })).toBeNull();
+    expect(bodyOf(def, {})).toBeNull();
+    // A typed placement wins its socket: the free one then has nowhere to go and stays where it is.
+    const both: Placement = { P1: { part: 'plank' }, ...free };
+    expect(freeSocketTargets(def, both).size).toBe(0);
+    expect(canonicalFreePlacement(def, both)).toBe(both);
   });
 
-  it('[AC-31] L01-L03 name every free socket in a build entry, so the rule never fires for them', () => {
-    for (const n of [1, 2, 3]) {
-      const d = LEVELS[n];
-      const all: Placement = Object.fromEntries(d.placement.sockets.filter((s) => s.type === 'free').map((s) => [s.id, { part: 'ramp' }]));
-      expect(freeSocketBuildMap(d, all).size, `L${String(n)}`).toBe(0);
+  it('no-op cases return the very same Placement object: sockets mode, no free key, L01-L03 (every free socket has its own entry), every shipped level', () => {
+    const sockets = fixture('plankAt', { mode: 'sockets' });
+    expect(canonicalFreePlacement(sockets, free)).toBe(free);
+    expect(bodyOf(sockets, free)).toBeNull();
+    const typed: Placement = { P1: { part: 'plank' } };
+    expect(canonicalFreePlacement(def, typed)).toBe(typed);
+    for (const d of Object.values(LEVELS)) {
+      const ids = d.placement.sockets.map((s) => s.id);
+      const all: Placement = Object.fromEntries(ids.map((id) => [id, { part: d.tray[0].part }]));
+      expect(canonicalFreePlacement(d, all), `L${String(d.id)}`).toBe(all);
     }
   });
 
-  it('[AC-31] physics follows the child angle: a ball dropped on the plank rolls off the low end (-20 = right end up -> left; +20 -> right)', () => {
+  it('the readers keyed by typed socket id see it as filled: ifSocketsEmpty does not fire, the solution row matches, the world judges the typed Placement', () => {
+    const ruled = parseLevelDef(
+      { ...def, failReasons: [{ reason: 'nothing-placed', ifSocketsEmpty: ['P1'] }, { reason: 'no-goal' }] },
+      deps,
+    );
+    const run = (placement: Placement) => {
+      const world = new WorkshopWorld(Matter, ruled, placement, { jitter: 0, strictRules: true });
+      world.release();
+      while (world.step()) {
+        // stepping
+      }
+      const out = { reason: world.run.reason, placement: world.placement };
+      world.destroy();
+      return out;
+    };
+    expect(run({}).reason).toBe('nothing-placed');
+    const viaFree = run(free);
+    expect(viaFree.reason).toBe('no-goal'); // the plank is there: P1 is not empty
+    expect(viaFree.placement).toEqual({ P1: free['free-a'] });
+    // A solution keyed by the typed socket now matches a part the child put on a free socket.
+    expect(Object.keys(viaFree.placement)).toEqual(Object.keys(ruled.solutions[0]));
+  });
+
+  it('next-needed and the glow check see the typed socket as filled (the scene maps a part on a free socket through freeSocketTargets)', () => {
+    const targets = freeSocketTargets(def, free);
+    const states = [{ id: 'plank', kind: 'plank', socketId: targets.get('free-a') ?? 'free-a' }];
+    expect(nextNeeded(def, states)).toBeNull();
+    // Unmapped (the part still reports its free socket id) the engine would ask for the plank again.
+    expect(nextNeeded(def, [{ id: 'plank', kind: 'plank', socketId: 'free-a' }])?.socketId).toBe('P1');
+    // glowSatisfied compares the canonical Placement entry with the solution row.
+    const canonical = canonicalFreePlacement(def, free);
+    expect(def.solutions.some((sol) => sol.P1?.part === canonical.P1?.part && sol.P1?.variant === canonical.P1?.variant)).toBe(true);
+  });
+
+  it('physics follows the child angle: a ball dropped on the plank rolls off the low end (-20 = right end up -> left; +20 -> right)', () => {
     const at = { x: 640, y: 400 };
     const left = ballXAfter(def, { 'free-a': { part: 'plank', at, angle: -20 } });
     const right = ballXAfter(def, { 'free-a': { part: 'plank', at, angle: 20 } });
