@@ -224,4 +224,29 @@ describe('tablet-portrait re-spacing (768x1024)', () => {
     for (const gap of gaps) expect(gap).toBeCloseTo(12.8 / 3, 6);
     expect(spreadRows([100, 180], 64, 80, 260)).toEqual([100, 180]);
   });
+
+  it('colouring layout: cssScale 1 is unchanged, and Fold-inner canvases (k 0.65 and 0.8) keep every button >= 64 CSS px apart inside the game', () => {
+    const base = computeColouringLayout(1280, 800, 16);
+    expect(computeColouringLayout(1280, 800, 16, 1)).toEqual(base);
+    expect(base.page.width).toBe(704);
+    for (const [k, h] of [[0.65, 1154], [0.8, 1154]] as const) {
+      for (const n of [8, 16]) {
+        const c = computeColouringLayout(1280, h, n, k);
+        const rects = [...Object.values(c.tools), ...c.swatches];
+        for (const r of rects) {
+          expect(r.width * k).toBeCloseTo(64, 6);
+          expect(r.height * k).toBeCloseTo(64, 6);
+          expect(inside(r, { x: 0, y: 0, width: 1280, height: h })).toBe(true);
+        }
+        for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(separated(rects[i], rects[j], 0)).toBe(true);
+        expect(c.page.width).toBe(c.page.height);
+        expect(c.page.width * k, 'page is large, not a sliver').toBeGreaterThan(0.5 * 1280 * k);
+        const below = computeColouringLayout(1280, h, n, k, 78);
+        expect(Math.min(...Object.values(below.tools).map((t) => t.y), ...below.swatches.map((s) => s.y)) * k).toBeGreaterThanOrEqual(86 - 1e-6);
+        expect(computeColouringLayout(800, 1280, n, k, 78)).toEqual(computeColouringLayout(800, 1280, n));
+        expect(inside(c.page, { x: 0, y: 0, width: 1280, height: h })).toBe(true);
+        for (const r of rects) expect(separated(c.page, r, 0)).toBe(true);
+      }
+    }
+  });
 });

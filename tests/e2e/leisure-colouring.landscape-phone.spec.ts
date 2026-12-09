@@ -46,14 +46,23 @@ async function canvasRect(page: Page): Promise<Rect> {
 }
 
 /** Game-layout box of each control: canvas box + game rect × scale, grown to the 64 px minimum (the unchanged path). */
-function gameLayoutBoxes(canvas: Rect, game: { width: number; height: number }, swatchCount: number, ids: readonly string[]): Map<string, Rect> {
-  const g = computeColouringLayout(game.width, game.height, swatchCount);
+function gameLayoutBoxes(canvas: Rect, game: { width: number; height: number }, swatchCount: number, ids: readonly string[], topBarInset = 0): Map<string, Rect> {
   const k = canvas.width / game.width;
+  const g = computeColouringLayout(game.width, game.height, swatchCount, k, topBarInset);
   const map = (r: UnitRect): Rect => ({ x: canvas.x + r.x * k, y: canvas.y + r.y * k, width: Math.max(64, r.width * k), height: Math.max(64, r.height * k) });
   const out = new Map<string, Rect>();
   for (const kind of ['undo', 'clear', 'prev', 'next'] as const) out.set(`colouring-${kind}`, map(g.tools[kind]));
   ids.filter((id) => id.startsWith('colouring-swatch-')).forEach((id, i) => out.set(id, map(g.swatches[i])));
   return out;
+}
+
+/** CSS px from the canvas top to the bottom of the top-bar buttons: the colouring layout starts its columns below them. */
+async function topBarInset(page: Page): Promise<number> {
+  const canvas = await canvasRect(page);
+  const bottom = await page.evaluate(() =>
+    Math.max(0, ...Array.from(document.querySelectorAll<HTMLElement>('.colouring-layer .shell-top-bar > *')).map((n) => n.getBoundingClientRect().bottom)),
+  );
+  return bottom > 0 ? Math.max(0, bottom - canvas.y) : 0;
 }
 
 const PHONES = [
@@ -108,7 +117,7 @@ for (const u of UNCHANGED) {
         await probeStable(page, LAYER, CONTROLS, 4 + a.swatches);
         await expect(page.locator(`${LAYER}[data-phone-chrome]`)).toHaveCount(0);
         const boxes = await exactBoxes(page, LAYER, CONTROLS);
-        const n = expectSameBoxes(boxes, gameLayoutBoxes(await canvasRect(page), await getGameSize(page), a.swatches, [...boxes.keys()]), `${u.viewport.width}x${u.viewport.height}`);
+        const n = expectSameBoxes(boxes, gameLayoutBoxes(await canvasRect(page), await getGameSize(page), a.swatches, [...boxes.keys()], await topBarInset(page)), `${u.viewport.width}x${u.viewport.height}`);
         expect(n).toBe(4 + a.swatches);
       });
     }
@@ -129,7 +138,7 @@ test.describe('colouring chrome survives landscape-phone rotation @single-orient
     await expect(page.locator(`${LAYER}[data-phone-chrome]`)).toHaveCount(0);
     await probeStable(page, LAYER, CONTROLS, 4 + a.swatches);
     const boxes = await exactBoxes(page, LAYER, CONTROLS);
-    expectSameBoxes(boxes, gameLayoutBoxes(await canvasRect(page), await getGameSize(page), a.swatches, [...boxes.keys()]), 'after resizing to 1280x800');
+    expectSameBoxes(boxes, gameLayoutBoxes(await canvasRect(page), await getGameSize(page), a.swatches, [...boxes.keys()], await topBarInset(page)), 'after resizing to 1280x800');
     const leaked = await page.evaluate((sel) => Array.from(document.querySelectorAll<HTMLElement>(sel)).filter((n) => n.style.minWidth || n.style.minHeight).map((n) => n.dataset.testid), `${CONTROLS}, .colouring-palette`);
     expect.soft(leaked, 'inline min-size left over after rotation').toEqual([]);
 
