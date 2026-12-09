@@ -10,8 +10,8 @@ import { MATERIALS } from '../../src/games/mysteryEgg/workshop/engine/materials'
 import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/matter';
 import type { PartKind } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
-import { allAssetsManifest } from '../../src/games/mysteryEgg/assets';
-import { partViewArtIds } from '../../src/games/mysteryEgg/workshop/levelScene';
+import { allAssetsManifest, anchorOf } from '../../src/games/mysteryEgg/assets';
+import { linkArtIds, linkSegments, linkSpecs, catapultSlices, partViewArtIds, PIVOT_ART_KINDS, viewPin, viewPoint, wheelTurn } from '../../src/games/mysteryEgg/workshop/levelScene';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { atwood } from '../../src/games/mysteryEgg/workshop/parts/pulley';
 import { trayPegBox } from '../../src/games/mysteryEgg/workshop/parts/tippingTray';
@@ -387,6 +387,20 @@ describe('batch-B part factories behave as in the notes sim (design §6.2, §6.4
     expect((slow.handle('lift') as unknown as { liftSteps: number | null }).liftSteps).toBe(Math.round(atwood(3)! / 1 * 60));
   });
 
+  it('[AC-30] the pulley wheel turns by the cord travel of the lift: still before the catch, a full H over the lift, then stopped; counter-clockwise (the bucket side goes down)', () => {
+    const w = l16('heavy');
+    const h = w.handle('lift') as unknown as { startStep: number; liftSteps: number; speedPx: number };
+    expect(w.stepCount).toBeGreaterThanOrEqual(h.startStep + h.liftSteps);
+    expect(wheelTurn(h, 0)).toBeCloseTo(0, 9);
+    expect(wheelTurn(h, h.startStep)).toBeCloseTo(0, 9);
+    expect(wheelTurn(h, h.startStep + 34)).toBeCloseTo(-(h.speedPx * 34) / 28, 9);
+    expect(wheelTurn(h, h.startStep + h.liftSteps)).toBeCloseTo(-200 / 28, 1); // the lift's H (200, to the rounding of liftSteps) over the wheel radius
+    expect(wheelTurn(h, 10_000)).toBe(wheelTurn(h, h.startStep + h.liftSteps));
+    expect(wheelTurn({ startStep: null, liftSteps: null, speedPx: null }, 50)).toBe(0); // no catch, or a ball too light to lift
+    const light = l16('light').handle('lift') as unknown as { startStep: number | null; liftSteps: number | null; speedPx: number | null };
+    expect(wheelTurn(light, 500)).toBe(0);
+  });
+
   // ---- pulley keep-alive (Grok #7, AC-16) ---------------------------------------------------------------------------------------
 
   /** A heavy ball dropped straight into the bucket settles long before the lift: mL 2.9 stretches the Atwood lift to 233 steps (TS 1.25). */
@@ -613,5 +627,165 @@ describe('generic part view: which kinds have bodies, and their art keys', () =>
     );
     for (const id of ['rp', 'zn', 'lift']) expect(Object.keys(world.handle(id).bodies), id).toEqual([]);
     world.destroy();
+  });
+
+  it('[AC-30] a rope part gets a link view: a cord from its anchor to the hung body that follows the swing and disappears when cut', () => {
+    const def = mkDef({
+      build: [floor, part('heavyBall', 'pendulum', { x: 540, y: 440, mass: 3, r: 32 }), part('rope', 'cord', { anchor: { x: 540, y: 180 }, body: 'pendulum', length: 260 })],
+    });
+    const specs = linkSpecs(def);
+    expect(specs).toEqual([{ kind: 'rope', partId: 'cord' }]);
+    expect(linkArtIds(def)).toEqual(['ws-rope']);
+    const w = new WorkshopWorld(Matter, def, {});
+    const [rest] = linkSegments(w, specs[0]);
+    expect(rest.a).toEqual({ x: 540, y: 180 });
+    expect(rest.b).toEqual({ x: 540, y: 440 });
+    Matter.Body.setPosition(w.handle('pendulum').bodies.pendulum, { x: 700, y: 400 });
+    expect(linkSegments(w, specs[0])[0].b).toEqual({ x: 700, y: 400 }); // follows the hung body
+    w.handle('cord').remove?.('cord');
+    expect(linkSegments(w, specs[0])).toEqual([]); // cut: no cord
+    w.destroy();
+  });
+
+  it('[AC-30] a pulley part gets a wheel between its bucket and the tipping tray that names it, with a cord to each; the tray end follows the tray', () => {
+    const def = mkDef({
+      build: [
+        floor,
+        part('basket', 'bucket', { x0: 480, x1: 640, top: 530, bottom: 640, wall: 10 }),
+        part('pulley', 'lift', { bucket: 'bucket' }),
+        part('tippingTray', 'tray', { x0: 716, topY: 236, pulley: 'lift', peg: false }),
+      ],
+    });
+    const [spec] = linkSpecs(def);
+    expect(spec.kind).toBe('pulley');
+    if (spec.kind !== 'pulley') throw new Error('unreachable');
+    expect(spec.plan.bucket).toEqual({ x: 560, y: 530 });
+    expect(spec.plan.tray?.partId).toBe('tray');
+    expect(spec.plan.tray?.rest).toEqual({ x: 724, y: 251 }); // the tray's hinge end (top-left, 8 px in), not its middle where the loaded ball rides
+    expect(spec.plan.wheel).toEqual({ x: 659, y: 100 }); // centred between the bucket and the tray, hung from the ceiling band
+    expect(linkArtIds(def).sort()).toEqual(['prop-pulley', 'ws-rope']);
+    const w = new WorkshopWorld(Matter, def, {});
+    const segs = linkSegments(w, spec);
+    expect(segs).toHaveLength(2);
+    expect(segs[0]).toEqual({ a: spec.plan.wheel, b: spec.plan.bucket });
+    expect(segs[1].a).toEqual(spec.plan.wheel);
+    expect(segs[1].b.x).toBeCloseTo(724, 5);
+    expect(segs[1].b.y).toBeCloseTo(251, 5);
+    Matter.Body.setPosition(w.handle('tray').bodies.tray, { x: 758, y: 226 });
+    expect(linkSegments(w, spec)[1].b.y).toBeCloseTo(221, 5); // the tray end follows the tray
+    Matter.Body.setAngle(w.handle('tray').bodies.tray, 0.3);
+    const tipped = linkSegments(w, spec)[1].b; // and turns with it: (758, 226) + R(0.3) * (-34, -5)
+    expect(tipped.x).toBeCloseTo(758 - 34 * Math.cos(0.3) + 5 * Math.sin(0.3), 5);
+    expect(tipped.y).toBeCloseTo(226 - 34 * Math.sin(0.3) - 5 * Math.cos(0.3), 5);
+    w.destroy();
+    // A pulley without a tray hangs straight above its bucket; one whose bucket is no basket draws nothing.
+    const bare = mkDef({ build: [floor, part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('pulley', 'lift', { bucket: 'bucket' })] });
+    const [lone] = linkSpecs(bare);
+    expect(lone.kind === 'pulley' && lone.plan.wheel).toEqual({ x: 515, y: 120 });
+    expect(linkSpecs(mkDef({ build: [floor, part('pulley', 'lift', { bucket: 'nope' })] }))).toEqual([]);
+  });
+
+  it('[AC-30] a hinged part is drawn on its pivot: the catapult ring (both arm sets), an unequal-arm seesaw knob and the lever pin (the manifest anchors) sit within 2 px of the hinge, at rest and turned; the old centre-of-mass anchoring was far off', () => {
+    const pivot = { x: 400, y: 640 };
+    const dist = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
+    const manifest = allAssetsManifest();
+    const cases: Array<[string, string, Record<string, unknown>]> = [
+      ['catapult 130/230', 'catapult', { pivot, armLeft: 130, armRight: 230 }],
+      ['catapult 170/210', 'catapult', { pivot, armLeft: 170, armRight: 210 }],
+      ['seesaw 120/200', 'seesaw', { pivot, armLeft: 120, armRight: 200, thickness: 16, ledgeTop: 660 }],
+      ['seesaw 160/160', 'seesaw', { pivot, armLeft: 160, armRight: 160, thickness: 16, ledgeTop: 660 }],
+      ['lever', 'lever', { pivot, cord: cordOf }],
+    ];
+    for (const [name, kind, params] of cases) {
+      const w = new WorkshopWorld(Matter, mkDef({ build: [floor, part(kind as PartKind, 'p', params)] }), {});
+      const body = w.handle('p').bodies[kind];
+      expect(PIVOT_ART_KINDS.has(kind), name).toBe(true);
+      const pin = viewPin({ kind, params }, body);
+      // The art's anchor (the ring / the knob, art `ws-${kind}`) lands on the pivot at rest ...
+      expect(dist(viewPoint(pin, body.position, body.angle), pivot), `${name} rest`).toBeLessThan(2);
+      // The pivot mark: the manifest anchor, or the image centre when the entry has none (ws-seesaw after #239's recrop).
+      expect(anchorOf(manifest[`ws-${kind}`]), `${name} pivot mark`).toHaveLength(2);
+      // ... and when the body turns about the pivot; the old rule (anchor on the centre of mass) misses by the centre-of-mass offset.
+      Matter.Body.rotate(body, 0.35, pivot);
+      expect(dist(viewPoint(pin, body.position, body.angle), pivot), `${name} turned`).toBeLessThan(2);
+      if (name !== 'seesaw 160/160') expect(dist(body.position, pivot), `${name} old rule`).toBeGreaterThan(5);
+      w.destroy();
+    }
+    // An unhinged part keeps the centre of mass.
+    expect(viewPin({ kind: 'book', params: { x: 900, y: 662 } }, { position: { x: 900, y: 662 }, angle: 0.4 })).toEqual({ x: 0, y: 0 });
+  });
+
+  it('[AC-30] the catapult art is sliced to the body: the drawn arm ends and cup match the physical ends within 4 px at 130/230 and 170/210, at rest and turned, with the ring on the pivot', () => {
+    const pivot = { x: 400, y: 640 };
+    const ringX = allAssetsManifest()['ws-catapult'].anchor![0];
+    for (const [armLeft, armRight] of [[130, 230], [170, 210]]) {
+      const w = new WorkshopWorld(Matter, mkDef({ build: [floor, part('catapult', 'c', { pivot, armLeft, armRight })] }), {});
+      const body = w.handle('c').bodies.catapult as WorkshopBody & { parts: WorkshopBody[] };
+      const slices = catapultSlices({ armLeft, armRight, cupW: 56 }, ringX);
+      // The slices are contiguous in the art and on the arm axis, the ring slice is centred on the pivot.
+      slices.slice(1).forEach((sl, i) => { expect(sl.u0).toBeCloseTo(slices[i].u1, 9); expect(sl.t0).toBeCloseTo(slices[i].t1, 9); });
+      expect((slices[2].t0 + slices[2].t1) / 2).toBeCloseTo(0, 9);
+      expect(slices[2].t1 - slices[2].t0).toBeCloseTo(slices[2].u1 - slices[2].u0, 9); // the ring keeps its size
+      for (const turn of [0, 0.35]) {
+        if (turn) Matter.Body.rotate(body, turn, pivot);
+        const ux = Math.cos(body.angle);
+        const uy = Math.sin(body.angle);
+        // Physical ends along the arm axis from the pivot: the plank part (parts[1]) and the cup's inner wall (parts[2], its left face).
+        const along = (b: WorkshopBody): number[] => (b as unknown as { vertices: Array<{ x: number; y: number }> }).vertices.map((v) => (v.x - pivot.x) * ux + (v.y - pivot.y) * uy);
+        const plank = along(body.parts[1]);
+        const cupLeft = Math.min(...along(body.parts[2]));
+        const drawn = (t: number): { x: number; y: number } => ({ x: pivot.x + t * ux, y: pivot.y + t * uy }); // the view sits on the pivot and turns with the body
+        const physical = (t: number): { x: number; y: number } => ({ x: pivot.x + t * ux, y: pivot.y + t * uy });
+        const d = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
+        const tag = `${armLeft}/${armRight} turned ${turn}`;
+        expect(d(drawn(slices[0].t0), physical(Math.min(...plank))), `${tag} left end`).toBeLessThan(4);
+        expect(d(drawn(slices[4].t1), physical(Math.max(...plank))), `${tag} right end`).toBeLessThan(4);
+        expect(d(drawn(slices[4].t0), physical(cupLeft)), `${tag} cup start`).toBeLessThan(4);
+        // And the view's origin (the ring) is the pivot, as the pivot-anchoring test checks.
+        const pin = viewPin({ kind: 'catapult', params: { pivot } }, body);
+        expect(d(viewPoint(pin, body.position, body.angle), pivot), `${tag} ring`).toBeLessThan(2);
+      }
+      w.destroy();
+    }
+  });
+
+  it('[AC-30] a lever gets a cord link view: its polyline from the live right tip, the rest of the points fixed; a lever with no polyline gets none', () => {
+    const pivot = { x: 760, y: 600 };
+    const polyline = [{ x: 840, y: 600 }, { x: 1120, y: 600 }, { x: 1120, y: 200 }];
+    const def = mkDef({ build: [floor, part('lever', 'lever', { pivot, cord: { polyline, handle: { x: 1120, y: 200 }, target: { kind: 'bell', id: 'ship' } } })] });
+    const [spec] = linkSpecs(def);
+    expect(spec.kind).toBe('leverCord');
+    expect(linkArtIds(def)).toContain('ws-rope');
+    const w = new WorkshopWorld(Matter, def, {});
+    const lever = w.handle('lever').bodies.lever;
+    const segs = linkSegments(w, spec);
+    expect(segs).toHaveLength(2);
+    expect(segs[0].a.x).toBeCloseTo(pivot.x + 80 * Math.cos(lever.angle), 9); // the lever's right tip, 80 px from the pivot along the plank
+    expect(segs[0].a.y).toBeCloseTo(pivot.y + 80 * Math.sin(lever.angle), 9);
+    expect(segs[0].b).toEqual(polyline[1]);
+    expect(segs[1]).toEqual({ a: polyline[1], b: polyline[2] });
+    Matter.Body.rotate(lever, -0.3, pivot);
+    const turned = linkSegments(w, spec);
+    expect(turned[0].a.x).toBeCloseTo(pivot.x + 80 * Math.cos(lever.angle), 9);
+    expect(turned[0].a.y).toBeCloseTo(pivot.y + 80 * Math.sin(lever.angle), 9);
+    expect(turned[1]).toEqual(segs[1]);
+    w.destroy();
+    expect(linkSpecs(mkDef({ build: [floor, part('lever', 'lever', { pivot, cord: { polyline: [], handle: { x: 0, y: 0 }, target: { kind: 'bell', id: 'ship' } } })] }))).toEqual([]);
+  });
+
+  it('[AC-30] a pulley wheel that hangs below the beam gets a hanger cord up to it; one whose bracket reaches the beam gets none', () => {
+    const low = mkDef({ build: [floor, part('basket', 'bucket', { x0: 480, x1: 640, top: 530, bottom: 640, wall: 10 }), part('pulley', 'lift', { bucket: 'bucket' })] });
+    const [lone] = linkSpecs(low);
+    if (lone.kind !== 'pulley') throw new Error('unreachable');
+    expect(lone.plan.wheel).toEqual({ x: 560, y: 270 }); // L27: no tray, so 260 above the bucket
+    expect(lone.plan.hanger).toEqual({ a: { x: 560, y: 70 }, b: { x: 560, y: 270 - 0.65 * 96 } });
+    const w = new WorkshopWorld(Matter, low, {});
+    const segs = linkSegments(w, lone);
+    expect(segs).toHaveLength(2); // bucket cord, hanger
+    expect(segs[1]).toEqual(lone.plan.hanger);
+    w.destroy();
+    const high = mkDef({ build: [floor, part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('pulley', 'lift', { bucket: 'bucket' })] });
+    const [near] = linkSpecs(high);
+    expect(near.kind === 'pulley' && near.plan.hanger).toBeNull();
   });
 });

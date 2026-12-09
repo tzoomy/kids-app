@@ -53,6 +53,10 @@ export class WorkshopWorld {
   private readonly buildCtx: BuildCtx;
   private readonly stepCtx: StepCtx;
   private n = 0;
+  /** The run's fixed steps taken so far (read-only; the scene turns the pulley wheel by it). */
+  get stepCount(): number {
+    return this.n;
+  }
   private restCount = 0;
   /** Set when `def.goal.id` was emitted (by any event, see `ev`); `run.endOnGoal` ends the run on it. */
   private goalEmitted = false;

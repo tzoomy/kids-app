@@ -168,13 +168,11 @@ describe('[AC-08] the pinned manifests keep their exact id sets', () => {
       'ws-balloon': ['ws-balloon', 72, 72],
       'ws-plankHinge': ['ws-plankhinge', 180, 20],
     };
-    // The art's point that sits on the body's centre of mass (display px; the default is the image centre). Measured on the files:
-    // lever = pin (106.4, 16.2) + the body's pin->COM (33, 0); catapult = a fit of both arm ends and the cup to the body (the drawn ring is
-    // ~60px off the real pivot); seesaw = recropped so the knob / plank axis is the image centre, so no anchor (its COM is the pivot only
-    // while armLeft === armRight).
+    // The art's pivot mark, drawn on the part's hinge (display px; the default is the image centre). Measured on the files:
+    // lever = the pin, catapult = the ring; seesaw = recropped so the knob is the image centre, so no anchor (levelScene.ts PIVOT_ART_KINDS).
     expect(Object.fromEntries(Object.keys(want).filter((k) => all[k].anchor).map((k) => [k, all[k].anchor]))).toEqual({
-      'ws-lever': [139.4, 16.2],
-      'ws-catapult': [194, 42],
+      'ws-lever': [106.4, 16.2],
+      'ws-catapult': [71.3, 43.2],
     });
     for (const [key, [file, w, h]] of Object.entries(want)) {
       expect(all[key], key).toMatchObject({ path: `art/mystery-egg/${file}.webp`, kind: 'webp', w, h });
