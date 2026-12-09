@@ -22,9 +22,11 @@ describe('home chrome', () => {
     expect(q(root, 'mystery-egg-btn')).toBeNull();
   });
 
-  it('[AC-08] the bar is centred so the pill clears the RTL start-corner skip button and detective tile', () => {
+  it('[AC-08] the bar sits in the top-start corner (not centred over the top-centre world tile); it is hidden during the slides, so the skip button is free', () => {
     renderHomeChrome(root, { balanceSec: 0, onParent: vi.fn() });
-    expect(q(root, 'home-chrome')!.classList.contains('is-centered')).toBe(true);
+    const bar = q(root, 'home-chrome')!;
+    expect(bar.classList.contains('shell-top-bar')).toBe(true);
+    expect(bar.classList.contains('is-centered')).toBe(false);
   });
 
   it('[AC-08] the balance chip shows only with showTime: true', () => {

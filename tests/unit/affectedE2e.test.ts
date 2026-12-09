@@ -56,6 +56,11 @@ describe('affected e2e selection', () => {
     expect(selectAffectedE2e(['index.html', 'app.js', 'style.css', 'sw.js', 'tests/unit/storage.test.ts'])).toEqual([]);
   });
 
+  it('a PWA manifest-only change (public/manifest.json, e.g. short_name) selects no e2e specs', () => {
+    expect(selectAffectedE2e(['public/manifest.json'])).toEqual([]);
+    expect(selectAffectedE2e(['public/manifest.json', 'tests/unit/he-json.keys.test.ts'])).toEqual([]);
+  });
+
   it('an unmapped source path selects the full e2e suite, never zero specs', () => {
     expect(selectAffectedE2e(['unknown/path.ts'])).toEqual(FULL);
   });

@@ -12,6 +12,7 @@ import {
   REPLAY_GAME_IDS,
   REPLAY_STYLES,
   canReplay,
+  fitReplaySpot,
   replaySpot,
   type ReplayGameId,
   type ReplayGameState,
@@ -107,5 +108,16 @@ describe('games-room replay control', () => {
     expect(landscape.x).toBe(1280 - 72);
     expect(landscape.y).toBe(Math.round(800 * 0.155));
     expect(landscape.radius).toBe(44);
+  });
+  it('[AC-34] the fitted spot is unchanged at 1280x800 and clears the top bar with a 64 CSS px disc on Fold scales', () => {
+    expect(fitReplaySpot(replaySpot(1280, 800), 1280, 1, 76)).toEqual(replaySpot(1280, 800));
+    for (const k of [0.65, 0.8, 0.515]) {
+      const u = 1 / k;
+      const barBottom = 76 * u;
+      const s = fitReplaySpot(replaySpot(1280, 800), 1280, u, barBottom);
+      expect(2 * s.radius * k, `k=${k} diameter`).toBeGreaterThanOrEqual(64 - 0.01);
+      expect(s.y - s.radius, `k=${k} top`).toBeGreaterThanOrEqual(barBottom);
+      expect(s.x + s.radius, `k=${k} right`).toBeLessThanOrEqual(1280);
+    }
   });
 });

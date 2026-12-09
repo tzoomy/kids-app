@@ -5,7 +5,6 @@ import {
   seedHidingLevel,
   tapTestId,
   getBuildingHit,
-  getGameSize,
   getRoundInfo,
   getSpokenLines,
   isListening,
@@ -15,6 +14,7 @@ import {
   type PageRect,
   type SpokenLine,
   minTapPx,
+  waitForReplay,
 } from './helpers/journey';
 
 /** Device-TTS mock duration (ms). Kept short enough to poll, long enough not to miss isListening. */
@@ -23,7 +23,6 @@ const E2E_TTS_MS = 1000;
 const SPOKEN_LINE_MAX_MS = 14_000;
 /** Age-2 idle auto-hint delay from who-is-hiding.json. */
 const HINT_DELAY_MS = 6000;
-const SPEAKER_RADIUS_GAME = 44;
 
 /** Install a SpeechSynthesis stand-in with he/en/fr voices and a fixed utterance length. */
 async function installE2eTts(page: Page): Promise<void> {
@@ -86,19 +85,8 @@ function rectsOverlap(a: PageRect, b: PageRect): boolean {
 }
 
 async function speakerPageRect(page: Page): Promise<PageRect> {
-  const info = await getRoundInfo(page);
-  if (!info?.replayCenter) throw new Error('no replayCentre in getRoundInfo');
-  const size = await getGameSize(page);
-  const box = await page.locator('#game-root canvas').boundingBox();
-  if (!box) throw new Error('no canvas');
-  const r = SPEAKER_RADIUS_GAME;
-  const { x, y } = info.replayCenter;
-  return {
-    x: box.x + ((x - r) / size.width) * box.width,
-    y: box.y + ((y - r) / size.height) * box.height,
-    width: ((2 * r) / size.width) * box.width,
-    height: ((2 * r) / size.height) * box.height,
-  };
+  // The real (fitted) replay button rect, as a finger hits it (game-shell AC-34).
+  return (await waitForReplay(page)).rect;
 }
 
 /** Tap the help overlay at a point that is not on the card or the speaker. */

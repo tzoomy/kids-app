@@ -7,7 +7,7 @@ import { assetUrl } from '../anim/assetLoader';
 import { pressSquash } from '../anim/tweens';
 import { gameRectToPageRect, type Rect } from '../testing/pageRect';
 import { REPLAY_ART_DISPLAY_PX, REPLAY_ART_TO_QUEUE, replayArtKey } from './gameReplayArt';
-import { GAME_INK, REPLAY_STYLES, type ReplayGameId, type ReplaySpot } from './gameReplayStyle';
+import { GAME_INK, REPLAY_STYLES, fitReplaySpot, type ReplayGameId, type ReplaySpot } from './gameReplayStyle';
 
 const OUTLINE = 5;
 
@@ -21,6 +21,8 @@ export interface ReplayButtonOptions {
 export interface ReplayButtonHandle {
   readonly container: Phaser.GameObjects.Container;
   readonly game: ReplayGameId;
+  /** Fitted spot in game units after clamping for the current CSS scale and DOM top bar. */
+  readonly spot: ReplaySpot;
   /** True when Gemini's WebP is on the button; false when the plain disc fallback is showing. */
   readonly hasArt: boolean;
   /** Taps received so far (read by the e2e hook). */
@@ -57,9 +59,14 @@ function addFallbackDisc(scene: Phaser.Scene, game: ReplayGameId): Phaser.GameOb
   return g;
 }
 
-/** Draws the replay button of `game` at `spot` and wires `onTap`. The tap circle is the spot's radius at least. */
+/** Draws the replay button of `game` at the fitted `spot` and wires `onTap`. The tap circle is the spot's radius at least. */
 export function createReplayButton(scene: Phaser.Scene, opts: ReplayButtonOptions): ReplayButtonHandle {
-  const { x, y, radius } = opts.spot;
+  const canvasRect = scene.game.canvas?.getBoundingClientRect();
+  const unitsPerCss = canvasRect && canvasRect.width > 0 ? scene.scale.width / canvasRect.width : 1;
+  const topBarBottomCss = 64 + Math.max(0.015 * Math.min(window.innerWidth, window.innerHeight), 8);
+  const topBarBottomUnits = (topBarBottomCss - (canvasRect?.top ?? 0)) * unitsPerCss;
+  const spot = fitReplaySpot(opts.spot, scene.scale.width, unitsPerCss, topBarBottomUnits);
+  const { x, y, radius } = spot;
   const key = replayArtKey(opts.game);
   const hasArt = scene.textures.exists(key);
   const face = hasArt
@@ -72,6 +79,7 @@ export function createReplayButton(scene: Phaser.Scene, opts: ReplayButtonOption
   const handle: ReplayButtonHandle = {
     container,
     game: opts.game,
+    spot,
     hasArt,
     taps: 0,
     pageRect() {

@@ -258,7 +258,7 @@ export class BalloonScene extends Phaser.Scene {
 
   private speakerAvoidRect(): { x: number; y: number; width: number; height: number } | undefined {
     if (!this.layout) return undefined;
-    const { x, y, radius } = this.layout.replay;
+    const { x, y, radius } = this.replayButton?.spot ?? this.layout.replay;
     return this.toPageRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 
@@ -544,7 +544,7 @@ export class BalloonScene extends Phaser.Scene {
   getBalloonInfo(): BalloonInfo | null {
     if (!this.round || this.round.done) return null;
     const round = this.round;
-    const { x, y, radius } = this.layout.replay;
+    const { x, y, radius } = this.replayButton?.spot ?? this.layout.replay;
     return {
       mode: round.level.mode,
       level: round.levelNo,
