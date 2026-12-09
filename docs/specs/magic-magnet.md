@@ -31,7 +31,7 @@ A big red horseshoe magnet hangs above a lab table with a row of everyday object
 
 ## Mechanic
 
-**Scene.** The same procedural lab wall and wooden table as Potion Lab, a row of objects on the table and the magnet above them. The magnet, every object and the two prediction buttons are tap or drag targets of at least 64 CSS px in both orientations.
+**Scene.** An image-model lab wall and wooden table (`magic-magnet-bg-*`), a row of objects on the table and the magnet above them. The magnet, every object and the two prediction buttons are tap or drag targets of at least 64 CSS px in both orientations.
 
 **Objects** (Pass 1, content `objects`, each with Hebrew, English and French names and `metal: true|false`). Only objects that really stick to a fridge magnet are `metal` (iron or steel; no spoons or keys, which are often not magnetic):
 
@@ -120,7 +120,7 @@ Profile → tap the Science World building → Science World picker (Magic Magne
 
 ### Pass 1 — working game
 
-- **Reused:** the Potion Lab procedural lab wall and table; `item-ball`, `clue-icon-leaf`, `clue-icon-feather`, `food-apple`; HUD; Juice bursts; the existing praise clip.
+- **Reused:** `item-ball`, `clue-icon-leaf`, `clue-icon-feather`, `food-apple`; HUD; Juice bursts; the existing praise clip.
 - **New art** (small, own drawings, gemini-4-hydrogen-medium, flat map style): `public/art/magnet/magnet.svg` (`magnet-magnet`), `paperclip.svg`, `nail.svg`, `screw.svg`, `bottle-cap.svg`. Procedural fallback for each. Same SVG contract as the other props (outline `#3B2A22` about 6 px, no gradients, filters, text or rasters, under 15 KB).
 - **No characters.**
 - **Animation:** basic tweens only (`pressSquash`, a jump arc to the magnet, a wiggle, `popIn`, a glide for tap, a drop back at the round end, Juice bursts).
@@ -163,3 +163,4 @@ Only after Maor approves Pass 1: a lab background, polished objects, magnetic sp
 - `2026-11-24` — Wave 2 French-first: age-5 (profile track `age5`) intro, predict question and test prompt (`magnet.intro.*`, `magnet.ask.<id>.*`, `magnet.test.*` `.en/.fr`; one sentence, no word line) are spoken in the round's learning language (`fr`/`en`) with no Hebrew prefix; age 2 stays Hebrew; reaction, feedback and help lines stay Hebrew on both tracks (reversible default, `docs/PENDING-DECISIONS.md`). New EN/FR ids only; no new hooks — minor
 - 2026-12-05 — French-first (lane H): all lines French only; `extra.naming` is `learning`; `reactHe`/`askHe` removed, `linesHe` becomes `linesFr` — substantive
 - 2026-12-07 — Magic Magnet variety (lane G4): added `book` and `teddy` (10 objects total), `odd` and `collect` round modes, 6-level ladder (`age5` max L6, `upCleanStreak: 2`), procedural celebration FX in `magnetFx.ts`, and AC-11..AC-13 — substantive
+- 2026-12-09 — scene background is an image-model WebP (`art/scenes/magic-magnet/bg-*.webp`); table line unchanged — minor

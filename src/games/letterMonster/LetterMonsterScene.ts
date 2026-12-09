@@ -12,7 +12,7 @@ import { Juice, addFxImage } from '../../anim/juice';
 import { isReducedMotion } from '../../anim/motion';
 import { transitionTo } from '../../anim/transitions';
 import { bounce, flyArc, popIn, pressSquash, squashStretch, wait, wobble } from '../../anim/tweens';
-import { foodArtKey, propArtKey } from '../../anim/artRegistry';
+import { foodArtKey, propArtKey, sceneArtKey } from '../../anim/artRegistry';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
@@ -45,7 +45,7 @@ function content(): LetterMonsterContent {
   return cachedContent;
 }
 
-const DEPTH = { background: -10, counter: -5, props: 20, foods: 40, flying: 300 } as const;
+const DEPTH = { background: -10, props: 20, foods: 40, flying: 300 } as const;
 const OUTLINE_COLOR = 0x3b2a22;
 const MONSTER_SIZE_LANDSCAPE = 260;
 const MONSTER_SIZE_PORTRAIT = 270;
@@ -230,16 +230,8 @@ export class LetterMonsterScene extends Phaser.Scene {
   private paintBackground(): void {
     const w = this.scale.width;
     const h = this.scale.height;
-    const cy = this.layout.counterY;
-    this.cameras.main.setBackgroundColor('#ffe8cf');
-    // Warm lower wall trim above the counter.
-    this.add.rectangle(w / 2, cy - 28, w, 56, 0xf7cfa8).setDepth(DEPTH.background);
-    // Wooden counter across the lower portion.
-    const counterH = h - cy;
-    this.add.rectangle(w / 2, cy + counterH / 2, w, counterH, 0xd8a46f).setDepth(DEPTH.background);
-    this.add.rectangle(w / 2, cy + 12, w, 24, 0xfff3d6).setDepth(DEPTH.counter);
-    this.add.rectangle(w / 2, cy, w, 5, OUTLINE_COLOR).setDepth(DEPTH.counter);
-    this.add.rectangle(w / 2, cy + 24, w, 4, OUTLINE_COLOR).setDepth(DEPTH.counter);
+    const key = sceneArtKey('letter-monster', w >= h ? 'bg-landscape' : 'bg-portrait');
+    if (key) this.add.image(w / 2, h / 2, key).setDisplaySize(w, h).setDepth(DEPTH.background);
   }
 
   private createMonsterFallback(open: boolean, size: number): Phaser.GameObjects.Graphics {

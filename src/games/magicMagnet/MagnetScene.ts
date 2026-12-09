@@ -46,6 +46,7 @@ import {
 import { celebrate } from './magnetFx';
 import type { MagnetInfo } from './magnetTypes';
 import { homeGameHintRequest } from '../homeGameHint';
+import { sceneArtKey } from '../../anim/artRegistry';
 
 let cachedContent: MagicMagnetContent | null = null;
 function content(): MagicMagnetContent {
@@ -53,7 +54,7 @@ function content(): MagicMagnetContent {
   return cachedContent;
 }
 
-const DEPTH = { background: -10, table: -5, glow: 15, objects: 20, buttons: 35, stuck: 45, magnet: 50, flying: 300 } as const;
+const DEPTH = { background: -10, glow: 15, objects: 20, buttons: 35, stuck: 45, magnet: 50, flying: 300 } as const;
 const OUTLINE_COLOR = 0x3b2a22;
 const MAGNET_SIZE = 200;
 /** Pole tips sit at the bottom centre between the two legs (~0.85 of magnet height from the top). */
@@ -269,11 +270,8 @@ export class MagnetScene extends Phaser.Scene {
   private paintBackground(): void {
     const w = this.scale.width;
     const h = this.scale.height;
-    this.cameras.main.setBackgroundColor('#d9f0ff');
-    const tableH = h - this.layout.tableY;
-    this.add.rectangle(w / 2, this.layout.tableY + tableH / 2, w, tableH, 0xd8a46f).setDepth(DEPTH.background);
-    this.add.rectangle(w / 2, this.layout.tableY + 5, w, 10, 0xb8814f).setDepth(DEPTH.table);
-    this.add.rectangle(w / 2, this.layout.tableY, w, 4, OUTLINE_COLOR).setDepth(DEPTH.table);
+    const key = sceneArtKey('magic-magnet', w >= h ? 'bg-landscape' : 'bg-portrait');
+    if (key) this.add.image(w / 2, h / 2, key).setDisplaySize(w, h).setDepth(DEPTH.background);
   }
 
   private buildGlowRing(): void {
