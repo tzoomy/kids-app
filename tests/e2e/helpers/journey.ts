@@ -391,22 +391,22 @@ export async function tapGamesDoor(page: Page): Promise<void> {
 }
 
 /**
- * From the games room (map): egg button -> workshop hub -> its home button -> profile select -> real tap on `profile`
- * -> the new profile's workshop hub. Call `tapGamesDoor` afterwards to get back into the games room.
+ * From the games room (map): home button -> workshop hub -> system Back (the workshop draws no home button) -> profile select -> real tap
+ * on `profile` -> the new profile's workshop hub. Call `tapGamesDoor` afterwards to get back into the games room.
  */
 export async function switchProfileByTap(page: Page, profile: ProfileTestId): Promise<void> {
   await tapTestId(page, 'mystery-egg-btn');
   await waitForScene(page, 'MysteryEggScene');
   const deadline = Date.now() + 40_000;
   for (;;) {
-    const i = (await hubInfo(page)) as (HubDoorInfo & { rects: { backBtn?: PageRect } }) | null;
+    const i = await hubInfo(page);
     if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'intro' && i.rects.skipBtn) {
       await page.mouse.click(i.rects.skipBtn.x + i.rects.skipBtn.width / 2, i.rects.skipBtn.y + i.rects.skipBtn.height / 2);
-    } else if (i?.scene === 'MysteryEggScene' && i.phase === 'map' && i.rects.backBtn) {
-      await page.mouse.click(i.rects.backBtn.x + i.rects.backBtn.width / 2, i.rects.backBtn.y + i.rects.backBtn.height / 2);
+    } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && i.rects.gamesDoor) {
+      await page.goBack();
       break;
     }
-    if (Date.now() > deadline) throw new Error(`the hub home button never became tappable; last info: ${JSON.stringify(i)}`);
+    if (Date.now() > deadline) throw new Error(`the workshop never became interactive; last info: ${JSON.stringify(i)}`);
     await page.waitForTimeout(100);
   }
   await page.locator(`[data-testid="${profile}"]`).click();

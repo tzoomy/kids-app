@@ -222,12 +222,21 @@ test.describe('workshop level pack', () => {
     }
 
     // A win of the last level finishes the Workshop: the hub (also after a reload) opens the "you finished" end screen, never that
-    // level again; its home button goes back to the hub.
+    // level again; its home button goes back to the hub, and its Play replays that last level (win: nothing moves, Continue: the hub).
     await resumeAfterWin(page, LAST_LEVEL, 'WorkshopFinishedScene');
     expect(await getActiveScenes(page)).not.toContain(`WorkshopL${String(LAST_LEVEL)}Scene`);
     // The end screen keeps the HUD-sized home (58 CSS px, not a big top-centre disc) and shows a Play pill (>= 60 CSS px tall) to replay.
     const fin = await waitInfo(page, (i) => Boolean(i.rects.homeBtn && i.rects.playBtn), 'the end screen shows no home and Play');
     expect([Math.round(fin.rects.homeBtn?.width ?? 0), (fin.rects.playBtn?.height ?? 0) >= 59]).toEqual([58, true]);
+    // Play replays the level just finished (the last one, not level 1); its win changes nothing, and its Continue goes to the hub.
+    await tap(page, 'playBtn');
+    await waitForScene(page, `WorkshopL${String(LAST_LEVEL)}Scene`);
+    await placeSolution(page, LEVEL_CONFIGS[LEVEL_CONFIGS.length - 1]);
+    await playAndWin(page);
+    await tap(page, 'continueBtn');
+    await waitForScene(page, 'MysteryEggScene');
+    expect((await hubReady(page)).map?.workshopLevel).toBe(LAST_LEVEL);
+    await openWorkshopByTap(page, 'WorkshopFinishedScene');
     await tap(page, 'homeBtn');
     await waitForScene(page, 'MysteryEggScene');
   });

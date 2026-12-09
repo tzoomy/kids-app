@@ -23,10 +23,10 @@ Not applicable. The multiplication question keeps the parent area out of the gir
 
 ## Mechanic
 
-The target is `parent-gate-btn` on three screens: profile select (`src/ui/profileSelect.ts`), the workshop home top bar `home-chrome` (`renderHomeChrome` in `src/ui/hud.ts`) and the games-room HUD (`renderMapChrome` in `src/ui/hud.ts`). Game HUDs have no parent button.
+The target is `parent-gate-btn` on two screens: profile select (`src/ui/profileSelect.ts`) and the workshop home top bar `home-chrome` (`renderHomeChrome` in `src/ui/hud.ts`, hidden while the intro and entry slides show). The games room (`renderMapChrome`) and every game HUD have no parent button (2026-12-09).
 
 1. **Tap.** A `click` on the button calls `onParent`, which `main.ts` wires to `openParentGate(onDone)`: the multiplication gate (`renderParentGate` in `src/ui/parent.ts`, "a × b" with a and b in 3..9).
-2. **Correct answer.** Opens the parent settings. Exit or Save calls the same `onDone`, which returns to the screen the tap started on (profile select, or the workshop home / games room restarts).
+2. **Correct answer.** Opens the parent settings. Exit or Save calls the same `onDone`, which returns to the screen the tap started on (profile select, or the workshop home restarts).
 3. **Wrong answer or cancel.** Calls `onDone` at once: back to the screen the tap started on. No lockout.
 4. **No hold.** Pressing longer is just a slower tap: nothing happens until the release's `click`, which opens the gate.
 5. **`?e2e=1` bypass.** Unchanged: under `?e2e=1` a tap skips the question and opens the settings (test-only, `main.ts` `openParentGate`). The tests of this spec run **without** `?e2e=1`.
@@ -45,16 +45,16 @@ Profile select → tap `parent-gate-btn` → multiplication gate → correct ans
 
 - Map building hit target: not used (the button is DOM).
 - `data-testid`s: `parent-gate-btn`, `parent-exit-btn` (the settings screen), `profile-a`.
-- Seed and read hooks: **none** for AC-03 (real taps, no `?e2e=1`). AC-04 reaches the games room / workshop home by real taps under `?e2e=1`, then drops the query with `history.replaceState` (no reload) so the real gate shows, and reads the existing hooks installed at boot: `getActiveScenes`, `getBuildingHit`, `getMysteryEggInfo` (games door). No new hook.
+- Seed and read hooks: **none** for AC-03 (real taps, no `?e2e=1`). AC-04 reaches the workshop home by real taps under `?e2e=1`, then drops the query with `history.replaceState` (no reload) so the real gate shows, and reads the existing hooks installed at boot: `getActiveScenes`, `getBuildingHit`, `getMysteryEggInfo` (games door). No new hook.
 
 ## Acceptance criteria
 
 | ID | Criterion | Pass | Verified by | Orientation | Hooks used |
 |---|---|---|---|---|---|
-| AC-01 | A click on `parent-gate-btn` on profile select, the workshop home top bar and the games-room HUD calls `onParent` exactly once; a press held for more than 3 s and then released does the same (one call, from the click) and adds nothing to the button | 1 | unit | @single-orientation | |
+| AC-01 | A click on `parent-gate-btn` on profile select and the workshop home top bar calls `onParent` exactly once; a press held for more than 3 s and then released does the same (one call, from the click) and adds nothing to the button | 1 | unit | @single-orientation | |
 | AC-02 | The multiplication gate: a correct answer calls its success callback (the settings); a wrong answer or cancel calls its cancel callback and never the success one | 1 | unit | @single-orientation | |
 | AC-03 | A real tap on the profile-select parent button shows the multiplication gate (the settings stay closed); cancel returns to profile select; a correct answer opens the settings | 1 | e2e | @single-orientation | |
-| AC-04 | No press on the gate (or any other shell DOM over the canvas: settings, credits, profile select, pickers, top bars) reaches the Phaser scene underneath. A real mouse tap on `כניסה` with the correct answer on the games-room gate (at 1280x800 `כניסה` sits over the art-studio building) and on the workshop-home gate opens the settings, they stay open, and the active scenes do not change (no world starts) | 1 | unit, e2e | both | `getActiveScenes`, `getBuildingHit`, `getMysteryEggInfo` |
+| AC-04 | No press on the gate (or any other shell DOM over the canvas: settings, credits, profile select, pickers, top bars) reaches the Phaser scene underneath. A real mouse tap on `כניסה` with the correct answer on the workshop-home gate opens the settings (the games-room gate and its 1280x800 case, `כניסה` over the art-studio building, are gone with the games-room parent button, 2026-12-09; the unit test of the shell's press guard still covers every shell screen), they stay open, and the active scenes do not change (no world starts) | 1 | unit, e2e | both | `getActiveScenes`, `getBuildingHit`, `getMysteryEggInfo` |
 
 The workshop home's own tap → gate → cancel journey is `docs/specs/home-workshop.md` AC-08.
 
@@ -76,3 +76,4 @@ Not applicable. No art, voice lines or manifest rows.
 - `2026-11-14` to `2026-12-02` — Pass 1 of the hold (`src/ui/longPress.ts`), then several stall / late-release follow-ups (PRs #70, #129, #135) — minor
 - `2026-12-02` — **Decided by the owner (Maor, 2026-12-02):** the 3-second parent hold is dropped. A tap opens the multiplication gate, then the settings; cancel returns to the screen the tap started on. Renamed `parent-longpress-gate` → `parent-gate`. Removed `src/ui/longPress.ts` (hold timer, binder, progress bar, post-commit late-release watcher, direct-settings revoke), `openParentSettingsDirect`, `onParentLongPress` / `onRequestParentSettings`, the `.shell-holdable` / `.shell-hold-progress` CSS and the `parent-gate-progress` element. The hold ACs (old AC-01..AC-09, AC-11..AC-15) are deleted; the new table is AC-01 (tap, unit), AC-02 (gate, unit) and AC-03 (old AC-10, tap → gate → settings / cancel, e2e). Follow-up #137 was closed as superseded — substantive
 - `2026-12-02` — Fix for a #138 regression (QA 2a): at 1280x800 a correct answer on the games-room gate opened the art studio over the settings. Phaser listens for `mousedown` / `touchstart` on `window`, and the gate (unlike the settings screens and the picker) did not stop them, so the `כניסה` press also tapped the art-studio building under it. The shell now stops presses on all of its DOM in one place (`src/ui/pressGuard.ts`, installed on the shell root); the per-screen copies in the settings and the picker are removed. Added AC-04 and the hooks it reads (existing ones) — minor
+- `2026-12-09` — the games-room HUD loses its parent button (the owner, 2026-12-09, `docs/specs/home-workshop.md`): the parent button is on the profile select and the workshop home only; the home's bar is hidden during the intro and entry slides — product change, decided by the owner

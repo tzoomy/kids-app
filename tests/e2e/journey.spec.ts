@@ -119,7 +119,7 @@ test.describe('kids-app journey', () => {
     await expect(page.locator('[data-testid="star-count"]')).toHaveText(/⭐ 1/, { timeout: 8000 });
   });
 
-  test('profile select -> map -> restaurant -> bubbles -> parent gate', async ({ page }) => {
+  test('profile select -> map -> restaurant -> bubbles -> games room has no parent button', async ({ page }) => {
     await page.goto('/?e2e=1&timeEconomy=1');
     await seedTimeEarningEnabled(page, true);
 
@@ -137,8 +137,9 @@ test.describe('kids-app journey', () => {
     await page.waitForFunction(() => (window as unknown as { __testHooks__: { getActiveScenes: () => string[] } }).__testHooks__.getActiveScenes().includes('BubblesScene'));
 
     await goToScreen(page, 'map');
-    await page.locator('[data-testid="parent-gate-btn"]').click();
-    await expect(page.locator('[data-testid="parent-exit-btn"]')).toBeVisible();
+    // The parent button is on the home screen and the profile select only (2026-12-09), never on the games room.
+    await expect(page.locator('[data-testid="mystery-egg-btn"]')).toBeVisible();
+    await expect(page.locator('[data-testid="parent-gate-btn"]')).toHaveCount(0);
   });
 
   test('wrong choices in the restaurant never reduce the leisure balance', async ({ page }) => {
