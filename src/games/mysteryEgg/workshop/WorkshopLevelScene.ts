@@ -25,8 +25,10 @@ import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import type { Box } from './hud';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperBox, sleeperPose, trayViewsOf, viewPin, viewPoint, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
+import { boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperBox, sleeperPose, trayViewsOf, viewPin, viewPoint, catapultSlices, wheelTurn, WHEEL_DISC_Y, WHEEL_RADIUS, WHEEL_SIZE, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
+import { catapultFactory } from './parts/catapult';
+import type { PulleyHandle } from './parts/pulley';
 import type { Placed } from './freePlacement/geometry';
 import { VO_REGISTRY } from './voice/voRegistry';
 import type { Speaker } from './voice/speakerOf';
@@ -62,12 +64,11 @@ interface LinkView {
   cords: Phaser.GameObjects.Container[];
   /** The rest cords (the throwaway world's poses), put back by restViews. */
   rest: CordSegment[];
+  /** The pulley wheel's turning marks (a pulley only): turned by the cord travel of the lift. */
+  wheel: Phaser.GameObjects.Container | null;
 }
 
-/** The pulley wheel art's disc centre as a fraction of its height (the bracket sits above it). */
-const WHEEL_DISC_Y = 0.65;
-/** The pulley wheel's drawn size (board px) and the cord's drawn thickness when the rope art is missing. */
-const WHEEL_SIZE = 96;
+/** The cord's drawn thickness and colour when the rope art is missing. */
 const CORD_FALLBACK = { w: 6, color: 0x8a5a33 };
 
 /** A body's size in its own frame (its vertices un-rotated about its position); 60x60 when Matter gives no vertices. */
@@ -294,6 +295,7 @@ export class WorkshopLevelScene extends WorkshopScene {
           const { w: aw, h: ah } = displaySize(art);
           const [ax, ay] = anchorOf(manifest[art]);
           for (const child of view.list) (child as Phaser.GameObjects.Image).setPosition(aw / 2 - ax, ah / 2 - ay);
+          if (part.kind === 'catapult') view = this.sliceCatapult(view, part.params, ax, ay) ?? view;
         } else {
           const { w: bw, h: bh } = bodySize(body);
           const g = this.add.graphics();
@@ -314,6 +316,29 @@ export class WorkshopLevelScene extends WorkshopScene {
   }
 
   /**
+   * Redraws the catapult art as slices of the same texture, stretched so the drawn arm ends and cup match the body for any arms (catapultSlices):
+   * the ring stays on the pivot (the view's origin) and the end cap and ring keep their size. Returns null when the art is not loaded (the placeholder stays).
+   */
+  private sliceCatapult(base: Phaser.GameObjects.Container, params: unknown, ax: number, ay: number): Phaser.GameObjects.Container | null {
+    const img = base.list[0] as Phaser.GameObjects.Image | undefined;
+    if (!img || base.getData('placeholder') === true || !('texture' in img)) return null;
+    const { armLeft, armRight, cupW } = catapultFactory.params.parse(params);
+    const { w: aw, h: ah } = displaySize('ws-catapult');
+    const k = img.frame.width / aw; // texture px per display px
+    const slices = catapultSlices({ armLeft, armRight, cupW }, ax).map((sl) => {
+      const sx = (sl.t1 - sl.t0) / (sl.u1 - sl.u0); // stretch of this slice
+      return this.add
+        .image(sl.t0 - sl.u0 * sx, -ay, img.texture.key)
+        .setOrigin(0, 0)
+        .setCrop(sl.u0 * k, 0, (sl.u1 - sl.u0) * k, img.frame.height)
+        .setScale(sx / k, ah / img.frame.height);
+    });
+    const flip = base.scaleX;
+    base.destroy();
+    return this.add.container(0, 0, slices).setScale(flip, 1);
+  }
+
+  /**
    * The link views: one cord per rope part, a wheel and two cords per pulley part (both have no body, so makePartBodyViews skips them).
    * A cord is the `ws-rope` tile stretched between two points (a plain line when the art is missing); the wheel is the library's
    * `prop-pulley` (a plain drawn wheel when it is missing). The rest cords come from a throwaway world, like the body views.
@@ -325,9 +350,9 @@ export class WorkshopLevelScene extends WorkshopScene {
     try {
       return specs.map((spec): LinkView => {
         const rest = linkSegments(w, spec);
-        if (spec.kind === 'pulley') this.drawWheel(spec.plan.wheel);
+        const wheel = spec.kind === 'pulley' ? this.drawWheel(spec.plan.wheel) : null;
         const cords = rest.map(() => this.makeCordView());
-        const view: LinkView = { spec, cords, rest };
+        const view: LinkView = { spec, cords, rest, wheel };
         this.poseCords(view, rest);
         return view;
       });
@@ -342,21 +367,36 @@ export class WorkshopLevelScene extends WorkshopScene {
     return this.add.container(0, 0, [this.add.rectangle(0, 0, CORD_FALLBACK.w, 1, CORD_FALLBACK.color)]).setDepth(7);
   }
 
-  /** The pulley wheel, its disc centred on `at`: the library art, else a drawn teal wheel. Over the cords (depth 7), under the part views. */
-  private drawWheel(at: Point): void {
+  /**
+   * The pulley wheel, its disc centred on `at`: the library art, else a drawn teal wheel. Over the cords (depth 7), under the part views.
+   * Returns the wheel's turning marks (three small yellow studs on the rim at `at`), which the lift turns: the art itself is one picture
+   * with its bracket, so it cannot turn.
+   */
+  private drawWheel(at: Point): Phaser.GameObjects.Container {
     if (PULLEY_ART in allAssetsManifest()) {
       const scale = WHEEL_SIZE / displaySize(PULLEY_ART).h;
       eggArt(this, PULLEY_ART, at.x, at.y - (WHEEL_DISC_Y - 0.5) * WHEEL_SIZE).setDepth(7.5).setScale(scale);
-      return;
+    } else {
+      const g = this.add.graphics().setDepth(7.5);
+      g.fillStyle(0x8fdcc8, 1);
+      g.fillCircle(at.x, at.y, 30);
+      g.lineStyle(4, 0x4fa892, 1);
+      g.strokeCircle(at.x, at.y, 30);
+      g.fillStyle(0xf2b632, 1);
+      g.fillCircle(at.x, at.y, 7);
+      g.lineBetween(at.x, at.y - 30, at.x, 40);
     }
-    const g = this.add.graphics().setDepth(7.5);
-    g.fillStyle(0x8fdcc8, 1);
-    g.fillCircle(at.x, at.y, 30);
-    g.lineStyle(4, 0x4fa892, 1);
-    g.strokeCircle(at.x, at.y, 30);
-    g.fillStyle(0xf2b632, 1);
-    g.fillCircle(at.x, at.y, 7);
-    g.lineBetween(at.x, at.y - 30, at.x, 40);
+    const studs = this.add.graphics();
+    for (let i = 0; i < 3; i++) {
+      const a = (i * 2 * Math.PI) / 3 - Math.PI / 2;
+      const x = Math.cos(a) * WHEEL_RADIUS * 0.68;
+      const y = Math.sin(a) * WHEEL_RADIUS * 0.68;
+      studs.fillStyle(0xf2b632, 1);
+      studs.fillCircle(x, y, 4.5);
+      studs.lineStyle(1.5, 0x8a5a33, 1);
+      studs.strokeCircle(x, y, 4.5);
+    }
+    return this.add.container(at.x, at.y, [studs]).setDepth(7.6);
   }
 
   /** Lays each cord of the link on its segment (the art is vertical, stretched to the length and turned); a missing segment hides the cord (a cut rope). */
@@ -413,7 +453,10 @@ export class WorkshopLevelScene extends WorkshopScene {
       const at = viewPoint(p.pin, p.rest, p.rest.angle);
       p.view.setPosition(at.x, at.y).setRotation(p.rest.angle);
     }
-    for (const l of this.linkViews) this.poseCords(l, l.rest);
+    for (const l of this.linkViews) {
+      this.poseCords(l, l.rest);
+      l.wheel?.setRotation(0);
+    }
     this.bellView?.setAngle(0);
     if (this.phase !== 'success') this.setSleeper('asleep');
   }
@@ -432,7 +475,10 @@ export class WorkshopLevelScene extends WorkshopScene {
       const at = viewPoint(p.pin, body.position, body.angle);
       p.view.setPosition(at.x, at.y).setRotation(body.angle);
     }
-    for (const l of this.linkViews) this.poseCords(l, linkSegments(w, l.spec));
+    for (const l of this.linkViews) {
+      this.poseCords(l, linkSegments(w, l.spec));
+      if (l.wheel && l.spec.kind === 'pulley') l.wheel.setRotation(wheelTurn(w.handle(l.spec.partId) as PulleyHandle, w.stepCount));
+    }
   }
 
   protected onRelease(): void {
