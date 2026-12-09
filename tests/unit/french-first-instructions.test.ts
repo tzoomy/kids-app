@@ -386,15 +386,16 @@ describe('[AC-fr-first] voice catalogue (scripts/tts/game-lines.json via enumera
   const catalog = enumerateGameVoiceLines().lines.filter((l) => TASK_ID.test(l.id) && l.lang !== 'he');
   const byGame = (game: string) => catalog.filter((l) => l.game === game);
 
-  it('registers 220 new EN/FR ids for the six games, no Hebrew and no existing naming words', () => {
-    expect(catalog).toHaveLength(220);
+  it('registers 238 new EN/FR ids for the six games, no Hebrew and no existing naming words', () => {
+    // 220 + 16 French request / try-again lines for the extra Potion Lab colours + 2 French Sink or Float pick-mode intros (games-room voices batch 1).
+    expect(catalog).toHaveLength(238);
     const games = ['picnic-train', 'sorting-beds', 'potion-lab', 'magic-magnet', 'sink-or-float', 'seed-to-flower'];
     const counts: Record<string, number> = {
       'picnic-train': 158,
       'sorting-beds': 14,
-      'potion-lab': 16,
+      'potion-lab': 32,
       'magic-magnet': 22,
-      'sink-or-float': 6,
+      'sink-or-float': 8,
       'seed-to-flower': 4,
     };
     for (const game of games) {

@@ -13341,6 +13341,192 @@
       "game": "potion-lab"
     },
     {
+      "id": "potion.color.white.fr",
+      "lang": "fr",
+      "text": "Blanc",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.black.fr",
+      "lang": "fr",
+      "text": "Noir",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.grey.fr",
+      "lang": "fr",
+      "text": "Gris",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.brown.fr",
+      "lang": "fr",
+      "text": "Marron",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.pink.fr",
+      "lang": "fr",
+      "text": "Rose",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.peach.fr",
+      "lang": "fr",
+      "text": "Pêche",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.lightyellow.fr",
+      "lang": "fr",
+      "text": "Jaune clair",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.lightblue.fr",
+      "lang": "fr",
+      "text": "Bleu clair",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.lightgreen.fr",
+      "lang": "fr",
+      "text": "Vert clair",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.lilac.fr",
+      "lang": "fr",
+      "text": "Mauve",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.darkred.fr",
+      "lang": "fr",
+      "text": "Rouge foncé",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.olive.fr",
+      "lang": "fr",
+      "text": "Kaki",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.darkblue.fr",
+      "lang": "fr",
+      "text": "Bleu foncé",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.darkgreen.fr",
+      "lang": "fr",
+      "text": "Vert foncé",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.color.darkpurple.fr",
+      "lang": "fr",
+      "text": "Violet foncé",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.request.pink.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du rose ?",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.tryAgain.pink.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du rose.",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.request.lightblue.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du bleu clair ?",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.tryAgain.lightblue.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du bleu clair.",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.request.lightgreen.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du vert clair ?",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.tryAgain.lightgreen.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du vert clair.",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.request.lilac.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du mauve ?",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.tryAgain.lilac.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du mauve.",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.request.grey.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du gris ?",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.tryAgain.grey.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du gris.",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.request.brown.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du marron ?",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.tryAgain.brown.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du marron.",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.request.darkblue.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du bleu foncé ?",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.tryAgain.darkblue.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du bleu foncé.",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.request.darkgreen.fr",
+      "lang": "fr",
+      "text": "Peux-tu faire du vert foncé ?",
+      "game": "potion-lab"
+    },
+    {
+      "id": "potion.tryAgain.darkgreen.fr",
+      "lang": "fr",
+      "text": "Bravo ! Maintenant, essayons de faire du vert foncé.",
+      "game": "potion-lab"
+    },
+    {
       "id": "potion.intro.free.en",
       "lang": "en",
       "text": "Let's mix colors! Tap two pots.",
@@ -13440,6 +13626,42 @@
       "id": "sinkFloat.result.sinks.fr",
       "lang": "fr",
       "text": "Ça coule !",
+      "game": "sink-or-float"
+    },
+    {
+      "id": "sinkFloat.intro.odd.fr",
+      "lang": "fr",
+      "text": "Un seul objet n'est pas comme les autres. Trouve-le !",
+      "game": "sink-or-float"
+    },
+    {
+      "id": "sinkFloat.odd.floats.fr",
+      "lang": "fr",
+      "text": "Un seul objet va flotter. Lequel ?",
+      "game": "sink-or-float"
+    },
+    {
+      "id": "sinkFloat.odd.sinks.fr",
+      "lang": "fr",
+      "text": "Un seul objet va couler. Lequel ?",
+      "game": "sink-or-float"
+    },
+    {
+      "id": "sinkFloat.intro.find.fr",
+      "lang": "fr",
+      "text": "Écoute bien, et trouve le bon objet !",
+      "game": "sink-or-float"
+    },
+    {
+      "id": "sinkFloat.find.floats.fr",
+      "lang": "fr",
+      "text": "Trouve un objet qui flotte !",
+      "game": "sink-or-float"
+    },
+    {
+      "id": "sinkFloat.find.sinks.fr",
+      "lang": "fr",
+      "text": "Trouve un objet qui coule !",
       "game": "sink-or-float"
     },
     {

@@ -204,7 +204,8 @@ test.describe('letter monster', () => {
             lines.some((l) => l.lineId === `monster.ending.${request.letter}.${info.language}` && l.lang === info.language)
           );
         },
-        { timeout: 10_000 },
+        // Recorded clips play in real time (intro, ask, model line queue one after another); device TTS in the test browser is instant.
+        { timeout: 25_000 },
       )
       .toBe(true);
 
@@ -248,7 +249,7 @@ test.describe('letter monster', () => {
             lines.some((l) => l.lineId === `monster.word.${request.foodId}.fr` && l.lang === 'fr')
           );
         },
-        { timeout: 10_000 },
+        { timeout: 25_000 },
       )
       .toBe(true);
 
