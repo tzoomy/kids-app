@@ -267,7 +267,7 @@
   "vo": {
     "intro": [],
     "help": [
-      "l1-help",
+      "l10-help",
       "help-slot"
     ],
     "ear": "hint-goal",
