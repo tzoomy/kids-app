@@ -3,7 +3,7 @@
 // one instance per config under the key `WorkshopL<n>Scene`. Born as the L2-L4 pack scene (docs/specs/workshop-l2-l4.md).
 // The level art is the shared library (bg-moustache-* / bg-bruno-*, the sleepers, the props); the machine's fixtures are drawn in code
 // from the def (floor, boxes, chute, slide, shelf) so the board always matches the physics. Kid parts are static once placed. Every other
-// unsocketed part (seesaw, dominoRow, catapult, ...) gets generic body views (art `ws-<kind>` or a placeholder card) that follow its bodies in a run. Hints
+// unsocketed part (seesaw, dominoRow, catapult, ...) gets generic body views (art `ws-<kind>` or a placeholder card) that follow its bodies in a run; the body-less rope and pulley parts get link views (cords, the wheel). Hints
 // come from `pack-fail-plan` (`short-2`) or `full6-fail-plan` (`full-6`); the finale wakes the sleeper and offers Continue.
 import Phaser from 'phaser';
 import { allAssetsManifest, anchorOf, displaySize } from '../assets';
@@ -25,7 +25,7 @@ import { full6FailInputFor } from './levels/full6.hooks';
 import { packFailInputFor } from './levels/pack.hooks';
 import type { Box } from './hud';
 import { PACK_KEEP_OUTS, PACK_LAYOUT } from './packLayout';
-import { boardPoseOf, levelSceneConfig, partViewArtIds, partViewParts, sleeperBox, sleeperPose, trayViewsOf, type LevelSceneConfig, type StartArt } from './levelScene';
+import { boardPoseOf, CORD_ART, levelSceneConfig, linkArtIds, linkSegments, linkSpecs, partViewArtIds, partViewParts, PULLEY_ART, sleeperBox, sleeperPose, trayViewsOf, type CordSegment, type LevelSceneConfig, type LinkSpec, type StartArt } from './levelScene';
 import { LEVELS, levelSceneKey } from './levels';
 import type { Placed } from './freePlacement/geometry';
 import { VO_REGISTRY } from './voice/voRegistry';
@@ -53,6 +53,20 @@ interface PartBodyView {
   view: Phaser.GameObjects.Container;
   rest: { x: number; y: number; angle: number };
 }
+
+/** A rope's cord, or a pulley's wheel and two cords: drawn from the part's live cord segments (rope / pulley have no body). */
+interface LinkView {
+  spec: LinkSpec;
+  cords: Phaser.GameObjects.Container[];
+  /** The rest cords (the throwaway world's poses), put back by restViews. */
+  rest: CordSegment[];
+}
+
+/** The pulley wheel art's disc centre as a fraction of its height (the bracket sits above it). */
+const WHEEL_DISC_Y = 0.65;
+/** The pulley wheel's drawn size (board px) and the cord's drawn thickness when the rope art is missing. */
+const WHEEL_SIZE = 96;
+const CORD_FALLBACK = { w: 6, color: 0x8a5a33 };
 
 /** A body's size in its own frame (its vertices un-rotated about its position); 60x60 when Matter gives no vertices. */
 function bodySize(body: WorkshopBody): { w: number; h: number } {
@@ -92,6 +106,7 @@ export class WorkshopLevelScene extends WorkshopScene {
   private readonly cfg: LevelSceneConfig;
   private ballView!: Phaser.GameObjects.Container;
   private partBodyViews: PartBodyView[] = [];
+  private linkViews: LinkView[] = [];
   private bellView: Phaser.GameObjects.Container | null = null;
   private sleeperView!: Phaser.GameObjects.Container;
   private sleeperState: SleeperState = 'asleep';
@@ -121,6 +136,7 @@ export class WorkshopLevelScene extends WorkshopScene {
       `bg-${sleeper}-fg`,
       ...this.def.art.extras,
       ...partViewArtIds(this.def),
+      ...linkArtIds(this.def),
     ];
   }
 
@@ -249,6 +265,7 @@ export class WorkshopLevelScene extends WorkshopScene {
     this.tweens.add({ targets: this.sleeperView, scaleY: s.scale * 1.03, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.ballView = this.makeBallView();
     this.partBodyViews = this.makePartBodyViews();
+    this.linkViews = this.makeLinkViews();
     // The foreground frame sits under the ghost (13) and the placed parts (14): a part parked near the edge is never hidden by it.
     eggArt(this, `bg-${s.who}-fg`, 640, 400).setDepth(12.5);
   }
@@ -292,6 +309,66 @@ export class WorkshopLevelScene extends WorkshopScene {
     }
   }
 
+  /**
+   * The link views: one cord per rope part, a wheel and two cords per pulley part (both have no body, so makePartBodyViews skips them).
+   * A cord is the `ws-rope` tile stretched between two points (a plain line when the art is missing); the wheel is the library's
+   * `prop-pulley` (a plain drawn wheel when it is missing). The rest cords come from a throwaway world, like the body views.
+   */
+  private makeLinkViews(): LinkView[] {
+    const specs = linkSpecs(this.def);
+    if (specs.length === 0) return [];
+    const w = new WorkshopWorld(matterLib(), this.def, {});
+    try {
+      return specs.map((spec): LinkView => {
+        const rest = linkSegments(w, spec);
+        if (spec.kind === 'pulley') this.drawWheel(spec.plan.wheel);
+        const cords = rest.map(() => this.makeCordView());
+        const view: LinkView = { spec, cords, rest };
+        this.poseCords(view, rest);
+        return view;
+      });
+    } finally {
+      w.destroy();
+    }
+  }
+
+  private makeCordView(): Phaser.GameObjects.Container {
+    const manifest = allAssetsManifest();
+    if (CORD_ART in manifest) return eggArt(this, CORD_ART, 0, 0).setDepth(7);
+    return this.add.container(0, 0, [this.add.rectangle(0, 0, CORD_FALLBACK.w, 1, CORD_FALLBACK.color)]).setDepth(7);
+  }
+
+  /** The pulley wheel, its disc centred on `at`: the library art, else a drawn teal wheel. Over the cords (depth 7), under the part views. */
+  private drawWheel(at: Point): void {
+    if (PULLEY_ART in allAssetsManifest()) {
+      const scale = WHEEL_SIZE / displaySize(PULLEY_ART).h;
+      eggArt(this, PULLEY_ART, at.x, at.y - (WHEEL_DISC_Y - 0.5) * WHEEL_SIZE).setDepth(7.5).setScale(scale);
+      return;
+    }
+    const g = this.add.graphics().setDepth(7.5);
+    g.fillStyle(0x8fdcc8, 1);
+    g.fillCircle(at.x, at.y, 30);
+    g.lineStyle(4, 0x4fa892, 1);
+    g.strokeCircle(at.x, at.y, 30);
+    g.fillStyle(0xf2b632, 1);
+    g.fillCircle(at.x, at.y, 7);
+    g.lineBetween(at.x, at.y - 30, at.x, 40);
+  }
+
+  /** Lays each cord of the link on its segment (the art is vertical, stretched to the length and turned); a missing segment hides the cord (a cut rope). */
+  private poseCords(link: LinkView, segs: readonly CordSegment[]): void {
+    const art = CORD_ART in allAssetsManifest();
+    const artH = art ? displaySize(CORD_ART).h : 1;
+    link.cords.forEach((cord, i) => {
+      const seg = segs[i];
+      cord.setVisible(seg !== undefined);
+      if (!seg) return;
+      const dx = seg.b.x - seg.a.x;
+      const dy = seg.b.y - seg.a.y;
+      cord.setPosition((seg.a.x + seg.b.x) / 2, (seg.a.y + seg.b.y) / 2).setRotation(Math.atan2(dy, dx) - Math.PI / 2).setScale(1, Math.hypot(dx, dy) / artH);
+    });
+  }
+
   /** The start object's view (`decor.scene.startArt`: the ball, Bruno's parcel), sized to its body. */
   private makeBallView(): Phaser.GameObjects.Container {
     const { x, y } = this.startPos();
@@ -329,6 +406,7 @@ export class WorkshopLevelScene extends WorkshopScene {
     const { x, y } = this.startPos();
     this.ballView.setPosition(x, y).setRotation(0).setVisible(true);
     for (const p of this.partBodyViews) p.view.setPosition(p.rest.x, p.rest.y).setRotation(p.rest.angle);
+    for (const l of this.linkViews) this.poseCords(l, l.rest);
     this.bellView?.setAngle(0);
     if (this.phase !== 'success') this.setSleeper('asleep');
   }
@@ -345,6 +423,7 @@ export class WorkshopLevelScene extends WorkshopScene {
       const body = w.handle(p.partId).bodies[p.body];
       if (body) p.view.setPosition(body.position.x, body.position.y).setRotation(body.angle);
     }
+    for (const l of this.linkViews) this.poseCords(l, linkSegments(w, l.spec));
   }
 
   protected onRelease(): void {

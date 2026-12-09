@@ -11,7 +11,7 @@ import type { WorkshopBody, WorkshopMatter } from '../../src/games/mysteryEgg/wo
 import type { PartKind } from '../../src/games/mysteryEgg/workshop/engine/partTypes';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { allAssetsManifest } from '../../src/games/mysteryEgg/assets';
-import { partViewArtIds } from '../../src/games/mysteryEgg/workshop/levelScene';
+import { linkArtIds, linkSegments, linkSpecs, partViewArtIds } from '../../src/games/mysteryEgg/workshop/levelScene';
 import { partFactory } from '../../src/games/mysteryEgg/workshop/parts';
 import { atwood } from '../../src/games/mysteryEgg/workshop/parts/pulley';
 import { trayPegBox } from '../../src/games/mysteryEgg/workshop/parts/tippingTray';
@@ -613,5 +613,57 @@ describe('generic part view: which kinds have bodies, and their art keys', () =>
     );
     for (const id of ['rp', 'zn', 'lift']) expect(Object.keys(world.handle(id).bodies), id).toEqual([]);
     world.destroy();
+  });
+
+  it('[AC-30] a rope part gets a link view: a cord from its anchor to the hung body that follows the swing and disappears when cut', () => {
+    const def = mkDef({
+      build: [floor, part('heavyBall', 'pendulum', { x: 540, y: 440, mass: 3, r: 32 }), part('rope', 'cord', { anchor: { x: 540, y: 180 }, body: 'pendulum', length: 260 })],
+    });
+    const specs = linkSpecs(def);
+    expect(specs).toEqual([{ kind: 'rope', partId: 'cord' }]);
+    expect(linkArtIds(def)).toEqual(['ws-rope']);
+    const w = new WorkshopWorld(Matter, def, {});
+    const [rest] = linkSegments(w, specs[0]);
+    expect(rest.a).toEqual({ x: 540, y: 180 });
+    expect(rest.b).toEqual({ x: 540, y: 440 });
+    Matter.Body.setPosition(w.handle('pendulum').bodies.pendulum, { x: 700, y: 400 });
+    expect(linkSegments(w, specs[0])[0].b).toEqual({ x: 700, y: 400 }); // follows the hung body
+    w.handle('cord').remove?.('cord');
+    expect(linkSegments(w, specs[0])).toEqual([]); // cut: no cord
+    w.destroy();
+  });
+
+  it('[AC-30] a pulley part gets a wheel between its bucket and the tipping tray that names it, with a cord to each; the tray end follows the tray', () => {
+    const def = mkDef({
+      build: [
+        floor,
+        part('basket', 'bucket', { x0: 480, x1: 640, top: 530, bottom: 640, wall: 10 }),
+        part('pulley', 'lift', { bucket: 'bucket' }),
+        part('tippingTray', 'tray', { x0: 716, topY: 236, pulley: 'lift', peg: false }),
+      ],
+    });
+    const [spec] = linkSpecs(def);
+    expect(spec.kind).toBe('pulley');
+    if (spec.kind !== 'pulley') throw new Error('unreachable');
+    expect(spec.plan.bucket).toEqual({ x: 560, y: 530 });
+    expect(spec.plan.tray?.partId).toBe('tray');
+    expect(spec.plan.tray?.rest).toEqual({ x: 758, y: 251 });
+    expect(spec.plan.wheel).toEqual({ x: 659, y: 100 }); // centred between the bucket and the tray, hung from the ceiling band
+    expect(linkArtIds(def).sort()).toEqual(['prop-pulley', 'ws-rope']);
+    const w = new WorkshopWorld(Matter, def, {});
+    const segs = linkSegments(w, spec);
+    expect(segs).toHaveLength(2);
+    expect(segs[0]).toEqual({ a: spec.plan.wheel, b: spec.plan.bucket });
+    expect(segs[1].a).toEqual(spec.plan.wheel);
+    expect(segs[1].b.x).toBeCloseTo(758, 5);
+    expect(segs[1].b.y).toBeCloseTo(251, 5);
+    Matter.Body.setPosition(w.handle('tray').bodies.tray, { x: 758, y: 226 });
+    expect(linkSegments(w, spec)[1].b.y).toBeCloseTo(221, 5); // the tray end follows the tray
+    w.destroy();
+    // A pulley without a tray hangs straight above its bucket; one whose bucket is no basket draws nothing.
+    const bare = mkDef({ build: [floor, part('basket', 'bucket', { x0: 440, x1: 590, top: 380, bottom: 490, wall: 10 }), part('pulley', 'lift', { bucket: 'bucket' })] });
+    const [lone] = linkSpecs(bare);
+    expect(lone.kind === 'pulley' && lone.plan.wheel).toEqual({ x: 515, y: 120 });
+    expect(linkSpecs(mkDef({ build: [floor, part('pulley', 'lift', { bucket: 'nope' })] }))).toEqual([]);
   });
 });

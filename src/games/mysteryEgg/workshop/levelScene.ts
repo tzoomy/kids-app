@@ -3,6 +3,11 @@
 import { z } from 'zod';
 import { allAssetsManifest, displaySize } from '../assets';
 import type { LevelDef } from './engine/levelDef';
+import type { PartHandle } from './engine/partTypes';
+import type { Point } from './engine/placement/sockets';
+import { basketFactory } from './parts/basket';
+import type { RopeHandle } from './parts/rope';
+import { tippingTrayFactory } from './parts/tippingTray';
 import type { TrayPartDef } from './WorkshopScene';
 import { ROBOT_BOX, TRAY_PANEL } from './hud';
 import type { VoLine } from './voice/voRegistry';
@@ -79,6 +84,90 @@ export function partViewParts(def: LevelDef): Array<Extract<LevelDef['build'][nu
 export function partViewArtIds(def: LevelDef): string[] {
   const manifest = allAssetsManifest();
   return [...new Set(partViewParts(def).map((p) => `ws-${p.kind}`))].filter((id) => id in manifest);
+}
+
+/** The art of a rope cord (a 10x64 twisted-rope tile, stretched along the cord); the pulley wheel reuses the library prop. */
+export const CORD_ART = 'ws-rope';
+export const PULLEY_ART = 'prop-pulley';
+
+/** A straight cord between two board points. */
+export interface CordSegment {
+  a: Point;
+  b: Point;
+}
+
+/**
+ * Where a scripted pulley (no body, no position param) is drawn, derived from the machine around it: the wheel hangs from the ceiling
+ * band, centred between the bucket's top and the tipping tray that names this pulley (`params.pulley`); one cord runs from the wheel
+ * down to the bucket's top centre and one to the tray (the live tray body moves, so that end follows it). Without a tray the wheel
+ * hangs straight above the bucket.
+ */
+export interface PulleyPlan {
+  wheel: Point;
+  bucket: Point;
+  /** The tipping tray's part id its rest cord point (top centre), half its thickness, or null when no tray names this pulley. */
+  tray: { partId: string; rest: Point; half: number } | null;
+}
+
+/** The lowest the wheel hangs from (board px): the ceiling band sits at about y 40, the bracket of the wheel art reaches up from here. */
+const PULLEY_MIN_Y = 100;
+/** How far above the tray (or above the bucket, without a tray) the wheel hangs. */
+const PULLEY_RISE = 140;
+const PULLEY_NO_TRAY_RISE = 260;
+
+type DefPart = Extract<LevelDef['build'][number], { part: unknown }>['part'];
+
+/** The plan of one `pulley` part, or null when its `bucket` is not a basket of the def. */
+export function pulleyPlan(def: LevelDef, pulley: DefPart): PulleyPlan | null {
+  const parts = def.build.flatMap((e) => ('part' in e ? [e.part] : []));
+  const bucketPart = parts.find((p) => p.kind === 'basket' && p.id === (pulley.params as { bucket?: unknown }).bucket);
+  if (!bucketPart) return null;
+  const b = basketFactory.params.parse(bucketPart.params);
+  const bucket = { x: (b.x0 + b.x1) / 2, y: b.top };
+  const trayPart = parts.find((p) => p.kind === 'tippingTray' && (p.params as { pulley?: unknown }).pulley === pulley.id);
+  if (!trayPart) return { wheel: { x: bucket.x, y: Math.max(PULLEY_MIN_Y, b.top - PULLEY_NO_TRAY_RISE) }, bucket, tray: null };
+  const t = tippingTrayFactory.params.parse(trayPart.params);
+  const rest = { x: t.x0 + t.length / 2, y: t.topY + t.startBelow - t.thickness / 2 };
+  return { wheel: { x: (bucket.x + rest.x) / 2, y: Math.max(PULLEY_MIN_Y, t.topY - PULLEY_RISE) }, bucket, tray: { partId: trayPart.id, rest, half: t.thickness / 2 } };
+}
+
+/** What the level scene draws for a body-less rope or pulley part (no body, so the generic part view skips it). */
+export type LinkSpec = { kind: 'rope'; partId: string } | { kind: 'pulley'; partId: string; plan: PulleyPlan };
+
+/** The def's unsocketed rope and pulley parts that get a link view (a pulley whose bucket is not a basket draws nothing). */
+export function linkSpecs(def: LevelDef): LinkSpec[] {
+  return partViewParts(def).flatMap((p): LinkSpec[] => {
+    if (p.kind === 'rope') return [{ kind: 'rope', partId: p.id }];
+    if (p.kind !== 'pulley') return [];
+    const plan = pulleyPlan(def, p);
+    return plan ? [{ kind: 'pulley', partId: p.id, plan }] : [];
+  });
+}
+
+/**
+ * The cords of a link for the world's current poses. A rope is its live constraint (world anchor to the hung body's centre) and has no
+ * cord once cut; a pulley is two cords from the wheel, the tray end following the live tray body.
+ */
+export function linkSegments(world: { handle(id: string): PartHandle }, spec: LinkSpec): CordSegment[] {
+  if (spec.kind === 'rope') {
+    const c = (world.handle(spec.partId) as RopeHandle).constraint;
+    return c?.bodyB ? [{ a: { x: c.pointA.x, y: c.pointA.y }, b: { x: c.bodyB.position.x, y: c.bodyB.position.y } }] : [];
+  }
+  const { wheel, bucket, tray } = spec.plan;
+  const segs: CordSegment[] = [{ a: wheel, b: bucket }];
+  if (tray) {
+    const body = world.handle(tray.partId).bodies.tray;
+    segs.push({ a: wheel, b: body ? { x: body.position.x, y: body.position.y - tray.half } : tray.rest });
+  }
+  return segs;
+}
+
+/** The art the link views need loaded: the cord for any rope or pulley, the wheel for a pulley (when the manifest has them). */
+export function linkArtIds(def: LevelDef): string[] {
+  const manifest = allAssetsManifest();
+  const specs = linkSpecs(def);
+  const wanted = [...(specs.length > 0 ? [CORD_ART] : []), ...(specs.some((s) => s.kind === 'pulley') ? [PULLEY_ART] : [])];
+  return wanted.filter((id) => id in manifest);
 }
 
 /** The smallest height (board px) a sleeper is drawn at: the config's scale is a floor on this, never a way to make the character tiny. */
