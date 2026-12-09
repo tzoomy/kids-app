@@ -101,10 +101,10 @@ describe('workshop levels L14-L30', () => {
   const IDS = Array.from({ length: 17 }, (_, i) => i + 14);
   const placedCount = (def: LevelDef) => Object.keys(def.solutions[0]).length;
 
-  it('[AC-04] structure: advanced band, sockets mode, <=4 tray / placed parts, sockets >=150 px apart, snapRadius <=100, glow order = solution', () => {
+  it('[AC-04] structure: early marker band (lead decision 2026-12-09: sockets levels show their sockets from the first frame), sockets mode, <=4 tray / placed parts, sockets >=150 px apart, snapRadius <=100, glow order = solution', () => {
     for (const id of IDS) {
       const def = LEVELS[id];
-      expect(def.markerBand, `L${id} band`).toBe('advanced');
+      expect(def.markerBand, `L${id} band`).toBe('early');
       expect(def.placement.mode, `L${id} mode`).toBe('sockets');
       expect(def.tray.reduce((n, t) => n + t.count, 0), `L${id} tray`).toBeLessThanOrEqual(4);
       expect(placedCount(def), `L${id} placed`).toBeLessThanOrEqual(4);
