@@ -277,7 +277,7 @@ export class HidingScene extends Phaser.Scene {
 
   private speakerAvoidRect(): { x: number; y: number; width: number; height: number } | undefined {
     if (!this.layout) return undefined;
-    const { x, y, radius } = this.layout.replay;
+    const { x, y, radius } = this.replayButton?.spot ?? this.layout.replay;
     const box = this.game.canvas.getBoundingClientRect();
     const scale = Math.min(box.width / this.scale.width, box.height / this.scale.height);
     const offsetX = (box.width - this.scale.width * scale) / 2;
@@ -684,6 +684,7 @@ export class HidingScene extends Phaser.Scene {
       ? this.cards.findIndex((c) => c.animal.id === round.target.id)
       : this.bushes.findIndex((b) => isCorrectBush(b.animal.id, round.target.id));
     const center = (r: { left: number; right: number; top: number; bottom: number }) => ({ x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 });
+    const replay = this.replayButton?.spot ?? this.layout.replay;
     return {
       request: missing ? 'missing' : 'hiding',
       ...(missing ? { phase: this.missingPhase ?? 'peek', lineupIds: round.choices.map((a) => a.id) } : {}),
@@ -691,7 +692,7 @@ export class HidingScene extends Phaser.Scene {
       choiceIds: missing ? this.cards.map((c) => c.animal.id) : this.bushes.map((b) => b.animal.id),
       targetId: round.target.id,
       choiceCenters: missing ? this.cards.map((c) => center(c.slot.hit)) : this.bushes.map((b) => center(b.slot.hit)),
-      replayCenter: { x: this.layout.replay.x, y: this.layout.replay.y },
+      replayCenter: { x: replay.x, y: replay.y },
       choiceCount: missing ? this.cards.length : this.bushes.length,
       language: round.language,
       promptText: round.promptText,
