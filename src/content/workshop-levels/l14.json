@@ -85,7 +85,7 @@
         "id": "spring-S1",
         "params": {
           "x": 525,
-          "top": 590,
+          "top": 580,
           "tilt": 12
         },
         "socket": "S1"
@@ -96,25 +96,11 @@
         "kind": "plankAt",
         "id": "plank-P1",
         "params": {
-          "x": 900,
+          "x": 920,
           "y": 482,
           "len": 240
         },
         "socket": "P1"
-      }
-    },
-    {
-      "part": {
-        "kind": "plankAt",
-        "id": "plank-D1",
-        "params": {
-          "x": 700,
-          "y": 230,
-          "deg": 0,
-          "lean": "R",
-          "len": 180
-        },
-        "socket": "D1"
       }
     }
   ],
@@ -161,7 +147,7 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "R1",
@@ -180,7 +166,7 @@
         "type": "spring",
         "at": {
           "x": 525,
-          "y": 645
+          "y": 635
         },
         "accepts": [
           "spring"
@@ -191,7 +177,7 @@
         "id": "P1",
         "type": "plank",
         "at": {
-          "x": 900,
+          "x": 920,
           "y": 482
         },
         "accepts": [
@@ -200,16 +186,40 @@
         "snapRadius": 90
       },
       {
-        "id": "D1",
-        "type": "plank",
+        "id": "ramp-free-a",
+        "type": "free",
         "at": {
-          "x": 700,
-          "y": 230
+          "x": 300,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "spring-free-a",
+        "type": "free",
+        "at": {
+          "x": 525,
+          "y": 635
+        },
+        "accepts": [
+          "spring"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 920,
+          "y": 482
         },
         "accepts": [
           "plank"
         ],
-        "snapRadius": 80
+        "snapRadius": 90
       }
     ]
   },
@@ -226,12 +236,23 @@
     {
       "part": "spring",
       "count": 1,
-      "flip": "none"
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          12,
+          -12
+        ]
+      }
     },
     {
       "part": "plank",
-      "count": 2,
-      "flip": "none"
+      "count": 1,
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          0
+        ]
+      }
     }
   ],
   "solutions": [
@@ -288,21 +309,6 @@
           "variant": "down-right"
         },
         "P1": {
-          "part": "plank"
-        }
-      }
-    },
-    {
-      "name": "decoy-D1",
-      "placement": {
-        "R1": {
-          "part": "ramp",
-          "variant": "down-right"
-        },
-        "S1": {
-          "part": "spring"
-        },
-        "D1": {
           "part": "plank"
         }
       }
@@ -385,17 +391,6 @@
           "art": "prop-plank",
           "home": {
             "x": 570,
-            "y": 752
-          },
-          "trayScale": 0.6,
-          "minHit": 70
-        },
-        {
-          "id": "plank2",
-          "kind": "plank",
-          "art": "prop-plank",
-          "home": {
-            "x": 715,
             "y": 752
           },
           "trayScale": 0.6,

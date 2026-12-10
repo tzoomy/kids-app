@@ -154,7 +154,7 @@
         "kind": "ramp",
         "id": "ramp-A",
         "params": {
-          "x": 125,
+          "x": 160,
           "y": 260
         },
         "socket": "A"
@@ -167,7 +167,7 @@
         "params": {
           "x": 330,
           "y": 390,
-          "deg": 12,
+          "deg": 14,
           "lean": "L",
           "len": 200
         },
@@ -237,13 +237,13 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "A",
         "type": "ramp",
         "at": {
-          "x": 125,
+          "x": 160,
           "y": 260
         },
         "accepts": [
@@ -274,6 +274,42 @@
           "plank"
         ],
         "snapRadius": 90
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 160,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 330,
+          "y": 390
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "plank-free-b",
+        "type": "free",
+        "at": {
+          "x": 330,
+          "y": 390
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90
       }
     ]
   },
@@ -290,7 +326,13 @@
     {
       "part": "plank",
       "count": 2,
-      "flip": "none"
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          14,
+          -14
+        ]
+      }
     }
   ],
   "solutions": [
@@ -363,7 +405,7 @@
   "timeBudget": {
     "p95Factor": 1.5,
     "roundTo": 0.5,
-    "maxSec": 7.5
+    "maxSec": 8
   },
   "art": {
     "bg": [
@@ -427,7 +469,7 @@
         {
           "kind": "plank",
           "socket": "P1",
-          "angle": 12
+          "angle": 14
         },
         {
           "kind": "plank",

@@ -192,17 +192,6 @@
         },
         "socket": "P2"
       }
-    },
-    {
-      "part": {
-        "kind": "ramp",
-        "id": "ramp-D1",
-        "params": {
-          "x": 900,
-          "y": 260
-        },
-        "socket": "D1"
-      }
     }
   ],
   "start": {
@@ -298,18 +287,6 @@
           "plank"
         ],
         "snapRadius": 80
-      },
-      {
-        "id": "D1",
-        "type": "ramp",
-        "at": {
-          "x": 900,
-          "y": 260
-        },
-        "accepts": [
-          "ramp"
-        ],
-        "snapRadius": 80
       }
     ]
   },
@@ -383,24 +360,6 @@
         },
         "P1": {
           "part": "plank"
-        },
-        "P2": {
-          "part": "plank"
-        }
-      }
-    },
-    {
-      "name": "decoy-D1",
-      "placement": {
-        "D1": {
-          "part": "ramp",
-          "variant": "down-right"
-        },
-        "P1": {
-          "part": "plank"
-        },
-        "S1": {
-          "part": "spring"
         },
         "P2": {
           "part": "plank"

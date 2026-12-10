@@ -148,7 +148,7 @@ async function openWorkshopByTap(page: Page, scene: string): Promise<Info> {
 }
 
 /** Enters the hub by taps with the Workshop resume level seeded, then opens the Workshop (the pack level) by a tap. */
-async function enterLevelByTap(page: Page, level: 2 | 3 | 4): Promise<Info> {
+async function enterLevelByTap(page: Page, level: number): Promise<Info> {
   await enterHomeByTap(page, 'profile-a');
   await page.evaluate((workshopLevel) => {
     (window as unknown as { __testHooks__: { seedMysteryEggProgress: (s: { v: 2; workshopLevel: number }) => void } }).__testHooks__.seedMysteryEggProgress({ v: 2, workshopLevel });
@@ -340,23 +340,23 @@ test.describe('workshop level pack', () => {
     await expect.poll(() => spoken(page), { timeout: 15_000 }).toContain('vo-fr-ws-l04-hint');
   });
 
-  test('[AC-12] @single-orientation L2 free drop by taps: away from every slot the ramp stays where it was dropped; near S1 it snaps to S1', async ({ page }, testInfo) => {
+  test('[AC-12] @single-orientation L15 (free since PR #237; L1-L3 are sockets levels) free drop by taps: away from the slot the ramp stays where it was dropped; near A it snaps to A', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(150_000);
-    const i = await enterLevelByTap(page, 2);
-    const freeSpot = { x: 300, y: 330 };
-    await drag(page, centre(i.rects['part-ramp1'] as PageRect), await boardToPage(page, freeSpot));
-    const free = await waitInfo(page, (x) => Boolean(x.parts?.find((p) => p.id === 'ramp1')?.socketId), 'the free drop was refused');
-    const sock = free.parts?.find((p) => p.id === 'ramp1')?.socketId as string;
+    const i = await enterLevelByTap(page, 15);
+    const freeSpot = { x: 640, y: 200 };
+    await drag(page, centre(i.rects['part-ramp'] as PageRect), await boardToPage(page, freeSpot));
+    const free = await waitInfo(page, (x) => Boolean(x.parts?.find((p) => p.id === 'ramp')?.socketId), 'the free drop was refused');
+    const sock = free.parts?.find((p) => p.id === 'ramp')?.socketId as string;
     expect(sock.startsWith('ramp-')).toBe(true);
-    const at = free.placement?.[sock]?.at;
+    const at = free.placement?.A?.at; // the free socket counts as the typed slot A (canonicalFreePlacement, AC-31)
     expect(Math.abs((at?.x ?? 0) - freeSpot.x)).toBeLessThan(6);
     expect(Math.abs((at?.y ?? 0) - freeSpot.y)).toBeLessThan(6);
 
-    const j = await waitInfo(page, (x) => Boolean(x.rects['part-ramp2']), 'ramp2 not tappable');
-    await drag(page, centre(j.rects['part-ramp2'] as PageRect), await boardToPage(page, { x: 655, y: 392 }));
-    const snapped = await waitInfo(page, (x) => x.parts?.find((p) => p.id === 'ramp2')?.socketId === 'S1', 'the drop near S1 did not snap');
-    expect(snapped.placement?.S1?.at).toEqual({ x: 640, y: 380 });
+    const j = await waitInfo(page, (x) => Boolean(x.rects['part-ramp']), 'the placed ramp is not tappable');
+    await drag(page, centre(j.rects['part-ramp'] as PageRect), await boardToPage(page, { x: 175, y: 270 }));
+    const snapped = await waitInfo(page, (x) => x.parts?.find((p) => p.id === 'ramp')?.socketId === 'A', 'the drop near A did not snap');
+    expect(snapped.placement?.A?.at).toEqual({ x: 160, y: 260 });
   });
 
   test('[AC-13] @single-orientation ?level=2, 3, 4 open the matching scene and leave every stored resume level unchanged', async ({ page }, testInfo) => {

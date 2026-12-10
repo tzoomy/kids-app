@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
 import { notePlacedPose } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
 import { configFromPlacements, placedPartsOf } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
-import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
+import { FREE_L1_L3 } from './helpers/freeLevels';
 
 const PATH = 'src/games/mysteryEgg/workshop/WorkshopScene.ts';
 const source = existsSync(PATH) ? readFileSync(PATH, 'utf8') : '';
@@ -27,7 +27,7 @@ function methodBody(text: string, name: string): string {
 }
 
 describe('Bip places a part in free mode (Grok nit)', () => {
-  const freeDef: LevelDef = LEVELS[1];
+  const freeDef: LevelDef = FREE_L1_L3[1]; // the frozen free L1 (the live L1 is a sockets level since PR #237)
 
   it('[AC-06] notePlacedPose writes the placed pose in free mode and leaves sockets mode alone', () => {
     const freeAt = new Map<string, { x: number; y: number }>();

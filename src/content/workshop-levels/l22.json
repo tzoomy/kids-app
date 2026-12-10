@@ -161,7 +161,7 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "A",
@@ -186,6 +186,30 @@
           "plank"
         ],
         "snapRadius": 90
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 365,
+          "y": 250
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 560,
+          "y": 390
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90
       }
     ]
   },
@@ -202,7 +226,13 @@
     {
       "part": "plank",
       "count": 1,
-      "flip": "none"
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          12,
+          -12
+        ]
+      }
     }
   ],
   "solutions": [

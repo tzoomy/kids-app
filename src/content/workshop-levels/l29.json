@@ -181,17 +181,6 @@
         },
         "socket": "P2"
       }
-    },
-    {
-      "part": {
-        "kind": "ramp",
-        "id": "ramp-D1",
-        "params": {
-          "x": 280,
-          "y": 610
-        },
-        "socket": "D1"
-      }
     }
   ],
   "start": {
@@ -273,18 +262,6 @@
         },
         "accepts": [
           "plank"
-        ],
-        "snapRadius": 90
-      },
-      {
-        "id": "D1",
-        "type": "ramp",
-        "at": {
-          "x": 280,
-          "y": 610
-        },
-        "accepts": [
-          "ramp"
         ],
         "snapRadius": 90
       }
@@ -396,7 +373,7 @@
     "scene": {
       "sleeper": {
         "who": "moustache",
-        "x": 150,
+        "x": 310,
         "y": 640,
         "scale": 0.5
       },
