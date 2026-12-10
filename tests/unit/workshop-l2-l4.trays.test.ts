@@ -1,5 +1,5 @@
 // Workshop L2-L4 trays and board poses (docs/specs/workshop-l2-l4.md AC-07). L2: two ramps (↘ and ↙) that never flip and keep their
-// facing in the Placement; L3: one ramp that arrives ↙, flips on a tap once placed and is ↙ again back in the tray; L4: the plank stands
+// facing in the Placement; L3: one ramp that arrives ↙ and flips on a tap once placed (a return to the tray keeps its flip); L4: the plank stands
 // at 90° on its spot, the decoy ramp sits at the sim pose in P1 and is refused on P2 / P3.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -66,9 +66,11 @@ describe('workshop L2-L4 trays', () => {
     expect(variantOf(def, 'ramp', next.flipped)).toBe('down-right');
   });
 
-  it('[AC-07] the base scene starts a part at its tray facing and puts it back there when it returns to the tray', () => {
+  it('[AC-07] the base scene starts a part at its tray facing; a return to the tray keeps its current flip (lead decision, #251 follow-ups)', () => {
     expect(methodBody(source, 'makePart')).toMatch(/flipped: def\.startFlipped === true/);
-    expect(methodBody(source, 'returnToTray')).toMatch(/part\.flipped = def\.startFlipped === true/);
+    const tray = methodBody(source, 'returnToTray');
+    expect(tray).toMatch(/poseKeptOnTrayReturn\(\{ flipped: part\.flipped, angle: this\.partAngle\.get\(def\.id\) \}\)/);
+    expect(tray).not.toMatch(/part\.flipped = def\.startFlipped/);
     // The tray scale keeps the facing sign (a ↙ ramp is drawn mirrored in the tray too).
     expect(methodBody(source, 'returnToTray')).toMatch(/scaleX: this\.traySign\(part\) \* def\.trayScale/);
   });
