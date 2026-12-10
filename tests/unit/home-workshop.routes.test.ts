@@ -36,10 +36,10 @@ describe('home-workshop routes', () => {
     expect(decidePwaUpdate({ updateAvailable: true, screen: 'mystery-egg-build', startupGuardActive: false, applyInFlight: false })).toBe('defer');
   });
 
-  it('[AC-10] deep links still mean a Workshop level (L20 is gone: it boots normally); a plain start URL still boots the profile select', () => {
+  it('[AC-10] deep links still mean a Workshop level (a level past the last one boots normally); a plain start URL still boots the profile select', () => {
     expect(parsePreviewRoute('?level=2', '')?.scene).toBe('WorkshopL2Scene');
     expect(parsePreviewRoute('', '#/workshop/2')?.scene).toBe('WorkshopL2Scene');
-    expect(parsePreviewRoute('?level=20', '')).toBeNull();
+    expect(parsePreviewRoute('?level=31', '')).toBeNull();
     expect(bootTarget('', '')).toBe('profile-select');
   });
 });

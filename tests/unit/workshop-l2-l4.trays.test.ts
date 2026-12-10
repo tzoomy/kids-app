@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
+import { FREE_L1_L3 } from './helpers/freeLevels';
 import { flipToggle } from '../../src/games/mysteryEgg/workshop/engine/placement/facing';
 import { configFromPlacements, placedPartsOf, resolveSocketDrop, variantOf } from '../../src/games/mysteryEgg/workshop/engine/placement/sockets';
 import { minHitWorld } from '../../src/games/mysteryEgg/workshop/engine/placement/touch';
@@ -49,7 +50,12 @@ describe('workshop L2-L4 trays', () => {
       { kind: 'ramp', socketId: 'S1', flipped: false },
     ];
     const free = new Map([['S1', { x: 640, y: 380 }], ['S2', { x: 1000, y: 300 }]]);
+    // L2 is a sockets level (PR #237): the Placement keeps the facing and no free pose; the frozen free L2 writes the pose too.
     expect(configFromPlacements(placedPartsOf(def, views, free, () => undefined))).toEqual({
+      S2: { part: 'ramp', variant: 'down-left' },
+      S1: { part: 'ramp', variant: 'down-right' },
+    });
+    expect(configFromPlacements(placedPartsOf(FREE_L1_L3[2], views, free, () => undefined))).toEqual({
       S2: { part: 'ramp', variant: 'down-left', at: { x: 1000, y: 300 } },
       S1: { part: 'ramp', variant: 'down-right', at: { x: 640, y: 380 } },
     });
@@ -105,7 +111,7 @@ describe('workshop L2-L4 trays', () => {
   it('[AC-07] free mode (L2, L3): a ramp cannot rest under the home button; the hint slots stay legal with the keep-outs', () => {
     const ramp = { kind: 'ramp', shape: rectShape(240, 140) };
     for (const n of [2, 3] as const) {
-      const def = LEVELS[n];
+      const def = FREE_L1_L3[n]; // the frozen free L2 / L3 (live ones are sockets levels since PR #237)
       expect(resolveFreeDropForDef(def, ramp, { x: 1100, y: 130 }, new Set(), [], PACK_KEEP_OUTS)).toMatchObject({ accepted: false });
       expect(resolveFreeDropForDef(def, ramp, { x: 1100, y: 130 }, new Set(), [])).toMatchObject({ accepted: true }); // legal without them
       for (const s of def.placement.sockets.filter((x) => x.type === 'ramp')) {

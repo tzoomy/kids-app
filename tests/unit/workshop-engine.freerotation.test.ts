@@ -9,6 +9,7 @@ import { nextNeeded } from '../../src/games/mysteryEgg/workshop/engine/hints';
 import { canonicalFreePlacement, freeSocketTargets } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
 import { WorkshopWorld } from '../../src/games/mysteryEgg/workshop/engine/world';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
+import { FREE_L1_L3 } from './helpers/freeLevels';
 import { SPRING_VIEW_BELOW_TOP } from '../../src/games/mysteryEgg/workshop/parts/spring';
 
 const Matter = MatterModule as unknown as WorkshopMatter;
@@ -85,7 +86,8 @@ describe('AC-31 schema: tray rotation', () => {
     expect(() => fixture('plankAt', { rotation: { snapAngles: [] } })).toThrow();
     expect(() => fixture('plankAt', { rotation: { snapAngles: [Number.NaN] } })).toThrow();
     expect(fixture('plankAt').tray[0].rotation).toBeUndefined();
-    for (const def of Object.values(LEVELS)) for (const t of def.tray) expect(t.rotation, `L${String(def.id)}`).toBeUndefined();
+    // Sockets levels never carry rotation (parseLevelDef rejects it); the free levels' data is pinned in workshop-l2-l4.registry.test.ts.
+    for (const def of Object.values(LEVELS).filter((d) => d.placement.mode !== 'free')) for (const t of def.tray) expect(t.rotation, `L${String(def.id)}`).toBeUndefined();
   });
 });
 
@@ -188,9 +190,9 @@ describe('AC-31 free-socket mapping rule (test level with a rotatable plank)', (
     }
   });
 
-  it('L01-L03 with only their free sockets filled (typed sockets empty) are still a no-op: every free socket has its own build entry', () => {
+  it('the frozen free L01-L03 with only their free sockets filled (typed sockets empty) are still a no-op: every free socket has its own build entry', () => {
     for (const n of [1, 2, 3] as const) {
-      const d = LEVELS[n];
+      const d = FREE_L1_L3[n];
       const free = d.placement.sockets.filter((s) => s.type === 'free');
       expect(free.length, `L${String(n)} has free sockets`).toBeGreaterThan(0);
       const only: Placement = Object.fromEntries(free.map((s) => [s.id, { part: d.tray[0].part, at: s.at }]));

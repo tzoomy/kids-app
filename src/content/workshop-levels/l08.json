@@ -4,7 +4,7 @@
     "fr": "La rampe et le pont"
   },
   "markerBand": "early",
-  "theme": "bruno",
+  "theme": "moustache",
   "world": {
     "width": 1280,
     "height": 800
@@ -262,24 +262,24 @@
   },
   "art": {
     "bg": [
-      "bg-bruno-sky",
-      "bg-bruno-back",
-      "bg-bruno-mid"
+      "bg-moustache-sky",
+      "bg-moustache-back",
+      "bg-moustache-mid"
     ],
     "extras": [
-      "char-bruno-asleep",
-      "char-bruno-stir",
-      "char-bruno-awake",
+      "char-moustache-asleep",
+      "char-moustache-stir",
+      "char-moustache-awake",
       "prop-plank"
     ]
   },
   "decor": {
     "scene": {
       "sleeper": {
-        "who": "bruno",
-        "x": 980,
-        "y": 668,
-        "scale": 0.4
+        "who": "moustache",
+        "x": 150,
+        "y": 640,
+        "scale": 0.5
       },
       "tray": [
         {

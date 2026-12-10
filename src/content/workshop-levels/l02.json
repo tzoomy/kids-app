@@ -88,28 +88,6 @@
         },
         "socket": "S2"
       }
-    },
-    {
-      "part": {
-        "kind": "ramp",
-        "id": "ramp-free-a",
-        "params": {
-          "x": 640,
-          "y": 380
-        },
-        "socket": "ramp-a"
-      }
-    },
-    {
-      "part": {
-        "kind": "ramp",
-        "id": "ramp-free-b",
-        "params": {
-          "x": 640,
-          "y": 380
-        },
-        "socket": "ramp-b"
-      }
     }
   ],
   "start": {
@@ -159,7 +137,7 @@
     }
   ],
   "placement": {
-    "mode": "free",
+    "mode": "sockets",
     "sockets": [
       {
         "id": "S1",
@@ -179,30 +157,6 @@
         "at": {
           "x": 1000,
           "y": 300
-        },
-        "accepts": [
-          "ramp"
-        ],
-        "snapRadius": 150
-      },
-      {
-        "id": "ramp-a",
-        "type": "free",
-        "at": {
-          "x": 640,
-          "y": 380
-        },
-        "accepts": [
-          "ramp"
-        ],
-        "snapRadius": 150
-      },
-      {
-        "id": "ramp-b",
-        "type": "free",
-        "at": {
-          "x": 640,
-          "y": 380
         },
         "accepts": [
           "ramp"

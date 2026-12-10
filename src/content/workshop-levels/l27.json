@@ -1,0 +1,347 @@
+{
+  "id": 27,
+  "title": {
+    "fr": "La poulie"
+  },
+  "markerBand": "early",
+  "theme": "moustache",
+  "world": {
+    "width": 1280,
+    "height": 800
+  },
+  "run": {
+    "settleSteps": 0,
+    "restSteps": 60,
+    "restSpeed": 0.05,
+    "restAngular": 0.005,
+    "restGraceSteps": 60,
+    "timeoutSteps": 900,
+    "jitterDefault": 0,
+    "endOnGoal": true,
+    "endEvents": false
+  },
+  "build": [
+    {
+      "fixture": {
+        "kind": "floor",
+        "y": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 20,
+        "y0": 40,
+        "x1": 40,
+        "y1": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 1240,
+        "y0": 40,
+        "x1": 1260,
+        "y1": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "chute",
+        "x": 200,
+        "top": 40,
+        "bottom": 150
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 155,
+        "y0": 360,
+        "x1": 175,
+        "y1": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 702,
+        "y0": 210,
+        "x1": 714,
+        "y1": 262
+      }
+    },
+    {
+      "fixture": {
+        "kind": "seg",
+        "a": {
+          "x": 796,
+          "y": 262
+        },
+        "b": {
+          "x": 960,
+          "y": 310
+        },
+        "thickness": 20
+      }
+    },
+    {
+      "part": {
+        "kind": "basket",
+        "id": "bucket",
+        "params": {
+          "x0": 480,
+          "x1": 640,
+          "top": 530,
+          "bottom": 640,
+          "wall": 10
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "pulley",
+        "id": "lift",
+        "params": {
+          "bucket": "bucket"
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-A",
+        "params": {
+          "x": 185,
+          "y": 260
+        },
+        "socket": "A"
+      }
+    },
+    {
+      "part": {
+        "kind": "plankAt",
+        "id": "plank-P1",
+        "params": {
+          "x": 375,
+          "y": 400,
+          "deg": 18,
+          "lean": "L",
+          "len": 210
+        },
+        "socket": "P1"
+      }
+    }
+  ],
+  "start": {
+    "part": {
+      "kind": "ball",
+      "id": "heavy",
+      "params": {
+        "x": 200,
+        "y": 95,
+        "kind": "heavy"
+      }
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "sensors": [
+    {
+      "id": "bell",
+      "at": {
+        "x": 720,
+        "y": 430
+      },
+      "r": 44,
+      "minSpeed": 0.2,
+      "minAngular": 0.01
+    }
+  ],
+  "goal": {
+    "id": "goal:bell",
+    "when": "lift:lift",
+    "requires": []
+  },
+  "winWhen": {
+    "all": [
+      "goal:bell"
+    ],
+    "order": []
+  },
+  "failReasons": [
+    {
+      "reason": "no-goal"
+    }
+  ],
+  "placement": {
+    "mode": "sockets",
+    "sockets": [
+      {
+        "id": "A",
+        "type": "ramp",
+        "at": {
+          "x": 185,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "P1",
+        "type": "plank",
+        "at": {
+          "x": 375,
+          "y": 400
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90
+      }
+    ]
+  },
+  "tray": [
+    {
+      "part": "ramp",
+      "count": 1,
+      "variants": [
+        "down-right",
+        "down-left"
+      ],
+      "flip": "tap"
+    },
+    {
+      "part": "plank",
+      "count": 1,
+      "flip": "none"
+    }
+  ],
+  "solutions": [
+    {
+      "A": {
+        "part": "ramp",
+        "variant": "down-right"
+      },
+      "P1": {
+        "part": "plank"
+      }
+    }
+  ],
+  "wrongRows": [
+    {
+      "name": "empty",
+      "placement": {}
+    },
+    {
+      "name": "wrong-facing",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-left"
+        },
+        "P1": {
+          "part": "plank"
+        }
+      }
+    },
+    {
+      "name": "no-P1",
+      "placement": {
+        "A": {
+          "part": "ramp",
+          "variant": "down-right"
+        }
+      }
+    }
+  ],
+  "hints": {
+    "ladder": "full-6",
+    "glowOrder": [
+      "A",
+      "P1"
+    ]
+  },
+  "vo": {
+    "intro": [],
+    "help": [
+      "l1-help",
+      "help-slot"
+    ],
+    "ear": "hint-goal",
+    "win": [
+      "win-bravo"
+    ],
+    "failByReason": {}
+  },
+  "timeBudget": {
+    "p95Factor": 1.5,
+    "roundTo": 0.5,
+    "maxSec": 5
+  },
+  "art": {
+    "bg": [
+      "bg-moustache-sky",
+      "bg-moustache-back",
+      "bg-moustache-mid"
+    ],
+    "extras": [
+      "char-moustache-asleep",
+      "char-moustache-stir",
+      "char-moustache-awake",
+      "prop-plank",
+      "prop-basket"
+    ]
+  },
+  "decor": {
+    "scene": {
+      "sleeper": {
+        "who": "moustache",
+        "x": 310,
+        "y": 640,
+        "scale": 0.5
+      },
+      "tray": [
+        {
+          "id": "ramp",
+          "kind": "ramp",
+          "art": "part-ramp",
+          "home": {
+            "x": 300,
+            "y": 752
+          },
+          "trayScale": 0.5,
+          "minHit": 80,
+          "startFlipped": false
+        },
+        {
+          "id": "plank1",
+          "kind": "plank",
+          "art": "prop-plank",
+          "home": {
+            "x": 440,
+            "y": 752
+          },
+          "trayScale": 0.6,
+          "minHit": 70
+        }
+      ],
+      "poses": [
+        {
+          "kind": "plank",
+          "socket": "P1",
+          "angle": 18
+        }
+      ],
+      "startArt": "part-ball",
+      "releaseSfx": "sfx-ball-roll"
+    }
+  },
+  "hooks": {
+    "failPlan": "full6-fail-plan"
+  }
+}

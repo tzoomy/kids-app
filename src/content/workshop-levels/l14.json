@@ -1,0 +1,414 @@
+{
+  "id": 14,
+  "title": {
+    "fr": "Le pont-levis"
+  },
+  "markerBand": "early",
+  "theme": "bruno",
+  "world": {
+    "width": 1280,
+    "height": 800
+  },
+  "run": {
+    "settleSteps": 0,
+    "restSteps": 60,
+    "restSpeed": 0.05,
+    "restAngular": 0.005,
+    "restGraceSteps": 60,
+    "timeoutSteps": 900,
+    "jitterDefault": 0,
+    "endOnGoal": true,
+    "endEvents": false
+  },
+  "build": [
+    {
+      "fixture": {
+        "kind": "floor",
+        "y": 700
+      }
+    },
+    {
+      "fixture": {
+        "kind": "chute",
+        "x": 300,
+        "top": 40,
+        "bottom": 150
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 660,
+        "y0": 470,
+        "x1": 800,
+        "y1": 494,
+        "material": "staticWood"
+      }
+    },
+    {
+      "fixture": {
+        "kind": "box",
+        "x0": 1220,
+        "y0": 320,
+        "x1": 1244,
+        "y1": 498,
+        "material": "staticWood"
+      }
+    },
+    {
+      "part": {
+        "kind": "ramp",
+        "id": "ramp-R1",
+        "params": {
+          "x": 300,
+          "y": 260
+        },
+        "socket": "R1"
+      }
+    },
+    {
+      "part": {
+        "kind": "plankHinge",
+        "id": "bridge",
+        "params": {
+          "x": 1000,
+          "y": 470,
+          "deg": 12,
+          "lean": "L",
+          "len": 220
+        }
+      }
+    },
+    {
+      "part": {
+        "kind": "spring",
+        "id": "spring-S1",
+        "params": {
+          "x": 525,
+          "top": 580,
+          "tilt": 12
+        },
+        "socket": "S1"
+      }
+    },
+    {
+      "part": {
+        "kind": "plankAt",
+        "id": "plank-P1",
+        "params": {
+          "x": 920,
+          "y": 482,
+          "len": 240
+        },
+        "socket": "P1"
+      }
+    }
+  ],
+  "start": {
+    "part": {
+      "kind": "ball",
+      "id": "std",
+      "params": {
+        "x": 300,
+        "y": 95
+      }
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "sensors": [
+    {
+      "id": "bell",
+      "at": {
+        "x": 1140,
+        "y": 430
+      },
+      "r": 44,
+      "minSpeed": 0.2,
+      "minAngular": 0.01
+    }
+  ],
+  "goal": {
+    "id": "goal:bell",
+    "when": "bell:bell:*",
+    "requires": []
+  },
+  "winWhen": {
+    "all": [
+      "goal:bell"
+    ],
+    "order": []
+  },
+  "failReasons": [
+    {
+      "reason": "no-goal"
+    }
+  ],
+  "placement": {
+    "mode": "free",
+    "sockets": [
+      {
+        "id": "R1",
+        "type": "ramp",
+        "at": {
+          "x": 300,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "S1",
+        "type": "spring",
+        "at": {
+          "x": 525,
+          "y": 635
+        },
+        "accepts": [
+          "spring"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "P1",
+        "type": "plank",
+        "at": {
+          "x": 920,
+          "y": 482
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 300,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "spring-free-a",
+        "type": "free",
+        "at": {
+          "x": 525,
+          "y": 635
+        },
+        "accepts": [
+          "spring"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 920,
+          "y": 482
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90
+      }
+    ]
+  },
+  "tray": [
+    {
+      "part": "ramp",
+      "count": 1,
+      "variants": [
+        "down-right",
+        "down-left"
+      ],
+      "flip": "tap"
+    },
+    {
+      "part": "spring",
+      "count": 1,
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          12,
+          -12
+        ]
+      }
+    },
+    {
+      "part": "plank",
+      "count": 1,
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          0
+        ]
+      }
+    }
+  ],
+  "solutions": [
+    {
+      "R1": {
+        "part": "ramp",
+        "variant": "down-right"
+      },
+      "S1": {
+        "part": "spring"
+      },
+      "P1": {
+        "part": "plank"
+      }
+    }
+  ],
+  "wrongRows": [
+    {
+      "name": "empty",
+      "placement": {}
+    },
+    {
+      "name": "ramp left",
+      "placement": {
+        "R1": {
+          "part": "ramp",
+          "variant": "down-left"
+        },
+        "S1": {
+          "part": "spring"
+        },
+        "P1": {
+          "part": "plank"
+        }
+      }
+    },
+    {
+      "name": "no plank bridge",
+      "placement": {
+        "R1": {
+          "part": "ramp",
+          "variant": "down-right"
+        },
+        "S1": {
+          "part": "spring"
+        }
+      }
+    },
+    {
+      "name": "no spring",
+      "placement": {
+        "R1": {
+          "part": "ramp",
+          "variant": "down-right"
+        },
+        "P1": {
+          "part": "plank"
+        }
+      }
+    }
+  ],
+  "timeBudget": {
+    "p95Factor": 1.5,
+    "roundTo": 0.5,
+    "maxSec": 4.5
+  },
+  "hints": {
+    "ladder": "full-6",
+    "glowOrder": [
+      "R1",
+      "S1",
+      "P1"
+    ]
+  },
+  "vo": {
+    "intro": [],
+    "help": [
+      "l1-help",
+      "help-slot"
+    ],
+    "ear": "hint-goal",
+    "win": [
+      "win-bravo"
+    ],
+    "failByReason": {}
+  },
+  "art": {
+    "bg": [
+      "bg-bruno-sky",
+      "bg-bruno-back",
+      "bg-bruno-mid"
+    ],
+    "extras": [
+      "char-bruno-asleep",
+      "char-bruno-stir",
+      "char-bruno-awake",
+      "part-spring",
+      "prop-plank"
+    ]
+  },
+  "decor": {
+    "scene": {
+      "sleeper": {
+        "who": "bruno",
+        "x": 150,
+        "y": 655,
+        "scale": 0.4
+      },
+      "tray": [
+        {
+          "id": "ramp",
+          "kind": "ramp",
+          "art": "part-ramp",
+          "home": {
+            "x": 295,
+            "y": 752
+          },
+          "trayScale": 0.5,
+          "minHit": 80,
+          "startFlipped": true
+        },
+        {
+          "id": "spring",
+          "kind": "spring",
+          "art": "part-spring",
+          "home": {
+            "x": 430,
+            "y": 752
+          },
+          "trayScale": 0.7,
+          "minHit": 80
+        },
+        {
+          "id": "plank1",
+          "kind": "plank",
+          "art": "prop-plank",
+          "home": {
+            "x": 570,
+            "y": 752
+          },
+          "trayScale": 0.6,
+          "minHit": 70
+        }
+      ],
+      "startArt": "part-ball",
+      "releaseSfx": "sfx-ball-roll",
+      "poses": [
+        {
+          "kind": "spring",
+          "socket": "S1",
+          "angle": 12
+        }
+      ]
+    }
+  },
+  "hooks": {
+    "failPlan": "full6-fail-plan"
+  }
+}

@@ -77,17 +77,6 @@
         },
         "socket": "S1"
       }
-    },
-    {
-      "part": {
-        "kind": "ramp",
-        "id": "ramp-free-a",
-        "params": {
-          "x": 640,
-          "y": 380
-        },
-        "socket": "ramp-a"
-      }
     }
   ],
   "start": {
@@ -137,23 +126,11 @@
     }
   ],
   "placement": {
-    "mode": "free",
+    "mode": "sockets",
     "sockets": [
       {
         "id": "S1",
         "type": "ramp",
-        "at": {
-          "x": 640,
-          "y": 380
-        },
-        "accepts": [
-          "ramp"
-        ],
-        "snapRadius": 150
-      },
-      {
-        "id": "ramp-a",
-        "type": "free",
         "at": {
           "x": 640,
           "y": 380
