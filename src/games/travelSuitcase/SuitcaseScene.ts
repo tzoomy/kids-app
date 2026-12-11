@@ -16,6 +16,7 @@ import { transitionTo } from '../../anim/transitions';
 import { bounce, flyArc, hintPulse, killTweensOfProps, popIn, popOut, squashStretch, tweenAsync, wait, wobble } from '../../anim/tweens';
 import { setAppScreen } from '../../pwa';
 import { gameRectToPageRect, type Rect } from '../../testing/pageRect';
+import { lineSettled } from '../../core/audio/manager';
 import type { SpeechRequest } from '../../core/audio/types';
 import type { Lang } from '../templates/choiceServe';
 import { nextRoundLanguage } from '../restaurant/trialTracker';
@@ -568,7 +569,7 @@ export class SuitcaseScene extends Phaser.Scene {
       if (seq === this.speakSeq) this.session.reportListening(false);
     };
     void played.finally(done);
-    return Promise.race([played.then(() => undefined), wait(this, maxMs)]).then(done);
+    return lineSettled(this.context.audio, request, played, () => wait(this, maxMs)).then(done);
   }
 
   private async speakSequence(

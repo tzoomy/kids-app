@@ -1,7 +1,7 @@
 // AudioManager line listeners: the speaker animation starts when a line's clip is requested and ends when it settles, is
 // interrupted by another line, or is cut by stopAll(). A queued line starts only when it takes its turn (docs/specs/game-shell.md AC-31).
-import { describe, expect, it } from 'vitest';
-import { AudioManager } from '@/core/audio';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AudioManager, lineSettled } from '@/core/audio';
 import type { AudioProvider, SpeechRequest } from '@/core/audio/types';
 
 const line = (id: string, extra: Partial<SpeechRequest> = {}): SpeechRequest => ({ lineId: id, lang: 'fr', text: id, ...extra });
@@ -88,5 +88,51 @@ describe('AudioManager line listeners', () => {
     off();
     await manager.play(line('a'));
     expect(log).toEqual(['start:a', 'end:a']);
+  });
+});
+
+describe('lineSettled: a recorded clip is awaited to its end, the cap only bounds device TTS', () => {
+  afterEach(() => vi.useRealTimers());
+  const LINE_MAX_MS = 2200;
+
+  /** `clips` lists the lineIds that have a recorded file; a line without one is "device TTS" (no `has`). */
+  function setup(clips: string[]) {
+    const m = manualProvider();
+    const provider: AudioProvider = { ...m.provider, has: (id) => clips.includes(id) };
+    const manager = new AudioManager([provider]);
+    const speak = async (req: SpeechRequest, settled: string[]): Promise<void> => {
+      await lineSettled(manager, req, manager.play(req), () => new Promise<void>((r) => setTimeout(r, LINE_MAX_MS)));
+      settled.push(req.lineId);
+    };
+    return { manager, endClip: m.endClip, speak };
+  }
+
+  it('a 4 s clip is not cut at 2.2 s: the next line starts only after the clip ended', async () => {
+    vi.useFakeTimers();
+    const { manager, endClip, speak } = setup(['long']);
+    const log = record(manager);
+    const settled: string[] = [];
+    void (async () => {
+      await speak(line('long'), settled);
+      await speak(line('next'), settled);
+    })();
+    await vi.advanceTimersByTimeAsync(4000); // past the cap: the clip is still playing
+    expect(settled).toEqual([]);
+    expect(log).toEqual(['start:long']);
+    endClip();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toEqual(['long']);
+    expect(log).toEqual(['start:long', 'end:long', 'start:next']);
+  });
+
+  it('a line without a clip (device TTS) still gives up at the cap', async () => {
+    vi.useFakeTimers();
+    const { speak } = setup([]);
+    const settled: string[] = [];
+    void speak(line('tts'), settled);
+    await vi.advanceTimersByTimeAsync(LINE_MAX_MS - 1);
+    expect(settled).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toEqual(['tts']);
   });
 });

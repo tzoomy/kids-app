@@ -14,6 +14,8 @@ export interface SpeechRequest {
 export interface AudioProvider {
   readonly id: string;
   isAvailable(): boolean;
+  /** True when this provider holds a recorded clip for the line (static files only; device TTS leaves it out). */
+  has?(lineId: string): boolean;
   /** Resolves true if audio actually played, false if this provider could not handle it. */
   play(request: SpeechRequest): Promise<boolean>;
   /**

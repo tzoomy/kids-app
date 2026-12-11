@@ -11,6 +11,7 @@ import gameLines from '../../scripts/tts/game-lines.json';
 import voiceOverrides from '../../scripts/tts/voice-overrides.json';
 import { retiredEnglishGameLines } from '../helpers/gameVoiceLines';
 import memoryPairsJson from '@/content/memory-pairs.json';
+import { gameHelpFr, gameHintFrLineId, type HelpGameKey } from '@/content/gameHints';
 
 type MemoryPairsFile = { pairs: Array<{ faces: Array<{ id: string; fr: string }> }> };
 
@@ -23,6 +24,41 @@ function memoryFrTexts(): Record<string, string> {
     }
   }
   return texts;
+}
+
+// French hud-help lines (door-voices batch 1): tap 1 `vo-fr-game-<slug>-hint`, tap 2 `-hint-2`. The games pass a hint slug
+// (src/games/homeGameHint.ts SLUG_GAME); Memory Match and Shadow Match pass their catalog game id through the chrome kit overlay.
+const FR_HELP_SLUG_GAME: Record<string, HelpGameKey> = {
+  restaurant: 'animal-restaurant',
+  balloon: 'balloon-pop',
+  orchestra: 'kitchen-orchestra',
+  colouring: 'leisure-colouring',
+  picnic: 'picnic-train',
+  'seed-flower': 'seed-to-flower',
+  'sink-float': 'sink-or-float',
+  sorting: 'sorting-beds',
+  stickers: 'sticker-board',
+  hiding: 'who-is-hiding',
+  habitat: 'who-lives-here',
+  'letter-monster': 'letter-monster',
+  'magic-magnet': 'magic-magnet',
+  'number-bridge': 'number-bridge',
+  'potion-lab': 'potion-lab',
+  'travel-suitcase': 'travel-suitcase',
+  'word-train': 'word-train',
+  'memory-game': 'memory-game',
+  'shadow-match': 'shadow-match',
+  bubbles: 'bubbles',
+  wardrobe: 'wardrobe',
+};
+function frHelpTexts(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [slug, game] of Object.entries(FR_HELP_SLUG_GAME)) {
+    const [fr1, fr2] = gameHelpFr(game);
+    out[gameHintFrLineId(slug, 1)] = fr1;
+    out[gameHintFrLineId(slug, 2)] = fr2;
+  }
+  return out;
 }
 
 class FakeAudio {
@@ -173,6 +209,7 @@ describe('voice clip coverage', () => {
     // English clips of the games French-first retired (clips stay in public/audio, no longer requested).
     for (const l of retiredEnglishGameLines()) valid.add(l.id);
     for (const id of Object.keys(memoryFrTexts())) valid.add(id);
+    for (const id of Object.keys(frHelpTexts())) valid.add(id);
     for (const id of Object.keys(manifest)) expect(valid.has(id), id).toBe(true);
   });
 
@@ -232,6 +269,7 @@ describe('voice clip coverage', () => {
     for (const l of gameLines.lines) texts[l.id] = l.text;
     for (const l of retiredEnglishGameLines()) texts[l.id] = l.text;
     Object.assign(texts, memoryFrTexts());
+    Object.assign(texts, frHelpTexts());
     // Ids sharing a clip file must share its text.
     const textByPath = new Map<string, string>();
     for (const [id, rel] of Object.entries(manifest)) {
