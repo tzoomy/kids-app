@@ -1,62 +1,68 @@
 # CLAUDE.md
 
-Guidelines for Claude Code in this repository. `AGENTS.md` and `docs/PROCESS.md` also apply.
-
-**Team rules:** [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md) is the canonical list of standing team rules.
-
-**Parallel lanes:** follow the contract-first parallelism rule in [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md#parallelism-2026-12-07).
-
-## Process rules (2026-12-08 retro)
-
-1. Every UI PR review includes one screenshot per device: `fold-inner-832`, `fold-inner-1024`, `fold-cover-portrait` (412x915), `fold-cover-landscape` (915x412) and desktop (`landscape-1280x800`).
-2. One layout rule: the background covers the whole screen, content stays inside a safe area, buttons are anchored to the real screen edges.
-3. Contract-first on shared files: when parallel features touch shared files, first merge a small contract PR reserving names, ids, assets, levels and file ownership; lanes touch only their own files.
-4. The author posts a self-check checklist in the PR body; at most one blocking review round.
-5. No nit or polish follow-up PRs; nits go to the backlog.
-6. No placeholder or code-drawn art on main.
-7. New screens use the shared button, card and picker kit.
-8. After each merge, verify the live site and re-run failed deploys.
-
-## Claude-specific
-
-- Always pass `--model` and `--effort high`, choosing the model per [`docs/model-effort-claude.md`](docs/model-effort-claude.md).
-- Exploration goes to the pinned Explore subagent (haiku).
-- Handoff: stay under 300k context. At about 250k run the `session-handoff` skill (it overwrites `HANDOFF.md`), then `/clear` and `/resume`. A headless run ends after the handoff and is relaunched with a `/resume` prompt.
-
-## Language and in-session token rules
-
-See `AGENTS.md`. Kid-facing game content is French; the parent area and menus stay Hebrew. English is dropped for now.
+Guidelines for Claude Code in this repository. `AGENTS.md` also applies (language and token rules).
+[`docs/TEAM-RULES.md`](docs/TEAM-RULES.md) is the **single canonical source of standing team rules**; if it and this file differ, it wins. Open it and `docs/PROCESS.md` when a task touches process.
 
 ## Role
 
-You are the lead developer for logic, wiring, and test handles and hooks. Implement on a dedicated branch, write tests, and leave a pull request for review. You cross-review the Gemini expert's PRs with Claude Code: a full review of the diff against the spec (logic, tests, test handles, hooks, shared registries, and anything else the diff touches). You may launch sub-agents within the task, but you remain responsible for the result.
+You are the lead developer for logic, wiring, and test handles and hooks: implement on a dedicated branch, write tests, leave a PR for review. You cross-review the Gemini expert's PRs with Claude Code (see Review mode). You may launch sub-agents, but you remain responsible for the result.
 
-## How to work
+## Commands
 
-- Read the approved spec in `docs/specs/`, `docs/PROCESS.md`, and `docs/ARCHITECTURE.md` / `docs/WORLDS.md` before writing code. With no approved spec (including for an existing game), help write it and wait for Maor's approval.
-- Set the spec's `Pass in progress` when you start a pass, and keep `npm run check:ac` green.
-- Follow the UI e2e rules in `docs/PROCESS.md` §4: real taps, map entry via `getBuildingHit(<id>)` or `data-testid`, hooks that only seed or read state, one full journey per game, no `goToScreen` in AC tests, parent gate without `?e2e=1`, a speech spy for voice, `@single-orientation` where orientation does not matter. When you touch a game, replace its legacy `goToScreen` tests with map-entry journeys.
-- Use only the handles and hooks listed in the spec; adding one is a minor spec change (add it to the spec and its changelog).
-- Prefer an existing game template and JSON content. Keep the leisure engine, storage, and audio in `src/core` without unnecessary Phaser dependence.
+- Typecheck: `npx tsc -p tsconfig.json --noEmit`
+- Unit tests (only the files you touched): `flock /tmp/kids-app-heavy.lock npx vitest run <files> --poolOptions.forks.minForks=1 --poolOptions.forks.maxForks=2`
+- Acceptance-criteria check: `npm run check:ac` (must stay green)
+- Build: only as `flock /tmp/kids-app-heavy.lock npm run build`
+- Playwright (only specs you touched, full e2e is left to CI): `flock /tmp/kids-app-heavy.lock env PW_PORT=<private port, not 4173> npx playwright test <spec> --workers=2`
+- `flock` wraps only the heavy command itself, never a whole multi-step script or `git`/`gh` (lock rule: `docs/TEAM-RULES.md`).
+- Open PRs and their files: `gh pr list --repo tzoomy/kids-app --state open`, `gh pr view <n> --json files --jq '.files[].path'`
+
+## Before you code
+
+- Read the approved spec in `docs/specs/`. Open `docs/ARCHITECTURE.md` and `docs/WORLDS.md` only for the parts your change touches.
+- No approved spec (including for an existing game): help write it and wait for Maor's approval.
+- Set the spec's `Pass in progress` when you start a pass.
+- Use only the handles and hooks listed in the spec. Adding one is a minor spec change: add it to the spec and its changelog.
+
+## Product rules
+
+- Layout: the background covers the whole screen, content stays inside a safe area, buttons are anchored to the real screen edges.
+- New screens use the shared button, card and picker kit.
+- Prefer an existing game template and JSON content. Keep the leisure engine, storage and audio in `src/core` without unnecessary Phaser dependence.
+- Kid-facing game content is French; the parent area and menus are Hebrew. Code, commits and PR text are English.
+- No placeholder or code-drawn art on main (art rules: `.claude/rules/art.md`).
 - Do not change prototype files at the repository root or the live site unless the task is an approved migration.
-- At the end of the task: what changed, how to test, which tests ran, and what remains open.
 
-## Art
+## Working rules
 
-Raster assets ship as WebP ~512px, <=60KB per file, under `public/art/<world>/`, precached for offline. Face WebPs are the subject only, on a transparent background; the cream rounded card frame and dark outline are drawn in code (a card-back or building WebP may be a full image). Until a file is delivered, a game draws a plain placeholder (a rounded coloured card, no drawing).
+- Contract-first on shared files: when parallel lanes touch shared files (`ART_MANIFEST`, `voiceCatalog`, registries), a small contract PR reserves names, ids, assets, levels and file ownership first; a lane touches only its own files.
+- Every fix checks ALL callers of the code it changes (grep across `src` and `tests`), not only the one reported. List them in the self-check.
+- No new test files: add cases to existing tests. No new art.
+- Git: never merge PRs, never push to `main`, never force-push or rebase. Integrate main only with `git merge origin/main`.
+- Before pushing, compare your diff with the files of every open PR from another lane. On any overlap, STOP and report instead of pushing.
+- Repo is public: no secrets, no real names of the children, no usage data.
+- Stop after 2 failures of the same step and report. On a usage limit (HTTP 429), stop and report the reset time.
+- Context: stay under 300k tokens. At about 250k, run the `session-handoff` skill, print `HANDOFF WRITTEN` and end. Never resume a session past 300k. A headless run ends after the handoff and is relaunched with a `/resume` prompt.
+- Always pass `--model` and `--effort high`, choosing the model per [`docs/model-effort-claude.md`](docs/model-effort-claude.md). Exploration goes to the pinned Explore subagent (haiku).
 
-## Review
+## Gotchas (repeated review blockers)
 
-If you were asked only to review, do not edit files. Write a concrete critique: risks, gaps, alternatives, and what Maor must decide (product questions, disagreements).
+- Shared code: a change without a full callers list was blocked. Grep every caller before claiming done.
+- Delivered art must be wired in and must fit the physical body it represents (size, anchor, hit area). Check that every new asset is referenced.
+- Content is per level: never copy voice lines or rounds from one level to another. Check level ids in every line you add.
+- Audio: clips must be trimmed (no leading/trailing silence) and must not cut words. Listen or check durations before claiming done.
 
-Remove the review worktree after a cross-review.
+## Done means
 
-## Claude Code hooks
+- Required CI is green. "e2e Fold devices" is report-only and known red on main: compare its failures with main and say whether any are new. On red required CI, fix once; if it fails again, stop and report.
+- UI change: one screenshot per device: `landscape-1280x800`, `fold-inner-832`, `fold-inner-1024`, `fold-cover-portrait` (412x915), `fold-cover-landscape` (915x412). Open each screenshot and write what you checked in it (layout, RTL on parent screens, long French text) before claiming the fix works.
+- The PR has a self-check comment: goal, root cause `file:line`, fix, callers checked, tests run with their output summary, screenshot paths per device, session id.
+- Final report: what changed, how to test, which tests ran, what remains open.
 
-Project hooks live in committed `.claude/settings.json` and `.claude/hooks/`. See the [hooks reference](https://code.claude.com/docs/en/hooks) for exit codes: **exit 2** blocks the action (or, on `Stop`, keeps Claude working) and the reason is written to stderr.
+## Review mode
 
-- **Push guard** (`PreToolUse` on Bash): blocks `git push` to `main` or `master`, including explicit refspecs such as `HEAD:main`, a plain push while the current branch is `main`/`master`, and any force push: `--force`, `-f`, `--force-with-lease`, or a `+refspec` (for example `+feat/x`). The current branch is taken from `git -C <dir>` or a leading `cd <dir> &&`, relative to the hook input `cwd`, otherwise from the input `cwd`. Pushes wrapped in `bash -c` / `sh -c` are inspected recursively. It is a best-effort policy check, not a security boundary.
-  - **Fails open** (exit 0) for empty or invalid stdin, non-Bash tools, and commands that are not a push.
-  - **Fails closed** (exit 2 with a reason) when a `git push` is present but cannot be analysed: unterminated quotes, shell expansion (`$VAR`, `$(...)`, backticks) in the push, an unknown current branch for a bare push, or an internal error while analysing the push. Rewrite the command in a simpler, explicit form.
-- **Changed-file check** (`Stop`): runs in the top level of the hook input `cwd` (falling back to `$CLAUDE_PROJECT_DIR`, then the script's repo). If the changed files (`git diff` against `HEAD` plus new untracked, non-ignored files) include TypeScript, it runs `tsc --noEmit` and `vitest related --run` on the existing changed files (deleted paths are skipped for vitest). Failures from tsc or vitest are reported back to Claude (exit 2).
-  - **Fails open** (exit 0) on its own problems so it never traps the session: `stop_hook_active` is true (no loops), no TS changes, no usable repo, missing local `tsc`/`vitest`, or an internal error such as `mktemp` failing.
+If you were asked only to review, do not edit files. Review the diff against the spec: logic, tests, test handles, hooks, shared registries and anything else the diff touches. Report risks, gaps, alternatives and what Maor must decide. Nits are not blocking: list them for the backlog. Remove the review worktree afterwards.
+
+## Hooks
+
+A `PreToolUse` hook blocks pushes to `main` and force pushes; if it blocks a push it cannot parse, rewrite the command in a simple, explicit form. A `Stop` hook checks the whole branch (committed since the merge-base with `origin/main`, plus uncommitted and untracked files): if it has TypeScript changes it runs `tsc --noEmit` and `vitest related --run` on them under the shared `/tmp/kids-app-heavy.lock`, and sends failures back to you (exit 2). A repeated stop is checked again, up to 3 retries per session, then it lets you stop. It fails open on its own problems (no repo, no TS changes, missing `tsc`/`vitest`, lock wait timeout). Details: `.claude/hooks/`.
