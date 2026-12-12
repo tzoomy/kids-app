@@ -39,7 +39,7 @@ You are the lead developer for logic, wiring, and test handles and hooks: implem
 - Every fix checks ALL callers of the code it changes (grep across `src` and `tests`), not only the one reported. List them in the self-check.
 - No new test files: add cases to existing tests. No new art.
 - Git: never merge PRs, never push to `main`, never force-push or rebase. Integrate main only with `git merge origin/main`.
-- Before pushing, compare your diff with the files of every open PR from another lane. On any overlap, STOP and report instead of pushing.
+- Before pushing, compare your diff with the files of every open PR. If another open PR touches a shared hot file you change outside a contract, STOP and report instead of pushing (hot files and contract rule: "Parallelism" in `docs/TEAM-RULES.md`). Note other overlaps in the self-check.
 - Repo is public: no secrets, no real names of the children, no usage data.
 - Stop after 2 failures of the same step and report. On a usage limit (HTTP 429), stop and report the reset time.
 - Context: stay under 300k tokens. At about 250k, run the `session-handoff` skill, print `HANDOFF WRITTEN` and end. Never resume a session past 300k. A headless run ends after the handoff and is relaunched with a `/resume` prompt.

@@ -14,12 +14,17 @@
 #
 # Failure policy (deliberate):
 # - FAILS OPEN (exit 0) on the hook's own problems: no usable repo, no changed TypeScript, missing
-#   local tsc/vitest, lock wait timeout, mktemp failure, retry budget used up.
+#   local tsc/vitest, lock wait timeout (one shared 220s budget for both commands), mktemp
+#   failure, retry budget used up.
 # - Reports real tsc / vitest failures with exit 2 (stderr only).
 
 MAX_RETRIES=3
 LOCK=/tmp/kids-app-heavy.lock
-LOCK_WAIT=240
+# Total lock-wait budget across tsc AND vitest. The Stop timeout in .claude/settings.json is 300s,
+# so the waits must leave room for the commands themselves, or the hook is killed instead of
+# failing open.
+LOCK_BUDGET=220
+DEADLINE=$(( $(date +%s) + LOCK_BUDGET ))
 
 INPUT=''
 if [ ! -t 0 ]; then
@@ -115,7 +120,9 @@ BUILDINFO="/tmp/kids-app-tsc-${ROOT_KEY}.tsbuildinfo"
 # Run under the shared lock if flock exists; otherwise run directly.
 run_locked() {
   if command -v flock >/dev/null 2>&1; then
-    flock -E 75 -w "$LOCK_WAIT" "$LOCK" "$@"
+    WAIT=$(( DEADLINE - $(date +%s) ))
+    [ "$WAIT" -ge 1 ] || WAIT=1
+    flock -E 75 -w "$WAIT" "$LOCK" "$@"
   else
     "$@"
   fi
