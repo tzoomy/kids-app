@@ -11,6 +11,10 @@ Written 2026-12-07 (Asia/Jerusalem) by merging two research tracks:
 
 This document is the approved self-contained ruleset (also stored at `/workspace/ff-briefs/research/model-effort-gemini.md` and `/workspace/gemini-expert/model-effort-rules.md`, identical copies). A figure is included only if a source was actually opened in Track A or, for Track B, was spot-checked (HTTP and/or a fetched page). Unchecked or contradictory Track B figures are marked **UNCONFIRMED** and are not used as the recommended default. Several blog.google URLs cited by Track B returned **HTTP 404** on 2026-12-07 and are not used as sources here.
 
+## Narrow exception (Maor, 2026-12-12)
+
+Maor approved one narrow exception to the all-high rule on 2026-12-12: `gemini-4-hydrogen-medium --effort medium` is allowed **only** for `agy-handoff` (handoff notes) and `/ci-triage` (CI log triage), to save quota. Every other task stays at `high`; `xhigh` only when `high` fails, and say so. `low` stays disallowed everywhere. Where this file says "all efforts high" or "no medium" for these two tasks, this exception wins.
+
 ## Status and activation
 
 - Approved 2026-12-07 by Maor, relayed by the team lead (שצי), with the change that all efforts are `high`.

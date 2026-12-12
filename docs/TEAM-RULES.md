@@ -20,6 +20,7 @@ Standing rules only, as of 2026-12-08.
 - Start every plan or brief from Maor's goal in one sentence.
 - Before proposing new infrastructure, state what exists (`file:line`) and why it is insufficient. Default to the smallest change.
 - Any plan over 3 sessions or 1 day includes a simplest-alternative line.
+- In reviews, REQUEST CHANGES on any PR that builds infrastructure the goal doesn't need.
 
 ## Workshop levels (2026-12-07)
 
@@ -29,7 +30,7 @@ Standing rules only, as of 2026-12-08.
 ## Parallelism (2026-12-07)
 
 - Lanes that touch no shared hot files run in parallel freely: `ART_MANIFEST` in `src/assets/art/manifest.ts`, precache/Vite globs in `vite.config.ts`, `voiceCatalog`, `game-lines.json`, `worlds.ts`, shared scenes.
-- When several independent features touch the same shared files, don't serialize them. First merge a small contract PR that reserves names, ids, params, art and asset entries, level numbers and per-lane file ownership in the shared files, then build each feature in parallel in its own session and files. A lane that needs a shared file outside its contract stops and asks the lead. Reviewers block any PR that edits a shared file outside its contract. Work runs sequentially only when it can't be split by a contract (same feature, same lines).
+- When several independent features touch the same shared files, don't serialize them. First merge a small contract PR that reserves names, ids, params, art and asset entries, level numbers and per-lane file ownership in the shared files, then build each feature in parallel in its own session and files. A lane that needs a shared file outside its contract stops and asks the lead. Reviewers block any PR that edits a shared file outside its contract. In reviews, also flag any PR that overlaps another open PR's shared files. Work runs sequentially only when it can't be split by a contract (same feature, same lines).
 
 ## Failures (2026-12-07)
 
@@ -45,6 +46,7 @@ Standing rules only, as of 2026-12-08.
 ## Models and effort (2026-12-07)
 
 - All efforts are HIGH. No medium or low.
+- Narrow Gemini exception (Maor, 2026-12-12): `gemini-4-hydrogen-medium --effort medium` is allowed only for `agy-handoff` and `/ci-triage` to save quota. All other tasks stay at `high`; `xhigh` only when `high` fails. See [Gemini](model-effort-gemini.md).
 - Rulesets, both approved by Maor on 2026-12-07: [Claude](model-effort-claude.md), [Gemini](model-effort-gemini.md).
 - Claude summary:
   - `sonnet`: implementation, level JSON, handoff.
@@ -134,3 +136,7 @@ Standing rules only, as of 2026-12-08.
 - Stop after a repeat failure and report.
 - Keep one `HANDOFF.md` per lane.
 - Write all artifacts in English.
+
+## Box load (2026-12-12)
+
+- Shared heavy-job lock (approved by Maor, 2026-12-12): wrap only the heavy command itself (`vite build`, `vitest`, `playwright`) with `flock /tmp/kids-app-heavy.lock ...`, for every agent. Never wrap whole multi-step scripts or `git`/`gh` commands. Keep `--workers=2` and `--poolOptions.forks.minForks=1 --poolOptions.forks.maxForks=2`.
