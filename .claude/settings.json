@@ -20,7 +20,7 @@
             "type": "command",
             "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-changed-ts.sh",
             "args": [],
-            "timeout": 120
+            "timeout": 300
           }
         ]
       }
