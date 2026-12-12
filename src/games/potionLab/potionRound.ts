@@ -9,6 +9,7 @@ import {
   PRIMARY_COLORS,
   REQUEST_COLORS,
   SECONDARY_COLORS,
+  recipeFor,
   type PotColor,
   type PotionColor,
   type PotionEvent,
@@ -55,6 +56,17 @@ export function planForLevel(level: LevelDescriptor | undefined): PotionPlan {
   const ingredients: 2 | 3 = level?.extra?.ingredients === 3 ? 3 : 2;
   const targets = parseList(level?.extra?.targets, REQUEST_COLORS, SECONDARY_COLORS);
   return { mode, mixesPerStar, audioOnly, hintPulse, pots, ingredients, targets };
+}
+
+/**
+ * Picks (and bowl pips) for one round. `mixAll` depends only on which colours are poured, so a request needs only as
+ * many picks as its shortest recipe has distinct colours: a 2-colour target (orange on L6, grey or darkblue on L7/L8)
+ * is 2 picks even on a 3-ingredient level, never one colour twice. Free mode keeps the level's count.
+ */
+export function ingredientsFor(plan: Pick<PotionPlan, 'pots' | 'ingredients'>, request: RequestColor | null): 2 | 3 {
+  if (request === null || plan.ingredients === 2) return plan.ingredients;
+  const two = recipeFor(request, plan.pots, 2);
+  return two !== null && new Set(two).size === 2 ? 2 : 3;
 }
 
 /** Free-mode adaptive trial: every completed mix is one clean exposure trial for the result color. */
