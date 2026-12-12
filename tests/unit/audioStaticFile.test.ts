@@ -9,7 +9,7 @@ import { heLine, heVariant } from '@/content/voiceLines';
 import heLines from '@/content/voice-lines-he.json';
 import gameLines from '../../scripts/tts/game-lines.json';
 import voiceOverrides from '../../scripts/tts/voice-overrides.json';
-import { retiredEnglishGameLines } from '../helpers/gameVoiceLines';
+import { enumerateGameVoiceLines, retiredEnglishGameLines } from '../helpers/gameVoiceLines';
 import memoryPairsJson from '@/content/memory-pairs.json';
 
 type MemoryPairsFile = { pairs: Array<{ faces: Array<{ id: string; fr: string }> }> };
@@ -143,8 +143,8 @@ describe('voice clip coverage', () => {
       expect(rel, id).toMatch(/^audio\/(en|fr|he)\/[a-z0-9-]+\.mp3$/);
       const file = path.join(publicDir, rel);
       expect(fs.existsSync(file), `${id} -> ${rel}`).toBe(true);
-      // 48 kbps mono 24 kHz; longer Hebrew guidance lines (about 10–12 s) exceed 60 KB.
-      expect(fs.statSync(file).size, rel).toBeLessThan(80_000);
+      // 48 kbps mono 24 kHz (6 KB per second); the longest French help lines run about 16 s (about 97 KB).
+      expect(fs.statSync(file).size, rel).toBeLessThan(100_000);
     }
   });
 
@@ -244,6 +244,26 @@ describe('voice clip coverage', () => {
       return hashes[id] !== h;
     });
     expect(stale).toEqual([]);
+  });
+
+  it('games-room French narrator clips (lane J batch 1) are wired under the ids the games request', () => {
+    // Minimum recorded French lines per game after games-room voices batch 1. Lines without a clip keep device fr-FR TTS.
+    const MIN_RECORDED_FR: Record<string, number> = {
+      'language-house': 19,
+      'letter-monster': 48,
+      'word-train': 72,
+      'potion-lab': 32,
+      'seed-to-flower': 3,
+      'sink-or-float': 10,
+      'magic-magnet': 21,
+    };
+    const manifest = loadAudioManifest();
+    const lines = enumerateGameVoiceLines().lines.filter((l) => l.lang === 'fr');
+    for (const [game, min] of Object.entries(MIN_RECORDED_FR)) {
+      const wired = lines.filter((l) => l.game === game && manifest[l.id]);
+      expect(wired.length, game).toBeGreaterThanOrEqual(min);
+      for (const l of wired) expect(manifest[l.id], l.id).toMatch(/^audio\/fr\/[a-z0-9-]+\.mp3$/);
+    }
   });
 
   it('builds Hebrew guidance requests', () => {

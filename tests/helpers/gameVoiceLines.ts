@@ -32,7 +32,7 @@ import { nameLines as memoryNameLines, relationLine as memoryRelationLine } from
 import * as bridge from '@/games/numberBridge/bridgeRound';
 import { PICNIC_LINE_TEXT } from '@/games/picnic/picnicVoice';
 import * as potion from '@/games/potionLab/potionRound';
-import { POTION_COLORS, SECONDARY_COLORS } from '@/games/potionLab/potionMachine';
+import { EXTRA_COLORS, POTION_COLORS, REQUEST_COLORS, SECONDARY_COLORS } from '@/games/potionLab/potionMachine';
 import * as seed from '@/games/seedFlower/seedFlowerRound';
 import { SEED_STAGES } from '@/games/seedFlower/seedFlowerMachine';
 import * as sink from '@/games/sinkFloat/sinkFloatRound';
@@ -195,6 +195,13 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
     add('potion-lab', potion.tryAgainLine(pl, c));
   }
   for (const c of POTION_COLORS) for (const lang of ['en', 'fr'] as const) add('potion-lab', potion.colorLine(pl, c, lang));
+  // Extra colour names, request and try-again lines of the age-5 levels: French only (French-first).
+  for (const c of EXTRA_COLORS) add('potion-lab', potion.colorLine(pl, c, 'fr'));
+  for (const c of REQUEST_COLORS) {
+    if ((SECONDARY_COLORS as readonly string[]).includes(c)) continue;
+    add('potion-lab', potion.requestLine(pl, c, 'fr'));
+    add('potion-lab', potion.tryAgainLine(pl, c, 'fr'));
+  }
   // Wave 2 age-5 French-first / English-first task instructions (unique EN/FR ids).
   for (const lang of LANGS) {
     add('potion-lab', potion.introLine(pl, 'free', lang));
@@ -213,6 +220,11 @@ export function enumerateGameVoiceLines(): { lines: GameVoiceLine[]; conflicts: 
   add('sink-or-float', sink.letsSeeLine(sf));
   add('sink-or-float', { lineId: sink.SINK_FLOAT_HELP_FR.lineId, lang: 'fr', text: sink.SINK_FLOAT_HELP_FR.text });
   for (const lang of LANGS) for (const outcome of ['floats', 'sinks'] as const) add('sink-or-float', sink.resultLearningLine(sf, outcome, lang));
+  // Age-5 pick modes (odd one out / find one): French only.
+  for (const mode of ['odd', 'find'] as const) {
+    add('sink-or-float', sink.introLine(sf, mode, 'fr'));
+    for (const outcome of ['floats', 'sinks'] as const) add('sink-or-float', sink.questionLine(mode, outcome, 'fr'));
+  }
   for (const lang of LANGS) {
     add('sink-or-float', sink.introLine(sf, 'free', lang));
     add('sink-or-float', sink.introLine(sf, 'predict', lang));
