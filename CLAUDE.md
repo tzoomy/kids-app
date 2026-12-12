@@ -37,6 +37,7 @@ You are the lead developer for logic, wiring, and test handles and hooks: implem
 
 - Contract-first on shared files: when parallel lanes touch shared files (`ART_MANIFEST`, `voiceCatalog`, registries), a small contract PR reserves names, ids, assets, levels and file ownership first; a lane touches only its own files.
 - Every fix checks ALL callers of the code it changes (grep across `src` and `tests`), not only the one reported. List them in the self-check.
+- Process rules (2026-12-09) in `docs/TEAM-RULES.md` ("Process rules"): per-caller list before coding shared code, gameplay pacing e2e with real clip lengths, no review request while required CI is red. Read them when a task touches shared code, gameplay pacing or review.
 - No new test files: add cases to existing tests. No new art.
 - Git: never merge PRs, never push to `main`, never force-push or rebase. Integrate main only with `git merge origin/main`.
 - Before pushing, compare your diff with the files of every open PR. If another open PR touches a shared hot file you change outside a contract, STOP and report instead of pushing (hot files and contract rule: "Parallelism" in `docs/TEAM-RULES.md`). Note other overlaps in the self-check.
@@ -65,4 +66,4 @@ If you were asked only to review, do not edit files. Review the diff against the
 
 ## Hooks
 
-A `PreToolUse` hook blocks pushes to `main` and force pushes; if it blocks a push it cannot parse, rewrite the command in a simple, explicit form. A `Stop` hook checks the whole branch (committed since the merge-base with `origin/main`, plus uncommitted and untracked files): if it has TypeScript changes it runs `tsc --noEmit` and `vitest related --run` on them under the shared `/tmp/kids-app-heavy.lock`, and sends failures back to you (exit 2). A repeated stop is checked again, up to 3 retries per session, then it lets you stop. It fails open on its own problems (no repo, no TS changes, missing `tsc`/`vitest`, lock wait timeout). Details: `.claude/hooks/`.
+A `PreToolUse` hook blocks pushes to `main` and force pushes; it fails closed on a `git push` it cannot parse (`.claude/hooks/push-guard.mjs`), so rewrite that command in a simple, explicit form. A `Stop` hook checks the whole branch (committed since the merge-base with `origin/main`, plus uncommitted and untracked files): if it has TypeScript changes it runs `tsc --noEmit` and `vitest related --run` on them under the shared `/tmp/kids-app-heavy.lock`, and sends failures back to you (exit 2). A repeated stop is checked again, up to 3 retries per session, then it lets you stop. It fails open on its own problems (no repo, no TS changes, missing `tsc`/`vitest`, lock wait timeout). Details: `.claude/hooks/`.
