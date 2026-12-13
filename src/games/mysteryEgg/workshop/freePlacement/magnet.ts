@@ -17,6 +17,7 @@ export type FreeDropResult =
  * `occupied` holds the ids of slots that already hold a part (callers remove the part being moved first).
  * `opts.magnet === false` (the parent's snap switch, docs/specs/workshop-features.md AC-01) removes the first rule: nothing ever
  * snaps, a legal drop stays exactly where it was released; the legality checks are unchanged.
+ * `opts.slotCtx` (own-slot snap, #259): the context the nearest slot is checked with, per slot; the drop itself always uses `ctx`.
  */
 export function resolveFreeDrop(
   part: PartKind,
@@ -25,7 +26,7 @@ export function resolveFreeDrop(
   occupied: ReadonlySet<string>,
   radiusBoard: number,
   ctx: LegalityContext,
-  opts: { magnet?: boolean } = {},
+  opts: { magnet?: boolean; slotCtx?: (slot: SlotDef) => LegalityContext } = {},
 ): FreeDropResult {
   let nearest: { slot: SlotDef; d: number } | null = null;
   for (const slot of opts.magnet === false ? [] : slots) {
@@ -34,7 +35,7 @@ export function resolveFreeDrop(
   }
   if (nearest && nearest.slot.accepts.includes(part) && !occupied.has(nearest.slot.id)) {
     const { slot } = nearest;
-    if (checkPlacement(ctx, slot).ok) return { kind: 'snap', slotId: slot.id, x: slot.x, y: slot.y };
+    if (checkPlacement(opts.slotCtx?.(slot) ?? ctx, slot).ok) return { kind: 'snap', slotId: slot.id, x: slot.x, y: slot.y };
   }
   const legal = checkPlacement(ctx, drop);
   if (legal.ok) return { kind: 'free', x: drop.x, y: drop.y };

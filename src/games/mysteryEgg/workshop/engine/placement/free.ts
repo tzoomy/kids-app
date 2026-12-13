@@ -12,7 +12,7 @@ import { rampFactory } from '../../parts/ramp';
 import { SPRING_VIEW_BELOW_TOP } from '../../parts/spring';
 import { SPRING } from '../materials';
 import { rectShape, rotatedRectShape, type Placed, type Point, type Shape } from '../../freePlacement/geometry';
-import { rotatePolygonShape } from '../../freePlacement/rotation';
+import { normaliseAngle, rotatePolygonShape } from '../../freePlacement/rotation';
 import { BOUNDS, type LegalityContext } from '../../freePlacement/legality';
 import { resolveFreeDrop } from '../../freePlacement/magnet';
 import type { PartKind } from '../../../snap';
@@ -27,7 +27,12 @@ type Fixture = Extract<LevelDef['build'][number], { fixture: unknown }>['fixture
 export interface FreePart {
   kind: string;
   shape: Shape;
+  /** The pose the `shape` was built at: the part's angle (absent: the build entry's own) and flip. Absent: the pose is unknown, the slot snap keeps the full check. */
+  pose?: { angle?: number | undefined; flipped: boolean };
 }
+
+/** Own-slot snap (#259): the angle the dropped body may differ from its slot's build-entry angle by (the free-rotation drag steps 1 deg, so a half degree is "the same angle"). */
+export const OWN_SLOT_ANGLE_TOL = 0.5;
 
 const box = (x0: number, y0: number, x1: number, y1: number): Placed => ({ shape: rectShape(x1 - x0, y1 - y0), at: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 } });
 
@@ -215,6 +220,38 @@ export function bodyShapeFor(
   }
 }
 
+/**
+ * The pose the build entry that NAMES `slotId` builds its body at (the slot's designed pose): the flip (a ramp's `params.flip`) and the angle
+ * (a plank's signed `deg`, the same rule as `bodyShapeFor`; a ramp and a spring are unturned). null when no entry names the slot for this kind.
+ */
+export function entryPoseFor(def: Pick<LevelDef, 'build'>, kind: string, slotId: string): { angle: number; flipped: boolean } | null {
+  const entry = def.build.flatMap((b): PartEntry[] => ('part' in b && b.part.socket === slotId && (b.part.socketPart === undefined || b.part.socketPart === kind) ? [b.part] : []))[0];
+  if (!entry) return null;
+  switch (entry.kind) {
+    case 'ramp':
+      return { angle: 0, flipped: rampFactory.params.parse(entry.params).flip };
+    case 'plankAt': {
+      const p = plankAtFactory.params.parse(entry.params);
+      return { angle: (p.lean === 'R' ? -1 : 1) * p.deg, flipped: false };
+    }
+    case 'plankFoot': {
+      const p = plankFootFactory.params.parse(entry.params);
+      return { angle: (p.lean === 'R' ? -1 : 1) * p.deg, flipped: false };
+    }
+    case 'spring':
+      return { angle: 0, flipped: false };
+    default:
+      return null;
+  }
+}
+
+/** Is the dropped body the one the build entry of slot `slotId` builds: the same flip and the same angle (within `OWN_SLOT_ANGLE_TOL`)? */
+export function isOwnSlotPose(def: Pick<LevelDef, 'build'>, part: FreePart, slotId: string): boolean {
+  const entry = part.pose ? entryPoseFor(def, part.kind, slotId) : null;
+  if (!part.pose || !entry) return false;
+  return part.pose.flipped === entry.flipped && Math.abs(normaliseAngle((part.pose.angle ?? entry.angle) - entry.angle)) <= OWN_SLOT_ANGLE_TOL;
+}
+
 /** The soft magnet onto the def's typed (non-`free`) sockets: the radius in board px, and the parent's snap switch. */
 export interface FreeMagnet {
   radiusBoard: number;
@@ -233,7 +270,8 @@ export function freeSocketsOf(def: FreeBoardDef): SocketDef[] {
  * - the spot is illegal (outside `BOUNDS`, on a fixture, on a bell's keep-out ring, in a keep-out zone, on another placed part): `too-far`
  *   (the sockets resolver's "nowhere to land" reason; the part goes back to the tray harmlessly, so every `IllegalReason` maps to it);
  * - else accepted: the first unoccupied accepting `free` socket, landing exactly at `at` (nothing is nudged).
- * With `magnet` (and the parent switch on) a release near a typed socket (a hint slot) snaps to it; a def with `placement.magnet: false`
+ * With `magnet` (and the parent switch on) a release near a typed socket (a hint slot) snaps to it; when the dropped body is that slot's OWN designed
+ * pose (`isOwnSlotPose`) the snap skips the static checks (fixture, bell, keep-out; bounds and other parts still apply), as sockets mode does; a def with `placement.magnet: false`
  * (AC-32) never snaps, whatever the parent switch (the switch can only turn the magnet off). A `free` socket's `at` is only a placeholder. `others` are the kid parts already on the board (callers leave the dragged part out); `keepOuts` are
  * extra zones where nothing may rest (the start object, mechanism envelopes), supplied by the level.
  */
@@ -255,7 +293,9 @@ export function resolveFreeDropForDef(
   // (Voronoi; it must accept the part, be free and be legal), registered under that socket. Without `magnet` there are no slots.
   const on = (magnet?.magnet ?? false) && def.placement.magnet !== false;
   const slots = magnet && on ? def.placement.sockets.filter((s) => s.type !== 'free').map((s) => ({ id: s.id, x: s.at.x, y: s.at.y, accepts: s.accepts as PartKind[] })) : [];
-  const result = resolveFreeDrop(part.kind as PartKind, at, slots, occupied, magnet?.radiusBoard ?? 0, ctx, { magnet: on });
+  const own = { ...ctx, fixtures: [], sensors: [], keepOuts: [] };
+  const slotCtx = (slot: { id: string }): LegalityContext => (isOwnSlotPose(def, part, slot.id) ? own : ctx);
+  const result = resolveFreeDrop(part.kind as PartKind, at, slots, occupied, magnet?.radiusBoard ?? 0, ctx, { magnet: on, slotCtx });
   if (result.kind === 'snap') return { accepted: true, socketId: result.slotId, x: result.x, y: result.y };
   if (result.kind !== 'free') return { accepted: false, reason: 'too-far' };
   return { accepted: true, socketId: target.id, x: result.x, y: result.y };

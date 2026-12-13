@@ -1,7 +1,7 @@
 // Workshop engine P1.1: `placement.mode: 'free'` resolver adapter (docs/specs/workshop-engine.md AC-18, Grok review #2 of PR #127).
 import { describe, expect, it } from 'vitest';
 import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelDef';
-import { bodyShapeFor, canonicalFreePlacement, fixturePlaced, freeLegalityContext, freeSocketsOf, freeSocketTargets, resolveFreeDropForDef, type FreeBoardDef } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
+import { bodyShapeFor, canonicalFreePlacement, entryPoseFor, fixturePlaced, freeLegalityContext, freeSocketsOf, freeSocketTargets, isOwnSlotPose, OWN_SLOT_ANGLE_TOL, resolveFreeDropForDef, type FreeBoardDef } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
 import { rectShape, type Placed, type Shape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
 import { BOUNDS, checkPlacement } from '../../src/games/mysteryEgg/workshop/freePlacement/legality';
 import { createDragAngleTracker, dragAngle, freeStepAngle, FREE_TAP_STEP, nextAngle, normaliseAngle, rotatePolygonShape, rotationOf, trayRotation } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
@@ -283,3 +283,99 @@ describe('workshop engine: magnet flag, free rotation, mapping, body legality, f
   });
 });
 
+
+describe('own-slot snap: a part snapping to its OWN designed slot pose skips the static body legality (#259, AC-39)', () => {
+  const MAG = { radiusBoard: 60, magnet: true };
+  const wall: Fixture = { kind: 'box', x0: 150, y0: 150, x1: 650, y1: 450, material: 'staticWood' };
+  type Pose = { angle?: number | undefined; flipped: boolean };
+  const rampBoard2 = (flip: boolean, fixtures: Fixture[] = [wall]) =>
+    board(
+      [typed('A', 'ramp', 400, 300, ['ramp']), free('ramp-a', ['ramp'])],
+      [...fixtures.map((fixture) => ({ fixture })), { part: { kind: 'ramp', id: 'ramp-A', params: { x: 400, y: 300, flip }, socket: 'A' } }] as Build,
+    );
+  const plankBoard = (deg: number, lean: 'R' | 'L') =>
+    board(
+      [typed('P1', 'plank', 400, 300, ['plank']), free('plank-a', ['plank'])],
+      [{ fixture: wall }, { part: { kind: 'plankAt', id: 'plank-P1', params: { x: 400, y: 300, len: 240, deg, lean }, socket: 'P1' } }] as Build,
+    );
+  const dropOf = (b: ReturnType<typeof board>, kind: string, socketId: string, at: { x: number; y: number }, pose: Pose | undefined, radius = 60) =>
+    resolveFreeDropForDef(
+      b,
+      { kind, shape: bodyShapeFor(b, kind, at, { socketId, flipped: pose?.flipped ?? false, ...(pose?.angle === undefined ? {} : { angle: pose.angle }) })!, ...(pose ? { pose } : {}) },
+      at, none, [], [], { radiusBoard: radius, magnet: true },
+    );
+  const NEAR = { x: 420, y: 310 };
+  const REFUSED = { accepted: false, reason: 'too-far' };
+
+  it('[AC-39] entryPoseFor reads the pose of the build entry that names the slot: a ramp\'s params.flip, a plank\'s signed deg, null for an unnamed slot', () => {
+    expect(entryPoseFor(rampBoard2(true), 'ramp', 'A')).toEqual({ angle: 0, flipped: true });
+    expect(entryPoseFor(rampBoard2(false), 'ramp', 'A')).toEqual({ angle: 0, flipped: false });
+    expect(entryPoseFor(plankBoard(15, 'R'), 'plank', 'P1')).toEqual({ angle: -15, flipped: false });
+    expect(entryPoseFor(plankBoard(15, 'L'), 'plank', 'P1')).toEqual({ angle: 15, flipped: false });
+    expect(entryPoseFor(rampBoard2(false), 'ramp', 'ramp-a')).toBeNull(); // a free socket has no designed pose
+    expect(entryPoseFor(rampBoard2(false), 'ramp', 'nope')).toBeNull();
+  });
+
+  it('[AC-39] positive: the body whose flip matches the slot\'s build entry snaps although it overlaps a fixture; the same drop without a known pose, or on a magnet-off level, is refused', () => {
+    // The entry builds a flipped ramp (L3-style flip data): the flipped drop IS the designed body.
+    const flipped = rampBoard2(true);
+    expect(dropOf(flipped, 'ramp', 'A', NEAR, { flipped: true })).toEqual({ accepted: true, socketId: 'A', x: 400, y: 300 });
+    expect(dropOf(flipped, 'ramp', 'A', NEAR, undefined)).toEqual(REFUSED); // pose unknown: the full check, as today
+    // The entry builds the unflipped ramp: the unflipped drop is the designed body.
+    expect(dropOf(rampBoard2(false), 'ramp', 'A', NEAR, { flipped: false })).toEqual({ accepted: true, socketId: 'A', x: 400, y: 300 });
+    // Magnet off (the parent switch, or L14-L30 data): no snap at all, the overlap is refused.
+    expect(resolveFreeDropForDef(flipped, { kind: 'ramp', shape: bodyShapeFor(flipped, 'ramp', NEAR, { socketId: 'A', flipped: true })!, pose: { flipped: true } }, NEAR, none, [], [], { ...MAG, magnet: false })).toEqual(REFUSED);
+    const levelOff = { ...flipped, placement: { ...flipped.placement, magnet: false } };
+    expect(resolveFreeDropForDef(levelOff, { kind: 'ramp', shape: bodyShapeFor(levelOff, 'ramp', NEAR, { socketId: 'A', flipped: true })!, pose: { flipped: true } }, NEAR, none, [], [], MAG)).toEqual(REFUSED);
+  });
+
+  it('[AC-39] negative: a flip that does not match the build entry and overlaps a fixture is refused, in both directions', () => {
+    expect(dropOf(rampBoard2(true), 'ramp', 'A', NEAR, { flipped: false })).toEqual(REFUSED);
+    expect(dropOf(rampBoard2(false), 'ramp', 'A', NEAR, { flipped: true })).toEqual(REFUSED);
+  });
+
+  it('[AC-39] the angle must equal the entry angle within OWN_SLOT_ANGLE_TOL (0.5 deg); absent = the entry\'s own', () => {
+    const b = plankBoard(15, 'R'); // the entry builds the plank at -15
+    expect(OWN_SLOT_ANGLE_TOL).toBe(0.5);
+    for (const angle of [undefined, -15, -15.4, -14.6]) expect(dropOf(b, 'plank', 'P1', NEAR, { flipped: false, angle }), String(angle)).toEqual({ accepted: true, socketId: 'P1', x: 400, y: 300 });
+    for (const angle of [-15.6, -14, 0, 15, 90]) expect(dropOf(b, 'plank', 'P1', NEAR, { flipped: false, angle }), String(angle)).toEqual(REFUSED);
+    // wrap-around: 345 deg is -15
+    expect(isOwnSlotPose(b, { kind: 'plank', shape: rectShape(1, 1), pose: { flipped: false, angle: 345 } }, 'P1')).toBe(true);
+  });
+
+  it('[AC-39] negative: a far drop (outside the magnet radius) at a pose that overlaps the same fixture is still refused, designed body or not', () => {
+    for (const at of [{ x: 520, y: 300 }, { x: 400, y: 380 }, { x: 280, y: 300 }]) {
+      expect(dropOf(rampBoard2(false), 'ramp', 'A', at, { flipped: false })).toEqual(REFUSED);
+    }
+    // ...and a legal far drop stays where it was dropped (AC-36): the fixture-free spot.
+    expect(dropOf(rampBoard2(false), 'ramp', 'A', { x: 900, y: 300 }, { flipped: false })).toEqual({ accepted: true, socketId: 'ramp-a', x: 900, y: 300 });
+  });
+
+  it('[AC-39] bounds are still checked at the slot: a slot the body would leave the board from does not snap (the drop falls back to the free branch)', () => {
+    const b = board([typed('A', 'ramp', 30, 300, ['ramp']), free('ramp-a', ['ramp'])], [{ part: { kind: 'ramp', id: 'ramp-A', params: { x: 30, y: 300 }, socket: 'A' } }] as Build);
+    expect(dropOf(b, 'ramp', 'A', { x: 121, y: 300 }, { flipped: false }, 100)).toEqual({ accepted: true, socketId: 'ramp-a', x: 121, y: 300 });
+  });
+
+  it.each([4, 5, 8, 11])('[AC-39] L%i: the designed plank snaps to its hint slot P1 (own pose) although the body overlaps a fixture there; a far drop at an overlapping pose is refused', (n) => {
+    const base = LEVELS[n]!;
+    const fd = { ...base, placement: { ...base.placement, mode: 'free', sockets: [...base.placement.sockets, free('plank-a', ['plank'])] } } as LevelDef;
+    const slot = fd.placement.sockets.find((s) => s.id === 'P1')!;
+    const pose = entryPoseFor(fd, 'plank', 'P1')!;
+    expect(pose).not.toBeNull();
+    const body = (at: { x: number; y: number }) => bodyShapeFor(fd, 'plank', at, { socketId: 'P1', flipped: pose.flipped, angle: pose.angle })!;
+    // The slot overlaps a fixture (the reason for the skip): the full check refuses it.
+    expect(checkPlacement(freeLegalityContext(fd, body(slot.at), []), slot.at)).toEqual({ ok: false, reason: 'fixture' });
+    const near = { x: slot.at.x + 12, y: slot.at.y - 8 };
+    const own = resolveFreeDropForDef(fd, { kind: 'plank', shape: body(near), pose: { flipped: pose.flipped } }, near, none, [], [], MAG);
+    expect(own, 'own slot pose').toEqual({ accepted: true, socketId: 'P1', x: slot.at.x, y: slot.at.y });
+    // Without the skip the slot is refused (it overlaps a fixture): the drop never takes P1 (it stays where it was released, or is refused).
+    const noSkip = resolveFreeDropForDef(fd, { kind: 'plank', shape: body(near) }, near, none, [], [], MAG);
+    expect(noSkip, 'no pose = full check').not.toMatchObject({ socketId: 'P1' });
+    expect(resolveFreeDropForDef(fd, { kind: 'plank', shape: body(near), pose: { flipped: !pose.flipped } }, near, none, [], [], MAG), 'flip differs').not.toMatchObject({ socketId: 'P1' });
+    // A far drop (outside the radius) that still overlaps a fixture: refused. Probed in 8 directions, at least one overlaps.
+    const refused = Array.from({ length: 8 }, (_, i) => ({ x: slot.at.x + 75 * Math.cos((i * Math.PI) / 4), y: slot.at.y + 75 * Math.sin((i * Math.PI) / 4) }))
+      .filter((at) => !checkPlacement(freeLegalityContext(fd, body(at), []), at).ok);
+    expect(refused.length).toBeGreaterThan(0);
+    for (const at of refused) expect(resolveFreeDropForDef(fd, { kind: 'plank', shape: body(at), pose: { flipped: pose.flipped } }, at, none, [], [], MAG), JSON.stringify(at)).toEqual(REFUSED);
+  });
+});

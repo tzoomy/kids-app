@@ -1232,7 +1232,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       const magnet = { radiusBoard: magnetRadiusBoard(this.touchScale), magnet: this.snapMagnet };
       // The slots the other parts already map to are taken too, so the shape is built from the entry the dropped part will map to (AC-34).
       const shape = this.legalShape(part, at, arrive, part.flipped, new Set([...occupied, ...this.freeTarget.values()]));
-      return resolveFreeDropForDef(this.def, { kind: part.def.kind, shape }, at, occupied, others, this.freeKeepOuts(), magnet);
+      return resolveFreeDropForDef(this.def, { kind: part.def.kind, shape, pose: { angle: arrive, flipped: part.flipped } }, at, occupied, others, this.freeKeepOuts(), magnet);
     }
     return resolveSocketDrop(part.def.kind, { x: at.x, y: at.y }, occupied, this.def.placement.sockets, this.touchMin, {
       magnet: this.snapMagnet,

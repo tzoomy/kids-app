@@ -142,3 +142,18 @@ describe('L20 sockets with the magnet off', () => {
     expect(resolveL20Drop('domino', { x: s500.x + 5, y: s500.y }, new Set(), L20_SOCKETS, 0, { magnet: false, cssPerWorld: 0.8 })).toMatchObject({ accepted: true, socketId: 'slot-500' });
   });
 });
+
+describe('own-slot snap: slotCtx checks the slot only (#259)', () => {
+  const slotWall = { shape: rectShape(60, 60), at: { x: 400, y: 300 } };
+  const relaxed = { ...ctx, fixtures: [] };
+  const blocked = { ...ctx, fixtures: [slotWall] };
+  it('[AC-01] slotCtx replaces the context of the slot check; the drop branch keeps the full context', () => {
+    const near = { x: 440, y: 310 };
+    expect(resolveFreeDrop('ramp', near, slots, new Set(), 60, blocked)).toEqual({ kind: 'return', reason: 'fixture' });
+    expect(resolveFreeDrop('ramp', near, slots, new Set(), 60, blocked, { slotCtx: () => relaxed })).toEqual({ kind: 'snap', slotId: 's1', x: 400, y: 300 });
+    // outside the radius the slot never attracts, so the full context refuses the overlapping drop whatever slotCtx says
+    expect(resolveFreeDrop('ramp', { x: 440, y: 310 }, slots, new Set(), 20, blocked, { slotCtx: () => relaxed })).toEqual({ kind: 'return', reason: 'fixture' });
+    // magnet off: slotCtx is never used
+    expect(resolveFreeDrop('ramp', near, slots, new Set(), 60, blocked, { magnet: false, slotCtx: () => relaxed })).toEqual({ kind: 'return', reason: 'fixture' });
+  });
+});
