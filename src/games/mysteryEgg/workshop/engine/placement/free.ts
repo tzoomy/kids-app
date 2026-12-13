@@ -229,7 +229,7 @@ export function bodyShapeFor(
 export function entryPoseFor(def: Pick<LevelDef, 'build'> & Partial<Pick<LevelDef, 'solutions' | 'tray'>>, kind: string, slotId: string): { angle: number; flipped: boolean } | null {
   const entry = def.build.flatMap((b): PartEntry[] => ('part' in b && b.part.socket === slotId && (b.part.socketPart === undefined || b.part.socketPart === kind) ? [b.part] : []))[0];
   if (!entry) return null;
-  const solved = (def.solutions ?? []).flatMap((s) => (s[slotId]?.part === kind ? [flippedFor({ tray: def.tray ?? [] }, kind, s[slotId]?.variant)] : []));
+  const solved = (def.solutions ?? []).flatMap((s) => (s[slotId]?.part === kind && s[slotId]?.variant !== undefined ? [flippedFor({ tray: def.tray ?? [] }, kind, s[slotId]?.variant)] : []));
   switch (entry.kind) {
     case 'ramp':
       return { angle: 0, flipped: solved[0] ?? rampFactory.params.parse(entry.params).flip };

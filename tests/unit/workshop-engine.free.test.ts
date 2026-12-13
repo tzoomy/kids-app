@@ -342,6 +342,11 @@ describe('own-slot snap: a part snapping to its OWN designed slot pose skips the
     expect(dropOf(solved('down-left'), 'ramp', 'A', NEAR, { flipped: true })).toEqual({ accepted: true, socketId: 'A', x: 400, y: 300 }); // flipped solution
     expect(dropOf(solved('down-left'), 'ramp', 'A', NEAR, { flipped: false })).toEqual(REFUSED); // the other flip overlaps and is not the designed body
     expect(dropOf(solved('down-right'), 'ramp', 'A', NEAR, { flipped: true })).toEqual(REFUSED);
+    // A solution naming the slot without a variant says nothing about the flip: the entry's params.flip stays the designed one.
+    const noVariant = { ...rampBoard2(true), solutions: [{ A: { part: 'ramp' } }], tray: [{ part: 'ramp', count: 1, variants: ['down-right', 'down-left'], flip: 'none' }] } as unknown as ReturnType<typeof board>;
+    expect(entryPoseFor(noVariant, 'ramp', 'A')).toEqual({ angle: 0, flipped: true });
+    expect(dropOf(noVariant, 'ramp', 'A', NEAR, { flipped: true })).toEqual({ accepted: true, socketId: 'A', x: 400, y: 300 });
+    expect(dropOf(noVariant, 'ramp', 'A', NEAR, { flipped: false })).toEqual(REFUSED);
     const l7 = LEVELS[7]!;
     const fd = { ...l7, placement: { ...l7.placement, mode: 'free', sockets: [...l7.placement.sockets, free('ramp-a', ['ramp'])] } } as LevelDef;
     const slotB = fd.placement.sockets.find((s) => s.id === 'B')!;
