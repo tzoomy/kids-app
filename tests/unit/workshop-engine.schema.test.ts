@@ -100,6 +100,29 @@ describe('LevelDef schema and load checks', () => {
     expect(parseLevelDef(sockets, deps).placement.mode).toBe('sockets');
   });
 
+  it('[AC-32] placement.magnet and tray rotation.free parse in free mode (absent = today); both are rejected at load in sockets mode', () => {
+    const freeSocket = { id: 'F1', type: 'free', at: { x: 0, y: 0 }, accepts: ['ramp'], snapRadius: 1 };
+    const freeDef = (change: (d: Record<string, any>) => void = () => undefined): unknown =>
+      mutated((d) => {
+        d.placement.mode = 'free';
+        d.placement.sockets.push(freeSocket);
+        change(d);
+      });
+    // Absent: the parsed def carries no magnet field and no free flag (LEVELS objects and goldens unchanged).
+    const plain = parseLevelDef(freeDef(), deps);
+    expect('magnet' in plain.placement).toBe(false);
+    const on = parseLevelDef(freeDef((d) => { d.placement.magnet = false; d.tray[0].rotation = { snapAngles: [0], free: true }; }), deps);
+    expect(on.placement.magnet).toBe(false);
+    expect(on.tray[0].rotation).toEqual({ snapAngles: [0], free: true });
+    // A free flag still needs a non-empty finite list (its first entry is the arrival angle).
+    expect(() => parseLevelDef(freeDef((d) => { d.tray[0].rotation = { snapAngles: [], free: true }; }), deps)).toThrow();
+    expect(() => parseLevelDef(freeDef((d) => { d.tray[0].rotation = { snapAngles: [Number.NaN], free: true }; }), deps)).toThrow();
+    // Sockets mode: the magnet flag and a rotation (free or not) fail at load, naming the def.
+    expect(() => parseLevelDef(mutated((d) => { d.placement.magnet = false; }), deps)).toThrow(/LevelDef 20: placement\.magnet is set but placement\.mode is not "free"/);
+    expect(() => parseLevelDef(mutated((d) => { d.placement.magnet = true; }), deps)).toThrow(/placement\.magnet/);
+    expect(() => parseLevelDef(mutated((d) => { d.tray[0].rotation = { snapAngles: [0], free: true }; }), deps)).toThrow(/has rotation but placement\.mode is not "free"/);
+  });
+
   it('[AC-01] markerBand is the source of truth: a band that disagrees with the L1-L12 / L13-L30 default is accepted, an unknown band is rejected', () => {
     const early = mutated((d) => { d.markerBand = 'early'; });
     expect(parseLevelDef(early, deps).markerBand).toBe('early');
