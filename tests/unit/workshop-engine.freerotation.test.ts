@@ -86,8 +86,10 @@ describe('AC-31 schema: tray rotation', () => {
     expect(() => fixture('plankAt', { rotation: { snapAngles: [] } })).toThrow();
     expect(() => fixture('plankAt', { rotation: { snapAngles: [Number.NaN] } })).toThrow();
     expect(fixture('plankAt').tray[0].rotation).toBeUndefined();
-    // Sockets levels never carry rotation (parseLevelDef rejects it); the free levels' data is pinned in workshop-l2-l4.registry.test.ts.
-    for (const def of Object.values(LEVELS).filter((d) => d.placement.mode !== 'free')) for (const t of def.tray) expect(t.rotation, `L${String(def.id)}`).toBeUndefined();
+    // L1-L13 (far-drop shape) never carry rotation; L14-L30 are the free-rotation levels, their data is pinned in workshop-l2-l4.registry.test.ts.
+    const plain = Object.values(LEVELS).filter((d) => d.id <= 13);
+    expect(plain).toHaveLength(13);
+    for (const def of plain) for (const t of def.tray) expect(t.rotation, `L${String(def.id)}`).toBeUndefined();
   });
 });
 
