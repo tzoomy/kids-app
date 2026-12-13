@@ -692,7 +692,7 @@
   "vo-fr-ws-l17-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l17-hint3.ogg",
     "kind": "vo",
-    "transcript": "Pose la planche, puis tourne-la avec la poignée !",
+    "transcript": "Pose la rampe, puis la planche, et tourne-la avec la poignée !",
     "lang": "fr"
   },
   "vo-fr-ws-l18-chut": {
@@ -716,7 +716,7 @@
   "vo-fr-ws-l18-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l18-hint3.ogg",
     "kind": "vo",
-    "transcript": "Pose deux planches, l'une après l'autre !",
+    "transcript": "Pose la rampe et les deux planches !",
     "lang": "fr"
   },
   "vo-fr-ws-l19-ding": {
@@ -920,7 +920,7 @@
   "vo-fr-ws-l29-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l29-hint3.ogg",
     "kind": "vo",
-    "transcript": "Pose la cheville près du plateau !",
+    "transcript": "Pose la rampe et les planches !",
     "lang": "fr"
   },
   "vo-fr-ws-l30-hint": {
