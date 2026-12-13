@@ -941,6 +941,12 @@
     "transcript": "Retourne la deuxième rampe vers le levier !",
     "lang": "fr"
   },
+  "vo-fr-ws-rotate-handle": {
+    "path": "audio/mystery-egg/vo-fr-ws-rotate-handle.ogg",
+    "kind": "vo",
+    "transcript": "Tourne la poignée pour faire tourner la pièce !",
+    "lang": "fr"
+  },
   "vo-he-fail-almost": {
     "path": "audio/mystery-egg/vo-he-fail-almost.ogg",
     "kind": "vo",

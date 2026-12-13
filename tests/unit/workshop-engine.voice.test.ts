@@ -83,6 +83,7 @@ describe('[AC-07] VO registry', () => {
         'l26-help', 'l26-help-2', 'l26-help-3', 'l27-help', 'l27-help-2', 'l27-help-3',
         'l28-help', 'l28-help-2', 'l28-help-3', 'l29-help', 'l29-help-2', 'l29-help-3',
         'l30-help', 'l30-help-2', 'l30-help-3',
+        'rotate-handle-intro',
       ].sort(),
     );
     expect(keys.some((k) => k.startsWith('part-'))).toBe(false);
@@ -174,6 +175,7 @@ describe('[AC-07] VO registry', () => {
       'l30-help': { fr: 'vo-fr-ws-l30-hint' },
       'l30-help-2': { fr: 'vo-fr-ws-l30-hint2' },
       'l30-help-3': { fr: 'vo-fr-ws-l30-hint3' },
+      'rotate-handle-intro': { fr: 'vo-fr-ws-rotate-handle' },
     };
     expect(VO_LINES.map((l) => l.key).sort()).toEqual(Object.keys(table).sort());
     for (const l of VO_LINES) {

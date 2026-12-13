@@ -157,6 +157,8 @@ export const VO_LINES: readonly VoLine[] = [
   { key: 'l30-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l30-hint') },
   { key: 'l30-help-2', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l30-hint2') },
   { key: 'l30-help-3', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l30-hint3') },
+  // Rotate handle first appears (L14): one French Bip line. Trigger is wired by the engine lane, not here.
+  { key: 'rotate-handle-intro', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-rotate-handle') },
   { key: 'dominoes-gap', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-dominoes-gap') },
   { key: 'scissors-which', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-scissors-which') },
 ];
