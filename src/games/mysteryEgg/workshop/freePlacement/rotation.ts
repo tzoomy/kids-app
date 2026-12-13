@@ -49,6 +49,15 @@ export function angleWhenPlaced(carried: number | undefined, snapAngles: readonl
   return carried ?? snapAngles[0];
 }
 
+/**
+ * The pose a part carries back to the tray (lead decision, follow-ups to the #251 QA review): its current flip and its current child
+ * angle, both kept, so the next placement arrives with the same angle and flip. A part that never turned has no carried angle and waits
+ * at 0. Bip's own placement does not use this: it sets the designed flip and drops the carried angle.
+ */
+export function poseKeptOnTrayReturn(current: { readonly flipped: boolean; readonly angle: number | undefined }): { flipped: boolean; angle: number } {
+  return { flipped: current.flipped, angle: current.angle ?? 0 };
+}
+
 const norm = (deg: number): number => ((deg % 360) + 360) % 360;
 /** Circular distance between two angles, 0..180. */
 const gap = (a: number, b: number): number => {

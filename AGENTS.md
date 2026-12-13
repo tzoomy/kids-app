@@ -35,7 +35,7 @@ All documents, code, comments, commit messages, issue and pull request titles an
 The full cycle is in `docs/PROCESS.md`. In short:
 
 - **Spec first.** No game or feature code until Maor has approved `docs/specs/<game-id>.md`. Existing games (Animal Restaurant, Kitchen Orchestra, Who's Hiding?) get a retroactive spec before their next fix or feature PR. Changes update the spec first; substantive ones go back to Maor.
-- **Two passes.** Pass 1 is a working game (device TTS, basic animation); Pass 2 is polish (art, animation, Gemini voice). Each is gated only against its own criteria.
+- **Two passes.** Pass 1 is a working game (device TTS, basic animation); Pass 2 is polish (art, animation, Gemini voice). Each is gated only against its own criteria. **Superseded:** the Pass 1 interim version and its placeholder art are no longer allowed; see the no-interim-versions / no-placeholder-art rules in [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md).
 - **Real UI e2e.** Real taps through the actual screens, entering every game through its map building. `?e2e=1` hooks only seed or read state. `goToScreen` is for screenshot scripts only. Parent-gate tests run without `?e2e=1`. In-game screenshots are produced via `tools/art-preview` (`node tools/art-preview/shoot-in-game.mjs` for the journey frames in `docs/screenshots/`) and are never taken in committed test specs.
 - **Parallel work.** Gemini starts art, animation, and voice right after spec approval, to the paths, ids, and contract frozen in the spec. Shared registries merge additively.
 - **Ready-for-merge gate.** CI green (including the spec's Playwright journeys and the AC coverage check), inspected in-game screenshots in both orientations for visual changes, and an APPROVE from the cross-review (below).

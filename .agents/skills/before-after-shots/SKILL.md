@@ -1,6 +1,6 @@
 ---
 name: before-after-shots
-description: Captures before-and-after screenshots of a kids-app visual change for a fix or review. Use when shooting comparison images of existing or proposed art or UI. Do not use for writing the SVG itself or for a full spec review.
+description: Captures before-and-after screenshots of a kids-app visual change for a fix or review. Use when shooting comparison images of existing or proposed art or UI. Do not use for creating the art itself or for a full spec review.
 ---
 
 # Before and after shots
@@ -16,9 +16,9 @@ Repo rules in `GEMINI.md`, `AGENTS.md`, and `docs/PROCESS.md` still apply. This 
 
 ## Shots
 
-- Fresh page per orientation, native size, `deviceScaleFactor: 1`: `1280×800` and `800×1280`. Do not resize one page to the other.
+- Fresh page per device, native size, `deviceScaleFactor: 1`: one screenshot per device, `fold-inner-832` (832×750), `fold-inner-1024` (1024×923), `fold-cover-portrait` (412×915), `fold-cover-landscape` (915×412) and desktop `landscape-1280x800` (1280×800). Do not resize one page to another.
 - Capture the same state before and after the change (same screen, level, and action).
-- Write files under `tools/art-preview/shots/` (gitignored; never commit them), with names that mark before/after and orientation.
+- Write files under `tools/art-preview/shots/` (gitignored; never commit them), with names that mark before/after and device.
 
 ## Throwaway merges
 

@@ -2,7 +2,7 @@
 
 **This file is canonical and wins over `AGENTS.md` and every other rules file: `CLAUDE.md` and `GEMINI.md` link here instead of duplicating, and an automated compliance audit checks work against it using session logs, `HANDOFF.md` files and PR history.**
 
-Standing rules only, as of 2026-12-08.
+Standing rules only, as of 2026-12-12.
 
 ## Process rules (2026-12-08 retro)
 
@@ -15,11 +15,22 @@ Standing rules only, as of 2026-12-08.
 7. New screens use the shared button, card and picker kit.
 8. After each merge, verify the live site and re-run failed deploys.
 
+## Process rules (2026-12-09)
+
+- Shared code: before changing shared code (for example the audio manager or the Workshop engine), list every affected scene or caller with its expected behaviour in `CALLERS.md` or the PR body, and get the list reviewed before coding. Every fix checks all callers of the same code in the same PR.
+- Gameplay pacing: e2e checks that in every scene the intro plays in full and the next prompt is ready within 2 s, using real clip lengths.
+- Never request review while required CI is red.
+- When Claude hits its usage limit, all stalled lanes are handed over to Gemma.
+- No interim versions, and no placeholder art.
+- Team-lead plan autonomy: the team lead plans and approves plans within Maor's goals without waiting for per-plan approval.
+- The 64px and 96px button-size minimums are cancelled (buttons were too big). Never flag "tap target under 64 CSS px" in reviews; flag buttons that look oversized next to the scene instead.
+
 ## Planning (2026-12-07)
 
 - Start every plan or brief from Maor's goal in one sentence.
 - Before proposing new infrastructure, state what exists (`file:line`) and why it is insufficient. Default to the smallest change.
 - Any plan over 3 sessions or 1 day includes a simplest-alternative line.
+- In reviews, REQUEST CHANGES on any PR that builds infrastructure the goal doesn't need.
 
 ## Workshop levels (2026-12-07)
 
@@ -29,7 +40,7 @@ Standing rules only, as of 2026-12-08.
 ## Parallelism (2026-12-07)
 
 - Lanes that touch no shared hot files run in parallel freely: `ART_MANIFEST` in `src/assets/art/manifest.ts`, precache/Vite globs in `vite.config.ts`, `voiceCatalog`, `game-lines.json`, `worlds.ts`, shared scenes.
-- When several independent features touch the same shared files, don't serialize them. First merge a small contract PR that reserves names, ids, params, art and asset entries, level numbers and per-lane file ownership in the shared files, then build each feature in parallel in its own session and files. A lane that needs a shared file outside its contract stops and asks the lead. Reviewers block any PR that edits a shared file outside its contract. Work runs sequentially only when it can't be split by a contract (same feature, same lines).
+- When several independent features touch the same shared files, don't serialize them. First merge a small contract PR that reserves names, ids, params, art and asset entries, level numbers and per-lane file ownership in the shared files, then build each feature in parallel in its own session and files. A lane that needs a shared file outside its contract stops and asks the lead. Reviewers block any PR that edits a shared file outside its contract. In reviews, also flag any PR that overlaps another open PR's shared files. Work runs sequentially only when it can't be split by a contract (same feature, same lines).
 
 ## Failures (2026-12-07)
 
@@ -40,11 +51,12 @@ Standing rules only, as of 2026-12-08.
 
 - Keep Claude sessions under 300k context by delegating searches and reviews to Task subagents.
 - At about 250k, write the one `HANDOFF.md` with the `session-handoff` skill, then `/clear` and `/resume`.
-- One `HANDOFF.md` per lane, in the worktree root: always overwritten, current state only, never committed.
+- One `HANDOFF.md` per lane: always overwritten, current state only, never committed. Location per tool: Claude keeps it at the worktree root (`HANDOFF.md`); Gemini keeps it at `/workspace/gemini-expert/handoffs/<lane>/HANDOFF.md`.
 
 ## Models and effort (2026-12-07)
 
-- All efforts are HIGH. No medium or low.
+- All efforts are HIGH. No low; no medium except the narrow Gemini exception below.
+- Narrow Gemini exception (Maor, 2026-12-12): `gemini-4-hydrogen-medium --effort medium` is allowed only for `agy-handoff` and `/ci-triage` to save quota. All other tasks stay at `high`; `xhigh` only when `high` fails. See [Gemini](model-effort-gemini.md).
 - Rulesets, both approved by Maor on 2026-12-07: [Claude](model-effort-claude.md), [Gemini](model-effort-gemini.md).
 - Claude summary:
   - `sonnet`: implementation, level JSON, handoff.
@@ -90,7 +102,7 @@ Standing rules only, as of 2026-12-08.
 | Claudia (Claude) | Code and PRs | Read-heavy work, merges |
 | Gemma (Gemini) | Read-heavy work, art review, assigned file-disjoint code lanes | Generates art unless reassigned under Image ownership; merges |
 | Grokker | All new game art, style A | Touches out-of-scope assets |
-| Testerit (QA) | Live smoke tests on request | Reproduces Maor's device bugs; adds test files |
+| Testerit (QA) | Live smoke tests on request; PR cross-reviews | Reproduces Maor's device bugs; adds test files |
 
 ### Maor
 
@@ -125,6 +137,7 @@ Standing rules only, as of 2026-12-08.
 ### Testerit (QA)
 
 - Runs live smoke tests ON REQUEST only: the team lead pings after deploys that need one, not after every deploy (Maor, 2026-12-03).
+- Also does PR cross-reviews (APPROVE or blocking issues as a PR comment) when the team lead assigns them.
 - Puts reports under `/workspace/qa-reports`.
 - Never tries to reproduce Maor's device bugs.
 - Adds no new test files.
@@ -134,3 +147,7 @@ Standing rules only, as of 2026-12-08.
 - Stop after a repeat failure and report.
 - Keep one `HANDOFF.md` per lane.
 - Write all artifacts in English.
+
+## Box load (2026-12-12)
+
+- Shared heavy-job lock (approved by Maor, 2026-12-12): wrap only the heavy command itself (`vite build`, `vitest`, `playwright`) with `flock /tmp/kids-app-heavy.lock ...`, for every agent. Never wrap whole multi-step scripts or `git`/`gh` commands. Keep `--workers=2` and `--poolOptions.forks.minForks=1 --poolOptions.forks.maxForks=2`.

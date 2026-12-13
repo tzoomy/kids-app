@@ -182,7 +182,7 @@ describe('Stop hook: check-changed-ts.sh', () => {
     fs.writeFileSync(path.join(dir, 'src/new.ts'), 'export const n: number = "x";\n');
     const r = runStop(stopInput(dir));
     expect(r.status, r.stderr).toBe(0);
-    expect(log()).toMatch(/tsc --noEmit/);
+    expect(log()).toMatch(/tsc -p tsconfig\.json --noEmit --incremental/);
     expect(log()).toMatch(/vitest related --run .*src\/new\.ts/);
   });
 
@@ -209,16 +209,34 @@ describe('Stop hook: check-changed-ts.sh', () => {
     fs.rmSync(path.join(dir, 'src/gone.ts'));
     const r = runStop(stopInput(dir));
     expect(r.status, r.stderr).toBe(0);
-    expect(log()).toMatch(/tsc --noEmit/);
+    expect(log()).toMatch(/tsc -p tsconfig\.json --noEmit --incremental/);
     expect(log()).not.toMatch(/vitest/);
   });
 
-  it('(c) exits 0 immediately when stop_hook_active is true', () => {
+  it('(c) re-checks a repeated stop and reports a failing tsc, until the retry budget is used up', () => {
     const { dir, log } = stopRepo(1);
     fs.writeFileSync(path.join(dir, 'src/new.ts'), 'export const n = 1;\n');
-    const r = runStop(stopInput(dir, { stop_hook_active: true }));
-    expect(r.status).toBe(0);
-    expect(log()).toBe('');
+    const session = `hooktest-${process.pid}-${Date.now()}`;
+    const counter = `/tmp/kids-app-stophook-${session}`;
+    const tscRuns = () => log().split('\n').filter((l) => l.startsWith('tsc ')).length;
+    try {
+      // First stop is not a retry: it is checked and reports the failure.
+      expect(runStop(stopInput(dir, { session_id: session })).status).toBe(2);
+      expect(tscRuns()).toBe(1);
+      // Repeated stops (stop_hook_active) are checked again: up to 3 retries.
+      for (let retry = 1; retry <= 3; retry++) {
+        const r = runStop(stopInput(dir, { session_id: session, stop_hook_active: true }));
+        expect(r.status, `retry ${retry}`).toBe(2);
+        expect(r.stderr, `retry ${retry}`).toMatch(/src\/new\.ts/);
+        expect(tscRuns(), `retry ${retry}`).toBe(1 + retry);
+      }
+      // Budget used up: the stop passes and tsc is not run again.
+      const last = runStop(stopInput(dir, { session_id: session, stop_hook_active: true }));
+      expect(last.status, last.stderr).toBe(0);
+      expect(tscRuns()).toBe(4);
+    } finally {
+      fs.rmSync(counter, { force: true });
+    }
   });
 
   it('(c) does not hang or fail with empty or closed stdin', () => {
