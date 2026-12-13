@@ -14,7 +14,7 @@ export const WORKSHOP_LIBRARY_IDS: readonly string[] = [
   'prop-catapult', 'prop-cup', 'prop-fence', 'prop-fish', 'prop-glasses', 'prop-hopper', 'prop-key', 'prop-mailbox', 'prop-mailbox-lid',
   'prop-paint-pot', 'prop-parcel', 'prop-peg', 'prop-plank', 'prop-pulley', 'prop-telescope', 'prop-tray-tip', 'prop-wheels', 'prop-whisk',
 ];
-/** `src/content/workshopVoiceAssets.json`: 218 vo ids (he 60, fr 97, en 61), sorted. */
+/** `src/content/workshopVoiceAssets.json`: 218 vo ids (he 60, fr 97, en 61); the L14-L30 help ids and the rotate-handle id are appended at the end, and the tests compare sorted lists. */
 export const WORKSHOP_VOICE_IDS: readonly string[] = [
   'vo-en-fail-almost', 'vo-en-hint-bip-helps', 'vo-en-hint-breathe', 'vo-en-hint-look', 'vo-en-part-balloon', 'vo-en-part-basket',
   'vo-en-part-bird', 'vo-en-part-book', 'vo-en-part-catapult', 'vo-en-part-cup', 'vo-en-part-domino', 'vo-en-part-fish',
@@ -33,19 +33,8 @@ export const WORKSHOP_VOICE_IDS: readonly string[] = [
   'vo-fr-ws-l02-hint', 'vo-fr-ws-l03-debout', 'vo-fr-ws-l03-hint', 'vo-fr-ws-l03-hint2', 'vo-fr-ws-l04-colis', 'vo-fr-ws-l04-hint',
   'vo-fr-ws-l04-hint2', 'vo-fr-ws-l05-cinq', 'vo-fr-ws-l06-courrier', 'vo-fr-ws-l07-silence', 'vo-fr-ws-l08-vagues',
   'vo-fr-ws-l09-classe', 'vo-fr-ws-l09-leger', 'vo-fr-ws-l10-coin', 'vo-fr-ws-l11-plouf', 'vo-fr-ws-l12-bonjour',
-  'vo-fr-ws-l13-terre', 'vo-fr-ws-l14-cloche', 'vo-fr-ws-l14-hint', 'vo-fr-ws-l14-hint2', 'vo-fr-ws-l14-hint3',
-  'vo-fr-ws-l15-capitaine', 'vo-fr-ws-l15-hint', 'vo-fr-ws-l15-hint2', 'vo-fr-ws-l15-hint3', 'vo-fr-ws-l16-hint',
-  'vo-fr-ws-l16-hint2', 'vo-fr-ws-l16-hint3', 'vo-fr-ws-l16-lettre', 'vo-fr-ws-l16-pareil',
-  'vo-fr-ws-l17-coucou', 'vo-fr-ws-l17-hint', 'vo-fr-ws-l17-hint2', 'vo-fr-ws-l17-hint3', 'vo-fr-ws-l18-chut',
-  'vo-fr-ws-l18-hint', 'vo-fr-ws-l18-hint2', 'vo-fr-ws-l18-hint3', 'vo-fr-ws-l19-ding', 'vo-fr-ws-l19-hint', 'vo-fr-ws-l19-hint2',
-  'vo-fr-ws-l19-hint3', 'vo-fr-ws-l20-hint', 'vo-fr-ws-l20-hint2', 'vo-fr-ws-l20-hint3', 'vo-fr-ws-l21-hint',
-  'vo-fr-ws-l21-hint2', 'vo-fr-ws-l21-hint3', 'vo-fr-ws-l22-hint', 'vo-fr-ws-l22-hint2', 'vo-fr-ws-l22-hint3',
-  'vo-fr-ws-l23-hint', 'vo-fr-ws-l23-hint2', 'vo-fr-ws-l23-hint3', 'vo-fr-ws-l24-hint', 'vo-fr-ws-l24-hint2',
-  'vo-fr-ws-l24-hint3', 'vo-fr-ws-l25-hint', 'vo-fr-ws-l25-hint2', 'vo-fr-ws-l25-hint3', 'vo-fr-ws-l26-hint',
-  'vo-fr-ws-l26-hint2', 'vo-fr-ws-l26-hint3', 'vo-fr-ws-l27-hint', 'vo-fr-ws-l27-hint2', 'vo-fr-ws-l27-hint3',
-  'vo-fr-ws-l28-hint', 'vo-fr-ws-l28-hint2', 'vo-fr-ws-l28-hint3', 'vo-fr-ws-l29-hint', 'vo-fr-ws-l29-hint2',
-  'vo-fr-ws-l29-hint3', 'vo-fr-ws-l30-hint', 'vo-fr-ws-l30-hint2', 'vo-fr-ws-l30-hint3', 'vo-fr-ws-rotate-handle',
-  'vo-he-fail-almost', 'vo-he-game-balloon-hint',
+  'vo-fr-ws-l13-terre', 'vo-fr-ws-l14-cloche', 'vo-fr-ws-l15-capitaine', 'vo-fr-ws-l16-lettre', 'vo-fr-ws-l16-pareil',
+  'vo-fr-ws-l17-coucou', 'vo-fr-ws-l18-chut', 'vo-fr-ws-l19-ding', 'vo-he-fail-almost', 'vo-he-game-balloon-hint',
   'vo-he-game-bubbles-hint', 'vo-he-game-colouring-hint', 'vo-he-game-habitat-hint', 'vo-he-game-hiding-hint',
   'vo-he-game-letter-monster-hint', 'vo-he-game-magic-magnet-hint', 'vo-he-game-number-bridge-hint', 'vo-he-game-orchestra-hint',
   'vo-he-game-picnic-hint', 'vo-he-game-potion-lab-hint', 'vo-he-game-restaurant-hint', 'vo-he-game-seed-flower-hint',
@@ -58,6 +47,17 @@ export const WORKSHOP_VOICE_IDS: readonly string[] = [
   'vo-he-ws-l08-hint', 'vo-he-ws-l09-hint', 'vo-he-ws-l10-hint', 'vo-he-ws-l11-hint', 'vo-he-ws-l12-hint', 'vo-he-ws-l13-hint',
   'vo-he-ws-l14-hint', 'vo-he-ws-l15-hint', 'vo-he-ws-l16-hint', 'vo-he-ws-l17-hint', 'vo-he-ws-l18-hint', 'vo-he-ws-l21-hint',
   'vo-he-ws-l22-hint', 'vo-he-ws-l23-hint',
+  'vo-fr-ws-l14-hint', 'vo-fr-ws-l14-hint2', 'vo-fr-ws-l14-hint3', 'vo-fr-ws-l15-hint', 'vo-fr-ws-l15-hint2',
+  'vo-fr-ws-l15-hint3', 'vo-fr-ws-l16-hint', 'vo-fr-ws-l16-hint2', 'vo-fr-ws-l16-hint3', 'vo-fr-ws-l17-hint',
+  'vo-fr-ws-l17-hint2', 'vo-fr-ws-l17-hint3', 'vo-fr-ws-l18-hint', 'vo-fr-ws-l18-hint2', 'vo-fr-ws-l18-hint3',
+  'vo-fr-ws-l19-hint', 'vo-fr-ws-l19-hint2', 'vo-fr-ws-l19-hint3', 'vo-fr-ws-l20-hint', 'vo-fr-ws-l20-hint2',
+  'vo-fr-ws-l20-hint3', 'vo-fr-ws-l21-hint', 'vo-fr-ws-l21-hint2', 'vo-fr-ws-l21-hint3', 'vo-fr-ws-l22-hint',
+  'vo-fr-ws-l22-hint2', 'vo-fr-ws-l22-hint3', 'vo-fr-ws-l23-hint', 'vo-fr-ws-l23-hint2', 'vo-fr-ws-l23-hint3',
+  'vo-fr-ws-l24-hint', 'vo-fr-ws-l24-hint2', 'vo-fr-ws-l24-hint3', 'vo-fr-ws-l25-hint', 'vo-fr-ws-l25-hint2',
+  'vo-fr-ws-l25-hint3', 'vo-fr-ws-l26-hint', 'vo-fr-ws-l26-hint2', 'vo-fr-ws-l26-hint3', 'vo-fr-ws-l27-hint',
+  'vo-fr-ws-l27-hint2', 'vo-fr-ws-l27-hint3', 'vo-fr-ws-l28-hint', 'vo-fr-ws-l28-hint2', 'vo-fr-ws-l28-hint3',
+  'vo-fr-ws-l29-hint', 'vo-fr-ws-l29-hint2', 'vo-fr-ws-l29-hint3', 'vo-fr-ws-l30-hint', 'vo-fr-ws-l30-hint2',
+  'vo-fr-ws-l30-hint3', 'vo-fr-ws-rotate-handle'
 ];
 
 

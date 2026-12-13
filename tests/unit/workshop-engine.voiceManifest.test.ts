@@ -38,9 +38,9 @@ describe('[AC-21] parseWorkshopVoiceManifest', () => {
 
 describe('[AC-21] the real voice file', () => {
   it('[AC-21] ships exactly the pinned 218 vo ids (he 60, fr 97, en 61), each kind vo with its lang matching the id and its file; all merged, none twice', () => {
-    expect(Object.keys(rawVoice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
+    expect(Object.keys(rawVoice).sort()).toEqual([...WORKSHOP_VOICE_IDS].sort());
     const voice = workshopVoiceManifest();
-    expect(Object.keys(voice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
+    expect(Object.keys(voice).sort()).toEqual([...WORKSHOP_VOICE_IDS].sort());
     const langs: Record<string, number> = {};
     for (const [id, entry] of Object.entries(voice)) {
       expect(entry.kind, id).toBe('vo');
