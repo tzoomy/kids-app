@@ -11,6 +11,8 @@ import type { LevelDef } from '../../src/games/mysteryEgg/workshop/engine/levelD
 import { LEVELS, LEVEL_NUMBERS } from '../../src/games/mysteryEgg/workshop/levels';
 import { FINISHED_SCENE, advanceAfterWin, availableWorkshopLevels, nextAvailableLevel, resumeLevel, workshopHubScene, workshopLevelScenes, workshopSceneFor } from '../../src/games/mysteryEgg/workshopLevels';
 import { createProgress } from '../../src/games/mysteryEgg/progress';
+import { bodyShapeFor, entryPoseFor, freeLegalityContext } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
+import { checkPlacement } from '../../src/games/mysteryEgg/workshop/freePlacement/legality';
 import { N, budgetOf, pct, table } from './helpers/packSim50';
 
 const LAST = LEVEL_NUMBERS.length;
@@ -92,5 +94,35 @@ describe('workshop level registry and progression', () => {
         expect(row.wins, `L${id} wrong "${wr.name}"`).toBe(0);
       }
     }
+  });
+});
+
+describe('workshop hint slots: the own-slot snap guard (#259, AC-39)', () => {
+  // Every typed hint slot a magnet-on level can snap to (L14-L30 are magnet:false: no slots) has a designed body, the pose of its build entry.
+  // Its only legality problem may be a static one (fixture / bell / keep-out): the skip waives exactly those, so with them emptied it is legal.
+  const slotsOf = (d: LevelDef) =>
+    d.placement.magnet === false
+      ? []
+      : d.placement.sockets.filter((s) => s.type !== 'free').flatMap((s) => s.accepts.flatMap((kind) => {
+          const pose = entryPoseFor(d, kind, s.id);
+          const shape = pose ? bodyShapeFor(d, kind, s.at, { socketId: s.id, flipped: pose.flipped, angle: pose.angle }) : null;
+          return pose && shape ? [{ id: s.id, kind, at: s.at, shape }] : [];
+        }));
+  it('[AC-39] every L1-L13 hint slot, at its build-entry pose, is legal once the static checks are waived; the full check may fail only on fixture, bell or keepout', () => {
+    let checked = 0;
+    for (const n of LEVEL_NUMBERS) {
+      const d = LEVELS[n]!;
+      for (const s of slotsOf(d)) {
+        const ctx = freeLegalityContext(d, s.shape, []);
+        const full = checkPlacement(ctx, s.at);
+        if (!full.ok) expect(['fixture', 'bell', 'keepout'], `L${n} ${s.id} ${s.kind}`).toContain(full.reason);
+        expect(checkPlacement({ ...ctx, fixtures: [], sensors: [], keepOuts: [] }, s.at), `L${n} ${s.id} waived`).toEqual({ ok: true });
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+  it('[AC-39] L14-L30 are magnet:false (no hint slot snaps, so no placement there ever takes the skip)', () => {
+    for (const n of LEVEL_NUMBERS.filter((x) => x >= 14)) expect(LEVELS[n]!.placement.magnet === false || LEVELS[n]!.placement.mode === 'sockets', `L${n}`).toBe(true);
   });
 });
