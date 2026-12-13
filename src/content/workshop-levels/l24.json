@@ -3,7 +3,7 @@
   "title": {
     "fr": "Catapulte et dominos"
   },
-  "markerBand": "early",
+  "markerBand": "advanced",
   "theme": "bruno",
   "world": {
     "width": 1280,
@@ -339,13 +339,27 @@
     {
       "A": {
         "part": "ramp",
-        "variant": "down-right"
+        "variant": "down-right",
+        "at": {
+          "x": 160,
+          "y": 260
+        }
       },
       "P1": {
-        "part": "plank"
+        "part": "plank",
+        "at": {
+          "x": 330,
+          "y": 390
+        },
+        "angle": 14
       },
       "P2": {
-        "part": "plank"
+        "part": "plank",
+        "at": {
+          "x": 730,
+          "y": 515
+        },
+        "angle": 14
       }
     }
   ],

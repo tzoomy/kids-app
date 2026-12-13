@@ -133,12 +133,12 @@ describe('workshop levels L14-L30', () => {
     return out;
   };
 
-  it('[AC-04] structure: early marker band, <=4 tray / placed parts, hint slots >=150 px apart, snapRadius <=100, glow order = solution; the FREE levels are free mode with one free socket per tray copy and no decoy slot, the others sockets mode', () => {
+  it('[AC-04] structure: advanced marker band on the FREE levels (markers after the 2nd failed attempt), early on the sockets levels, <=4 tray / placed parts, hint slots >=150 px apart, snapRadius <=100, glow order = solution; the FREE levels are free mode with one free socket per tray copy and no decoy slot, the others sockets mode', () => {
     expect(IDS.filter((id) => LEVELS[id].placement.mode === 'free')).toEqual(FREE);
     for (const id of IDS) {
       const def = LEVELS[id];
       const free = FREE.includes(id);
-      expect(def.markerBand, `L${id} band`).toBe('early');
+      expect(def.markerBand, `L${id} band`).toBe(free ? 'advanced' : 'early');
       expect(def.placement.mode, `L${id} mode`).toBe(free ? 'free' : 'sockets');
       expect(def.tray.reduce((n, t) => n + t.count, 0), `L${id} tray`).toBeLessThanOrEqual(4);
       expect(placedCount(def), `L${id} placed`).toBeLessThanOrEqual(4);
@@ -173,6 +173,18 @@ describe('workshop levels L14-L30', () => {
         for (const a of angles) expect(a, `L${id} ${t.part}: every ${t.part} is designed at the arrival angle`).toBe(snaps![0]);
         expect(new Set(snaps).size, `L${id} ${t.part} duplicates`).toBe(snaps!.length);
         if (t.part === 'spring') for (const a of snaps!) expect(Math.abs(a), `L${id} spring ${String(a)}`).toBeLessThanOrEqual(30);
+      }
+    }
+  });
+
+  it('[AC-04] solution poses (hint-ghost data): every L14-L29 solution entry carries its pose, on its hint slot (a spring: slot y = top + 55) at the designed angle; L30 stays as it is', () => {
+    for (const id of IDS.filter((n) => n < 30)) {
+      const def = LEVELS[id];
+      for (const [sid, put] of Object.entries(def.solutions[0])) {
+        const slot = def.placement.sockets.find((s) => s.id === sid)!.at;
+        const entry = socketed(def).find((e) => e.socket === sid && (e.socketPart === undefined || e.socketPart === put.part))!;
+        expect(put.at, `L${id} ${sid} pose at`).toEqual(slot);
+        expect(put.angle, `L${id} ${sid} pose angle`).toBe(put.part === 'ramp' ? undefined : designedAngle(entry));
       }
     }
   });
@@ -252,3 +264,4 @@ describe('workshop levels L14-L30', () => {
     }
   }, 180_000);
 });
+

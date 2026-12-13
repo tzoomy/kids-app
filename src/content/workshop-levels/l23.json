@@ -3,7 +3,7 @@
   "title": {
     "fr": "Le levier magique"
   },
-  "markerBand": "early",
+  "markerBand": "advanced",
   "theme": "moustache",
   "world": {
     "width": 1280,
@@ -295,10 +295,19 @@
     {
       "A": {
         "part": "ramp",
-        "variant": "down-right"
+        "variant": "down-right",
+        "at": {
+          "x": 160,
+          "y": 275
+        }
       },
       "P1": {
-        "part": "plank"
+        "part": "plank",
+        "at": {
+          "x": 340,
+          "y": 390
+        },
+        "angle": 15
       }
     }
   ],

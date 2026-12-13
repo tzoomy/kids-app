@@ -315,16 +315,35 @@
     {
       "A": {
         "part": "ramp",
-        "variant": "down-right"
+        "variant": "down-right",
+        "at": {
+          "x": 140,
+          "y": 260
+        }
       },
       "P1": {
-        "part": "plank"
+        "part": "plank",
+        "at": {
+          "x": 290,
+          "y": 375
+        },
+        "angle": 15
       },
       "S1": {
-        "part": "spring"
+        "part": "spring",
+        "at": {
+          "x": 465,
+          "y": 585
+        },
+        "angle": 0
       },
       "P2": {
-        "part": "plank"
+        "part": "plank",
+        "at": {
+          "x": 750,
+          "y": 480
+        },
+        "angle": 15
       }
     }
   ],

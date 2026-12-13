@@ -3,7 +3,7 @@
   "title": {
     "fr": "La bascule"
   },
-  "markerBand": "early",
+  "markerBand": "advanced",
   "theme": "moustache",
   "world": {
     "width": 1280,
@@ -177,7 +177,11 @@
     {
       "A": {
         "part": "ramp",
-        "variant": "down-right"
+        "variant": "down-right",
+        "at": {
+          "x": 160,
+          "y": 260
+        }
       }
     }
   ],

@@ -3,7 +3,7 @@
   "title": {
     "fr": "Le pont-levis"
   },
-  "markerBand": "early",
+  "markerBand": "advanced",
   "theme": "bruno",
   "world": {
     "width": 1280,
@@ -259,13 +259,27 @@
     {
       "R1": {
         "part": "ramp",
-        "variant": "down-right"
+        "variant": "down-right",
+        "at": {
+          "x": 300,
+          "y": 260
+        }
       },
       "S1": {
-        "part": "spring"
+        "part": "spring",
+        "at": {
+          "x": 525,
+          "y": 635
+        },
+        "angle": 12
       },
       "P1": {
-        "part": "plank"
+        "part": "plank",
+        "at": {
+          "x": 920,
+          "y": 482
+        },
+        "angle": 0
       }
     }
   ],
