@@ -7,13 +7,19 @@ import { checkPlacement, type IllegalReason, type LegalityContext } from './lega
 /**
  * How a part may turn. `fixed`: the spec fixes the angle, no handle is shown (hidden, not locked: a locked cue invites taps that do
  * nothing). `angles`: the child steps through `snapAngles` (degrees, clockwise, the first entry is the arrival angle). `flip`: two
- * mirrored orientations toggled by one tap (the L20 ramp, down-right / down-left).
+ * mirrored orientations toggled by one tap (the L20 ramp, down-right / down-left). `free` (AC-33): the child turns the part to any whole
+ * degree by dragging the handle, a tap turns it `FREE_TAP_STEP` clockwise; `snapAngles[0]` is the arrival angle.
  */
-export type PartRotation = { mode: 'fixed' } | { mode: 'angles'; snapAngles: readonly number[] } | { mode: 'flip' };
+export type PartRotation = { mode: 'fixed' } | { mode: 'angles'; snapAngles: readonly number[] } | { mode: 'flip' } | { mode: 'free'; snapAngles: readonly number[] };
 
-/** A list of fewer than 2 finite angles is fixed. */
-export function rotationOf(snapAngles?: readonly number[]): PartRotation {
-  if (!snapAngles || snapAngles.length < 2 || !snapAngles.every(Number.isFinite)) return { mode: 'fixed' };
+/** A tap on a free rotate handle turns the part this many degrees clockwise (lead decision 2026-12-13). */
+export const FREE_TAP_STEP = 15;
+
+/** A list of fewer than 2 finite angles is fixed; with `free` any non-empty finite list is free (one entry = the arrival angle). */
+export function rotationOf(snapAngles?: readonly number[], free?: boolean): PartRotation {
+  if (!snapAngles || snapAngles.length === 0 || !snapAngles.every(Number.isFinite)) return { mode: 'fixed' };
+  if (free === true) return { mode: 'free', snapAngles: [...snapAngles] };
+  if (snapAngles.length < 2) return { mode: 'fixed' };
   return { mode: 'angles', snapAngles: [...snapAngles] };
 }
 
@@ -22,16 +28,17 @@ export function isRotatable(r: PartRotation): boolean {
 }
 
 /** The tray data a rotation is read from (a LevelDef's `tray`). */
-type TrayOf = { tray: ReadonlyArray<{ part: string; flip?: 'tap' | 'none'; rotation?: { snapAngles: readonly number[] } }> };
+type TrayOf = { tray: ReadonlyArray<{ part: string; flip?: 'tap' | 'none'; rotation?: { snapAngles: readonly number[]; free?: boolean } }> };
 
 /**
  * How a tray part kind turns in a level, from the level data (replaces the hard-coded per-level table): `tray[].rotation.snapAngles`
- * with 2+ entries = `angles`; else `flip: 'tap'` = `flip`; else `fixed`. A level without `rotation` behaves exactly as before.
+ * with 2+ entries = `angles`; `rotation.free` with 1+ entries = `free` (over the flip: a free ramp keeps its tap flip, the scene's
+ * `isFlippable`); else `flip: 'tap'` = `flip`; else `fixed`. A level without `rotation` behaves exactly as before.
  */
 export function trayRotation(def: TrayOf, kind: string): PartRotation {
   const item = def.tray.find((t) => t.part === kind);
   if (!item) return { mode: 'fixed' };
-  const r = rotationOf(item.rotation?.snapAngles);
+  const r = rotationOf(item.rotation?.snapAngles, item.rotation?.free);
   if (r.mode !== 'fixed') return r;
   return item.flip === 'tap' ? { mode: 'flip' } : { mode: 'fixed' };
 }
@@ -79,14 +86,29 @@ export function nextAngle(angles: readonly number[], current: number, dir: 1 | -
   return angles[(here + dir + angles.length) % angles.length];
 }
 
+/** An angle in degrees normalised to (-180, 180]. */
+export function normaliseAngle(deg: number): number {
+  const n = norm(deg);
+  return n > 180 ? n - 360 : n;
+}
+
+/** A tap on a free rotate handle: `step` degrees clockwise from the current angle, normalised to (-180, 180] (never `nextAngle`: a `[0]` list would never move). */
+export function freeStepAngle(current: number, step = FREE_TAP_STEP): number {
+  return normaliseAngle(current + step);
+}
+
 /** The pointer's angle about a centre: 0 = straight up, 90 = right (clockwise), 0..360. */
 export function angleFromPointer(center: Point, pointer: Point): number {
   return norm((Math.atan2(pointer.x - center.x, -(pointer.y - center.y)) * 180) / Math.PI);
 }
 
-/** Dragging the handle: the snap angle nearest to the part's start angle plus the sweep of the pointer about the centre. */
-export function dragAngle(angles: readonly number[], startAngle: number, center: Point, startPointer: Point, pointer: Point): number {
+/**
+ * Dragging the handle: the snap angle nearest to the part's start angle plus the sweep of the pointer about the centre; with `free`
+ * (AC-33) the start angle plus the sweep itself, rounded to a whole degree and normalised to (-180, 180].
+ */
+export function dragAngle(angles: readonly number[], startAngle: number, center: Point, startPointer: Point, pointer: Point, free = false): number {
   const sweep = angleFromPointer(center, pointer) - angleFromPointer(center, startPointer);
+  if (free) return normaliseAngle(Math.round(startAngle + sweep));
   return nearestAngle(angles, startAngle + sweep);
 }
 
@@ -134,12 +156,14 @@ export function createDragAngleTracker(args: {
   center: Point;
   startPointer: Point;
   isLegal: (angle: number) => boolean;
+  /** Free rotation (AC-33): whole degrees instead of the snap list. */
+  free?: boolean;
 }): DragAngleTracker {
-  const { angles, startAngle, center, startPointer, isLegal } = args;
+  const { angles, startAngle, center, startPointer, isLegal, free = false } = args;
   let legal = startAngle;
   return {
     move(pointer) {
-      const angle = dragAngle(angles, startAngle, center, startPointer, pointer);
+      const angle = dragAngle(angles, startAngle, center, startPointer, pointer, free);
       if (angle === startAngle || isLegal(angle)) legal = angle;
       return angle;
     },

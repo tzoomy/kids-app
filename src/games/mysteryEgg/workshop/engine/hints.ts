@@ -131,3 +131,28 @@ export function nextNeeded(def: LevelDef, parts: readonly PartState[], opts: { f
   }
   return null;
 }
+
+/** Where the hint guide (ghost, magnet-off marker) draws a socket's part: the solution's pose. */
+export interface SolutionPose {
+  /** The tray kind the first solution naming the socket puts there. */
+  part: string;
+  /** The solution's free pose (board px); null = none written (the caller falls back to the decor pose / socket centre). */
+  at: { x: number; y: number } | null;
+  /** The solution's angle (degrees, clockwise); undefined = none written (the caller falls back to the decor angle, else 0). */
+  angle: number | undefined;
+  /** The solution's variant is the tray item's `variants[1]` (a down-left ramp: mirrored). */
+  flipped: boolean;
+}
+
+/**
+ * The pose of the first solution that names `socketId` (the same solution `nextNeeded` reads for a named socket), for the ghost and the
+ * magnet-off guide marker (docs/specs/workshop-engine.md AC-37): on a free level the child's right pose is the solution's `at` / `angle`,
+ * not the slot's decor pose. null when no solution names the socket.
+ */
+export function solutionPose(def: Pick<LevelDef, 'solutions' | 'tray'>, socketId: string): SolutionPose | null {
+  const put = def.solutions.map((sol) => sol[socketId]).find((n) => n !== undefined);
+  if (!put) return null;
+  const variants = def.tray.find((t) => t.part === put.part)?.variants;
+  const flipped = variants !== undefined && variants.length > 1 && put.variant === variants[1];
+  return { part: put.part, at: put.at ? { x: put.at.x, y: put.at.y } : null, angle: put.angle, flipped };
+}
