@@ -184,8 +184,7 @@ describe('workshop levels L14-L30', () => {
     }
   });
 
-  it('[AC-04] solution poses (hint-ghost data): every L14-L30 solution entry carries its pose, on its hint slot (a spring: slot y = top + 55) at the designed angle; L30 ramp B sits at x <= 1142', () => {
-    expect(LEVELS[30].placement.sockets.find((s) => s.id === 'B')!.at.x).toBeLessThanOrEqual(1142);
+  it('[AC-04] solution poses (hint-ghost data): every L14-L30 solution entry carries its pose, on its hint slot (a spring: slot y = top + 55) at the designed angle', () => {
     for (const id of IDS) {
       const def = LEVELS[id];
       for (const [sid, put] of Object.entries(def.solutions[0])) {

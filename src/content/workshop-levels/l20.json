@@ -48,7 +48,7 @@
     {
       "fixture": {
         "kind": "chute",
-        "x": 140,
+        "x": 165,
         "top": 40,
         "bottom": 150
       }
@@ -127,7 +127,7 @@
         "kind": "ramp",
         "id": "ramp-A",
         "params": {
-          "x": 140,
+          "x": 150,
           "y": 260
         },
         "socket": "A"
@@ -153,7 +153,7 @@
         "id": "spring-S1",
         "params": {
           "x": 510,
-          "top": 575,
+          "top": 565,
           "tilt": 0
         },
         "socket": "S1"
@@ -164,8 +164,8 @@
         "kind": "plankAt",
         "id": "plank-P2",
         "params": {
-          "x": 655,
-          "y": 488,
+          "x": 650,
+          "y": 483,
           "deg": 12,
           "lean": "L",
           "len": 150
@@ -179,7 +179,7 @@
       "kind": "ball",
       "id": "heavy",
       "params": {
-        "x": 140,
+        "x": 165,
         "y": 95,
         "kind": "heavy"
       }
@@ -224,7 +224,7 @@
         "id": "A",
         "type": "ramp",
         "at": {
-          "x": 140,
+          "x": 150,
           "y": 260
         },
         "accepts": [
@@ -249,7 +249,7 @@
         "type": "spring",
         "at": {
           "x": 510,
-          "y": 630
+          "y": 620
         },
         "accepts": [
           "spring"
@@ -260,8 +260,8 @@
         "id": "P2",
         "type": "plank",
         "at": {
-          "x": 655,
-          "y": 488
+          "x": 650,
+          "y": 483
         },
         "accepts": [
           "plank"
@@ -364,7 +364,7 @@
         "part": "ramp",
         "variant": "down-right",
         "at": {
-          "x": 140,
+          "x": 150,
           "y": 260
         }
       },
@@ -380,15 +380,15 @@
         "part": "spring",
         "at": {
           "x": 510,
-          "y": 630
+          "y": 620
         },
         "angle": 0
       },
       "P2": {
         "part": "plank",
         "at": {
-          "x": 655,
-          "y": 488
+          "x": 650,
+          "y": 483
         },
         "angle": 12
       }

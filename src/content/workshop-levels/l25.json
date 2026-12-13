@@ -57,7 +57,7 @@
     {
       "fixture": {
         "kind": "chute",
-        "x": 140,
+        "x": 145,
         "top": 60,
         "bottom": 150
       }
@@ -121,8 +121,8 @@
         "kind": "ramp",
         "id": "ramp-A",
         "params": {
-          "x": 140,
-          "y": 270
+          "x": 150,
+          "y": 275
         },
         "socket": "A"
       }
@@ -159,7 +159,7 @@
         "id": "spring-S2",
         "params": {
           "x": 720,
-          "top": 580,
+          "top": 570,
           "tilt": 0
         },
         "socket": "S2"
@@ -171,7 +171,7 @@
       "kind": "ball",
       "id": "std",
       "params": {
-        "x": 140,
+        "x": 145,
         "y": 105
       }
     },
@@ -215,8 +215,8 @@
         "id": "A",
         "type": "ramp",
         "at": {
-          "x": 140,
-          "y": 270
+          "x": 150,
+          "y": 275
         },
         "accepts": [
           "ramp"
@@ -252,7 +252,7 @@
         "type": "spring",
         "at": {
           "x": 720,
-          "y": 635
+          "y": 625
         },
         "accepts": [
           "spring"
@@ -355,8 +355,8 @@
         "part": "ramp",
         "variant": "down-right",
         "at": {
-          "x": 140,
-          "y": 270
+          "x": 150,
+          "y": 275
         }
       },
       "S1": {
@@ -379,7 +379,7 @@
         "part": "spring",
         "at": {
           "x": 720,
-          "y": 635
+          "y": 625
         },
         "angle": 0
       }

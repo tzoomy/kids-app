@@ -151,8 +151,8 @@
         "kind": "ramp",
         "id": "ramp-A",
         "params": {
-          "x": 160,
-          "y": 275
+          "x": 150,
+          "y": 290
         },
         "socket": "A"
       }
@@ -162,8 +162,8 @@
         "kind": "plankAt",
         "id": "plank-P1",
         "params": {
-          "x": 340,
-          "y": 390,
+          "x": 330,
+          "y": 405,
           "deg": 15,
           "lean": "L",
           "len": 220
@@ -223,8 +223,8 @@
         "id": "A",
         "type": "ramp",
         "at": {
-          "x": 160,
-          "y": 275
+          "x": 150,
+          "y": 290
         },
         "accepts": [
           "ramp"
@@ -235,8 +235,8 @@
         "id": "P1",
         "type": "plank",
         "at": {
-          "x": 340,
-          "y": 390
+          "x": 330,
+          "y": 405
         },
         "accepts": [
           "plank"
@@ -305,15 +305,15 @@
         "part": "ramp",
         "variant": "down-right",
         "at": {
-          "x": 160,
-          "y": 275
+          "x": 150,
+          "y": 290
         }
       },
       "P1": {
         "part": "plank",
         "at": {
-          "x": 340,
-          "y": 390
+          "x": 330,
+          "y": 405
         },
         "angle": 15
       }
