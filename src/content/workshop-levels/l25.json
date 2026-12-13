@@ -3,7 +3,7 @@
   "title": {
     "fr": "Levier et ressorts"
   },
-  "markerBand": "early",
+  "markerBand": "advanced",
   "theme": "moustache",
   "world": {
     "width": 1280,
@@ -209,7 +209,7 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "A",
@@ -258,8 +258,57 @@
           "spring"
         ],
         "snapRadius": 90
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 140,
+          "y": 270
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "spring-free-a",
+        "type": "free",
+        "at": {
+          "x": 350,
+          "y": 645
+        },
+        "accepts": [
+          "spring"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "spring-free-b",
+        "type": "free",
+        "at": {
+          "x": 350,
+          "y": 645
+        },
+        "accepts": [
+          "spring"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 540,
+          "y": 470
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90
       }
-    ]
+    ],
+    "magnet": false
   },
   "tray": [
     {
@@ -269,17 +318,35 @@
         "down-right",
         "down-left"
       ],
-      "flip": "tap"
+      "flip": "tap",
+      "rotation": {
+        "snapAngles": [
+          0
+        ],
+        "free": true
+      }
     },
     {
       "part": "spring",
       "count": 2,
-      "flip": "none"
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          0
+        ],
+        "free": true
+      }
     },
     {
       "part": "plank",
       "count": 1,
-      "flip": "none"
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          15
+        ],
+        "free": true
+      }
     }
   ],
   "solutions": [

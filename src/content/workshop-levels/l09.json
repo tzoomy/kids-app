@@ -111,7 +111,7 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "A",
@@ -128,6 +128,30 @@
       {
         "id": "S",
         "type": "spring",
+        "at": {
+          "x": 700,
+          "y": 645
+        },
+        "accepts": [
+          "spring"
+        ],
+        "snapRadius": 120
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 500,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 120
+      },
+      {
+        "id": "spring-free-a",
+        "type": "free",
         "at": {
           "x": 700,
           "y": 645

@@ -274,7 +274,7 @@ test.describe('workshop-features: part-name queue dropped on Play', () => {
 
 // ------------------------------------------------------------------ free rotation (docs/specs/workshop-engine.md AC-31; shipped on L14-L17, L21-L24 since PR #237)
 test.describe('workshop-features: free rotation handle', () => {
-  test('(workshop-engine AC-31) @single-orientation L14 (free, spring snapAngles [12, -12]): placed on S1 the spring shows the rotate handle; a tap steps to the next snap angle and the Placement carries it', async ({ page }, testInfo) => {
+  test('(workshop-engine AC-31) @single-orientation L14 (free, no magnet, spring arrives at 12): placed as S1 the spring shows the rotate handle; a tap on its centre turns it 15 degrees clockwise and the Placement carries it', async ({ page }, testInfo) => {
     landscapeOnly(testInfo);
     test.setTimeout(120_000);
     await enterMapByTap(page, 'profile-a');
@@ -287,23 +287,23 @@ test.describe('workshop-features: free rotation handle', () => {
     expect(i.rotateHandle.visible, 'no handle while the spring waits in the tray').toBe(false);
     const s1 = i.sockets.find((s) => s.id === 'S1')!;
     await drag(page, centre(i.rects['part-spring'] as Rect), centre(s1.rect));
-    const placed = await l14((x) => x.parts.find((p) => p.id === 'spring')?.socketId === 'S1' && x.rotateHandle.visible, 'the spring never landed in S1 with its rotate handle');
+    // No magnet (PR #237): the spring stays where it was dropped, on a free socket that counts as S1.
+    const placed = await l14((x) => Boolean(x.parts.find((p) => p.id === 'spring')?.socketId) && x.placement.S1 !== undefined && x.rotateHandle.visible, 'the spring never landed as S1 with its rotate handle');
+    const springSocket = placed.parts.find((p) => p.id === 'spring')?.socketId;
     // It arrives at the first snap angle (the designed tilt), written into the Placement.
     expect(placed.placement.S1?.angle).toBe(12);
     expect(placed.flipHandle.visible, 'L14 springs do not flip').toBe(false);
     const handle = placed.rotateHandle.rect!;
     expect(Math.min(handle.width, handle.height)).toBeGreaterThanOrEqual(48);
-    // Tap the handle's outer corner: on a part as small as the spring, the part's own hit area still covers the handle's inner half
-    // (a tap there reaches the part, not the handle). Open scene issue, reported with PR #237; it needs a handle-over-part input fix.
-    await page.mouse.click(handle.x + handle.width - 6, handle.y + 6);
-    const turned = await l14((x) => x.placement.S1?.angle === -12 && Math.abs((x.parts.find((p) => p.id === 'spring')?.angle ?? 0) + 12) < 1, 'a tap on the rotate handle never stepped the spring to -12 degrees');
-    expect(turned.parts.find((p) => p.id === 'spring')?.socketId, 'the tap turns, it never lifts the part').toBe('S1');
+    // Tap the handle's CENTRE (the handle-first press guard of PR #258): a free part turns 15 degrees clockwise per tap.
+    await page.mouse.click(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    const turned = await l14((x) => x.placement.S1?.angle === 27 && Math.abs((x.parts.find((p) => p.id === 'spring')?.angle ?? 0) - 27) < 1, 'a tap on the rotate handle never turned the spring to 27 degrees');
+    expect(turned.parts.find((p) => p.id === 'spring')?.socketId, 'the tap turns, it never lifts the part').toBe(springSocket);
     expect(turned.rotateHandle.visible).toBe(true);
     // B1 (#251 QA review): the delivered ui-rotate-handle art is drawn, not the code-drawn cream disc.
     expect(turned.rotateHandle.artInUse, 'the rotate handle draws the delivered ui-rotate-handle art').toBe(true);
 
-    // L15's ramp flips (tap) and, seeded rotatable, also turns: the placed ramp shows the flip handle (top-right) and the rotate handle (top-left). Both use delivered art.
-    await page.evaluate(() => (window as unknown as { __testHooks__: { seedWorkshopTrayRotation: (l: number, k: string, a: number[]) => void } }).__testHooks__.seedWorkshopTrayRotation(15, 'ramp', [0, 30, 330]));
+    // L15's ramp flips (tap) and turns freely (PR #237 data): the placed ramp shows the flip handle (top-right) and the rotate handle (top-left). Both use delivered art.
     await page.evaluate(() => window.location.assign('#/workshop/15'));
     await page.waitForFunction(() => (window as unknown as { __testHooks__?: { getActiveScenes?: () => string[] } }).__testHooks__?.getActiveScenes?.().includes('WorkshopL15Scene') === true, undefined, { timeout: 30_000 });
     const l15 = (check: (x: WorkshopLevelInfo) => boolean, message: string): Promise<WorkshopLevelInfo> =>
@@ -311,7 +311,7 @@ test.describe('workshop-features: free rotation handle', () => {
     const j = await l15((x) => x.ready && x.phase === 'build' && Boolean(x.rects['part-ramp']), 'L15 never became ready');
     const a = j.sockets.find((s) => s.id === 'A')!;
     await drag(page, centre(j.rects['part-ramp'] as Rect), centre(a.rect));
-    const both = await l15((x) => x.parts.some((p) => p.socketId === 'A') && x.rotateHandle.visible && x.flipHandle.visible, 'L15 never showed both handles on the placed ramp');
+    const both = await l15((x) => x.placement.A !== undefined && x.rotateHandle.visible && x.flipHandle.visible, 'L15 never showed both handles on the placed ramp');
     expect(both.rotateHandle.artInUse, 'L15: the rotate handle draws the delivered art').toBe(true);
     expect(both.flipHandle.artInUse, 'L15: the flip handle draws the delivered ui-flip-handle art').toBe(true);
   });

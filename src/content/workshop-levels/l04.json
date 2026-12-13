@@ -163,7 +163,7 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "P1",
@@ -210,6 +210,30 @@
         "snapAngles": [
           "90"
         ]
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 802,
+          "y": 580
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 802,
+          "y": 580
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
       }
     ]
   },

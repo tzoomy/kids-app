@@ -12,13 +12,12 @@ import { LEVELS, LEVEL_NUMBERS } from '../../src/games/mysteryEgg/workshop/level
 import { FINISHED_SCENE, advanceAfterWin, availableWorkshopLevels, nextAvailableLevel, resumeLevel, workshopHubScene, workshopLevelScenes, workshopSceneFor } from '../../src/games/mysteryEgg/workshopLevels';
 import { createProgress } from '../../src/games/mysteryEgg/progress';
 import { N, budgetOf, pct, table } from './helpers/packSim50';
-import { resolveFreeDropForDef } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
-import { rectShape, type Placed } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
-import { arrivalAngle, rotatePolygonShape } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
+import { bodyShapeFor, freeSocketTargets, resolveFreeDropForDef } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
+import type { Placed } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
+import { arrivalAngle } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
 import { magnetRadiusBoard } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
-import { sleeperKeepOuts, trayViewsOf } from '../../src/games/mysteryEgg/workshop/levelScene';
+import { sleeperKeepOuts } from '../../src/games/mysteryEgg/workshop/levelScene';
 import { PACK_KEEP_OUTS } from '../../src/games/mysteryEgg/workshop/packLayout';
-import { displaySize } from '../../src/games/mysteryEgg/assets';
 
 const LAST = LEVEL_NUMBERS.length;
 const sceneOf = (n: number) => `WorkshopL${n}Scene`;
@@ -103,14 +102,13 @@ describe('workshop level registry and progression', () => {
 });
 
 // L14-L30 (one new fixed machine part kind per level, odd levels the cat, even levels the dog): rising difficulty by band, solutions win
-// 50/50 under jitter 2, every wrong row loses 50/50. Free placement + free rotation (AC-31, lead decision 2026-12-09 via PR #237: one
-// final data PR, no interim releases): the FREE levels are `placement.mode: 'free'`, their typed sockets are the hint slots (no decoy
-// slots), and a plank / spring tray item carries `rotation.snapAngles` whose FIRST entry is the designed angle of every entry of that
-// kind. The other levels stay sockets levels until the engine can host them in free mode (PR #237 body: art-box legality and the
-// pinned sleeper), so they keep their decoy sockets.
+// 50/50 under jitter 2, every wrong row loses 50/50. Maor's Workshop §14 decisions (2026-12-13), engine PR #258: EVERY L14-L30 level is
+// `placement.mode: 'free'` with `magnet: false` (no slot snap), one free socket per tray copy, and free rotation on every part
+// (`rotation: { snapAngles, free: true }`; the FIRST entry is the arrival angle). Ramps arrive at 0, turn freely and keep their tap flip.
+// The typed sockets are the hint slots (glow, ghost, markers after the 2nd failed run on the advanced band).
 describe('workshop levels L14-L30', () => {
   const IDS = Array.from({ length: 17 }, (_, i) => i + 14);
-  const FREE = [14, 15, 16, 17, 21, 22, 23, 24];
+  const FREE = IDS;
   const placedCount = (def: LevelDef) => Object.keys(def.solutions[0]).length;
   type Entry = { kind: string; id: string; params: Record<string, unknown>; socket?: string; socketPart?: string };
   const socketed = (def: LevelDef): Entry[] => def.build.flatMap((b) => ('part' in b && b.part.socket !== undefined ? [b.part as unknown as Entry] : []));
@@ -121,7 +119,6 @@ describe('workshop levels L14-L30', () => {
     if (e.kind === 'spring') return Number(e.params.tilt ?? 0);
     return undefined;
   };
-  const kindOf = (e: Entry) => (e.kind === 'plankAt' ? 'plank' : e.kind);
   /** The Placement a child makes with the magnet: every solution part on its typed slot (the slot centre is the pose), at its arrival angle. */
   const arrivalPlacement = (def: LevelDef, angleOf: (socketId: string, part: string) => number | undefined = (_s, part) => arrivalAngle(def, part)): Placement => {
     const out: Placement = {};
@@ -133,13 +130,14 @@ describe('workshop levels L14-L30', () => {
     return out;
   };
 
-  it('[AC-04] structure: advanced marker band on the FREE levels (markers after the 2nd failed attempt), early on the sockets levels, <=4 tray / placed parts, hint slots >=150 px apart, snapRadius <=100, glow order = solution; the FREE levels are free mode with one free socket per tray copy and no decoy slot, the others sockets mode', () => {
+  it('[AC-04] structure: every L14-L30 level is free mode with the magnet off and the advanced marker band (markers after the 2nd failed attempt), <=4 tray / placed parts, hint slots >=150 px apart, snapRadius <=100, glow order = solution, one free socket per tray copy and no decoy slot', () => {
     expect(IDS.filter((id) => LEVELS[id].placement.mode === 'free')).toEqual(FREE);
     for (const id of IDS) {
       const def = LEVELS[id];
       const free = FREE.includes(id);
       expect(def.markerBand, `L${id} band`).toBe(free ? 'advanced' : 'early');
       expect(def.placement.mode, `L${id} mode`).toBe(free ? 'free' : 'sockets');
+      expect(def.placement.magnet, `L${id} magnet off`).toBe(false);
       expect(def.tray.reduce((n, t) => n + t.count, 0), `L${id} tray`).toBeLessThanOrEqual(4);
       expect(placedCount(def), `L${id} placed`).toBeLessThanOrEqual(4);
       expect(def.hints.glowOrder, `L${id} glow`).toEqual(Object.keys(def.solutions[0]));
@@ -159,26 +157,35 @@ describe('workshop levels L14-L30', () => {
     }
   });
 
-  it('[AC-04] free rotation data (AC-31, FREE levels): the first snap angle is the designed angle of every entry of that kind; planks and springs only, springs within +-30, no duplicates', () => {
+  it('[AC-04] free rotation data (engine AC-33): every part turns freely; ramps arrive at 0 and keep their tap flip; a plank / spring arrives at the designed angle of its first solution slot; springs within +-30, no duplicates', () => {
     for (const id of FREE) {
       const def = LEVELS[id];
       for (const t of def.tray) {
         const snaps = t.rotation?.snapAngles;
-        const angles = socketed(def).filter((e) => kindOf(e) === t.part).map(designedAngle);
+        expect(t.rotation?.free, `L${id} ${t.part} turns freely`).toBe(true);
         if (t.part === 'ramp') {
-          expect(snaps, `L${id} ramp turns by its flip, not by rotation`).toBeUndefined();
+          // Free (rotation optional: every solution is written at angle 0) and still flipped by a tap.
+          expect(snaps, `L${id} ramp arrives unturned`).toEqual([0]);
+          expect(t.flip, `L${id} ramp keeps its tap flip`).toBe('tap');
           continue;
         }
         expect(snaps, `L${id} ${t.part} snapAngles`).toBeDefined();
-        for (const a of angles) expect(a, `L${id} ${t.part}: every ${t.part} is designed at the arrival angle`).toBe(snaps![0]);
+        // The arrival angle is the designed angle of the kind's first solution slot, except where two slots differ and another angle
+        // solves the level untouched (L19 -10: designed 0 / -30; L20 13: designed 15 / 12), checked by the default-angle sweep below.
+        const [firstSlot] = Object.entries(def.solutions[0]).filter(([, put]) => put.part === t.part);
+        if (firstSlot && id !== 19 && id !== 20) {
+          const entry = socketed(def).find((e) => e.socket === firstSlot[0] && (e.socketPart === undefined || e.socketPart === t.part))!;
+          expect(designedAngle(entry), `L${id} ${t.part}: the first solution slot is designed at the arrival angle`).toBe(snaps![0]);
+        }
         expect(new Set(snaps).size, `L${id} ${t.part} duplicates`).toBe(snaps!.length);
         if (t.part === 'spring') for (const a of snaps!) expect(Math.abs(a), `L${id} spring ${String(a)}`).toBeLessThanOrEqual(30);
       }
     }
   });
 
-  it('[AC-04] solution poses (hint-ghost data): every L14-L29 solution entry carries its pose, on its hint slot (a spring: slot y = top + 55) at the designed angle; L30 stays as it is', () => {
-    for (const id of IDS.filter((n) => n < 30)) {
+  it('[AC-04] solution poses (hint-ghost data): every L14-L30 solution entry carries its pose, on its hint slot (a spring: slot y = top + 55) at the designed angle; L30 ramp B sits at x <= 1142', () => {
+    expect(LEVELS[30].placement.sockets.find((s) => s.id === 'B')!.at.x).toBeLessThanOrEqual(1142);
+    for (const id of IDS) {
       const def = LEVELS[id];
       for (const [sid, put] of Object.entries(def.solutions[0])) {
         const slot = def.placement.sockets.find((s) => s.id === sid)!.at;
@@ -198,26 +205,34 @@ describe('workshop levels L14-L30', () => {
     }
   });
 
-  it('[AC-04] every hint slot takes its part with the magnet at the arrival angle, in glow order, with the keep-outs (home button, pinned sleeper) and the parts already placed', () => {
+  it('[AC-04] magnet off: a drop on every hint slot (its physics body at the arrival angle, the keep-outs, the parts already placed, glow order) is legal, stays exactly where it was dropped on a free socket and counts as that slot', () => {
+    const refused: string[] = [];
     for (const id of FREE) {
       const def = LEVELS[id];
-      const views = trayViewsOf(def);
       const keepOuts = [...PACK_KEEP_OUTS, ...sleeperKeepOuts(def)];
       const occupied = new Set<string>();
       const others: Placed[] = [];
+      const made: Placement = {};
       for (const sid of def.hints.glowOrder) {
         const put = def.solutions[0][sid];
-        const art = views.find((v) => v.kind === put.part)!.art;
-        const { w, h } = displaySize(art);
-        const angle = arrivalAngle(def, put.part);
-        const shape = angle ? rotatePolygonShape(rectShape(w, h), angle) : rectShape(w, h);
         const at = def.placement.sockets.find((s) => s.id === sid)!.at;
+        const flipped = put.variant !== undefined && def.tray.find((t) => t.part === put.part)?.variants?.[1] === put.variant;
+        const shape = bodyShapeFor(def, put.part, at, { socketId: sid, flipped, angle: put.angle ?? arrivalAngle(def, put.part) })!;
         const drop = resolveFreeDropForDef(def, { kind: put.part, shape }, at, occupied, others, keepOuts, { radiusBoard: magnetRadiusBoard(1), magnet: true });
-        expect(drop, `L${id} ${sid} (${put.part} at ${String(angle ?? 0)})`).toMatchObject({ accepted: true, socketId: sid });
-        occupied.add(sid);
+        if (!drop.accepted) {
+          refused.push(`L${id} ${sid} ${put.part}`);
+          continue;
+        }
+        expect(drop, `L${id} ${sid} (${put.part})`).toMatchObject({ accepted: true, x: at.x, y: at.y });
+        const socketId = (drop as { socketId: string }).socketId;
+        expect(def.placement.sockets.find((s) => s.id === socketId)?.type, `L${id} ${sid}: no snap, a free socket`).toBe('free');
+        occupied.add(socketId);
         others.push({ shape, at });
+        made[socketId] = { ...put, at: { x: at.x, y: at.y } };
+        expect(freeSocketTargets(def, made).get(socketId), `L${id} ${sid}: the free part counts as its slot`).toBe(sid);
       }
     }
+    expect(refused, 'solution poses a child cannot reach (illegal drop)').toEqual([]);
   });
 
   it('[AC-04] L14-L30 50-seed sim with jitter 2: every solution wins 50/50 within timeBudget.maxSec and every wrong row wins 0/50', () => {
@@ -234,10 +249,10 @@ describe('workshop levels L14-L30', () => {
     }
   }, 120_000);
 
-  it('[AC-04] free mode, 50-seed sim: the child\'s placement (every part on its hint slot at the arrival angle) wins 50/50; through the free sockets (magnet off) too', () => {
+  it('[AC-04] free mode, 50-seed sim: the child\'s placement (every part on its hint slot at its solution pose) wins 50/50; through the free sockets (magnet off) too', () => {
     for (const id of FREE) {
       const def = LEVELS[id];
-      const arrive = arrivalPlacement(def);
+      const arrive = arrivalPlacement(def, (sid, part) => def.solutions[0][sid].angle ?? arrivalAngle(def, part));
       expect(table(def, arrive).wins, `L${id} arrival placement`).toBe(N);
       // Magnet off: the same poses registered under the free sockets in glow order map back to the typed entries (canonicalFreePlacement).
       const viaFree: Placement = {};
@@ -252,6 +267,12 @@ describe('workshop levels L14-L30', () => {
     }
   }, 120_000);
 
+  it('[AC-04] default-angle sweep (free mode): every level wins 50/50 with every part on its hint slot at its ARRIVAL angle (ramps unturned, no handle touched): turning is optional', () => {
+    const lost: string[] = [];
+    for (const id of FREE) if (table(LEVELS[id], arrivalPlacement(LEVELS[id])).wins !== N) lost.push(`L${id}`);
+    expect(lost, 'levels that need a turn').toEqual([]);
+  }, 180_000);
+
   it('[AC-04] turning is a real choice: for every tray item with a rotate handle, some solution part loses 50/50 at another snap angle', () => {
     for (const id of FREE) {
       const def = LEVELS[id];
@@ -265,3 +286,28 @@ describe('workshop levels L14-L30', () => {
   }, 180_000);
 });
 
+// L1-L13: the far-drop shape (engine AC-36, PR #258 contract): free mode with the magnet ON (absent), one free socket per tray copy that no
+// build entry names, no rotation (ramps flip-only, planks / springs fixed). A near drop snaps to the hint slot; a far legal drop stays.
+describe('workshop levels L1-L13 far-drop shape', () => {
+  const IDS = Array.from({ length: 13 }, (_, i) => i + 1);
+  it('[AC-04] free mode, magnet absent (on), one unnamed free socket per tray copy, no rotation; a snap on every solution slot (slot centre = body point) wins 50/50', () => {
+    for (const id of IDS) {
+      const def = LEVELS[id];
+      expect(def.placement.mode, `L${id} mode`).toBe('free');
+      expect(def.placement.magnet, `L${id} magnet on`).toBeUndefined();
+      const named = new Set(def.build.flatMap((b) => ('part' in b && b.part.socket !== undefined ? [b.part.socket] : [])));
+      for (const t of def.tray) {
+        expect(t.rotation, `L${id} ${t.part} has no rotation`).toBeUndefined();
+        const free = def.placement.sockets.filter((s) => s.type === 'free' && s.accepts.includes(t.part));
+        expect(free, `L${id} ${t.part} free sockets`).toHaveLength(t.count);
+        for (const s of free) expect(named.has(s.id), `L${id} ${s.id} has no build entry`).toBe(false);
+      }
+      const snapped: Placement = {};
+      for (const [sid, put] of Object.entries(def.solutions[0])) {
+        const at = def.placement.sockets.find((s) => s.id === sid)!.at;
+        snapped[sid] = { ...put, at: { x: at.x, y: at.y } };
+      }
+      expect(table(def, snapped).wins, `L${id} snapped solution`).toBe(N);
+    }
+  }, 120_000);
+});

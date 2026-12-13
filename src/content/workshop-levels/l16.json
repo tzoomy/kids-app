@@ -207,7 +207,8 @@
         ],
         "snapRadius": 90
       }
-    ]
+    ],
+    "magnet": false
   },
   "tray": [
     {
@@ -217,7 +218,13 @@
         "down-right",
         "down-left"
       ],
-      "flip": "tap"
+      "flip": "tap",
+      "rotation": {
+        "snapAngles": [
+          0
+        ],
+        "free": true
+      }
     },
     {
       "part": "plank",
@@ -227,7 +234,8 @@
         "snapAngles": [
           15,
           -15
-        ]
+        ],
+        "free": true
       }
     }
   ],

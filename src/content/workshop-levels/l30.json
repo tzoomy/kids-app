@@ -3,7 +3,7 @@
   "title": {
     "fr": "Double mécanique"
   },
-  "markerBand": "early",
+  "markerBand": "advanced",
   "theme": "bruno",
   "world": {
     "width": 1280,
@@ -239,7 +239,7 @@
         "kind": "ramp",
         "id": "ramp-B",
         "params": {
-          "x": 1145,
+          "x": 1142,
           "y": 525
         },
         "socket": "B"
@@ -290,7 +290,7 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "A",
@@ -332,15 +332,64 @@
         "id": "B",
         "type": "ramp",
         "at": {
-          "x": 1145,
+          "x": 1142,
           "y": 525
         },
         "accepts": [
           "ramp"
         ],
         "snapRadius": 80
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 160,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 80
+      },
+      {
+        "id": "ramp-free-b",
+        "type": "free",
+        "at": {
+          "x": 160,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 80
+      },
+      {
+        "id": "spring-free-a",
+        "type": "free",
+        "at": {
+          "x": 400,
+          "y": 615
+        },
+        "accepts": [
+          "spring"
+        ],
+        "snapRadius": 80
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 945,
+          "y": 325
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 80
       }
-    ]
+    ],
+    "magnet": false
   },
   "tray": [
     {
@@ -350,34 +399,70 @@
         "down-right",
         "down-left"
       ],
-      "flip": "tap"
+      "flip": "tap",
+      "rotation": {
+        "snapAngles": [
+          0
+        ],
+        "free": true
+      }
     },
     {
       "part": "spring",
       "count": 1,
-      "flip": "none"
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          15
+        ],
+        "free": true
+      }
     },
     {
       "part": "plank",
       "count": 1,
-      "flip": "none"
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          15
+        ],
+        "free": true
+      }
     }
   ],
   "solutions": [
     {
       "A": {
         "part": "ramp",
-        "variant": "down-right"
+        "variant": "down-right",
+        "at": {
+          "x": 160,
+          "y": 260
+        }
       },
       "S1": {
-        "part": "spring"
+        "part": "spring",
+        "at": {
+          "x": 400,
+          "y": 615
+        },
+        "angle": 15
       },
       "P1": {
-        "part": "plank"
+        "part": "plank",
+        "at": {
+          "x": 945,
+          "y": 325
+        },
+        "angle": 15
       },
       "B": {
         "part": "ramp",
-        "variant": "down-left"
+        "variant": "down-left",
+        "at": {
+          "x": 1142,
+          "y": 525
+        }
       }
     }
   ],

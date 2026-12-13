@@ -3,7 +3,7 @@
   "title": {
     "fr": "Le chef-d'œuvre"
   },
-  "markerBand": "early",
+  "markerBand": "advanced",
   "theme": "bruno",
   "world": {
     "width": 1280,
@@ -238,7 +238,7 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "A",
@@ -287,8 +287,57 @@
           "plank"
         ],
         "snapRadius": 80
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 140,
+          "y": 260
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 80
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 290,
+          "y": 375
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 80
+      },
+      {
+        "id": "plank-free-b",
+        "type": "free",
+        "at": {
+          "x": 290,
+          "y": 375
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 80
+      },
+      {
+        "id": "spring-free-a",
+        "type": "free",
+        "at": {
+          "x": 465,
+          "y": 585
+        },
+        "accepts": [
+          "spring"
+        ],
+        "snapRadius": 80
       }
-    ]
+    ],
+    "magnet": false
   },
   "tray": [
     {
@@ -298,17 +347,35 @@
         "down-right",
         "down-left"
       ],
-      "flip": "tap"
+      "flip": "tap",
+      "rotation": {
+        "snapAngles": [
+          0
+        ],
+        "free": true
+      }
     },
     {
       "part": "plank",
       "count": 2,
-      "flip": "none"
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          15
+        ],
+        "free": true
+      }
     },
     {
       "part": "spring",
       "count": 1,
-      "flip": "none"
+      "flip": "none",
+      "rotation": {
+        "snapAngles": [
+          0
+        ],
+        "free": true
+      }
     }
   ],
   "solutions": [

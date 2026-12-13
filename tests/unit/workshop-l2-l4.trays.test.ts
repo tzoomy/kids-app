@@ -50,10 +50,10 @@ describe('workshop L2-L4 trays', () => {
       { kind: 'ramp', socketId: 'S1', flipped: false },
     ];
     const free = new Map([['S1', { x: 640, y: 380 }], ['S2', { x: 1000, y: 300 }]]);
-    // L2 is a sockets level (PR #237): the Placement keeps the facing and no free pose; the frozen free L2 writes the pose too.
+    // L2 has the L1-L13 far-drop shape (free mode, PR #237): the Placement keeps the facing and writes the pose, like the frozen free L2.
     expect(configFromPlacements(placedPartsOf(def, views, free, () => undefined))).toEqual({
-      S2: { part: 'ramp', variant: 'down-left' },
-      S1: { part: 'ramp', variant: 'down-right' },
+      S2: { part: 'ramp', variant: 'down-left', at: { x: 1000, y: 300 } },
+      S1: { part: 'ramp', variant: 'down-right', at: { x: 640, y: 380 } },
     });
     expect(configFromPlacements(placedPartsOf(FREE_L1_L3[2], views, free, () => undefined))).toEqual({
       S2: { part: 'ramp', variant: 'down-left', at: { x: 1000, y: 300 } },

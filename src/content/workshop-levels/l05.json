@@ -127,11 +127,23 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "P1",
         "type": "plank",
+        "at": {
+          "x": 620,
+          "y": 432
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 120
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
         "at": {
           "x": 620,
           "y": 432

@@ -72,8 +72,10 @@ describe('rotation data and stepping', () => {
     expect(trayRotation(LEVELS[4], 'scissors')).toEqual({ mode: 'fixed' });
     // Sockets levels have no arrival angle; a free level's rotatable kind arrives at its first snap angle (L14-L30, PR #237).
     for (const def of Object.values(LEVELS)) for (const t of def.tray) expect(arrivalAngle(def, t.part), `L${String(def.id)} ${t.part}`).toBe(t.rotation?.snapAngles[0]);
-    expect(trayRotation(LEVELS[14], 'spring')).toEqual({ mode: 'angles', snapAngles: [12, -12] });
-    expect(trayRotation(LEVELS[14], 'plank')).toEqual({ mode: 'fixed' }); // one entry: a fixed angle, no handle
+    // L14-L30 turn freely (engine AC-33, PR #237): the first entry is the arrival angle, one entry is enough.
+    expect(trayRotation(LEVELS[14], 'spring')).toEqual({ mode: 'free', snapAngles: [12, -12] });
+    expect(trayRotation(LEVELS[14], 'plank')).toEqual({ mode: 'free', snapAngles: [0] });
+    expect(trayRotation(LEVELS[14], 'ramp')).toEqual({ mode: 'free', snapAngles: [0] });
   });
 
   it('(workshop-engine AC-31) tray rotation.snapAngles: 2+ entries rotate (over a tap flip), 1 entry is a fixed arrival angle, the first entry is the arrival', () => {
