@@ -17,7 +17,7 @@ import { BOUNDS, type LegalityContext } from '../../freePlacement/legality';
 import { resolveFreeDrop } from '../../freePlacement/magnet';
 import type { PartKind } from '../../../snap';
 import type { LevelDef, Placement } from '../levelDef';
-import type { SocketDef, SocketDrop } from './sockets';
+import { flippedFor, type SocketDef, type SocketDrop } from './sockets';
 
 /** The part of a LevelDef the free resolver reads. */
 export type FreeBoardDef = Pick<LevelDef, 'build' | 'sensors' | 'placement'>;
@@ -221,15 +221,18 @@ export function bodyShapeFor(
 }
 
 /**
- * The pose the build entry that NAMES `slotId` builds its body at (the slot's designed pose): the flip (a ramp's `params.flip`) and the angle
- * (a plank's signed `deg`, the same rule as `bodyShapeFor`; a ramp and a spring are unturned). null when no entry names the slot for this kind.
+ * The pose the build entry that NAMES `slotId` builds its body at (the slot's designed pose): the angle (a plank's signed `deg`, the same rule
+ * as `bodyShapeFor`; a ramp and a spring are unturned) and the flip. The flip is the one the level's solution puts there (the variant of
+ * `solutions[i][slotId]`, as the world builds it: L7's ramp B is a down-left ramp although its entry has no `params.flip`); a slot no
+ * solution names keeps the entry's own (a ramp's `params.flip`). null when no entry names the slot for this kind.
  */
-export function entryPoseFor(def: Pick<LevelDef, 'build'>, kind: string, slotId: string): { angle: number; flipped: boolean } | null {
+export function entryPoseFor(def: Pick<LevelDef, 'build'> & Partial<Pick<LevelDef, 'solutions' | 'tray'>>, kind: string, slotId: string): { angle: number; flipped: boolean } | null {
   const entry = def.build.flatMap((b): PartEntry[] => ('part' in b && b.part.socket === slotId && (b.part.socketPart === undefined || b.part.socketPart === kind) ? [b.part] : []))[0];
   if (!entry) return null;
+  const solved = (def.solutions ?? []).flatMap((s) => (s[slotId]?.part === kind ? [flippedFor({ tray: def.tray ?? [] }, kind, s[slotId]?.variant)] : []));
   switch (entry.kind) {
     case 'ramp':
-      return { angle: 0, flipped: rampFactory.params.parse(entry.params).flip };
+      return { angle: 0, flipped: solved[0] ?? rampFactory.params.parse(entry.params).flip };
     case 'plankAt': {
       const p = plankAtFactory.params.parse(entry.params);
       return { angle: (p.lean === 'R' ? -1 : 1) * p.deg, flipped: false };

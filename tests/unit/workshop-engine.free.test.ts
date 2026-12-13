@@ -334,6 +334,23 @@ describe('own-slot snap: a part snapping to its OWN designed slot pose skips the
     expect(dropOf(rampBoard2(false), 'ramp', 'A', NEAR, { flipped: true })).toEqual(REFUSED);
   });
 
+  it('[AC-39] the flip is the one the level\'s solution puts at the slot (L7 ramp B: a down-left ramp although its entry has no params.flip); a slot no solution names keeps the entry\'s own', () => {
+    const solved = (variant: string) =>
+      ({ ...rampBoard2(false), solutions: [{ A: { part: 'ramp', variant } }], tray: [{ part: 'ramp', count: 1, variants: ['down-right', 'down-left'], flip: 'none' }] }) as unknown as ReturnType<typeof board>;
+    expect(entryPoseFor(solved('down-left'), 'ramp', 'A')).toEqual({ angle: 0, flipped: true });
+    expect(entryPoseFor(solved('down-right'), 'ramp', 'A')).toEqual({ angle: 0, flipped: false });
+    expect(dropOf(solved('down-left'), 'ramp', 'A', NEAR, { flipped: true })).toEqual({ accepted: true, socketId: 'A', x: 400, y: 300 }); // flipped solution
+    expect(dropOf(solved('down-left'), 'ramp', 'A', NEAR, { flipped: false })).toEqual(REFUSED); // the other flip overlaps and is not the designed body
+    expect(dropOf(solved('down-right'), 'ramp', 'A', NEAR, { flipped: true })).toEqual(REFUSED);
+    const l7 = LEVELS[7]!;
+    const fd = { ...l7, placement: { ...l7.placement, mode: 'free', sockets: [...l7.placement.sockets, free('ramp-a', ['ramp'])] } } as LevelDef;
+    const slotB = fd.placement.sockets.find((s) => s.id === 'B')!;
+    expect(entryPoseFor(fd, 'ramp', 'B')).toEqual({ angle: 0, flipped: true });
+    const near = { x: slotB.at.x + 10, y: slotB.at.y + 6 };
+    const shape = bodyShapeFor(fd, 'ramp', near, { socketId: 'B', flipped: true })!;
+    expect(resolveFreeDropForDef(fd, { kind: 'ramp', shape, pose: { flipped: true } }, near, none, [], [], MAG)).toEqual({ accepted: true, socketId: 'B', x: slotB.at.x, y: slotB.at.y });
+  });
+
   it('[AC-39] the angle must equal the entry angle within OWN_SLOT_ANGLE_TOL (0.5 deg); absent = the entry\'s own', () => {
     const b = plankBoard(15, 'R'); // the entry builds the plank at -15
     expect(OWN_SLOT_ANGLE_TOL).toBe(0.5);

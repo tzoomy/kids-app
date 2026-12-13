@@ -129,7 +129,7 @@ export function variantOf(def: LevelDef, part: string, flipped: boolean): string
 }
 
 /** The inverse of `variantOf`: a tray part is flipped exactly when `variant` is its `variants[1]` (no variants, no variant or a stranger: not flipped). */
-export function flippedFor(def: LevelDef, part: string, variant: string | undefined): boolean {
+export function flippedFor(def: Pick<LevelDef, 'tray'>, part: string, variant: string | undefined): boolean {
   const variants = def.tray.find((t) => t.part === part)?.variants;
   return variants !== undefined && variants.length > 1 && variant === variants[1];
 }
