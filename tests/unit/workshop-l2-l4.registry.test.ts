@@ -338,6 +338,22 @@ describe('workshop hint slots: the own-slot snap guard (#259, AC-39)', () => {
     }
     expect(checked).toBeGreaterThan(0);
   });
+  it('[AC-39] L1-L13 on the shipped data: the designed body dropped within the magnet radius of each of its typed hint slots snaps to that slot, at the slot centre (the skip applies where the body overlaps a fixture)', () => {
+    let checked = 0;
+    for (const n of LEVEL_NUMBERS.filter((x) => x <= 13)) {
+      const d = LEVELS[n]!;
+      const none = new Set<string>();
+      for (const s of slotsOf(d)) {
+        const pose = entryPoseFor(d, s.kind, s.id)!;
+        const near = { x: s.at.x + 6, y: s.at.y - 4 };
+        const shape = bodyShapeFor(d, s.kind, near, { socketId: s.id, flipped: pose.flipped, angle: pose.angle })!;
+        const drop = resolveFreeDropForDef(d, { kind: s.kind, shape, pose: { flipped: pose.flipped } }, near, none, [], [...PACK_KEEP_OUTS, ...sleeperKeepOuts(d)], { radiusBoard: magnetRadiusBoard(1), magnet: true });
+        expect(drop, `L${n} ${s.id} ${s.kind}`).toEqual({ accepted: true, socketId: s.id, x: s.at.x, y: s.at.y });
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
   it('[AC-39] L14-L30 are magnet:false (no hint slot snaps, so no placement there ever takes the skip)', () => {
     for (const n of LEVEL_NUMBERS.filter((x) => x >= 14)) expect(LEVELS[n]!.placement.magnet === false || LEVELS[n]!.placement.mode === 'sockets', `L${n}`).toBe(true);
   });
