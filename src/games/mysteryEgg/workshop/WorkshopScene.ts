@@ -39,7 +39,7 @@ import { angleWhenPlaced, createDragAngleTracker, freeStepAngle, nextAngle, norm
 import { checkPlacement } from './freePlacement/legality';
 import { markersVisible } from './freePlacement/markers';
 import { magnetRadiusBoard } from './freePlacement/scale';
-import { handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
+import { handleLayout, pointInHandle, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
 import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement, playButtonPlacement } from './hud';
@@ -551,7 +551,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // move the handle off a short sprite). Not the live bounds: those collapse while the flip tween passes through scale 0.
     const art = part ? `${Math.round(part.artW)}x${Math.round(part.artH)}` : '';
     // A turned part (AC-33: a free ramp) moves the corner, so the angle is part of the key.
-    const angle = part ? (this.partAngle.get(part.def.id) ?? 0) : 0;
+    const angle = part ? (this.viewAngle(part) ?? 0) : 0;
     const key = `${part?.def.id},${part?.socketId},${part?.flipped},${angle},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
     if (key === this.flipKey) return;
     this.flipKey = key;
@@ -619,7 +619,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
 
   /** A part's ART box at its child angle (unturned when it has none): the handle layout only (legality uses `legalShape`, the body). */
-  private placedShape(part: PartView, angle = this.partAngle.get(part.def.id)): Shape {
+  private placedShape(part: PartView, angle = this.viewAngle(part)): Shape {
     const shape = rectShape(part.artW, part.artH);
     return angle ? rotatePolygonShape(shape, angle) : shape;
   }
@@ -1137,10 +1137,20 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return this.cameras.main.getWorldPoint(pointer.x, pointer.y);
   }
 
+  /** The shown handle whose hit square holds `p` (board px): the rotate handle first, then the flip handle; null when none. */
+  private handleAt(p: Point): RotateHandleView | null {
+    if (this.rotateHandle?.visible && pointInHandle(this.rotateLayout, p)) return this.rotateHandle;
+    if (this.flipHandle?.visible && pointInHandle(this.flipLayout, p)) return this.flipHandle;
+    return null;
+  }
+
   private onPartDown(part: PartView, pointer: Phaser.Input.Pointer): void {
     if (this.phase !== 'build' || this.dragging) return;
-    this.hideBreakPoint();
     const p = this.worldPoint(pointer);
+    // Bug (c) guard: a press inside a shown handle's hit square is the handle's (rotate first, then flip), whatever Phaser's hit order.
+    const handle = this.handleAt(p);
+    if (handle) return handle.pressFrom(pointer);
+    this.hideBreakPoint();
     part = this.partAt(p.x, p.y, part);
     this.partNames.onPickup(part.def.id, part.def.kind);
     if (part.socketId && this.isFlippable(part)) this.flipOwnerId = part.def.id;
@@ -1218,7 +1228,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       // The typed sockets are hint slots with the parent's soft magnet (48 CSS px, magnetRadiusBoard); a def with only free sockets (L1) has
       // none, and `placement.magnet: false` (AC-32) turns it off whatever the parent switch.
       const magnet = { radiusBoard: magnetRadiusBoard(this.touchScale), magnet: this.snapMagnet };
-      const shape = this.legalShape(part, at, arrive, part.flipped, occupied);
+      // The slots the other parts already map to are taken too, so the shape is built from the entry the dropped part will map to (AC-34).
+      const shape = this.legalShape(part, at, arrive, part.flipped, new Set([...occupied, ...this.freeTarget.values()]));
       return resolveFreeDropForDef(this.def, { kind: part.def.kind, shape }, at, occupied, others, this.freeKeepOuts(), magnet);
     }
     return resolveSocketDrop(part.def.kind, { x: at.x, y: at.y }, occupied, this.def.placement.sockets, this.touchMin, {
@@ -1316,17 +1327,19 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
    */
   private flipPlaced(part: PartView): void {
     const next = flipToggle(part.def, part.flipped);
-    const angle = this.partAngle.get(part.def.id);
+    // The child's angle, else a far drop's decor angle (AC-36): whichever map holds the part's angle is the one negated.
+    const angles = this.partAngle.has(part.def.id) ? this.partAngle : this.fixedAngle.has(part.def.id) ? this.fixedAngle : null;
+    const angle = angles?.get(part.def.id);
     const turned = angle === undefined || angle === 0 ? angle : normaliseAngle(-angle);
     if (this.def.placement.mode === 'free' && part.socketId) {
       const at = this.restAt(part);
-      if (!this.legalAt(part, at, this.legalShape(part, at, turned ?? this.fixedAngle.get(part.def.id), next.flipped))) {
+      if (!this.legalAt(part, at, this.legalShape(part, at, turned, next.flipped))) {
         playEggSfx('sfx-ws-nope');
         return;
       }
     }
     part.flipped = next.flipped;
-    if (turned !== undefined) this.partAngle.set(part.def.id, turned);
+    if (angles && turned !== undefined) angles.set(part.def.id, turned);
     playEggSfx('sfx-pop');
     this.tweens.add({ targets: part.container, scaleX: next.scaleX, ...(turned === undefined ? {} : { angle: turned }), duration: 160, ease: 'Back.easeOut' });
     this.syncPlacement();

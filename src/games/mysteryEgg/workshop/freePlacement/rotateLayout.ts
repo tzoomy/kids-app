@@ -43,3 +43,8 @@ export function handleLayout(args: { rotation: PartRotation; placed: boolean; bo
 export function centredBox(center: { x: number; y: number }, w: number, h: number): Box {
   return { minX: center.x - w / 2, maxX: center.x + w / 2, minY: center.y - h / 2, maxY: center.y + h / 2 };
 }
+
+/** Is `p` (board px) inside a shown handle's hit square? (Bug (c) guard: a press there belongs to the handle, whatever the hit order.) */
+export function pointInHandle(layout: HandleLayout | null, p: { x: number; y: number }): boolean {
+  return layout !== null && Math.abs(p.x - layout.x) <= layout.w / 2 && Math.abs(p.y - layout.y) <= layout.h / 2;
+}

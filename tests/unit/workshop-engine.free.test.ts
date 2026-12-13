@@ -5,6 +5,8 @@ import { bodyShapeFor, canonicalFreePlacement, fixturePlaced, freeLegalityContex
 import { rectShape, type Placed, type Shape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
 import { BOUNDS, checkPlacement } from '../../src/games/mysteryEgg/workshop/freePlacement/legality';
 import { createDragAngleTracker, dragAngle, freeStepAngle, FREE_TAP_STEP, nextAngle, normaliseAngle, rotatePolygonShape, rotationOf, trayRotation } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
+import { solutionPose } from '../../src/games/mysteryEgg/workshop/engine/hints';
+import { pointInHandle } from '../../src/games/mysteryEgg/workshop/freePlacement/rotateLayout';
 import { RAMP_POLY } from '../../src/games/mysteryEgg/layout';
 import { displaySize } from '../../src/games/mysteryEgg/assets';
 import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
@@ -111,7 +113,7 @@ describe('workshop engine: magnet flag, free rotation, mapping, body legality, f
     // ...and the free part still counts as the slot's part (hint slots stay: glow, ghost, markers, fail rules).
     expect(freeSocketTargets(rampBoard(false), { 'ramp-free-a': { part: 'ramp', at: { x: 400, y: 300 } } })).toEqual(new Map([['ramp-free-a', 'A']]));
     // magnet: true in the level never overrides the parent switch.
-    expect(resolveFreeDropForDef(rampBoard(true), PART, near, none, [], [], { ...MAGNET, magnet: false }).accepted && 'ramp-free-a').toBe('ramp-free-a');
+    expect(resolveFreeDropForDef(rampBoard(true), PART, near, none, [], [], { ...MAGNET, magnet: false })).toEqual({ accepted: true, socketId: 'ramp-free-a', x: 420, y: 310 });
   });
 
   it('[AC-33] rotation.free: a free mode for any non-empty list (one entry = the arrival angle), over the tap flip; a tap is +15 degrees clockwise, a drag whole degrees', () => {
@@ -175,6 +177,8 @@ describe('workshop engine: magnet flag, free rotation, mapping, body legality, f
     expect(Math.max(...xs(bodyShapeFor(b, 'plank', { x: 690, y: 410 }))) * 2).toBe(220);
     expect(Math.max(...xs(bodyShapeFor(b, 'plank', { x: 310, y: 400 }))) * 2).toBe(180);
     expect(Math.max(...xs(bodyShapeFor(b, 'plank', { x: 690, y: 410 }, { taken: new Set(['P2']) }))) * 2).toBe(180);
+    // A part resting on P2 (pf2) keeps it when pf1 (declared first) is re-dropped farther from P2: no silent length swap.
+    expect(freeSocketTargets(b, { pf1: { part: 'plank', at: { x: 640, y: 400 } }, pf2: { part: 'plank', at: { x: 700, y: 400 } } })).toEqual(new Map([['pf2', 'P2'], ['pf1', 'P1']]));
   });
 
   it('[AC-35] legality uses the physics body (bug a): ramp polygon (mirrored, then turned), plank len x thickness, spring base never turned', () => {
@@ -254,6 +258,28 @@ describe('workshop engine: magnet flag, free rotation, mapping, body legality, f
     expect(keep.at).toEqual({ x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 });
     // The pot (an unsocketed basket) is not a reason to move: L1 / L2 keep their sleeper behind it.
     expect(machineBoxes(blocked, { baskets: false }).length).toBeLessThanOrEqual(machineBoxes(blocked).length);
+  });
+
+  it('[AC-37] solutionPose: the first solution naming the socket gives the guide its at / angle / flip; none written = null at (decor fallback)', () => {
+    const def = {
+      tray: [{ part: 'ramp', count: 1, variants: ['down-right', 'down-left'] }, { part: 'plank', count: 1 }],
+      solutions: [
+        { A: { part: 'ramp', variant: 'down-left', at: { x: 160, y: 275 } }, P1: { part: 'plank', at: { x: 345, y: 390 }, angle: 15 } },
+        { P2: { part: 'plank' } },
+      ],
+    } as unknown as Pick<LevelDef, 'solutions' | 'tray'>;
+    expect(solutionPose(def, 'A')).toEqual({ part: 'ramp', at: { x: 160, y: 275 }, angle: undefined, flipped: true });
+    expect(solutionPose(def, 'P1')).toEqual({ part: 'plank', at: { x: 345, y: 390 }, angle: 15, flipped: false });
+    expect(solutionPose(def, 'P2')).toEqual({ part: 'plank', at: null, angle: undefined, flipped: false });
+    expect(solutionPose(def, 'nope')).toBeNull();
+  });
+  it('[AC-33] bug (c) guard: pointInHandle covers the handle hit square (edges included) and misses outside it or with no layout', () => {
+    const layout = { x: 400, y: 300, w: 50, h: 50, art: 46 };
+    expect(pointInHandle(layout, { x: 400, y: 300 })).toBe(true);
+    expect(pointInHandle(layout, { x: 425, y: 275 })).toBe(true);
+    expect(pointInHandle(layout, { x: 426, y: 300 })).toBe(false);
+    expect(pointInHandle(layout, { x: 400, y: 326 })).toBe(false);
+    expect(pointInHandle(null, { x: 400, y: 300 })).toBe(false);
   });
 });
 

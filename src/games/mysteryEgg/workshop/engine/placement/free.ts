@@ -114,28 +114,34 @@ export function freeSocketTargets(def: Pick<LevelDef, 'build' | 'placement'>, pl
   const entries = def.build.flatMap((b): PartEntry[] => ('part' in b && b.part.socket !== undefined ? [b.part] : []));
   const named = new Set(entries.map((e) => e.socket));
   const byId = new Map(def.placement.sockets.map((s) => [s.id, s]));
-  for (const free of def.placement.sockets.filter((s) => s.type === 'free')) {
-    const put = placement[free.id];
-    if (!put || named.has(free.id)) continue;
-    let entry: PartEntry | undefined;
-    let best = Infinity;
-    for (const e of entries) {
-      const socket = byId.get(e.socket!);
-      const fits =
-        socket !== undefined &&
-        socket.type !== 'free' &&
-        socket.accepts.includes(put.part) &&
-        (e.socketPart === undefined || e.socketPart === put.part) &&
-        placement[socket.id] === undefined &&
-        ![...moved.values()].includes(socket.id);
-      if (!fits) continue;
-      const d = put.at ? Math.hypot(socket.at.x - put.at.x, socket.at.y - put.at.y) : 0;
-      if (d < best) {
-        best = d;
-        entry = e;
-      }
-    }
-    if (entry) moved.set(free.id, entry.socket!);
+  // Every (free socket, typed entry) pair that fits, matched greedily by distance (shortest first; ties and poses without `at` keep
+  // declaration order, free socket first): a part resting on a slot keeps it when another part of its kind is dropped or re-dropped
+  // farther away, so an already placed plank never swaps its length (AC-34).
+  const pairs: { free: string; socket: string; d: number; order: number }[] = [];
+  def.placement.sockets
+    .filter((s) => s.type === 'free')
+    .forEach((free, fi) => {
+      const put = placement[free.id];
+      if (!put || named.has(free.id)) return;
+      entries.forEach((e, ei) => {
+        const socket = byId.get(e.socket!);
+        const fits =
+          socket !== undefined &&
+          socket.type !== 'free' &&
+          socket.accepts.includes(put.part) &&
+          (e.socketPart === undefined || e.socketPart === put.part) &&
+          placement[socket.id] === undefined;
+        if (!fits) return;
+        const d = put.at ? Math.hypot(socket.at.x - put.at.x, socket.at.y - put.at.y) : 0;
+        pairs.push({ free: free.id, socket: socket.id, d, order: fi * 10000 + ei });
+      });
+    });
+  pairs.sort((a, b) => a.d - b.d || a.order - b.order);
+  const used = new Set<string>();
+  for (const p of pairs) {
+    if (moved.has(p.free) || used.has(p.socket)) continue;
+    moved.set(p.free, p.socket);
+    used.add(p.socket);
   }
   return moved;
 }
