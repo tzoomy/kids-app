@@ -552,7 +552,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     const art = part ? `${Math.round(part.artW)}x${Math.round(part.artH)}` : '';
     // A turned part (AC-33: a free ramp) moves the corner, so the angle is part of the key.
     const angle = part ? (this.viewAngle(part) ?? 0) : 0;
-    const key = `${part?.def.id},${part?.socketId},${part?.flipped},${angle},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
+    // A free part may re-land on the same free socket at another spot (magnet-off levels), so the rest pose is part of the key too.
+    const rest = part?.socketId ? this.restAt(part) : null;
+    const key = `${part?.def.id},${part?.socketId},${part?.flipped},${angle},${rest?.x},${rest?.y},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
     if (key === this.flipKey) return;
     this.flipKey = key;
     const socket = part?.socketId ? this.def.placement.sockets.find((s) => s.id === part.socketId) : undefined;
