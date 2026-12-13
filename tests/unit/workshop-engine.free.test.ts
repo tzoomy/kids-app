@@ -192,8 +192,8 @@ describe('workshop engine: magnet flag, free rotation, mapping, body legality, f
     const mirrored: Shape = { kind: 'poly', points: RAMP_POLY.map((p) => ({ x: -p.x, y: p.y })) };
     expect(bodyShapeFor(b, 'ramp', { x: 140, y: 260 }, { flipped: true, angle: 20 })).toEqual(rotatePolygonShape(mirrored, 20));
     // A flip of a turned ramp negates the angle (world mirror): the flipped body at -20 is the x-mirror of the unflipped body at +20.
-    const plus = bodyShapeFor(b, 'ramp', { x: 0, y: 0 }, { angle: 20 }) as { points: { x: number; y: number }[] };
-    const minus = bodyShapeFor(b, 'ramp', { x: 0, y: 0 }, { flipped: true, angle: -20 }) as { points: { x: number; y: number }[] };
+    const plus = bodyShapeFor(b, 'ramp', { x: 0, y: 0 }, { angle: 20 }) as unknown as { points: { x: number; y: number }[] };
+    const minus = bodyShapeFor(b, 'ramp', { x: 0, y: 0 }, { flipped: true, angle: -20 }) as unknown as { points: { x: number; y: number }[] };
     minus.points.forEach((p, i) => {
       expect(p.x).toBeCloseTo(-plus.points[i].x, 9);
       expect(p.y).toBeCloseTo(plus.points[i].y, 9);

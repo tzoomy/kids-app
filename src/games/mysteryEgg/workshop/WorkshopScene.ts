@@ -1257,21 +1257,21 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // Turn to the board facing at once (a flip tween would pass through scale 0 and shrink the hit rect for a moment).
     const facing = this.boardScaleX(part);
     part.container.scaleX = Math.sign(facing) * Math.abs(part.container.scaleX);
-    const pose = this.restPose(part, socketId, { x, y });
+    const pose = this.farDropPose(part, socketId, { x, y }) ?? this.boardPose(part.def, socketId, { x, y });
     const tween = this.tweens.add({ targets: part.container, x: pose.x, y: pose.y, angle: this.partAngle.get(part.def.id) ?? pose.angle, scaleX: facing, scaleY: 1, duration, ease });
     this.syncPlacement();
     return tween;
   }
 
   /**
-   * Where a part placed in `socketId` (dropped at `at`) rests: the level's board pose (`boardPose`), except a free-mode part without
-   * `rotation` on a `type: 'free'` socket (a far drop, AC-36): it stays EXACTLY where it was dropped and takes the decor angle of the typed
-   * socket it maps to (`freeSocketTargets`), kept in `fixedAngle` so the Placement writes it and the body matches the view.
+   * A far drop's rest pose (AC-36): a free-mode part without `rotation` on a `type: 'free'` socket stays EXACTLY where it was dropped and
+   * takes the decor angle of the typed socket it maps to (`freeSocketTargets`), kept in `fixedAngle` so the Placement writes it and the
+   * body matches the view. null for every other placement (the caller then uses the level's board pose, `boardPose`).
    */
-  private restPose(part: PartView, socketId: string, at: Point): { x: number; y: number; angle: number } {
+  private farDropPose(part: PartView, socketId: string, at: Point): { x: number; y: number; angle: number } | null {
     this.fixedAngle.delete(part.def.id);
     const socket = this.def.placement.sockets.find((s) => s.id === socketId);
-    if (this.def.placement.mode !== 'free' || socket?.type !== 'free' || this.arrivalSnapAngles(part)) return this.boardPose(part.def, socketId, at);
+    if (this.def.placement.mode !== 'free' || socket?.type !== 'free' || this.arrivalSnapAngles(part)) return null;
     const typed = freeSocketTargets(this.def, this.madePlacement()).get(socketId);
     const decor = this.boardPose(part.def, typed ?? socketId, at);
     if (decor.angle !== 0) this.fixedAngle.set(part.def.id, decor.angle);
