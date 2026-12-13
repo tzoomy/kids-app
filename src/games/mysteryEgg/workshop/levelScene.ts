@@ -290,9 +290,10 @@ function turnedBox(x: number, y: number, w: number, h: number, angle: number): B
 
 /**
  * The boxes (board px) the level's machine is drawn in, from the level data: its walls and rails, its unsocketed baskets and ramps,
- * the bell, and every part a socket takes, as drawn once placed there (the tray art at `boardPoseOf`).
+ * the bell, and every part a socket takes, as drawn once placed there (the tray art at `boardPoseOf`). `opts.baskets: false` leaves the
+ * unsocketed baskets out (a sleeper may stand behind a pot: L1 / L2, #243 note).
  */
-export function machineBoxes(def: LevelDef): Box[] {
+export function machineBoxes(def: LevelDef, opts: { baskets?: boolean } = {}): Box[] {
   const out: Box[] = [];
   const art = (id: string, x: number, y: number, scale = 1, angle = 0): void => {
     const { w, h } = displaySize(id);
@@ -313,7 +314,7 @@ export function machineBoxes(def: LevelDef): Box[] {
         const ys = pts.map((p) => p.y);
         out.push({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
       }
-    } else if (entry.part.socket === undefined && entry.part.kind === 'basket') {
+    } else if (entry.part.socket === undefined && entry.part.kind === 'basket' && opts.baskets !== false) {
       const { x0, x1, top, bottom } = basketFactory.params.parse(entry.part.params);
       out.push({ x0: x0 - 12, y0: top, x1: x1 + 12, y1: bottom }); // the prop art is drawn 12 px wider on each side
     } else if (entry.part.socket === undefined && entry.part.kind === 'ramp') {
@@ -344,7 +345,7 @@ export const SLEEPER_FREE_MAX_X = 200;
  */
 export function clearSleeperX(preferred: number, dw: number, dh: number, boxes: readonly Box[], max: number): number {
   const inBand = boxes.filter((b) => b.y1 > SLEEPER_FLOOR - dh && b.y0 < SLEEPER_FLOOR);
-  const overlap = (x: number): number => inBand.reduce((sum, b) => sum + Math.max(0, Math.min(x + dw / 2, b.x1) - Math.max(x - dw / 2, b.x0)), 0);
+  const overlap = (x: number): number => sleeperOverlap(x, dw, dh, inBand);
   const lo = dw / 2;
   const candidates = [max, lo, ...inBand.flatMap((b) => [b.x0 - SLEEPER_GAP - dw / 2, b.x1 + SLEEPER_GAP + dw / 2])]
     .filter((x) => x >= lo && x <= max)
@@ -354,6 +355,16 @@ export function clearSleeperX(preferred: number, dw: number, dh: number, boxes: 
   return best;
 }
 
+/** How far (px of width, summed over the boxes) a sleeper `dw` x `dh` standing on the floor at centre `x` reaches into `boxes` (those in its band). */
+export function sleeperOverlap(x: number, dw: number, dh: number, boxes: readonly Box[]): number {
+  return boxes
+    .filter((b) => b.y1 > SLEEPER_FLOOR - dh && b.y0 < SLEEPER_FLOOR)
+    .reduce((sum, b) => sum + Math.max(0, Math.min(x + dw / 2, b.x1) - Math.max(x - dw / 2, b.x0)), 0);
+}
+
+/** The board's left wall (x 20-40) is always beside a far-left sleeper; boxes ending at or left of this x do not count for the free-mode search. */
+const FREE_SLEEPER_WALL_X1 = 40;
+
 /**
  * Where and how big the sleeper is drawn: the config's x and scale (`decor.scene.sleeper`) with a floor on the size
  * (`SLEEPER_MIN_H`), standing on the floor line (`SLEEPER_FLOOR`, never floating or lifted: the config's y is not used), kept inside the
@@ -361,6 +372,8 @@ export function clearSleeperX(preferred: number, dw: number, dh: number, boxes: 
  * largest box (`PLAY_BOX`) moves left of it instead, on to the nearest spot clear of the machine (`machineBoxes`, `clearSleeperX`).
  * In `placement.mode: 'free'` the sleeper is pinned far left instead (never right of `SLEEPER_FREE_MAX_X`): the child may put a part
  * anywhere, so no spot computed from the level data can be trusted; the pinned box is also a free-mode keep-out (`sleeperKeepOuts`).
+ * When the pinned spot overlaps the machine (AC-38, bug (b) of #237: the L27-L29 pulley post at x 155-175) it moves to the nearest
+ * clear spot at or left of `SLEEPER_FREE_MAX_X`, else (none is clear) to the nearest clear spot left of Play (x about 310 on L27).
  * Every sleeper draw and `sleeperBox` read this.
  */
 export function sleeperPose(def: LevelDef): { who: SleeperId; x: number; y: number; scale: number } {
@@ -373,6 +386,12 @@ export function sleeperPose(def: LevelDef): { who: SleeperId; x: number; y: numb
   let x = Math.min(Math.max(cfg.x, dw / 2), BOARD_W - dw / 2, ROBOT_BOX.x0 - dw / 2);
   if (def.placement.mode === 'free') {
     x = Math.max(dw / 2, Math.min(x, SLEEPER_FREE_MAX_X));
+    // The pot (an unsocketed basket) may stand in front of the sleeper by design (L1 / L2); the left wall's margin is not counted.
+    const boxes = machineBoxes(def, { baskets: false }).filter((b) => b.x1 > FREE_SLEEPER_WALL_X1);
+    if (sleeperOverlap(x, dw, dh, boxes) > 0) {
+      const near = clearSleeperX(x, dw, dh, boxes, SLEEPER_FREE_MAX_X);
+      x = sleeperOverlap(near, dw, dh, boxes) > 0 ? clearSleeperX(x, dw, dh, boxes, PLAY_BOX.x0 - SLEEPER_GAP - dw / 2) : near;
+    }
   } else {
     const left = PLAY_BOX.x0 - SLEEPER_GAP - dw / 2; // the rightmost spot that stays clear of Play
     if (x > left) x = clearSleeperX(x, dw, dh, machineBoxes(def), left);

@@ -23,22 +23,23 @@ import { eggSpeechRequest, gameSpeechRate } from '../speech';
 import type { EggPageRect, EggPhase, EggTarget } from '../types';
 import { BUTTON, makeButton, type EggButton } from '../ui';
 import { chooseBreakPoint, type BreakPoint } from './engine/breakPoint';
-import type { PartState } from './engine/hints';
+import { solutionPose, type PartState, type SolutionPose } from './engine/hints';
 import { lookup } from './engine/hooks/registry';
 import type { BaseFailInput, FailPlanHook, SceneFailPlan, WinFinaleHook } from './engine/hooks/sceneHooks';
 import type { LevelDef, Placement } from './engine/levelDef';
 import type { WorkshopMatter } from './engine/matter';
 import type { WorldEvent, WorldRun } from './engine/partTypes';
 import { facingOf, flipToggle, pickFlipPart } from './engine/placement/facing';
-import { canonicalFreePlacement, freeLegalityContext, freeSocketTargets, notePlacedPose, resolveFreeDropForDef } from './engine/placement/free';
+import { bodyShapeFor, canonicalFreePlacement, freeLegalityContext, freeSocketTargets, notePlacedPose, resolveFreeDropForDef } from './engine/placement/free';
 import { configFromPlacements, flippedFor, placedPartsOf, resolveSocketDrop, socketMarkerKind, socketZoneSize, variantOf, type Point, type SocketDef, type SocketDrop } from './engine/placement/sockets';
 import { clearTrajectoryCache, dotsAlong, trajectoryFor, trajectoryInfoOf, type TrajectoryPoint } from './engine/trajectory';
 import { STEP_MS, WorkshopWorld } from './engine/world';
 import { boundingBox, rectShape, type Placed, type Shape } from './freePlacement/geometry';
-import { angleWhenPlaced, createDragAngleTracker, nextAngle, poseKeptOnTrayReturn, rotatePolygonShape, rotateTo, trayRotation, type DragAngleTracker } from './freePlacement/rotation';
+import { angleWhenPlaced, createDragAngleTracker, freeStepAngle, nextAngle, normaliseAngle, poseKeptOnTrayReturn, rotatePolygonShape, trayRotation, type DragAngleTracker } from './freePlacement/rotation';
+import { checkPlacement } from './freePlacement/legality';
 import { markersVisible } from './freePlacement/markers';
 import { magnetRadiusBoard } from './freePlacement/scale';
-import { centredBox, handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
+import { handleLayout, type HandleLayout } from './freePlacement/rotateLayout';
 import { hitSide, minHitWorld, minControlHitWorld, nearestHit, robotHitSize } from './engine/placement/touch';
 import { robotTapYieldsToPart } from './freePlacement/grabPad';
 import { BOARD_BOX, clampCenteredBoxIn, hudHomePlacement, playButtonPlacement } from './hud';
@@ -83,7 +84,8 @@ export interface PartView {
 
 interface MarkerView {
   socket: SocketDef;
-  marker: Phaser.GameObjects.Graphics;
+  /** The drawn marker (outline / dot / dashed circle), or on a magnet-off level the part's own tray art at the solution pose (AC-37). */
+  marker: Phaser.GameObjects.Graphics | Phaser.GameObjects.Container;
   glow: Phaser.GameObjects.Graphics;
 }
 
@@ -137,6 +139,16 @@ const TRAJ_COLOR = 0x5b6fd6;
 const matterLib = (): WorkshopMatter => (Phaser.Physics.Matter as unknown as { Matter: WorkshopMatter }).Matter;
 
 const delay = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/** The VoRegistry key of the rotate handle's first-show instruction (French, delivered by the voice lane; silent until it exists). */
+export const ROTATE_HANDLE_INTRO_KEY = 'rotate-handle-intro';
+
+/** The manifest id of a VoRegistry key's own-language line, or null when the key or its clip is missing (never throws). */
+function lineIdOf(key: string): string | null {
+  const line = VO_REGISTRY.lines.get(key);
+  const own = line?.slots[line.lang];
+  return own && 'assetId' in own ? own.assetId : null;
+}
 
 /** A dashed circle centred on the graphics' origin (socket markers). */
 function drawDashedCircle(g: Phaser.GameObjects.Graphics, r: number, color: number, alpha: number, width = 4): void {
@@ -242,6 +254,13 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   private rotateKey = '';
   private rotateOwnerId: string | null = null;
   private rotateDrag: { part: PartView; tracker: DragAngleTracker } | null = null;
+  /** The rotate handle's first appearance in this level visit spoke its instruction (`ROTATE_HANDLE_INTRO_KEY`). Reset in create(). */
+  private rotateHinted = false;
+  /**
+   * Free mode, a part without `rotation` that rests on a `type: 'free'` socket (a far drop, AC-36): the decor angle of the typed socket it
+   * maps to, so the view and the body agree (written as Placement.angle through `placedAngle`). Cleared when the part is lifted.
+   */
+  private readonly fixedAngle = new Map<string, number>();
   private touchTick = 0;
 
   constructor(config: { key: string; def: LevelDef }) {
@@ -339,8 +358,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
   }
   /** Free mode: the angle (degrees clockwise) a placed part is written into its Placement entry with. The base scene parts do not turn, so none (the pose `at` alone is written). */
   protected placedAngle(part: PartView): number | undefined {
-    // The child's angle of a rotatable part (AC-31); undefined for every other part, so their Placement entries are unchanged.
-    return this.partAngle.get(part.def.id);
+    // The child's angle of a rotatable part (AC-31); a far-dropped part's decor angle (AC-36); undefined for every other part, so their Placement entries are unchanged.
+    return this.partAngle.get(part.def.id) ?? this.fixedAngle.get(part.def.id);
   }
   /** Where a part placed in `socketId` (dropped at `at`) sits on the board and its angle (degrees clockwise). Default: the drop pose, unturned. */
   protected boardPose(_def: TrayPartDef, _socketId: string, at: Point): { x: number; y: number; angle: number } {
@@ -388,7 +407,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.rotateKey = '';
     this.rotateOwnerId = null;
     this.rotateDrag = null;
+    this.rotateHinted = false;
     this.partAngle.clear();
+    this.fixedAngle.clear();
     this.freeTarget = new Map();
     this.freeAt.clear();
     this.accumulator = 0;
@@ -529,7 +550,9 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // The handle sits on the corner of the part SPRITE's art size (`artW` x `artH`; the container's own size is the enlarged hit area, which would
     // move the handle off a short sprite). Not the live bounds: those collapse while the flip tween passes through scale 0.
     const art = part ? `${Math.round(part.artW)}x${Math.round(part.artH)}` : '';
-    const key = `${part?.def.id},${part?.socketId},${part?.flipped},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
+    // A turned part (AC-33: a free ramp) moves the corner, so the angle is part of the key.
+    const angle = part ? (this.partAngle.get(part.def.id) ?? 0) : 0;
+    const key = `${part?.def.id},${part?.socketId},${part?.flipped},${angle},${this.phase},${this.dragging ? 1 : 0},${this.touchScale.toFixed(3)},${art}`;
     if (key === this.flipKey) return;
     this.flipKey = key;
     const socket = part?.socketId ? this.def.placement.sockets.find((s) => s.id === part.socketId) : undefined;
@@ -539,8 +562,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         ? handleLayout({
             rotation: { mode: 'flip' },
             placed: true,
-            // Free mode: the part rests where it was dropped (its pose), not on the socket centre.
-            box: centredBox(this.freeAt.get(socket.id) ?? { x: socket.at.x, y: socket.at.y }, part.artW, part.artH),
+            // Free mode: the part rests where it was dropped (its pose), not on the socket centre; the box is the art box turned to its angle.
+            box: boundingBox({ shape: this.placedShape(part), at: this.freeAt.get(socket.id) ?? { x: socket.at.x, y: socket.at.y } }),
             cssPerBoard: this.touchScale,
           })
         : null;
@@ -565,11 +588,16 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   // ---------------------------------------------------------------- rotate handle (free rotation, AC-31)
 
-  /** The snap angles a part turns through: its tray item's `rotation.snapAngles` (2+ entries) in a free level, else none. */
+  /** The snap angles of a part that has a rotate handle in a free level: `rotation.snapAngles` with 2+ entries, or any list with `rotation.free` (AC-33); else none. */
   private rotationAngles(part: PartView): readonly number[] | null {
     if (this.def.placement.mode !== 'free') return null;
     const r = trayRotation(this.def, part.def.kind);
-    return r.mode === 'angles' ? r.snapAngles : null;
+    return r.mode === 'angles' || r.mode === 'free' ? r.snapAngles : null;
+  }
+
+  /** The part turns freely (AC-33: `rotation.free`): the handle drags in whole degrees and a tap turns it `FREE_TAP_STEP` clockwise. */
+  private rotatesFreely(part: PartView): boolean {
+    return this.def.placement.mode === 'free' && trayRotation(this.def, part.def.kind).mode === 'free';
   }
 
   /** The snap angles a part's Placement entry is written with: its tray item's `rotation.snapAngles` (1 entry = a fixed arrival angle) in a free level, else none. */
@@ -590,19 +618,46 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     return (part.socketId ? this.freeAt.get(part.socketId) : undefined) ?? (socket ? { x: socket.at.x, y: socket.at.y } : { x: part.container.x, y: part.container.y });
   }
 
-  /** A part's legality shape at its child angle (unturned when it has none). */
+  /** A part's ART box at its child angle (unturned when it has none): the handle layout only (legality uses `legalShape`, the body). */
   private placedShape(part: PartView, angle = this.partAngle.get(part.def.id)): Shape {
     const shape = rectShape(part.artW, part.artH);
     return angle ? rotatePolygonShape(shape, angle) : shape;
   }
 
-  /** Is `part` legal turned to `angle` where it rests (rotateTo: bounds, fixtures, bells, keep-outs, the other placed parts)? */
+  /** The angle a placed part is drawn and built at: the child's angle, else a far drop's decor angle (AC-36), else none. */
+  private viewAngle(part: PartView): number | undefined {
+    return this.partAngle.get(part.def.id) ?? this.fixedAngle.get(part.def.id);
+  }
+
+  /**
+   * A part's legality shape at `at` (AC-35, bug (a) of #237): its PHYSICS body (`bodyShapeFor`: the ramp polygon mirrored when flipped and
+   * turned, the plank's `len` x `thickness` rect turned, the spring's axis-aligned base), built from the entry it maps to; the art box
+   * only for a kind without a known body. `taken`: the sockets already filled (a dragged part maps to the nearest free typed entry).
+   */
+  private legalShape(part: PartView, at: Point, angle = this.viewAngle(part), flipped = part.flipped, taken?: ReadonlySet<string>): Shape {
+    const socketId = part.socketId === null ? null : (this.freeTarget.get(part.socketId) ?? part.socketId);
+    return bodyShapeFor(this.def, part.def.kind, at, { socketId, taken, flipped, angle }) ?? this.placedShape(part, angle);
+  }
+
+  /** The other placed parts as legality obstacles: their bodies where they rest (the dragged / turned / flipped part left out). */
+  private placedOthers(except: PartView): Placed[] {
+    return [...this.parts.values()]
+      .filter((o) => o !== except && o.socketId !== null)
+      .map((o) => {
+        const at = this.restAt(o);
+        return { shape: this.legalShape(o, at), at };
+      });
+  }
+
+  /** Is `shape` (a pose of `part`) legal at `at`: bounds, fixtures, bells, keep-outs and the other placed parts. */
+  private legalAt(part: PartView, at: Point, shape: Shape): boolean {
+    return checkPlacement(freeLegalityContext(this.def, shape, this.placedOthers(part), this.freeKeepOuts()), at).ok;
+  }
+
+  /** Is `part` legal turned to `angle` where it rests? Its body is checked (AC-35), never its art box. */
   private rotationLegal(part: PartView, angle: number): boolean {
-    const others: Placed[] = [...this.parts.values()]
-      .filter((o) => o !== part && o.socketId !== null)
-      .map((o) => ({ shape: this.placedShape(o), at: { x: o.container.x, y: o.container.y } }));
-    const ctx = freeLegalityContext(this.def, rectShape(part.artW, part.artH), others, this.freeKeepOuts());
-    return rotateTo({ ctx, at: this.restAt(part), angle }).ok;
+    const at = this.restAt(part);
+    return this.legalAt(part, at, this.legalShape(part, at, angle));
   }
 
   /** Commits a new angle (already legal): the view turns, the Placement is rewritten. */
@@ -613,12 +668,16 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.syncPlacement();
   }
 
-  /** A tap on the rotate handle: the next snap angle if it is legal, else the soft no and the part keeps its angle. */
+  /**
+   * A tap on the rotate handle: the next snap angle, or on a free part (AC-33) `FREE_TAP_STEP` degrees clockwise (never `nextAngle`: a
+   * `[0]` list would never move), if it is legal; else the soft no and the part keeps its angle.
+   */
   private stepRotation(): void {
     const part = this.rotateTarget();
     const angles = part ? this.rotationAngles(part) : null;
     if (!part || !angles || this.phase !== 'build' || this.dragging) return;
-    const next = nextAngle(angles, this.partAngle.get(part.def.id) ?? angles[0]);
+    const current = this.partAngle.get(part.def.id) ?? angles[0];
+    const next = this.rotatesFreely(part) ? freeStepAngle(current) : nextAngle(angles, current);
     if (this.rotationLegal(part, next)) this.setPartAngle(part, next);
     else playEggSfx('sfx-ws-nope');
   }
@@ -656,7 +715,14 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         const startAngle = this.partAngle.get(target.def.id) ?? angles[0];
         this.rotateDrag = {
           part: target,
-          tracker: createDragAngleTracker({ angles, startAngle, center: this.restAt(target), startPointer: p, isLegal: (a) => this.rotationLegal(target, a) }),
+          tracker: createDragAngleTracker({
+            angles,
+            startAngle,
+            center: this.restAt(target),
+            startPointer: p,
+            isLegal: (a) => this.rotationLegal(target, a),
+            free: this.rotatesFreely(target),
+          }),
         };
       },
       onDrag: (p) => {
@@ -666,7 +732,22 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       onDragEnd: () => this.endRotateDrag(),
       onDragLeave: () => this.endRotateDrag(),
     });
+    const wasShown = this.rotateHandle.visible;
     this.rotateHandle.show(this.rotateLayout);
+    if (!wasShown && !this.rotateHinted) {
+      // The handle's first appearance in this level visit (mirrors the flip handle's `flipHinted`): Bip's French instruction, once.
+      this.rotateHinted = true;
+      this.speakRotateHandleIntro();
+    }
+  }
+
+  /**
+   * Bip's rotate-handle instruction (`ROTATE_HANDLE_INTRO_KEY`, French only), looked up without throwing: silent while the voice lane has
+   * not delivered the key or its clip. Queued behind the current clip so it never cuts a word (the part name said at pickup).
+   */
+  private speakRotateHandleIntro(): void {
+    const id = lineIdOf(ROTATE_HANDLE_INTRO_KEY);
+    if (id) void this.speakQueued(id, () => this.alive && this.phase === 'build');
   }
 
   /** The end of a handle drag: the last legal snap angle is kept (the start angle when none was). */
@@ -704,27 +785,27 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       const kind = socketMarkerKind(socket.type);
       if (kind === 'none') continue; // a free socket has no fixed spot to mark
       const { x, y } = socket.at;
-      const marker = this.add.graphics().setDepth(6);
+      const outline = this.add.graphics().setDepth(6);
       const glow = this.add.graphics().setDepth(7).setVisible(false);
       if (kind === 'ramp') {
         const pts = RAMP_POLY.map((p) => ({ x: x + p.x, y: y + p.y }));
-        marker.lineStyle(4, 0x5b6fd6, 0.55);
-        marker.strokePoints(pts as never, true);
+        outline.lineStyle(4, 0x5b6fd6, 0.55);
+        outline.strokePoints(pts as never, true);
         glow.fillStyle(0xfff176, 0.45);
         glow.fillPoints(pts as never, true);
         glow.lineStyle(6, 0xffc400, 1);
         glow.strokePoints(pts as never, true);
       } else if (kind === 'string') {
-        marker.setPosition(x, y);
-        drawDashedCircle(marker, 26, 0x6b4a2e, 0.9);
+        outline.setPosition(x, y);
+        drawDashedCircle(outline, 26, 0x6b4a2e, 0.9);
         glow.setPosition(x, y);
         glow.fillStyle(0xfff176, 0.5);
         glow.fillCircle(0, 0, 44);
         drawDashedCircle(glow, 34, 0xffc400, 1, 6);
-        this.tweens.add({ targets: marker, alpha: 0.45, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.tweens.add({ targets: outline, alpha: 0.45, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       } else {
-        marker.setPosition(x, this.stripMarkerY(socket));
-        drawDashedCircle(marker, 12, 0x6b4a2e, 0.7, 3);
+        outline.setPosition(x, this.stripMarkerY(socket));
+        drawDashedCircle(outline, 12, 0x6b4a2e, 0.7, 3);
         glow.setPosition(x, y);
         glow.fillStyle(0xfff176, 0.5);
         glow.fillRoundedRect(-22, -64, 44, 128, 12);
@@ -732,9 +813,39 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
         glow.strokeRoundedRect(-22, -64, 44, 128, 12);
       }
       this.tweens.add({ targets: glow, alpha: 0.4, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      // A magnet-off level (AC-37) marks the slot with the part's own tray art at the solution pose instead of the drawn outline.
+      const guide = this.guideMarker(socket);
+      if (guide) {
+        this.tweens.killTweensOf(outline);
+        outline.destroy();
+      }
+      const marker = guide ?? outline;
       marker.setVisible(this.socketMarkersVisible());
       this.markers.set(socket.id, { socket, marker, glow });
     }
+  }
+
+  /**
+   * Where the hint guide draws a socket's part (AC-37): the solution's pose (`solutionPose`: `at`, `angle`, the variant's flip); without a
+   * solution `at` the decor pose (`boardPose`) at the socket centre, as before (L1-L13, L30 until its poses are written).
+   */
+  private guidePose(view: TrayPartDef, socket: SocketDef, sp: SolutionPose | null): { x: number; y: number; angle: number } {
+    if (sp?.at) return { x: sp.at.x, y: sp.at.y, angle: sp.angle ?? 0 };
+    const pose = this.boardPose(view, socket.id, socket.at);
+    return { x: pose.x, y: pose.y, angle: sp?.angle ?? pose.angle };
+  }
+
+  /**
+   * A magnet-off level's slot marker (`placement.magnet: false`, AC-37): the solution part's own tray art (already loaded; the art comes
+   * from the level data, `partViews()`, because the tray is drawn after the markers) at alpha 0.3 at the solution pose. null elsewhere.
+   */
+  private guideMarker(socket: SocketDef): Phaser.GameObjects.Container | null {
+    if (this.def.placement.magnet !== false) return null;
+    const sp = solutionPose(this.def, socket.id);
+    const view = sp ? this.partViews().find((d) => d.kind === sp.part) : undefined;
+    if (!sp || !view) return null;
+    const pose = this.guidePose(view, socket, sp);
+    return eggArt(this, view.art, pose.x, pose.y).setDepth(6).setAlpha(0.3).setAngle(pose.angle).setScale(facingOf(view, sp.flipped), 1);
   }
 
   /** Bip, the robot: the speaker of the goal hint (a tap on him, at any time) and the hint ladder's helper. */
@@ -1100,15 +1211,15 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
    */
   protected resolveDrop(part: PartView, at: Point, occupied: ReadonlySet<string>): SocketDrop {
     if (this.def.placement.mode === 'free') {
-      // Turned parts (AC-31) are checked with their turned shape; the dropped part with the angle it arrives at. Unturned = as before.
-      const others: Placed[] = [...this.parts.values()]
-        .filter((o) => o !== part && o.socketId !== null)
-        .map((o) => ({ shape: this.placedShape(o), at: { x: o.container.x, y: o.container.y } }));
+      // Every part is checked with its physics body (AC-35) at its own angle; the dropped part with the angle it arrives at.
+      const others = this.placedOthers(part);
       const snaps = this.arrivalSnapAngles(part);
       const arrive = snaps ? angleWhenPlaced(this.partAngle.get(part.def.id), snaps) : undefined;
-      // The typed sockets are hint slots with the parent's soft magnet (48 CSS px, magnetRadiusBoard); a def with only free sockets (L1) has none.
+      // The typed sockets are hint slots with the parent's soft magnet (48 CSS px, magnetRadiusBoard); a def with only free sockets (L1) has
+      // none, and `placement.magnet: false` (AC-32) turns it off whatever the parent switch.
       const magnet = { radiusBoard: magnetRadiusBoard(this.touchScale), magnet: this.snapMagnet };
-      return resolveFreeDropForDef(this.def, { kind: part.def.kind, shape: this.placedShape(part, arrive) }, at, occupied, others, this.freeKeepOuts(), magnet);
+      const shape = this.legalShape(part, at, arrive, part.flipped, occupied);
+      return resolveFreeDropForDef(this.def, { kind: part.def.kind, shape }, at, occupied, others, this.freeKeepOuts(), magnet);
     }
     return resolveSocketDrop(part.def.kind, { x: at.x, y: at.y }, occupied, this.def.placement.sockets, this.touchMin, {
       magnet: this.snapMagnet,
@@ -1129,6 +1240,7 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
 
   private release(part: PartView): void {
     if (part.socketId) this.freeAt.delete(part.socketId);
+    this.fixedAngle.delete(part.def.id);
     part.socketId = null;
     this.syncPlacement();
   }
@@ -1145,10 +1257,25 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     // Turn to the board facing at once (a flip tween would pass through scale 0 and shrink the hit rect for a moment).
     const facing = this.boardScaleX(part);
     part.container.scaleX = Math.sign(facing) * Math.abs(part.container.scaleX);
-    const pose = this.boardPose(part.def, socketId, { x, y });
+    const pose = this.restPose(part, socketId, { x, y });
     const tween = this.tweens.add({ targets: part.container, x: pose.x, y: pose.y, angle: this.partAngle.get(part.def.id) ?? pose.angle, scaleX: facing, scaleY: 1, duration, ease });
     this.syncPlacement();
     return tween;
+  }
+
+  /**
+   * Where a part placed in `socketId` (dropped at `at`) rests: the level's board pose (`boardPose`), except a free-mode part without
+   * `rotation` on a `type: 'free'` socket (a far drop, AC-36): it stays EXACTLY where it was dropped and takes the decor angle of the typed
+   * socket it maps to (`freeSocketTargets`), kept in `fixedAngle` so the Placement writes it and the body matches the view.
+   */
+  private restPose(part: PartView, socketId: string, at: Point): { x: number; y: number; angle: number } {
+    this.fixedAngle.delete(part.def.id);
+    const socket = this.def.placement.sockets.find((s) => s.id === socketId);
+    if (this.def.placement.mode !== 'free' || socket?.type !== 'free' || this.arrivalSnapAngles(part)) return this.boardPose(part.def, socketId, at);
+    const typed = freeSocketTargets(this.def, this.madePlacement()).get(socketId);
+    const decor = this.boardPose(part.def, typed ?? socketId, at);
+    if (decor.angle !== 0) this.fixedAngle.set(part.def.id, decor.angle);
+    return { x: at.x, y: at.y, angle: decor.angle };
   }
 
   /** The sign of a part's x scale on the board: its fixed facing (the L20 scissors face left), else the flip (a flipped ramp points down-left). */
@@ -1182,24 +1309,44 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
     this.syncPlacement();
   }
 
+  /**
+   * A flip (a tap on the placed part or on the flip handle). A turned part flips as a WORLD mirror (AC-33, lead decision 2026-12-13): its
+   * angle is negated, so a turned ramp keeps its steepness. In free mode the mirrored body is checked first (the ramp polygon is not
+   * symmetric): an illegal flip plays the soft no and nothing changes. Sockets mode flips as before.
+   */
   private flipPlaced(part: PartView): void {
     const next = flipToggle(part.def, part.flipped);
+    const angle = this.partAngle.get(part.def.id);
+    const turned = angle === undefined || angle === 0 ? angle : normaliseAngle(-angle);
+    if (this.def.placement.mode === 'free' && part.socketId) {
+      const at = this.restAt(part);
+      if (!this.legalAt(part, at, this.legalShape(part, at, turned ?? this.fixedAngle.get(part.def.id), next.flipped))) {
+        playEggSfx('sfx-ws-nope');
+        return;
+      }
+    }
     part.flipped = next.flipped;
+    if (turned !== undefined) this.partAngle.set(part.def.id, turned);
     playEggSfx('sfx-pop');
-    this.tweens.add({ targets: part.container, scaleX: next.scaleX, duration: 160, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: part.container, scaleX: next.scaleX, ...(turned === undefined ? {} : { angle: turned }), duration: 160, ease: 'Back.easeOut' });
     this.syncPlacement();
   }
 
   /** Recomputes the Placement from the placed parts and refreshes the socket markers. */
   private syncPlacement(): void {
-    const views = [...this.parts.values()].map((view) => ({ kind: view.def.kind, socketId: view.socketId, flipped: view.flipped, view }));
-    const placed = placedPartsOf(this.def, views, this.freeAt, (p) => this.placedAngle(p.view));
-    const made = this.normalizePlacement(configFromPlacements(placed));
+    const made = this.madePlacement();
     // A part on a free socket counts as its typed socket's part for the fail rules, hints, glow and Bip (AC-31); the same object when nothing maps.
     this.freeTarget = freeSocketTargets(this.def, made);
     this.placement = canonicalFreePlacement(this.def, made);
     this.refreshMarkers();
     this.scheduleTrajectory();
+  }
+
+  /** The Placement the placed parts make, before the free-socket mapping (keyed by the socket each part sits in). */
+  private madePlacement(): Placement {
+    const views = [...this.parts.values()].map((view) => ({ kind: view.def.kind, socketId: view.socketId, flipped: view.flipped, view }));
+    const placed = placedPartsOf(this.def, views, this.freeAt, (p) => this.placedAngle(p.view));
+    return this.normalizePlacement(configFromPlacements(placed));
   }
 
   /** A glowing / ghosted socket is satisfied once it holds what an official solution puts there (part and variant). */
@@ -1236,7 +1383,8 @@ export abstract class WorkshopScene<P extends SceneFailPlan = SceneFailPlan> ext
       this.ghost = null;
       return;
     }
-    const pose = this.boardPose(def, socket.id, socket.at);
+    // The guide sits at the SOLUTION pose (AC-37: a free level's right pose), else the decor pose at the socket centre (as before).
+    const pose = this.guidePose(def, socket, solutionPose(this.def, socket.id));
     const view = eggArt(this, def.art, pose.x, pose.y).setDepth(13).setAlpha(0.5).setAngle(pose.angle);
     view.setScale(facingOf(def, flippedFor(this.def, def.kind, next.orientation)), 1);
     this.tweens.add({ targets: view, alpha: 0.22, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
