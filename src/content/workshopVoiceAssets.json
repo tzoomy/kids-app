@@ -644,7 +644,7 @@
   "vo-fr-ws-l15-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l15-hint3.ogg",
     "kind": "vo",
-    "transcript": "Pose la rampe vers la bascule !",
+    "transcript": "Touche la rampe pour la retourner !",
     "lang": "fr"
   },
   "vo-fr-ws-l16-hint": {
