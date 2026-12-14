@@ -10,7 +10,7 @@ Spec: `docs/specs/game-shell.md` (draft, Pass 1 in progress). Branch `feat/myste
 
 ## Code map
 
-- `MysteryEggScene.ts` = the world map (phases `hub` (loading or a piece flying), `intro`, `map`, `walking`, `entry`); `slideView.ts` = the slide overlay (skip button is drawn code UI); `slides.ts` also holds `SlideVoice` (clip order, 400 ms gap, cancel); `shellArt.ts` = drawn placeholders; the Workshop game is the unchanged `MysteryEggBuildScene`.
+- `MysteryEggScene.ts` = the world map (phases `hub` (loading or a piece flying), `intro`, `map`, `walking`, `entry`, `picker` (the Workshop level picker, `workshop/levelPicker*.ts`, 2026-12-14)); `slideView.ts` = the slide overlay (skip button is drawn code UI); `slides.ts` also holds `SlideVoice` (clip order, 400 ms gap, cancel); `shellArt.ts` = drawn placeholders; the Workshop game is the unchanged `MysteryEggBuildScene`.
 - `progress.ts` = save v2 + v1 migration, levels, hearts, gear fill, pieces; `seedToSave` backs the `seedMysteryEggProgress` hook.
 - `assets.ts`: `mysteryEggManifest()` merges `mysteryEggAssets.json` and `gameShellAssets.json` (duplicate id = error). `eggAssetLoader.ts`: the Workshop game loads prototype art only; the map loads `mapArtIds()`; the `shell-*` slide images load on demand.
 - Media contract change (2026-11-26): ids renamed to Gemini's (`owl-house` -> `detective`), locked VO / sfx / `pending` flag / `friendsFor` removed, frog on the shared map.
