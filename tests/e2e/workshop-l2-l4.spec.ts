@@ -44,7 +44,16 @@ interface Info {
   events?: Array<{ id: string }>;
   sleeper?: string;
   rects: Record<string, PageRect | undefined>;
-  map?: { workshopLevel: number };
+  map?: { workshopLevel: number; picker?: PickerState };
+  /** The end screen's picker (Play opened it). */
+  picker?: PickerState;
+}
+
+interface PickerState {
+  levels: number[];
+  resume: number | null;
+  page: number;
+  pages: number;
 }
 
 async function info(page: Page): Promise<Info | null> {
@@ -131,15 +140,46 @@ async function hubReady(page: Page): Promise<Info> {
   }
 }
 
-/** On the hub: skips the intro / entry slides, taps the Workshop world once and waits for `scene` to be ready. */
-async function openWorkshopByTap(page: Page, scene: string): Promise<Info> {
+/** The picker's state from either screen's snapshot (the map's `map.picker`, the end screen's `picker`). */
+const pickerOf = (i: Info): PickerState | undefined => i.map?.picker ?? i.picker;
+
+/** In the open picker: pages to the card of `level` by real taps on the arrows (6 levels per page), then taps the card. */
+async function pickLevelInPicker(page: Page, level: number): Promise<void> {
+  const want = Math.ceil(level / 6);
+  for (let step = 0; step < 8; step++) {
+    const i = await waitInfo(page, (x) => Boolean(x.rects.pickerHome) && pickerOf(x) !== undefined, 'the level picker never showed');
+    const p = pickerOf(i) as PickerState;
+    if (p.page === want) {
+      await tap(page, `pickerLevel-${String(level)}`);
+      return;
+    }
+    await tap(page, p.page < want ? 'pickerNext' : 'pickerPrev');
+    await waitInfo(page, (x) => pickerOf(x)?.page !== p.page && Boolean(x.rects.pickerHome), 'the picker page never turned');
+  }
+  throw new Error(`never reached the picker page of level ${String(level)}`);
+}
+
+/**
+ * On the hub: skips the intro / entry slides, taps the Workshop world once and waits for `scene` to be ready. From the first win on the
+ * Workshop opens the level picker (home-workshop AC-25): the helper taps the wanted level's card (the resume level's page opens first).
+ * `atPicker` returns as soon as the picker shows, without picking.
+ */
+async function openWorkshopByTap(page: Page, scene: string, opts: { atPicker?: boolean } = {}): Promise<Info> {
   const deadline = Date.now() + 60_000;
+  const wanted = /^WorkshopL(\d+)Scene$/.exec(scene);
   let tapped = false;
+  let picked = false;
   for (;;) {
     const i = await info(page);
     if (i?.scene === scene && i.ready) return i;
     if (i?.scene === 'MysteryEggScene' && i.rects.skipBtn && (i.phase === 'intro' || i.phase === 'entry')) await tap(page, 'skipBtn');
-    else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && !tapped && i.rects['world-workshop']) {
+    else if (i?.scene === 'MysteryEggScene' && i.phase === 'picker' && i.rects.pickerHome) {
+      if (opts.atPicker) return i;
+      if (wanted && !picked) {
+        picked = true;
+        await pickLevelInPicker(page, Number(wanted[1]));
+      }
+    } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && !tapped && i.rects['world-workshop']) {
       tapped = true;
       await tap(page, 'world-workshop');
     }
@@ -229,14 +269,23 @@ test.describe('workshop level pack', () => {
     }
 
     // A win of the last level finishes the Workshop: the hub (also after a reload) opens the "you finished" end screen, never that
-    // level again; its home button goes back to the hub, and its Play replays that last level (win: nothing moves, Continue: the hub).
+    // level again; its home button goes back to the hub, and its Play opens the level picker over every level, where the last level's
+    // card replays it (win: nothing moves, Continue: the hub).
     await resumeAfterWin(page, LAST_LEVEL, 'WorkshopFinishedScene');
     expect(await getActiveScenes(page)).not.toContain(`WorkshopL${String(LAST_LEVEL)}Scene`);
     // The end screen keeps the HUD-sized home (58 CSS px, not a big top-centre disc) and shows a Play pill (>= 60 CSS px tall) to replay.
     const fin = await waitInfo(page, (i) => Boolean(i.rects.homeBtn && i.rects.playBtn), 'the end screen shows no home and Play');
     expect([Math.round(fin.rects.homeBtn?.width ?? 0), (fin.rects.playBtn?.height ?? 0) >= 59]).toEqual([58, true]);
-    // Play replays the level just finished (the last one, not level 1); its win changes nothing, and its Continue goes to the hub.
+    // Play opens the picker over every level (page 1, no glowing card); Home and Play are off meanwhile; its home disc closes it again.
     await tap(page, 'playBtn');
+    const open = await waitInfo(page, (i) => Boolean(i.rects.pickerHome && i.picker), 'Play did not open the level picker');
+    expect(open.picker).toMatchObject({ levels: LEVEL_CONFIGS.map((c) => c.id), resume: null, page: 1 });
+    expect([open.rects.homeBtn, open.rects.playBtn], 'Home and Play stay off while the picker shows').toEqual([undefined, undefined]);
+    await tap(page, 'pickerHome');
+    await waitInfo(page, (i) => Boolean(i.rects.homeBtn && i.rects.playBtn) && i.picker === undefined, 'the picker did not close');
+    // The picker's last card replays the level just finished (not level 1): its win changes nothing, and its Continue goes to the hub.
+    await tap(page, 'playBtn');
+    await pickLevelInPicker(page, LAST_LEVEL);
     await waitForScene(page, `WorkshopL${String(LAST_LEVEL)}Scene`);
     await placeSolution(page, LEVEL_CONFIGS[LEVEL_CONFIGS.length - 1]);
     await playAndWin(page);
@@ -248,7 +297,7 @@ test.describe('workshop level pack', () => {
     await waitForScene(page, 'MysteryEggScene');
   });
 
-  test('[AC-10] @single-orientation a fresh load with the saved resume level 4 opens L4 from the hub by taps (never L2)', async ({ page }) => {
+  test('[AC-10] @single-orientation a fresh load with the saved resume level 4 opens the picker on the hub tap (levels 1-4, L4 the next card) and its L4 card opens L4 (never L2)', async ({ page }) => {
     test.setTimeout(120_000);
     // Learn the profile's storage key (the seed hook writes it), then store the exact shape a returning child's phone holds.
     await enterHomeByTap(page, 'profile-a');
@@ -258,7 +307,13 @@ test.describe('workshop level pack', () => {
     await page.evaluate((k) => window.localStorage.setItem(k, JSON.stringify({ v: 2, workshopLevel: 4 })), keys[0]);
     await enterHomeByTap(page, 'profile-a');
     expect((await hubReady(page)).map?.workshopLevel).toBe(4);
-    await openWorkshopByTap(page, 'WorkshopL4Scene');
+    const open = await openWorkshopByTap(page, 'WorkshopL4Scene', { atPicker: true });
+    expect(open.phase).toBe('picker');
+    expect(open.map?.picker).toEqual({ levels: [1, 2, 3, 4], resume: 4, page: 1, pages: 1 });
+    expect(open.rects['pickerPrev'], 'one page: no arrows').toBeUndefined();
+    expect(open.rects['pickerNext']).toBeUndefined();
+    await tap(page, 'pickerLevel-4');
+    await waitForScene(page, 'WorkshopL4Scene');
     expect(await getActiveScenes(page)).not.toContain('WorkshopL2Scene');
   });
 
