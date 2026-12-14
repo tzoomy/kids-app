@@ -150,7 +150,7 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "A",
@@ -161,6 +161,30 @@
         },
         "accepts": [
           "ramp",
+          "plank"
+        ],
+        "snapRadius": 120
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 640,
+          "y": 290
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 120
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 640,
+          "y": 290
+        },
+        "accepts": [
           "plank"
         ],
         "snapRadius": 120

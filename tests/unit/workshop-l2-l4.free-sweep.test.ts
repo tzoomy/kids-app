@@ -13,7 +13,7 @@ import type { WorkshopMatter } from '../../src/games/mysteryEgg/workshop/engine/
 import { resolveFreeDropForDef } from '../../src/games/mysteryEgg/workshop/engine/placement/free';
 import { simulate } from '../../src/games/mysteryEgg/workshop/engine/simulate';
 import { rectShape } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
-import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
+import { FREE_L1_L3 } from './helpers/freeLevels';
 
 const Matter = MatterModule as unknown as WorkshopMatter;
 const RAMP = { kind: 'ramp', shape: rectShape(240, 140) }; // the part-ramp art box, as the scene resolves a drop
@@ -35,7 +35,7 @@ const report: string[] = [];
 
 for (const [level, slot] of [[2, 'S1'], [3, 'A']] as const) {
   describe(`workshop L${String(level)} free-placement sweep (engine, 30 px grid, 5 jittered runs per cell)`, () => {
-    const def = LEVELS[level];
+    const def = FREE_L1_L3[level]; // the frozen free L2 / L3 (the live ones are sockets levels since PR #237)
     const cells: P[] = [];
     for (let y = 60; y <= 690; y += 30) for (let x = 60; x <= 1230; x += 30) if (freePlacement(def, { x, y }, 'down-right')) cells.push({ x, y });
 

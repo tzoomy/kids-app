@@ -32,7 +32,7 @@ export const WORKSHOP_VOICE_IDS: readonly string[] = [
   'vo-fr-part-spring', 'vo-fr-robot-help-goal', 'vo-fr-robot-help-slot', 'vo-fr-win-bravo', 'vo-fr-ws-l02-farine',
   'vo-fr-ws-l02-hint', 'vo-fr-ws-l03-debout', 'vo-fr-ws-l03-hint', 'vo-fr-ws-l03-hint2', 'vo-fr-ws-l04-colis', 'vo-fr-ws-l04-hint',
   'vo-fr-ws-l04-hint2', 'vo-fr-ws-l05-cinq', 'vo-fr-ws-l06-courrier', 'vo-fr-ws-l07-silence', 'vo-fr-ws-l08-vagues',
-  'vo-fr-ws-l09-classe', 'vo-fr-ws-l09-leger', 'vo-fr-ws-l10-coin', 'vo-fr-ws-l11-plouf', 'vo-fr-ws-l12-bonjour',
+  'vo-fr-ws-l09-classe', 'vo-fr-ws-l09-leger', 'vo-fr-ws-l10-coin', 'vo-fr-ws-l10-hint', 'vo-fr-ws-l11-plouf', 'vo-fr-ws-l12-bonjour',
   'vo-fr-ws-l13-terre', 'vo-fr-ws-l14-cloche', 'vo-fr-ws-l15-capitaine', 'vo-fr-ws-l16-lettre', 'vo-fr-ws-l16-pareil',
   'vo-fr-ws-l17-coucou', 'vo-fr-ws-l18-chut', 'vo-fr-ws-l19-ding', 'vo-he-fail-almost', 'vo-he-game-balloon-hint',
   'vo-he-game-bubbles-hint', 'vo-he-game-colouring-hint', 'vo-he-game-habitat-hint', 'vo-he-game-hiding-hint',

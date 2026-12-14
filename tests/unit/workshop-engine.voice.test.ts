@@ -72,7 +72,7 @@ describe('[AC-07] VO registry', () => {
         // Pack L2-L4 (docs/specs/workshop-l2-l4.md)
         'l2-hint', 'l3-hint', 'l4-hint', 'l2-farine', 'l3-debout', 'l4-colis', 'win-bravo',
         // French-first help rungs (a tap on Bip: help[0], help[1], then the Hebrew ear line)
-        'help-slot', 'l1-help', 'l2-help', 'l3-help', 'l3-help-2', 'l4-help', 'l4-help-2',
+        'help-slot', 'l1-help', 'l2-help', 'l3-help', 'l3-help-2', 'l4-help', 'l4-help-2', 'l10-help',
       ].sort(),
     );
     expect(keys.some((k) => k.startsWith('part-'))).toBe(false);
@@ -113,6 +113,7 @@ describe('[AC-07] VO registry', () => {
       'l3-help-2': { fr: 'vo-fr-ws-l03-hint2' },
       'l4-help': { fr: 'vo-fr-ws-l04-hint' },
       'l4-help-2': { fr: 'vo-fr-ws-l04-hint2' },
+      'l10-help': { fr: 'vo-fr-ws-l10-hint' },
     };
     expect(VO_LINES.map((l) => l.key).sort()).toEqual(Object.keys(table).sort());
     for (const l of VO_LINES) {

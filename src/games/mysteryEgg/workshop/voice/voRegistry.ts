@@ -104,6 +104,7 @@ export const VO_LINES: readonly VoLine[] = [
   { key: 'l3-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l03-hint') },
   { key: 'l3-help-2', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l03-hint2') },
   { key: 'l4-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l04-hint') },
+  { key: 'l10-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l10-hint') },
   { key: 'l4-help-2', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l04-hint2') },
   { key: 'dominoes-gap', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-dominoes-gap') },
   { key: 'scissors-which', character: 'bip', role: 'hint', lang: 'he', ...he('vo-he-ws-scissors-which') },

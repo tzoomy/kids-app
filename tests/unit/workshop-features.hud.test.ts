@@ -276,7 +276,8 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
       const inBand = machineBoxes(def).filter((b) => b.y1 > box.y1 - dh && b.y0 < box.y1);
       // The cats' art box meets the left wall's transparent margin (x 20-40) by design (#243 note); walls at x < 40 are not counted.
       const hit = inBand.filter((b) => b.x1 > 40 && box.x0 < b.x1 && box.x1 > b.x0);
-      expect(hit, `L${String(def.id)}: the sleeper overlaps ${JSON.stringify(hit)}`).toEqual([]);
+      // L1 and L2: the moustache stands behind their pot (the basket at x 270-380) by design, as in the free-mode check below.
+      if (def.id > 2) expect(hit, `L${String(def.id)}: the sleeper overlaps ${JSON.stringify(hit)}`).toEqual([]);
     }
   });
 
@@ -286,11 +287,13 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
     for (const def of free) {
       const box = sleeperBox(def);
       const where = `L${String(def.id)}`;
-      expect(sleeperPose(def).x, where).toBeLessThanOrEqual(SLEEPER_FREE_MAX_X);
+      // Pinned at x <= 200, except where that spot overlaps the machine (engine AC-38): L27-L29 stand right of the pulley post (x about 310 / 262), the post stays.
+      if ([27, 28, 29].includes(def.id)) expect(sleeperPose(def).x, where).toBeGreaterThan(SLEEPER_FREE_MAX_X);
+      else expect(sleeperPose(def).x, where).toBeLessThanOrEqual(SLEEPER_FREE_MAX_X);
       expect(box.x1 <= PLAY_BOX.x0, `${where}: pinned sleeper reaches Play`).toBe(true);
       expect(sleeperKeepOuts(def), where).toHaveLength(1);
       const hit = machineBoxes(def).filter((b) => b.x1 > 40 && b.y1 > box.y0 && b.y0 < box.y1 && box.x0 < b.x1 && box.x1 > b.x0);
-      // L1 and L2: the moustache stands behind their pot (the basket at x 270-380): hand-painted, unchanged by this contract, and L1-L3 leave free mode in the data PR.
+      // L1 and L2: the moustache stands behind their pot (the basket at x 270-380): hand-painted, unchanged by this contract, and L1-L3 left free mode in PR #237.
       if (def.id > 2) expect(hit, `${where}: the pinned sleeper overlaps ${JSON.stringify(hit)}`).toEqual([]);
       // Any part (here a 150x40 plank, a 60x60 spring, the ramp's box) dropped with its centre on the sleeper is illegal; clear air next to it is not.
       const [keep] = sleeperKeepOuts(def);
@@ -300,7 +303,8 @@ describe('workshop-features HUD: the visible disc, a matching hit, clamped on th
       }
     }
     // Sockets mode: a far-right config still goes through the Play / machine search, and nothing is added to the keep-outs.
-    const dog = LEVELS[10];
+    // Every level is free since PR #237: a sockets copy of L10 keeps the old search.
+    const dog = { ...LEVELS[10], placement: { ...LEVELS[10].placement, mode: 'sockets' as const } } as LevelDef;
     expect(dog.placement.mode).toBe('sockets');
     expect(sleeperKeepOuts(dog)).toEqual([]);
     expect(sleeperPose(dog).x).toBeGreaterThan(SLEEPER_FREE_MAX_X);

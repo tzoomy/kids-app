@@ -145,7 +145,7 @@ describe('[AC-08] the pinned manifests keep their exact id sets', () => {
     expect([...WORKSHOP_FEATURE_ICON_IDS]).toEqual(['ui-rotate-handle', 'ui-flip-handle']);
     // The six agreed lists plus the merged library art and voice files (pinned key by key in fixtures/workshopMedia.ts).
     expect(WORKSHOP_LIBRARY_IDS).toHaveLength(80);
-    expect(WORKSHOP_VOICE_IDS).toHaveLength(166);
+    expect(WORKSHOP_VOICE_IDS).toHaveLength(167);
     expect(Object.keys(rawVoice).sort()).toEqual([...WORKSHOP_VOICE_IDS]);
     const want = [...MYSTERY_EGG_ASSET_IDS, ...WORKSHOP_ASSET_IDS, ...FREE_PLACEMENT_ASSET_IDS, ...WORKSHOP_FEATURE_ICON_IDS, ...HOME_GAMES_ROOM_ASSET_IDS, ...WORKSHOP_LIBRARY_IDS, ...WORKSHOP_VOICE_IDS].sort();
     const merged = Object.keys(allAssetsManifest()).sort();
