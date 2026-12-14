@@ -82,3 +82,44 @@ export function workshopHubScene(progress: MysteryEggProgress, scenes: Readonly<
   const available = availableWorkshopLevels(scenes);
   return workshopFinished(progress, available) ? FINISHED_SCENE : workshopSceneFor(resumeLevel(progress, available), scenes);
 }
+
+/** Levels per picker page: one group (L1-L6, L7-L12, ...). */
+export const WORKSHOP_GROUP_SIZE = 6;
+
+/** The 1-based group a level belongs to (L1-L6 = 1, L7-L12 = 2, ...). */
+export function workshopGroupOf(level: number): number {
+  return Math.max(1, Math.ceil(level / WORKSHOP_GROUP_SIZE));
+}
+
+/**
+ * The highest level the child has won: 0 before the first win, the largest available level below the resume level, and the last
+ * level once the Workshop is finished. Derived from the stored resume point (levels are won in order): no save field of its own.
+ */
+export function highestCompletedWorkshopLevel(progress: MysteryEggProgress, available: readonly number[] = availableWorkshopLevels()): number {
+  if (workshopFinished(progress, available)) return available[available.length - 1] ?? 0;
+  const resume = resumeLevel(progress, available);
+  return [...available].reverse().find((l) => l < resume) ?? 0;
+}
+
+/** The levels the picker shows: every available level from the first up to the resume level (all of them once finished). */
+export function workshopPickerLevels(progress: MysteryEggProgress, available: readonly number[] = availableWorkshopLevels()): number[] {
+  if (workshopFinished(progress, available)) return [...available];
+  const resume = resumeLevel(progress, available);
+  return available.filter((l) => l <= resume);
+}
+
+/** True when the Workshop tile opens the picker: at least one level is won and the Workshop is not finished (the end screen has its own Play). */
+export function workshopOpensPicker(progress: MysteryEggProgress, available: readonly number[] = availableWorkshopLevels()): boolean {
+  return !workshopFinished(progress, available) && highestCompletedWorkshopLevel(progress, available) >= 1;
+}
+
+export type WorkshopEntry = { kind: 'picker' } | { kind: 'scene'; scene: string };
+
+/**
+ * What the hub's Workshop entry does: resume point 1 -> that level directly; every level won -> the end screen; otherwise the picker.
+ * A picker card then opens its level's scene with `workshopSceneFor`.
+ */
+export function workshopEntry(progress: MysteryEggProgress, scenes: Readonly<Record<number, string>> = workshopLevelScenes()): WorkshopEntry {
+  const available = availableWorkshopLevels(scenes);
+  return workshopOpensPicker(progress, available) ? { kind: 'picker' } : { kind: 'scene', scene: workshopHubScene(progress, scenes) };
+}

@@ -30,7 +30,7 @@ vi.mock('phaser', () => {
 
 describe('game-shell map tap guard', () => {
   it('[AC-20] a world tap (open or closed) is only allowed on a live, ready map in phase `map`', () => {
-    const phases: EggPhase[] = ['hub', 'intro', 'map', 'walking', 'entry', 'build', 'success'];
+    const phases: EggPhase[] = ['hub', 'intro', 'map', 'walking', 'entry', 'picker', 'build', 'success'];
     for (const phase of phases) {
       expect(worldTapAllowed({ alive: true, ready: true, phase }), phase).toBe(phase === 'map');
     }
@@ -39,7 +39,7 @@ describe('game-shell map tap guard', () => {
   });
 
   it('[AC-30] friend, nest and world taps share one guard: all of them count only on a live, ready map in phase `map`', () => {
-    const phases: EggPhase[] = ['hub', 'intro', 'map', 'walking', 'entry', 'build', 'success'];
+    const phases: EggPhase[] = ['hub', 'intro', 'map', 'walking', 'entry', 'picker', 'build', 'success'];
     for (const phase of phases) {
       expect(mapTapAllowed({ alive: true, ready: true, phase }), phase).toBe(phase === 'map');
       expect(mapTapAllowed({ alive: true, ready: true, phase }), phase).toBe(worldTapAllowed({ alive: true, ready: true, phase }));
