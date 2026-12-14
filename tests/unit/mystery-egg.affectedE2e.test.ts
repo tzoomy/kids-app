@@ -43,6 +43,14 @@ describe('mystery-egg affected e2e mapping', () => {
     }
   });
 
+  it('[AC-16] the wordless level picker (model, overlay, card frames, their manifest) selects the home-workshop specs next to the Workshop specs', () => {
+    const HOME = ['tests/e2e/home-workshop.journey.spec.ts', 'tests/e2e/home-workshop.parent.spec.ts', 'tests/e2e/home-workshop.progression.spec.ts'];
+    for (const f of ['src/games/mysteryEgg/workshop/levelPicker.ts', 'src/games/mysteryEgg/workshop/levelPickerView.ts', 'public/art/mystery-egg/ws-picker-card.webp', 'public/art/mystery-egg/ws-picker-card-next.webp', 'src/content/homeGamesRoomAssets.json']) {
+      const picked = selectAffectedE2e([f]);
+      for (const s of [...HOME, PACK_SPEC, FEATURES_SPEC]) expect(picked, `${f} -> ${s}`).toContain(s);
+    }
+  });
+
   it('[AC-16] a changed Mystery Egg or game shell spec selects itself', () => {
     expect(selectAffectedE2e([SPEC])).toContain(SPEC);
     expect(selectAffectedE2e([SHELL_SPEC])).toContain(SHELL_SPEC);

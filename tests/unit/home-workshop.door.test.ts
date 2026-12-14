@@ -93,7 +93,7 @@ describe('home door state', () => {
   it('[AC-03] the tap counts only on a ready map and not while opening', () => {
     const base = { alive: true, ready: true, phase: 'map' as const, opening: false };
     expect(doorTapAllowed(base)).toBe(true);
-    for (const phase of ['hub', 'intro', 'entry', 'walking'] as const) expect(doorTapAllowed({ ...base, phase })).toBe(false);
+    for (const phase of ['hub', 'intro', 'entry', 'walking', 'picker'] as const) expect(doorTapAllowed({ ...base, phase })).toBe(false);
     expect(doorTapAllowed({ ...base, opening: true })).toBe(false);
     expect(doorTapAllowed({ ...base, ready: false })).toBe(false);
   });

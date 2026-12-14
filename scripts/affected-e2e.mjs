@@ -83,6 +83,10 @@ export const WORLD_PATHS = [
       /^src\/games\/mysteryEgg\/MysteryEggScene\.ts$/,
       /^src\/games\/mysteryEgg\/workshop\/WorkshopScene\.ts$/,
       /^src\/games\/mysteryEgg\/(progress|types)\.ts$/,
+      // The wordless level picker (AC-25..AC-28): its model and overlay, its two card frames and the manifest that registers them.
+      /^src\/games\/mysteryEgg\/workshop\/levelPicker(View)?\.ts$/,
+      /^public\/art\/mystery-egg\/ws-picker-card(-next)?\.webp$/,
+      /^src\/content\/homeGamesRoomAssets\.json$/,
       /^src\/game\/previewRoute\.ts$/,
       // The progression's level list: workshopLevels.ts -> previewRoute.ts WORKSHOP_LEVEL_SCENES -> levels/index.ts, which globs the
       // level configs. A JSON-only level change moves the resume point / end screen the H1 progression spec reads.
@@ -238,6 +242,7 @@ export const WORLD_PATHS = [
     extraMatch: [
       /^src\/content\/(mysteryEgg|workshop|workshopLibrary|workshopVoice)Assets\.json$/,
       /^src\/content\/workshopFeatureIcons\.json$/,
+      /^src\/content\/homeGamesRoomAssets\.json$/,
       /^src\/game\/previewRoute\.ts$/,
       /^tests\/e2e\/preview-route\.spec\.ts$/,
       /^src\/content\/workshop-levels\//,

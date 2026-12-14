@@ -34,7 +34,8 @@ import {
   type MysteryEggProgress,
 } from './progress';
 import { recordWorkshopEntry } from './entryTrace';
-import { resumeLevel, workshopHubScene } from './workshopLevels';
+import { availableWorkshopLevels, resumeLevel, workshopEntry, workshopPickerLevels, workshopSceneFor } from './workshopLevels';
+import { WorkshopLevelPicker, loadLevelPickerArt } from './workshop/levelPickerView';
 import { SlideOverlay, type SlideEnd } from './slideView';
 import { ENTRY_SLIDES, INTRO_SLIDES, entrySlides } from './slides';
 import { drawPieceShape } from './shellArt';
@@ -91,6 +92,11 @@ export class MysteryEggScene extends Phaser.Scene {
   private overlay: SlideOverlay | null = null;
   /** The home's intro or entry slides are showing (or about to): the top bar (parent button) stays hidden meanwhile. */
   private slidesActive = false;
+  /** The Workshop level picker: open (or loading its art) over the map. The parent button stays hidden meanwhile. */
+  private picker: WorkshopLevelPicker | null = null;
+  private pickerActive = false;
+  /** A card was tapped: the level's scene is on its way, so Back must not close the picker any more. */
+  private picking = false;
   private readonly worldViews = new Map<WorldId, WorldView>();
   private readonly friends = new Map<FriendId, Friend>();
   private nest: Phaser.GameObjects.Container | null = null;
@@ -125,6 +131,9 @@ export class MysteryEggScene extends Phaser.Scene {
     this.phase = 'hub';
     this.overlay = null;
     this.slidesActive = false;
+    this.picker = null;
+    this.pickerActive = false;
+    this.picking = false;
     this.worldViews.clear();
     this.friends.clear();
     this.nest = null;
@@ -148,6 +157,7 @@ export class MysteryEggScene extends Phaser.Scene {
     // button's `goBack` (profile select in phase `map`, nothing during the walk or a piece flight).
     bindSceneBack(this, this.context.shell.back, 'workshop-home', () => {
       if (this.overlay) this.overlay.skip();
+      else if (this.pickerActive) this.onPickerBack();
       else this.goBack();
     });
     followOrientation(this);
@@ -159,6 +169,8 @@ export class MysteryEggScene extends Phaser.Scene {
       this.context.shell.clearChrome();
       this.overlay?.destroy();
       this.overlay = null;
+      this.picker?.destroy();
+      this.picker = null;
       this.context.audio.stopAll();
     });
     loadEggAssets(
@@ -184,7 +196,7 @@ export class MysteryEggScene extends Phaser.Scene {
       onParent: () => context.onRequestParent?.(),
     });
     // The first-visit intro starts before this runs (build() comes first): its slides must not be covered by the top bar.
-    if (this.slidesActive) context.shell.setHomeChromeVisible(false);
+    if (this.slidesActive || this.pickerActive) context.shell.setHomeChromeVisible(false);
   }
 
   // ---------------------------------------------------------------- building the map
@@ -260,6 +272,7 @@ export class MysteryEggScene extends Phaser.Scene {
   private onResize(): void {
     if (!this.alive || !this.ready) return;
     fitBoard(this, '#fdeee0');
+    this.picker?.relayout();
   }
 
   /** The one guard of every map tap (a world, a friend, the nest): only on a live, loaded map in phase `map`. */
@@ -563,13 +576,78 @@ export class MysteryEggScene extends Phaser.Scene {
     }
     this.context.audio.stopAll();
     if (def.id === 'workshop') {
-      const resume = resumeLevel(this.progress);
-      const scene = workshopHubScene(this.progress);
-      recordWorkshopEntry({ scene, resume });
-      transitionTo(this, scene, { style: 'fade', data: { fromHub: true } });
+      // Resume level 1 -> that level directly; every level won -> the end screen; otherwise the wordless picker (AC-25).
+      const entry = workshopEntry(this.progress);
+      if (entry.kind === 'picker') this.openPicker();
+      else this.enterWorkshopScene(entry.scene);
       return;
     }
     transitionTo(this, def.gameScene, { style: 'fade' });
+  }
+
+  private enterWorkshopScene(scene: string): void {
+    recordWorkshopEntry({ scene, resume: resumeLevel(this.progress) });
+    transitionTo(this, scene, { style: 'fade', data: { fromHub: true } });
+  }
+
+  // ---------------------------------------------------------------- the Workshop level picker
+
+  /** Opens the picker over the map (levels 1..resume). The friends stand at the Workshop door under it until it closes. */
+  private openPicker(): void {
+    this.pickerActive = true;
+    this.picking = false;
+    this.context.shell.setHomeChromeVisible(false);
+    const available = availableWorkshopLevels();
+    const levels = workshopPickerLevels(this.progress, available);
+    const resume = resumeLevel(this.progress, available);
+    loadLevelPickerArt(this, levels, () => {
+      if (!this.alive || !this.pickerActive) return;
+      this.picker = new WorkshopLevelPicker(this, {
+        levels,
+        resume,
+        tap: () => this.context.sfx.tap(),
+        onPick: (level) => this.pickLevel(level),
+        onClose: () => this.closePicker(),
+      });
+      this.phase = 'picker';
+    });
+  }
+
+  /** System Back while the picker shows: close it (not while a card's level is already opening). */
+  private onPickerBack(): void {
+    if (this.picker && !this.picking) this.closePicker();
+  }
+
+  /** The home disc / system Back: back to the map, the parent button shown again, the friends home, taps live again. */
+  private closePicker(): void {
+    if (!this.alive || this.picking) return;
+    this.picker?.destroy();
+    this.picker = null;
+    this.pickerActive = false;
+    this.walk = null;
+    this.walkingTo = null;
+    for (const [id, f] of this.friends) {
+      const home = FRIEND_HOMES[id];
+      f.root.setPosition(home.x, home.y).setDepth(14);
+      this.setWalking(f, false);
+      this.setFacing(f, 1);
+    }
+    this.context.shell.setHomeChromeVisible(true);
+    this.phase = 'map';
+  }
+
+  /**
+   * A card tap: stop the audio and open that level as from the hub (fromHub: a win of the resume level advances, a replay of an
+   * earlier level changes nothing). The phase stays 'picker' (never 'map'), so a system Back during the fade cannot leave to the
+   * profile select (onPickerBack ignores it too).
+   */
+  private pickLevel(level: number): void {
+    if (!this.alive || this.picking) return;
+    this.picking = true;
+    this.phase = 'picker';
+    this.context.sfx.tap();
+    this.context.audio.stopAll();
+    this.enterWorkshopScene(workshopSceneFor(level));
   }
 
   // ---------------------------------------------------------------- a piece flies into the nest
@@ -604,7 +682,8 @@ export class MysteryEggScene extends Phaser.Scene {
       this.pieceFlights.push(piece);
       await new Promise<void>((resolve) => this.time.delayedCall(450, () => resolve()));
     }
-    if (this.alive) this.phase = 'map';
+    // Only the flight's own 'hub' phase becomes 'map': never over a picker or a walk.
+    if (this.alive && this.phase === 'hub') this.phase = 'map';
   }
 
   private goBack(): void {
@@ -622,6 +701,7 @@ export class MysteryEggScene extends Phaser.Scene {
       const hit = doorHitRect();
       rects.gamesDoor = boardRectToPage(this, hit.x, hit.y, hit.w, hit.h);
     }
+    Object.assign(rects, this.picker?.rects() ?? {});
     for (const def of WORLDS) rects[`world-${def.id}`] = boardRectToPage(this, def.hit.x, def.hit.y, def.hit.w, def.hit.h);
     const slideRects: { skipBtn?: EggPageRect; slideTap?: EggPageRect } = this.overlay?.rects() ?? {};
     if (this.overlay && slideRects.skipBtn && slideRects.slideTap) {
@@ -678,6 +758,7 @@ export class MysteryEggScene extends Phaser.Scene {
         pieceFlights: [...this.pieceFlights],
         friendTaps: this.friendTaps,
         nestTaps: this.nestTaps,
+        ...(this.picker ? { picker: this.picker.info } : {}),
       },
     };
   }

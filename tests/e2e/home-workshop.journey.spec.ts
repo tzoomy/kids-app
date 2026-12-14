@@ -197,6 +197,51 @@ test.describe('home-workshop', () => {
     expect((await getActiveScenes(page)).some((s) => /^WorkshopL\d+Scene$/.test(s))).toBe(false);
   });
 
+  test('[AC-26] [AC-28] the Workshop level picker (resume level 8) keeps every card, arrow and the home disc inside the viewport with no overlap, at the size minimums, on both pages', async ({ page }) => {
+    test.setTimeout(120_000);
+    await enterHomeByTap(page, 'profile-a');
+    await page.evaluate(() =>
+      (window as unknown as { __testHooks__: { seedMysteryEggProgress: (s: { v: 2; workshopLevel: number }) => void } }).__testHooks__.seedMysteryEggProgress({ v: 2, workshopLevel: 8 }),
+    );
+    await enterHomeByTap(page, 'profile-a');
+    const deadline = Date.now() + 60_000;
+    let tapped = false;
+    for (;;) {
+      const i = await hub(page);
+      if (i?.scene === 'MysteryEggScene' && i.phase === 'picker' && i.rects.pickerHome) break;
+      if (i?.scene === 'MysteryEggScene' && i.rects.skipBtn && (i.phase === 'intro' || i.phase === 'entry')) {
+        const s = centre(i.rects.skipBtn);
+        await page.mouse.click(s.x, s.y);
+      } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && !tapped && i.rects['world-workshop']) {
+        tapped = true;
+        const w = centre(i.rects['world-workshop']);
+        await page.mouse.click(w.x, w.y);
+      }
+      if (Date.now() > deadline) throw new Error(`the picker never opened; last info: ${JSON.stringify(i)}`);
+      await page.waitForTimeout(100);
+    }
+    const vp = page.viewportSize()!;
+    const check = async (pageNo: number, levels: number[], arrows: { prev: boolean; next: boolean }): Promise<void> => {
+      const i = await waitHub(page, (x) => (x.map as { picker?: { page: number } } | undefined)?.picker?.page === pageNo && !!x.rects.pickerHome && levels.every((l) => !!x.rects[`pickerLevel-${String(l)}`]), `picker page ${String(pageNo)} never showed`);
+      const named = Object.entries(i.rects).filter(([k, r]) => r && /^picker/.test(k)) as Array<[string, PageRect]>;
+      expect(named.map(([k]) => k).sort()).toEqual([...levels.map((l) => `pickerLevel-${String(l)}`), 'pickerHome', ...(arrows.prev ? ['pickerPrev'] : []), ...(arrows.next ? ['pickerNext'] : [])].sort());
+      for (const [k, r] of named) {
+        expect(r.x, `${k} left`).toBeGreaterThanOrEqual(-0.5);
+        expect(r.y, `${k} top`).toBeGreaterThanOrEqual(-0.5);
+        expect(r.x + r.width, `${k} right`).toBeLessThanOrEqual(vp.width + 0.5);
+        expect(r.y + r.height, `${k} bottom`).toBeLessThanOrEqual(vp.height + 0.5);
+        if (k.startsWith('pickerLevel-')) expect(r.width, `${k} width`).toBeGreaterThanOrEqual(100);
+        else if (k === 'pickerHome') expect(Math.round(r.width), k).toBe(58);
+        else expect(r.width, `${k} width`).toBeGreaterThanOrEqual(58);
+      }
+      named.forEach(([ka, a], n) => named.slice(n + 1).forEach(([kb, b]) => expect(overlaps(a, b), `${ka} overlaps ${kb}`).toBe(false)));
+    };
+    // Resume level 8 opens page 2 (L7 awake, L8 next): the previous arrow only.
+    await check(2, [7, 8], { prev: true, next: false });
+    await tapRect(page, (await hub(page))!.rects.pickerPrev!);
+    await check(1, [1, 2, 3, 4, 5, 6], { prev: false, next: true });
+  });
+
   test('[AC-08] the workshop parent button is hidden during the intro slides, then overlaps neither the door nor any world', async ({ page }) => {
     await enterHomeByTap(page, 'profile-a');
     const intro = await waitHub(page, (i) => i.ready && i.phase === 'intro' && !!i.rects.skipBtn, 'the intro never started');

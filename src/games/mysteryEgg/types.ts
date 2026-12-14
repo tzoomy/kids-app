@@ -15,10 +15,11 @@ export interface EggPageRect {
 /**
  * Map scene phases (game shell): `intro` = the intro slides, `map` = the interactive map, `walking` = the friends walk
  * to an open world (input locked), `entry` = the world's entry slides, `hub` = the map is not tappable yet: its assets are loading, or
- * a nest piece is flying into the nest on the return from a game (input locked). Build scene phases: `intro` (the Workshop goal card), `build`, `playing`, `success`.
+ * a nest piece is flying into the nest on the return from a game (input locked), `picker` = the wordless Workshop level picker is open over the map
+ * (map taps blocked; docs/specs/home-workshop.md AC-25..AC-28). Build scene phases: `intro` (the Workshop goal card), `build`, `playing`, `success`.
  * Workshop L20 phases: `build`, `playing`, `feedback` (a failed run is being shown, input locked, then the board resets to `build`), `success`.
  */
-export type EggPhase = 'hub' | 'map' | 'walking' | 'entry' | 'intro' | 'build' | 'playing' | 'feedback' | 'success';
+export type EggPhase = 'hub' | 'map' | 'walking' | 'entry' | 'intro' | 'picker' | 'build' | 'playing' | 'feedback' | 'success';
 
 export type WorldTarget = `world-${WorldId}`;
 
@@ -43,7 +44,12 @@ export type EggTarget =
   | `socket-${string}`
   /** A Workshop pack level's tray part by id (`part-ramp1`, `part-plank`, ...). */
   | `part-${string}`
-  | 'gamesDoor';
+  | 'gamesDoor'
+  /** The Workshop level picker's card for a level, its home disc and its previous / next page arrows (page rects, only while it is open). */
+  | `pickerLevel-${number}`
+  | 'pickerHome'
+  | 'pickerPrev'
+  | 'pickerNext';
 
 /** Per world, on the map (read hook). */
 export interface WorldInfo {
@@ -60,6 +66,14 @@ export interface SlideInfo {
   world: WorldId | null;
   index: number;
   count: number;
+}
+
+/** The wordless level picker, while open (map and end screen): the levels shown, the level to play next (null once finished), the 1-based page and the page count. */
+export interface PickerInfo {
+  levels: number[];
+  resume: number | null;
+  page: number;
+  pages: number;
 }
 
 /** Map-only fields of the snapshot (absent in the build scene). */
@@ -98,6 +112,8 @@ export interface MapInfo {
   /** Taps on a friend / on the nest that counted (only in phase `map`) so far in this scene. */
   friendTaps: number;
   nestTaps: number;
+  /** Present only while the Workshop level picker is open. */
+  picker?: PickerInfo;
 }
 
 /** Read-only snapshot for the e2e hook `getMysteryEggInfo` (page CSS px rectangles; a target that is not on screen is absent). */
@@ -145,7 +161,9 @@ export interface MysteryEggInfo {
 export interface WorkshopFinishedInfo {
   scene: 'WorkshopFinishedScene';
   ready: boolean;
-  rects: { homeBtn?: EggPageRect; playBtn?: EggPageRect };
+  rects: { homeBtn?: EggPageRect; playBtn?: EggPageRect } & Partial<Record<EggTarget, EggPageRect>>;
+  /** Present only while the level picker is open over the end screen. */
+  picker?: PickerInfo;
 }
 
 /** Read-only snapshot of a Workshop level scene (`getMysteryEggInfo()` while a `WorkshopL<n>Scene` is active; one per level config). Rectangles are page CSS px. */
