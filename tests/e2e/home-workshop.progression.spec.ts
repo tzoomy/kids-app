@@ -28,7 +28,7 @@ interface Info {
   phase: string;
   parts?: Array<{ id: string; socketId: string | null }>;
   rects: Record<string, PageRect | undefined>;
-  map?: { workshopLevel: number };
+  map?: { workshopLevel: number; picker?: { levels: number[]; resume: number | null; page: number; pages: number } };
 }
 
 async function info(page: Page): Promise<Info | null> {
@@ -65,15 +65,26 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
   await page.mouse.up();
 }
 
-/** On the workshop hub: skips intro/entry slides, taps the Workshop world once and waits for `scene`. */
-async function openWorkshopByTap(page: Page, scene: string): Promise<Info> {
+/**
+ * On the workshop hub: skips intro/entry slides, taps the Workshop world once and waits for `scene`. From the first win on the Workshop
+ * opens the level picker (AC-25): the helper taps the wanted level's card (a level of the first page here). `atPicker` returns at the picker.
+ */
+async function openWorkshopByTap(page: Page, scene: string, opts: { atPicker?: boolean } = {}): Promise<Info> {
   const deadline = Date.now() + 60_000;
+  const wanted = /^WorkshopL(\d+)Scene$/.exec(scene);
   let tapped = false;
+  let picked = false;
   for (;;) {
     const i = await info(page);
     if (i?.scene === scene && i.ready) return i;
     if (i?.scene === 'MysteryEggScene' && i.rects.skipBtn && (i.phase === 'intro' || i.phase === 'entry')) await tap(page, 'skipBtn');
-    else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && !tapped && i.rects['world-workshop']) {
+    else if (i?.scene === 'MysteryEggScene' && i.phase === 'picker' && i.rects.pickerHome) {
+      if (opts.atPicker) return i;
+      if (wanted && !picked && i.rects[`pickerLevel-${wanted[1]}`]) {
+        picked = true;
+        await tap(page, `pickerLevel-${wanted[1]}`);
+      }
+    } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && !tapped && i.rects['world-workshop']) {
       tapped = true;
       await tap(page, 'world-workshop');
     }
@@ -94,7 +105,63 @@ async function hubReady(page: Page): Promise<Info> {
   }
 }
 
+/** L1 by real taps from the hub (a fresh profile opens L1 directly, no picker): its ramp into S1, Play, win, Continue -> the hub. */
+async function winLevel1(page: Page): Promise<void> {
+  const build = await openWorkshopByTap(page, 'WorkshopL1Scene');
+  await waitInfo(page, (i) => i.phase === 'build' && Boolean(i.rects['part-ramp1']) && Boolean(i.rects['socket-S1']), 'the L1 board never showed');
+  await drag(page, centre(build.rects['part-ramp1'] as PageRect), centre(build.rects['socket-S1'] as PageRect));
+  await waitInfo(page, (i) => i.parts?.find((p) => p.id === 'ramp1')?.socketId === 'S1', 'the ramp did not land in S1');
+  await tap(page, 'playBtn');
+  await waitInfo(page, (i) => i.phase === 'success' && Boolean(i.rects.continueBtn), 'the level was never won', 45_000);
+  await tap(page, 'continueBtn');
+  await waitForScene(page, 'MysteryEggScene');
+}
+
 test.describe('home-workshop progression', () => {
+  test('[AC-25] [AC-26] [AC-27] @single-orientation after the first win the Workshop tap opens the picker (L1 and the next level), its home disc and system Back close it, a card replays L1 and the resume level stays', async ({ page }, testInfo) => {
+    skipIfNotLandscape(testInfo);
+    test.skip(NEXT_LEVEL === 1, 'no level beyond L1 is registered');
+    test.setTimeout(240_000);
+    await enterHomeByTap(page, 'profile-a');
+    expect((await hubReady(page)).map?.workshopLevel).toBe(1);
+    await winLevel1(page);
+    expect((await hubReady(page)).map?.workshopLevel).toBe(NEXT_LEVEL);
+
+    // The Workshop tap opens the picker: levels 1..resume on one page, the resume level is the next card, no arrows, parent button hidden.
+    const open = await openWorkshopByTap(page, NEXT_SCENE, { atPicker: true });
+    expect(open.phase).toBe('picker');
+    expect(open.map?.picker).toEqual({ levels: [1, NEXT_LEVEL], resume: NEXT_LEVEL, page: 1, pages: 1 });
+    expect(open.rects['pickerLevel-1'] && open.rects[`pickerLevel-${String(NEXT_LEVEL)}`] && open.rects.pickerHome).toBeTruthy();
+    expect([open.rects.pickerPrev, open.rects.pickerNext]).toEqual([undefined, undefined]);
+    await expect(page.getByTestId('home-chrome')).toBeHidden();
+
+    // The home disc closes it: the map again (the parent button back, the world taps live), and the picker is gone from the hook.
+    await tap(page, 'pickerHome');
+    const closed = await waitInfo(page, (i) => i.phase === 'map', 'the home disc did not close the picker');
+    expect(closed.map?.picker).toBeUndefined();
+    expect(closed.rects['pickerLevel-1']).toBeUndefined();
+    await expect(page.getByTestId('home-chrome')).toBeVisible();
+
+    // System Back closes it too (and stays on the map, never the profile select).
+    await openWorkshopByTap(page, NEXT_SCENE, { atPicker: true });
+    await page.goBack();
+    await waitInfo(page, (i) => i.phase === 'map' && i.map?.picker === undefined, 'system Back did not close the picker');
+    expect(await getActiveScenes(page)).toContain('MysteryEggScene');
+    await expect(page.locator('[data-testid="profile-a"]')).toBeHidden();
+
+    // A card replays L1: it opens as from the hub, its win never moves the resume level, and Continue is the normal flow (the hub).
+    await openWorkshopByTap(page, 'WorkshopL1Scene');
+    await waitInfo(page, (i) => i.phase === 'build' && Boolean(i.rects['part-ramp1']) && Boolean(i.rects['socket-S1']), 'the replayed L1 board never showed');
+    const board = await info(page);
+    await drag(page, centre(board?.rects['part-ramp1'] as PageRect), centre(board?.rects['socket-S1'] as PageRect));
+    await waitInfo(page, (i) => i.parts?.find((p) => p.id === 'ramp1')?.socketId === 'S1', 'the ramp did not land in S1');
+    await tap(page, 'playBtn');
+    await waitInfo(page, (i) => i.phase === 'success' && Boolean(i.rects.continueBtn), 'the replay was never won', 45_000);
+    await tap(page, 'continueBtn');
+    await waitForScene(page, 'MysteryEggScene');
+    expect((await hubReady(page)).map?.workshopLevel, 'a replay never moves the resume level').toBe(NEXT_LEVEL);
+  });
+
   test('[AC-15] [AC-16] @single-orientation finish L1 -> Continue -> hub -> the Workshop opens the next registered level; same after a reload; the ?level=<next> preview opens it and leaves every stored resume point as it was', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.skip(NEXT_LEVEL === 1, 'no level beyond L1 is registered');

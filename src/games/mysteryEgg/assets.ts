@@ -128,8 +128,11 @@ export const WORKSHOP_FEATURE_ICON_IDS = ['ui-rotate-handle', 'ui-flip-handle'] 
  * `bg-` prefix). Backdrop safe rect for an 800x1280 portrait cover (x1.6): x 390..890, full height; its centre stays calm
  * under the map's world buildings and labels (landscape x 256..1024, y 211..703) and the bear corner.
  * A separate file: the library manifest is pinned empty at P1 and `bg-games-room` is outside the library vocabulary.
+ * Also the Workshop level picker's two card frames (`ws-picker-card`, `ws-picker-card-next`: 512x640 files = 256x320 display px, the
+ * opaque body at file x 64-448, y 51-591), the home-screen picker of docs/specs/home-workshop.md AC-26. Not in the L20 or library files:
+ * those id lists are pinned by tests/unit/workshop-engine.art.test.ts, which an open PR edits.
  */
-export const HOME_GAMES_ROOM_ASSET_IDS = ['prop-door-games', 'prop-door-games-open', 'bg-games-room'] as const;
+export const HOME_GAMES_ROOM_ASSET_IDS = ['prop-door-games', 'prop-door-games-open', 'bg-games-room', 'ws-picker-card', 'ws-picker-card-next'] as const;
 
 /** Every id of the combined manifest. */
 export const MYSTERY_EGG_ASSET_IDS = [...PROTOTYPE_ASSET_IDS, ...GAME_SHELL_ASSET_IDS] as const;

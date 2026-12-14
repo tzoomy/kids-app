@@ -246,6 +246,9 @@ test.describe('workshop-features: part-name queue dropped on Play', () => {
       } else if (i?.scene === 'MysteryEggScene' && i.ready && i.phase === 'map' && !tapped && i.rects['world-workshop']) {
         tapped = true;
         await page.mouse.click(centre(i.rects['world-workshop'] as Rect).x, centre(i.rects['world-workshop'] as Rect).y);
+      } else if (i?.scene === 'MysteryEggScene' && i.phase === 'picker' && i.rects['pickerLevel-4']) {
+        // Resume level 4: the Workshop opens the level picker (home-workshop AC-25); the L4 card opens the level.
+        await page.mouse.click(centre(i.rects['pickerLevel-4'] as Rect).x, centre(i.rects['pickerLevel-4'] as Rect).y);
       }
       if (Date.now() > deadline) throw new Error(`L4 never opened; last info: ${JSON.stringify(i)}`);
       await page.waitForTimeout(100);

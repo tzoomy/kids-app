@@ -1,6 +1,7 @@
 // The Workshop "you finished" end screen (Maor's 30-level plan): the hub opens it instead of replaying the last level once every
 // level config is won (workshopLevels.ts `workshopHubScene`). Wordless like the levels: the workshop background, both sleepers awake,
-// Bip cheering with his bravo line, and one home button back to the Workshop hub. Art = the existing image-model library only.
+// Bip cheering with his bravo line, a home button back to the Workshop hub and a Play button that opens the wordless level picker over
+// all the levels (docs/specs/workshop-l2-l4.md AC-10, home-workshop.md AC-25..AC-28). Art = the existing image-model library only.
 import Phaser from 'phaser';
 import type { AppContext } from '../../../game/appContext';
 import { setAppScreen } from '../../../pwa';
@@ -13,10 +14,11 @@ import { followOrientation } from '../orientation';
 import { eggSpeechRequest } from '../speech';
 import type { WorkshopFinishedInfo } from '../types';
 import { BUTTON, makeButton, type EggButton } from '../ui';
-import { availableWorkshopLevels, workshopLevelScenes } from '../workshopLevels';
+import { availableWorkshopLevels, workshopSceneFor } from '../workshopLevels';
 import { hudHomePlacement, playButtonPlacement } from './hud';
 import { VO_REGISTRY } from './voice/voRegistry';
 import { bindSceneBack } from '../../../game/backNav';
+import { WorkshopLevelPicker, loadLevelPickerArt } from './levelPickerView';
 
 export const FINISHED_SCENE_KEY = 'WorkshopFinishedScene';
 const ART = ['bg-moustache-sky', 'bg-moustache-back', 'bg-moustache-mid', 'bg-moustache-fg', 'char-moustache-awake', 'char-bruno-awake', 'robot', 'robot-blink'];
@@ -29,6 +31,10 @@ export class WorkshopFinishedScene extends Phaser.Scene {
   private robot: RobotView | null = null;
   private homeBtn: EggButton | null = null;
   private playBtn: EggButton | null = null;
+  /** The level picker over the end screen (all levels), once Play opened it; Home and Play are off meanwhile. */
+  private picker: WorkshopLevelPicker | null = null;
+  private pickerLoading = false;
+  private picking = false;
 
   constructor() {
     super(FINISHED_SCENE_KEY);
@@ -42,20 +48,26 @@ export class WorkshopFinishedScene extends Phaser.Scene {
     this.robot = null;
     this.homeBtn = null;
     this.playBtn = null;
+    this.picker = null;
+    this.pickerLoading = false;
+    this.picking = false;
     this.context.shell.clearChrome();
-    // System Back = the home button (back to the hub).
-    bindSceneBack(this, this.context.shell.back, 'finished-home', () => this.goHub());
+    // System Back = the home button (back to the hub); with the level picker open it closes the picker first.
+    bindSceneBack(this, this.context.shell.back, 'finished-home', () => this.onBack());
     followOrientation(this);
     fitBoard(this, '#f1dcc2');
     const refit = (): void => {
       if (!this.alive) return;
       fitBoard(this, '#f1dcc2');
       this.fitButtons();
+      this.picker?.relayout();
     };
     this.scale.on('resize', refit);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off('resize', refit);
       this.alive = false;
+      this.picker?.destroy();
+      this.picker = null;
       this.context.audio.stopAll();
     });
     loadEggAssets(this, import.meta.env.BASE_URL, () => {
@@ -112,17 +124,58 @@ export class WorkshopFinishedScene extends Phaser.Scene {
   }
 
   /**
-   * Play again: the level just finished (the last one), not level 1. The resume point stays past the last level (finished: a replay
-   * changes nothing, `advanceAfterWin`), and the replayed level's Continue goes to the home hub, like every level's Continue.
+   * Play: opens the wordless level picker over every level (it used to replay the last level). A card opens that level as from the hub;
+   * the resume point stays past the last level (finished: a replay changes nothing, advanceAfterWin), and the level's Continue goes to
+   * the home hub like every level's Continue. Home and Play are off while the picker shows (the picker has its own home disc).
    */
   private replay(): void {
-    const available = availableWorkshopLevels();
-    const last = available[available.length - 1];
-    const scene = last === undefined ? undefined : workshopLevelScenes()[last];
-    if (!scene) return;
+    if (!this.alive || !this.ready || this.picker || this.pickerLoading) return;
+    this.pickerLoading = true;
+    this.context.sfx.tap();
+    this.setButtonsOff(true);
+    const levels = availableWorkshopLevels();
+    loadLevelPickerArt(this, levels, () => {
+      if (!this.alive || !this.pickerLoading) return;
+      this.picker = new WorkshopLevelPicker(this, {
+        levels,
+        resume: null,
+        tap: () => this.context.sfx.tap(),
+        onPick: (level) => this.pick(level),
+        onClose: () => this.closePicker(),
+      });
+    });
+  }
+
+  private setButtonsOff(off: boolean): void {
+    for (const b of [this.homeBtn, this.playBtn]) {
+      if (!b) continue;
+      b.setEnabled(!off);
+      b.container.setVisible(!off);
+    }
+  }
+
+  private closePicker(): void {
+    if (!this.alive || this.picking) return;
+    this.picker?.destroy();
+    this.picker = null;
+    this.pickerLoading = false;
+    this.setButtonsOff(false);
+    this.fitButtons();
+  }
+
+  private pick(level: number): void {
+    if (!this.alive || this.picking) return;
+    this.picking = true;
     this.context.sfx.tap();
     this.context.audio.stopAll();
-    transitionTo(this, scene, { style: 'fade', data: { fromHub: true } });
+    transitionTo(this, workshopSceneFor(level), { style: 'fade', data: { fromHub: true } });
+  }
+
+  /** System Back: close the picker first; with none open (or one still loading) it is the home button. Nothing once a card is picked. */
+  private onBack(): void {
+    if (this.picking) return;
+    if (this.picker) this.closePicker();
+    else if (!this.pickerLoading) this.goHub();
   }
 
   private goHub(): void {
@@ -132,11 +185,11 @@ export class WorkshopFinishedScene extends Phaser.Scene {
 
   /** ?e2e=1 read hook: readiness and the page rect of the home button. Reads only. */
   getWorkshopFinishedInfo(): WorkshopFinishedInfo {
-    const rects: WorkshopFinishedInfo['rects'] = {};
+    const rects: WorkshopFinishedInfo['rects'] = { ...this.picker?.rects() };
     const b = this.homeBtn;
     if (b && b.container.visible) rects.homeBtn = boardRectToPage(this, b.container.x + b.hitOffsetX, b.container.y + b.hitOffsetY, b.hitWidth, b.hitHeight);
     const p = this.playBtn;
     if (p && p.container.visible) rects.playBtn = boardRectToPage(this, p.container.x + p.hitOffsetX, p.container.y + p.hitOffsetY, p.hitWidth, p.hitHeight);
-    return { scene: FINISHED_SCENE_KEY, ready: this.ready, rects };
+    return { scene: FINISHED_SCENE_KEY, ready: this.ready, rects, ...(this.picker ? { picker: this.picker.info } : {}) };
   }
 }

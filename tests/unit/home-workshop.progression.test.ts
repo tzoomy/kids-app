@@ -3,14 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { WORKSHOP_LEVEL_SCENES } from '../../src/game/previewRoute';
 import {
   FINISHED_SCENE,
+  WORKSHOP_GROUP_SIZE,
   advanceAfterWin,
   availableWorkshopLevels,
+  highestCompletedWorkshopLevel,
   nextAvailableLevel,
   recordWorkshopWinAndSave,
   resumeLevel,
+  workshopEntry,
   workshopFinished,
+  workshopGroupOf,
   workshopHubScene,
   workshopLevelScenes,
+  workshopOpensPicker,
+  workshopPickerLevels,
   workshopSceneFor,
 } from '../../src/games/mysteryEgg/workshopLevels';
 import {
@@ -24,6 +30,25 @@ import {
   saveProgress,
   seedToSave,
 } from '../../src/games/mysteryEgg/progress';
+import { LEVELS } from '../../src/games/mysteryEgg/workshop/levels';
+import {
+  PICKER_ART_IDS,
+  cardPictureBoxes,
+  cardSlotRect,
+  fitInBox,
+  frameRectFor,
+  pickerArtIds,
+  pickerCards,
+  pickerFaceArt,
+  pickerLayout,
+  pickerPageCount,
+  pickerPageLevels,
+  pickerSleeperArt,
+  pickerStartPage,
+  CARD_BODY,
+} from '../../src/games/mysteryEgg/workshop/levelPicker';
+import { allAssetsManifest, displaySize } from '../../src/games/mysteryEgg/assets';
+import { boardFitScale } from '../../src/games/mysteryEgg/workshop/hud';
 
 function memory(): { getItem(k: string): string | null; setItem(k: string, v: string): void; data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -128,5 +153,179 @@ describe('advance after a win', () => {
     recordWorkshopWinAndSave(s, 'a', 1, [1, 20]);
     expect(s.data.get(mysteryEggKey('a'))).toBe(before);
     expect(loadProgress(s, 'a').workshopLevel).toBe(20);
+  });
+});
+
+describe('Workshop level picker: entry rule and range (AC-25, AC-26)', () => {
+  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+  const scenes = Object.fromEntries(all.map((l) => [l, 'S' + String(l)]));
+  const at = (workshopLevel: number | undefined) => repairProgress(workshopLevel === undefined ? {} : { workshopLevel });
+
+  it('[AC-25] three-way precedence: resume 1 opens L1 directly, finished opens the end screen, otherwise the picker', () => {
+    expect(workshopEntry(createProgress(), scenes)).toEqual({ kind: 'scene', scene: 'S1' });
+    expect(workshopEntry(at(1), scenes)).toEqual({ kind: 'scene', scene: 'S1' });
+    expect(workshopEntry(at(2), scenes)).toEqual({ kind: 'picker' });
+    expect(workshopEntry(at(8), scenes)).toEqual({ kind: 'picker' });
+    expect(workshopEntry(at(13), scenes)).toEqual({ kind: 'picker' });
+    expect(workshopEntry(at(14), scenes)).toEqual({ kind: 'scene', scene: FINISHED_SCENE });
+    expect(workshopEntry(at(99), scenes)).toEqual({ kind: 'scene', scene: FINISHED_SCENE });
+    // The real registry: same rule over the 30 levels.
+    expect(workshopEntry(at(1))).toEqual({ kind: 'scene', scene: 'WorkshopL1Scene' });
+    expect(workshopEntry(at(2))).toEqual({ kind: 'picker' });
+    expect(workshopEntry(at(31))).toEqual({ kind: 'scene', scene: FINISHED_SCENE });
+  });
+
+  it('[AC-25] workshopOpensPicker is false before the first win and once finished', () => {
+    expect(workshopOpensPicker(createProgress(), all)).toBe(false);
+    expect(workshopOpensPicker(at(1), all)).toBe(false);
+    expect(workshopOpensPicker(at(2), all)).toBe(true);
+    expect(workshopOpensPicker(at(13), all)).toBe(true);
+    expect(workshopOpensPicker(at(14), all)).toBe(false);
+  });
+
+  it('[AC-26] highest completed level is derived from the resume point: 0 at 1, n - 1, the last level when finished, across a gap', () => {
+    expect(highestCompletedWorkshopLevel(createProgress(), all)).toBe(0);
+    expect(highestCompletedWorkshopLevel(at(2), all)).toBe(1);
+    expect(highestCompletedWorkshopLevel(at(8), all)).toBe(7);
+    expect(highestCompletedWorkshopLevel(at(14), all)).toBe(13);
+    expect(highestCompletedWorkshopLevel(at(5), [1, 2, 5, 9])).toBe(2);
+  });
+
+  it('[AC-26] the picker shows levels 1 up to the resume level, nothing beyond; all of them once finished', () => {
+    expect(workshopPickerLevels(at(8), all)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(workshopPickerLevels(at(2), all)).toEqual([1, 2]);
+    expect(workshopPickerLevels(at(14), all)).toEqual(all);
+    expect(workshopPickerLevels(at(5), [1, 2, 5, 9])).toEqual([1, 2, 5]);
+  });
+
+  it('[AC-26] one group of 6 per page: groups, page count, the page the picker opens on', () => {
+    expect(WORKSHOP_GROUP_SIZE).toBe(6);
+    expect([1, 6, 7, 12, 13, 30].map(workshopGroupOf)).toEqual([1, 1, 2, 2, 3, 5]);
+    const levels = workshopPickerLevels(at(8), all);
+    expect(pickerPageCount(levels)).toBe(2);
+    expect(pickerPageLevels(levels, 0)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(pickerPageLevels(levels, 1)).toEqual([7, 8]);
+    expect(pickerStartPage(8)).toBe(1);
+    expect(pickerStartPage(6)).toBe(0);
+    expect(pickerStartPage(null)).toBe(0);
+    expect(pickerPageCount([1, 2])).toBe(1);
+    expect(pickerPageCount(Array.from({ length: 30 }, (_, i) => i + 1))).toBe(5);
+  });
+
+  it('[AC-26] the resume level is the glowing card (frame next), every other card the plain frame', () => {
+    const cards = pickerCards([1, 2, 3, 4, 5, 6, 7, 8], 1, 8);
+    expect(cards.map((c) => [c.level, c.next, c.frameArt])).toEqual([
+      [7, false, 'ws-picker-card'],
+      [8, true, 'ws-picker-card-next'],
+    ]);
+    expect(pickerCards([1, 2, 3], 0, null).every((c) => !c.next && c.frameArt === 'ws-picker-card')).toBe(true);
+  });
+
+  it('[AC-26] every level\'s faces (key part, both sleepers, both frames) are existing art in the merged manifest: a missing texture never becomes a placeholder', () => {
+    const manifest = allAssetsManifest();
+    const defs = Object.values(LEVELS);
+    expect(defs).toHaveLength(30);
+    for (const def of defs) {
+      expect(manifest[pickerFaceArt(def)], 'L' + String(def.id) + ' face ' + pickerFaceArt(def)).toBeDefined();
+      for (const next of [true, false]) expect(manifest[pickerSleeperArt(def, next)], 'L' + String(def.id) + ' sleeper').toBeDefined();
+    }
+    expect(pickerSleeperArt(LEVELS[1], true)).toMatch(/-asleep$/);
+    expect(pickerSleeperArt(LEVELS[1], false)).toMatch(/-awake$/);
+    for (const id of pickerArtIds(defs)) expect(manifest[id], id).toBeDefined();
+    for (const id of PICKER_ART_IDS) expect(manifest[id]).toMatchObject({ kind: 'webp', w: 256, h: 320 });
+  });
+});
+
+describe('Workshop level picker: layout (AC-28)', () => {
+  const devices = [
+    { name: 'landscape-1280x800', width: 1280, height: 800 },
+    { name: 'fold-inner-832', width: 832, height: 750 },
+    { name: 'fold-inner-1024', width: 1024, height: 923 },
+    { name: 'fold-cover-landscape', width: 915, height: 412 },
+  ];
+  const inside = (r: { x: number; y: number; w: number; h: number }) => r.x - r.w / 2 >= 0 && r.y - r.h / 2 >= 0 && r.x + r.w / 2 <= 1280 && r.y + r.h / 2 <= 800;
+  const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+    Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+
+  it('[AC-28] the six card bodies, both arrows and the home disc sit inside the board and never overlap, on every device', () => {
+    for (const d of devices) {
+      const s = boardFitScale(d);
+      const layout = pickerLayout(s);
+      const slots = [0, 1, 2, 3, 4, 5].map(cardSlotRect);
+      const all = [...slots, layout.prev, layout.next, layout.home];
+      all.forEach((r, i) => {
+        expect(inside(r), d.name + ' #' + String(i) + ' inside').toBe(true);
+        all.slice(i + 1).forEach((o) => expect(overlap(r, o), d.name + ' overlap').toBe(false));
+      });
+    }
+  });
+
+  it('[AC-28] card bodies are at least 100 CSS px wide, arrows at least 58 and the home disc 58 CSS px, on every device', () => {
+    for (const d of devices) {
+      const s = boardFitScale(d);
+      const layout = pickerLayout(s);
+      expect(CARD_BODY.w * s, d.name + ' card').toBeGreaterThanOrEqual(100);
+      expect(layout.prev.w * s, d.name + ' prev').toBeGreaterThanOrEqual(58);
+      expect(layout.next.w * s, d.name + ' next').toBeGreaterThanOrEqual(58);
+      expect(layout.home.w * s, d.name + ' home').toBeCloseTo(58, 0);
+    }
+  });
+
+  it('[AC-28] the frame is drawn so its opaque body (file x 64-448, y 51-591) is exactly the card body; the glow stays on the board and clear of the neighbour bodies', () => {
+    for (let slot = 0; slot < 6; slot++) {
+      const body = cardSlotRect(slot);
+      const frame = frameRectFor(body);
+      const k = frame.w / 512;
+      expect(frame.h / 640).toBeCloseTo(k, 6);
+      expect(frame.x - frame.w / 2 + 64 * k).toBeCloseTo(body.x - body.w / 2, 0);
+      expect(frame.x - frame.w / 2 + 448 * k).toBeCloseTo(body.x + body.w / 2, 0);
+      expect(frame.y - frame.h / 2 + 51 * k).toBeCloseTo(body.y - body.h / 2, 0);
+      expect(frame.y - frame.h / 2 + 591 * k).toBeCloseTo(body.y + body.h / 2, 0);
+      // The glow (file x 30-483, y 17-630) is the widest part of the frame's content.
+      expect(frame.x - frame.w / 2 + 30 * k).toBeGreaterThanOrEqual(0);
+      expect(frame.x - frame.w / 2 + 483 * k).toBeLessThanOrEqual(1280);
+      expect(frame.y - frame.h / 2 + 17 * k).toBeGreaterThanOrEqual(0);
+      expect(frame.y - frame.h / 2 + 630 * k).toBeLessThanOrEqual(800);
+      for (let other = 0; other < 6; other++) {
+        if (other === slot) continue;
+        const o = cardSlotRect(other);
+        const glow = { x: frame.x + ((30 + 483) / 2 - 256) * k, y: frame.y + ((17 + 630) / 2 - 320) * k, w: (483 - 30) * k, h: (630 - 17) * k };
+        expect(overlap(glow, o), 'glow of ' + String(slot) + ' vs body ' + String(other)).toBe(false);
+      }
+    }
+  });
+
+  it('[AC-28] the key part and the sleeper of every level fit inside their boxes within the card body', () => {
+    const body = cardSlotRect(0);
+    const boxes = cardPictureBoxes(body);
+    for (const box of [boxes.part, boxes.sleeper]) {
+      expect(box.x - box.w / 2).toBeGreaterThanOrEqual(body.x - body.w / 2);
+      expect(box.x + box.w / 2).toBeLessThanOrEqual(body.x + body.w / 2);
+      expect(box.y - box.h / 2).toBeGreaterThanOrEqual(body.y - body.h / 2);
+      expect(box.y + box.h / 2).toBeLessThanOrEqual(body.y + body.h / 2);
+    }
+    expect(boxes.part.y + boxes.part.h / 2).toBeLessThan(boxes.sleeper.y - boxes.sleeper.h / 2);
+    for (const def of Object.values(LEVELS)) {
+      for (const [art, box] of [[pickerFaceArt(def), boxes.part], [pickerSleeperArt(def, true), boxes.sleeper]] as const) {
+        const { w, h } = displaySize(art);
+        const fit = fitInBox(w, h, box);
+        expect(fit.w).toBeLessThanOrEqual(box.w + 0.01);
+        expect(fit.h).toBeLessThanOrEqual(box.h + 0.01);
+        expect(fit.w / fit.h).toBeCloseTo(w / h, 4);
+      }
+    }
+  });
+});
+
+describe('Workshop level picker: replay never moves the resume level (AC-27)', () => {
+  it('[AC-27] a win of any earlier level (a card picked from the picker, fromHub) leaves the resume point where it was; the resume level\'s own win still advances', () => {
+    const at8 = repairProgress({ workshopLevel: 8 });
+    for (const level of [1, 3, 7]) expect(advanceAfterWin(at8, level), 'L' + String(level)).toBe(at8);
+    expect(advanceAfterWin(at8, 8).workshopLevel).toBe(9);
+    // Every card of the picker (1..resume) is a level scene the hub can open.
+    for (const level of workshopPickerLevels(at8)) expect(workshopSceneFor(level)).toBe('WorkshopL' + String(level) + 'Scene');
+    // Finished: a replay of any of the 30 levels changes nothing either.
+    const done = repairProgress({ workshopLevel: 31 });
+    for (const level of availableWorkshopLevels()) expect(advanceAfterWin(done, level)).toBe(done);
   });
 });
