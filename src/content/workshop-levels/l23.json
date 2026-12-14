@@ -151,7 +151,7 @@
         "kind": "ramp",
         "id": "ramp-A",
         "params": {
-          "x": 150,
+          "x": 155,
           "y": 290
         },
         "socket": "A"
@@ -223,7 +223,7 @@
         "id": "A",
         "type": "ramp",
         "at": {
-          "x": 150,
+          "x": 155,
           "y": 290
         },
         "accepts": [
@@ -305,7 +305,7 @@
         "part": "ramp",
         "variant": "down-right",
         "at": {
-          "x": 150,
+          "x": 155,
           "y": 290
         }
       },
