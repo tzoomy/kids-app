@@ -44,7 +44,7 @@ You are the lead developer for logic, wiring, and test handles and hooks: implem
 - Repo is public: no secrets, no real names of the children, no usage data.
 - Stop after 2 failures of the same step and report. On a usage limit (HTTP 429), stop and report the reset time.
 - Context: stay under 300k tokens. At about 250k, run the `session-handoff` skill, print `HANDOFF WRITTEN` and end. Never resume a session past 300k. A headless run ends after the handoff and is relaunched with a `/resume` prompt.
-- Always pass `--model` and `--effort high`, choosing the model per [`docs/model-effort-claude.md`](docs/model-effort-claude.md). Exploration goes to the pinned Explore subagent (haiku).
+- Always pass `--model` and `--effort` explicitly; choose model and effort (high vs medium) per [`docs/model-effort-claude.md`](docs/model-effort-claude.md). Exploration goes to the pinned Explore subagent (haiku).
 
 ## Gotchas (repeated review blockers)
 

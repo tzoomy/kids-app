@@ -1,8 +1,8 @@
 # Claude Code model and effort ruleset (Claude side)
 
-Status: APPROVED by Maor 2026-12-07 21:30 (high effort everywhere)
+Status: APPROVED by Maor 2026-12-14. This ruleset replaces the 2026-12-07 "all high" rule (history: that rule was approved by Maor 2026-12-07 21:30). The summary table below is the current rule; the numbered Rules and research further down are the 2026-12-07 evidence and are superseded wherever they say "always high".
 
-Revised 7 Dec 2026 (Asia/Jerusalem): per Maor's preference (relayed via שצי), every rule now uses effort `high`. `medium` and `low` are not used as defaults, and `xhigh` / `max` stay out of the defaults as before. Model choices are unchanged from the previous draft.
+Superseded 2026-12-07 revision (Asia/Jerusalem, history only): per Maor's preference (relayed via שצי), every rule used effort `high`. Replaced on 2026-12-14 by the summary table below, which allows `medium` for work that a later step checks. `xhigh` / `max` stay out of the defaults.
 
 Date researched: 7 December 2026 (Asia/Jerusalem).  
 Scope: Claude Code on this box (`/home/box/.local/bin/claude`, version **2.1.337**), run headless as `claude -p --model X --effort Y`, plus Task subagents, for the kids-app (Vite + TypeScript + Phaser).  
@@ -16,17 +16,20 @@ Rules used while writing: every URL below was fetched or the local CLI was inspe
 
 Recommended aliases are the ones `claude --model` accepts. On the Anthropic API they currently resolve to **Opus 5.5**, **Sonnet 5.5**, and **Haiku 5.5** ([Claude Code model configuration](https://code.claude.com/docs/en/model-config), fetched 7 Dec 2026).
 
-| Task type | Model | Effort | One-line why |
-| --- | --- | --- | --- |
-| 1. Implementation / feature code | `sonnet` | `high` | Official fit for clearly scoped day-to-day coding; half the Opus list price; raise the *model* (to `opus`) if `high` still fails. |
-| 2. Workshop engine code (physics / part logic) | `opus` | `high` | Official: Opus stays stronger on complex, open-ended judgment; `high` is the official level for work where verification and edge cases matter. |
-| 3. Level JSON authoring (data only) | `sonnet` | `high` | Constrained data work on an existing schema; Sonnet rather than Opus. Effort is `high` per Maor's preference. |
-| 4. Debugging and root cause | `opus` | `high` | Official “high” use case is fixing a bug in an existing codebase where verification matters. |
-| 5. Planning | `opus` | `high` | Official plan/execute split puts planning on Opus; effort is `high` per Maor's preference. |
-| 6. Task-subagent exploration (code search and reading) | `haiku` | `high` | Official Haiku role is subagents / lookups; pin a custom `Explore` with `model: haiku` and `effort: high`. Built-in Explore inherits the parent model, with a Fable/connection exception — not always Opus. |
-| 7. Handoff-note writing | `sonnet` | `high` | A reviewed write-up of work already done; Sonnet kept for factual precision, effort `high` per Maor's preference. |
+**Current rule (Maor, approved 2026-12-14).** Principle: use effort `high` only when a mistake is costly and will not be caught right away; use `medium` when a later step (tests, review, the team lead) checks the result. Context: on 2026-12-13 the Claude quota ran out in about 45 minutes of pure Opus-high work on the engine lane.
 
-Do **not** use `fable` on Claude Pro: Fable is listed as “usage credits” on Pro, not included usage ([claude.com/pricing](https://claude.com/pricing)). Do **not** default to `--effort xhigh`, `--effort max`, or `--effort ultracode`. Do **not** use `medium` or `low` in any rule (Maor's preference, 7 Dec 2026).
+| Task type | Model | Effort | Notes |
+| --- | --- | --- | --- |
+| Planning shared code (Workshop engine, audio manager) | `opus` | `high` | A planning mistake is costly and is not caught right away. |
+| Bugs whose root cause is still unknown after the first attempt | `opus` | `high` | |
+| Research, fact-checking plans against code, planning normal features | `opus` | `medium` | Reviewed afterwards. |
+| Bugs with a clear repro | `opus` | `medium` | Tests check the fix. |
+| ALL code writing, including Workshop engine code once Opus has planned it | `sonnet` | `high` | Replaces the 2026-12-07 row "Workshop engine code = opus high". |
+| Level data and handoff notes | `sonnet` | `high` | |
+| Exploration subagent (code search and reading) | `haiku` | `high` | Unchanged; pinned `Explore` with `model: haiku`, `effort: high`. |
+| Escalation | | | If `medium` fails once, move to `high`. If Sonnet fails twice, move to Opus. |
+
+Do **not** use `fable` on Claude Pro: Fable is listed as “usage credits” on Pro, not included usage ([claude.com/pricing](https://claude.com/pricing)). Do **not** default to `--effort xhigh`, `--effort max`, or `--effort ultracode`. Do **not** use `low` in any rule. `medium` is allowed only where the table above says so.
 
 ---
 
@@ -150,7 +153,7 @@ Do not rely on account default (Pro `default` is Opus 5.5) or a saved `/effort`.
 
 Sources: local `claude --help`; [model configuration](https://code.claude.com/docs/en/model-config); [CLI reference](https://code.claude.com/docs/en/cli-reference).
 
-### Rule 1 — Effort is `high` for every task (Maor's preference)
+### Rule 1 — Effort is `high` for every task (SUPERSEDED 2026-12-07 rule; see the summary table)
 
 Every lane and subagent runs at `--effort high`. Do not use `medium` or `low`, and do not use `xhigh`, `max`, or `ultracode` as a default. If a `high` run stops early, skips files or tests, or lacks capability, change the *model* (for example Sonnet → Opus), not the effort level, unless Maor approves going above `high`. The same level name is not the same amount of work on another model.
 
@@ -174,7 +177,7 @@ The Terminal-Bench 4.0 headline (Sonnet 70.6% vs Opus 66.4%) supports Sonnet for
 
 Sources: [Sonnet 5.5 launch](https://www.anthropic.com/claude-sonnet-5-5); [model configuration](https://code.claude.com/docs/en/model-config); [choosing a model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model); SWE-bench Pro and Terminal-Bench 4.0 tables above; CursorBench 4.0 / 4.1 figures in the benchmark section.
 
-### Rule 4 — Workshop engine code: `opus` + `high`
+### Rule 4 — Workshop engine code: `opus` + `high` (SUPERSEDED: Opus plans at high, Sonnet high writes the code; see the summary table)
 
 Workshop physics and new part logic (dominoes, seesaw, lever, fan, gear/chain/hamster wheel, candle) are open-ended, easy to get subtly wrong, and costly to redo. Official Sonnet launch text still gives this class of work to Opus. SWE-bench Pro (long-horizon, multi-file diffs) is the closest official coding gap we have: 89.9 vs 81.3 at max. CursorBench 4.0 (Opus 5.5 system card, 22 Sep 2026) has Opus 5.5 at 52.5% medium / 56.0% high / 57.8% max; CursorBench 4.1 (live board, 18 Nov 2026 changelog) has 50.0% medium / 54.5% high / 56.7% Extra High / 58.1% max. On both boards most of the remaining gain is present by `high`, which supports running engine work at `high`.
 
