@@ -18,5 +18,17 @@
     "kind": "webp",
     "w": 1280,
     "h": 800
+  },
+  "ws-picker-card": {
+    "path": "art/mystery-egg/ws-picker-card.webp",
+    "kind": "webp",
+    "w": 256,
+    "h": 320
+  },
+  "ws-picker-card-next": {
+    "path": "art/mystery-egg/ws-picker-card-next.webp",
+    "kind": "webp",
+    "w": 256,
+    "h": 320
   }
 }
