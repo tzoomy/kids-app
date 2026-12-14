@@ -436,10 +436,11 @@
   "vo": {
     "intro": [],
     "help": [
-      "l1-help",
-      "help-slot"
+      "l25-help",
+      "l25-help-2",
+      "l25-help-3"
     ],
-    "ear": "hint-goal",
+    "ear": "l25-help-3",
     "win": [
       "win-bravo"
     ],

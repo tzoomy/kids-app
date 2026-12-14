@@ -605,10 +605,64 @@
     "transcript": "Ohé ! Qui sonne la cloche ?",
     "lang": "fr"
   },
+  "vo-fr-ws-l14-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l14-hint.ogg",
+    "kind": "vo",
+    "transcript": "Le ressort doit lancer la balle !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l14-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l14-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Tourne le ressort avec la poignée !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l14-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l14-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe, le ressort, puis la planche !",
+    "lang": "fr"
+  },
   "vo-fr-ws-l15-capitaine": {
     "path": "audio/mystery-egg/vo-fr-ws-l15-capitaine.ogg",
     "kind": "vo",
     "transcript": "Capitaine à bord !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l15-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l15-hint.ogg",
+    "kind": "vo",
+    "transcript": "La balle doit tomber sur la bascule !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l15-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l15-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Retourne la rampe vers la bascule !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l15-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l15-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Touche la rampe pour la retourner !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l16-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l16-hint.ogg",
+    "kind": "vo",
+    "transcript": "La balle doit pousser les dominos !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l16-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l16-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Penche la planche vers les dominos !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l16-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l16-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe, puis la planche !",
     "lang": "fr"
   },
   "vo-fr-ws-l16-lettre": {
@@ -629,16 +683,274 @@
     "transcript": "Coucou !",
     "lang": "fr"
   },
+  "vo-fr-ws-l17-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l17-hint.ogg",
+    "kind": "vo",
+    "transcript": "La balle doit pousser le gros livre !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l17-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l17-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Penche la planche vers le livre !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l17-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l17-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe, puis la planche, et tourne-la avec la poignée !",
+    "lang": "fr"
+  },
   "vo-fr-ws-l18-chut": {
     "path": "audio/mystery-egg/vo-fr-ws-l18-chut.ogg",
     "kind": "vo",
     "transcript": "Chut… bonjour, mon petit.",
     "lang": "fr"
   },
+  "vo-fr-ws-l18-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l18-hint.ogg",
+    "kind": "vo",
+    "transcript": "Le gros livre doit tomber sur la bascule !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l18-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l18-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Fais un chemin de planches vers le livre !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l18-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l18-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe et les deux planches !",
+    "lang": "fr"
+  },
   "vo-fr-ws-l19-ding": {
     "path": "audio/mystery-egg/vo-fr-ws-l19-ding.ogg",
     "kind": "vo",
     "transcript": "Ding ! … Encore un peu…",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l19-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l19-hint.ogg",
+    "kind": "vo",
+    "transcript": "Le ballon doit monter à la cloche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l19-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l19-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Penche la planche du haut !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l19-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l19-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe, une planche en bas et une en haut !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l20-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l20-hint.ogg",
+    "kind": "vo",
+    "transcript": "Passe par le ressort et les dominos !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l20-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l20-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Pose le ressort et les planches !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l20-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l20-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe, puis le ressort entre les deux planches !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l21-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l21-hint.ogg",
+    "kind": "vo",
+    "transcript": "La balle doit pousser le pendule !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l21-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l21-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Penche la planche vers le pendule !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l21-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l21-hint3.ogg",
+    "kind": "vo",
+    "transcript": "La rampe d'abord, puis la planche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l22-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l22-hint.ogg",
+    "kind": "vo",
+    "transcript": "La balle doit tomber sur la catapulte !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l22-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l22-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Penche la planche vers la catapulte !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l22-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l22-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe avant la planche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l23-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l23-hint.ogg",
+    "kind": "vo",
+    "transcript": "Le pendule doit pousser la grosse boule !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l23-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l23-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Penche la planche vers le pendule !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l23-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l23-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Commence par la rampe, puis la planche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l24-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l24-hint.ogg",
+    "kind": "vo",
+    "transcript": "Les dominos doivent pousser la grosse boule !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l24-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l24-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Penche les deux planches !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l24-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l24-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe, une planche avant les dominos et une après !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l25-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l25-hint.ogg",
+    "kind": "vo",
+    "transcript": "La balle doit rebondir jusqu'au levier !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l25-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l25-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Pose les ressorts et la planche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l25-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l25-hint3.ogg",
+    "kind": "vo",
+    "transcript": "La planche va entre les deux ressorts !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l26-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l26-hint.ogg",
+    "kind": "vo",
+    "transcript": "Le pendule doit pousser le livre !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l26-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l26-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Pose le ressort, penche les planches !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l26-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l26-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe, une planche, le ressort et l'autre planche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l27-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l27-hint.ogg",
+    "kind": "vo",
+    "transcript": "La balle doit tomber dans le seau !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l27-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l27-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Penche la planche vers le seau !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l27-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l27-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe et la planche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l28-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l28-hint.ogg",
+    "kind": "vo",
+    "transcript": "Le plateau doit faire rouler la boule !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l28-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l28-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Une planche vers le seau, une vers la cloche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l28-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l28-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Commence par la rampe et une planche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l29-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l29-hint.ogg",
+    "kind": "vo",
+    "transcript": "La cheville fait basculer le plateau !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l29-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l29-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Une planche vers le seau, une vers la cloche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l29-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l29-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe et les planches !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l30-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l30-hint.ogg",
+    "kind": "vo",
+    "transcript": "La grosse boule doit tomber sur le levier !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l30-hint2": {
+    "path": "audio/mystery-egg/vo-fr-ws-l30-hint2.ogg",
+    "kind": "vo",
+    "transcript": "Penche le ressort et la planche !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-l30-hint3": {
+    "path": "audio/mystery-egg/vo-fr-ws-l30-hint3.ogg",
+    "kind": "vo",
+    "transcript": "Pose la rampe vers le levier !",
+    "lang": "fr"
+  },
+  "vo-fr-ws-rotate-handle": {
+    "path": "audio/mystery-egg/vo-fr-ws-rotate-handle.ogg",
+    "kind": "vo",
+    "transcript": "Tourne la poignée pour faire tourner la pièce !",
     "lang": "fr"
   },
   "vo-he-fail-almost": {

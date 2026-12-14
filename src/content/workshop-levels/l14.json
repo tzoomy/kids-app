@@ -353,10 +353,11 @@
   "vo": {
     "intro": [],
     "help": [
-      "l1-help",
-      "help-slot"
+      "l14-help",
+      "l14-help-2",
+      "l14-help-3"
     ],
-    "ear": "hint-goal",
+    "ear": "l14-help-3",
     "win": [
       "win-bravo"
     ],
