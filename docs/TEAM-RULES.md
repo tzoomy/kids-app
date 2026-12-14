@@ -53,15 +53,18 @@ Standing rules only, as of 2026-12-12.
 - At about 250k, write the one `HANDOFF.md` with the `session-handoff` skill, then `/clear` and `/resume`.
 - One `HANDOFF.md` per lane: always overwritten, current state only, never committed. Location per tool: Claude keeps it at the worktree root (`HANDOFF.md`); Gemini keeps it at `/workspace/gemini-expert/handoffs/<lane>/HANDOFF.md`.
 
-## Models and effort (2026-12-07)
+## Models and effort
 
-- All efforts are HIGH. No low; no medium except the narrow Gemini exception below.
+- Gemini: all efforts are HIGH. No low; no medium except the narrow Gemini exception below.
 - Narrow Gemini exception (Maor, 2026-12-12): `gemini-4-hydrogen-medium --effort medium` is allowed only for `agy-handoff` and `/ci-triage` to save quota. All other tasks stay at `high`; `xhigh` only when `high` fails. See [Gemini](model-effort-gemini.md).
-- Rulesets, both approved by Maor on 2026-12-07: [Claude](model-effort-claude.md), [Gemini](model-effort-gemini.md).
-- Claude summary:
-  - `sonnet`: implementation, level JSON, handoff.
-  - `opus`: engine, debugging, planning.
-  - `haiku`: the pinned Explore subagent.
+- Rulesets: [Claude](model-effort-claude.md) approved by Maor on 2026-12-14 (replaces the 2026-12-07 Claude rule); [Gemini](model-effort-gemini.md) approved by Maor on 2026-12-07.
+- Claude summary (2026-12-14; details in [model-effort-claude.md](model-effort-claude.md)):
+  - Principle: effort `high` only when a mistake is costly and will not be caught right away; `medium` when a later step (tests, review, the team lead) checks the result.
+  - `opus` high: planning shared code (Workshop engine, audio manager); bugs whose root cause is still unknown after the first attempt.
+  - `opus` medium: research, fact-checking plans against code, planning normal features, bugs with a clear repro.
+  - `sonnet` high: all code writing (including Workshop engine code once Opus has planned it), level data, handoff notes.
+  - `haiku` high: the pinned Explore subagent.
+  - Escalation: if `medium` fails once, move to `high`; if Sonnet fails twice, move to Opus.
 
 ## Routing (2026-12-07)
 

@@ -533,6 +533,12 @@
     "transcript": "Mets la planche debout là où ça brille !",
     "lang": "fr"
   },
+  "vo-fr-ws-l10-hint": {
+    "path": "audio/mystery-egg/vo-fr-ws-l10-hint.ogg",
+    "kind": "vo",
+    "transcript": "Le colis doit tomber dans le panier !",
+    "lang": "fr"
+  },
   "vo-fr-ws-l05-cinq": {
     "path": "audio/mystery-egg/vo-fr-ws-l05-cinq.ogg",
     "kind": "vo",
@@ -638,7 +644,7 @@
   "vo-fr-ws-l15-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l15-hint3.ogg",
     "kind": "vo",
-    "transcript": "Touche la rampe pour la retourner !",
+    "transcript": "Pose la rampe vers la bascule !",
     "lang": "fr"
   },
   "vo-fr-ws-l16-hint": {
@@ -740,7 +746,7 @@
   "vo-fr-ws-l19-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l19-hint3.ogg",
     "kind": "vo",
-    "transcript": "Une planche en bas, une en haut !",
+    "transcript": "Pose la rampe, une planche en bas et une en haut !",
     "lang": "fr"
   },
   "vo-fr-ws-l20-hint": {
@@ -752,13 +758,13 @@
   "vo-fr-ws-l20-hint2": {
     "path": "audio/mystery-egg/vo-fr-ws-l20-hint2.ogg",
     "kind": "vo",
-    "transcript": "Pose le ressort, penche les planches !",
+    "transcript": "Pose le ressort et les planches !",
     "lang": "fr"
   },
   "vo-fr-ws-l20-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l20-hint3.ogg",
     "kind": "vo",
-    "transcript": "Le ressort va après la première planche !",
+    "transcript": "Pose la rampe, puis le ressort entre les deux planches !",
     "lang": "fr"
   },
   "vo-fr-ws-l21-hint": {
@@ -830,7 +836,7 @@
   "vo-fr-ws-l24-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l24-hint3.ogg",
     "kind": "vo",
-    "transcript": "Une planche avant les dominos, une après !",
+    "transcript": "Pose la rampe, une planche avant les dominos et une après !",
     "lang": "fr"
   },
   "vo-fr-ws-l25-hint": {
@@ -842,7 +848,7 @@
   "vo-fr-ws-l25-hint2": {
     "path": "audio/mystery-egg/vo-fr-ws-l25-hint2.ogg",
     "kind": "vo",
-    "transcript": "Pose les ressorts, penche la planche !",
+    "transcript": "Pose les ressorts et la planche !",
     "lang": "fr"
   },
   "vo-fr-ws-l25-hint3": {
@@ -866,7 +872,7 @@
   "vo-fr-ws-l26-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l26-hint3.ogg",
     "kind": "vo",
-    "transcript": "Le ressort va avant le pendule !",
+    "transcript": "Pose la rampe, une planche, le ressort et l'autre planche !",
     "lang": "fr"
   },
   "vo-fr-ws-l27-hint": {
@@ -938,7 +944,7 @@
   "vo-fr-ws-l30-hint3": {
     "path": "audio/mystery-egg/vo-fr-ws-l30-hint3.ogg",
     "kind": "vo",
-    "transcript": "Retourne la deuxième rampe vers le levier !",
+    "transcript": "Pose la rampe vers le levier !",
     "lang": "fr"
   },
   "vo-fr-ws-rotate-handle": {

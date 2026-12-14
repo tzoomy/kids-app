@@ -172,7 +172,7 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "R1",
@@ -219,6 +219,54 @@
         },
         "accepts": [
           "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "ramp-free-a",
+        "type": "free",
+        "at": {
+          "x": 200,
+          "y": 220
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "ramp-free-b",
+        "type": "free",
+        "at": {
+          "x": 200,
+          "y": 220
+        },
+        "accepts": [
+          "ramp"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "spring-free-a",
+        "type": "free",
+        "at": {
+          "x": 430,
+          "y": 645
+        },
+        "accepts": [
+          "spring"
+        ],
+        "snapRadius": 90
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
+        "at": {
+          "x": 690,
+          "y": 435
+        },
+        "accepts": [
+          "plank"
         ],
         "snapRadius": 90
       }

@@ -104,6 +104,7 @@ export const VO_LINES: readonly VoLine[] = [
   { key: 'l3-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l03-hint') },
   { key: 'l3-help-2', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l03-hint2') },
   { key: 'l4-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l04-hint') },
+  { key: 'l10-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l10-hint') },
   { key: 'l4-help-2', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l04-hint2') },
   // Workshop L14-L30 dedicated help rungs (French only for now): help[0], help[1], help[2]. A later HE/EN voice adds a slot under the same key.
   { key: 'l14-help', character: 'bip', role: 'hint', lang: 'fr', ...fr('vo-fr-ws-l14-hint') },

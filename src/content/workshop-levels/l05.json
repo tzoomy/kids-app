@@ -4,7 +4,7 @@
     "fr": "Le petit pont"
   },
   "markerBand": "early",
-  "theme": "bruno",
+  "theme": "moustache",
   "world": {
     "width": 1280,
     "height": 800
@@ -127,11 +127,23 @@
     }
   ],
   "placement": {
-    "mode": "sockets",
+    "mode": "free",
     "sockets": [
       {
         "id": "P1",
         "type": "plank",
+        "at": {
+          "x": 620,
+          "y": 432
+        },
+        "accepts": [
+          "plank"
+        ],
+        "snapRadius": 120
+      },
+      {
+        "id": "plank-free-a",
+        "type": "free",
         "at": {
           "x": 620,
           "y": 432
@@ -188,24 +200,24 @@
   },
   "art": {
     "bg": [
-      "bg-bruno-sky",
-      "bg-bruno-back",
-      "bg-bruno-mid"
+      "bg-moustache-sky",
+      "bg-moustache-back",
+      "bg-moustache-mid"
     ],
     "extras": [
-      "char-bruno-asleep",
-      "char-bruno-stir",
-      "char-bruno-awake",
+      "char-moustache-asleep",
+      "char-moustache-stir",
+      "char-moustache-awake",
       "prop-plank"
     ]
   },
   "decor": {
     "scene": {
       "sleeper": {
-        "who": "bruno",
-        "x": 980,
-        "y": 655,
-        "scale": 0.4
+        "who": "moustache",
+        "x": 150,
+        "y": 640,
+        "scale": 0.5
       },
       "tray": [
         {

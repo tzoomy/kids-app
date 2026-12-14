@@ -67,8 +67,10 @@ export const trayItem = z.object({
    * Free rotation (default off): the child turns the placed part with the rotate handle through `snapAngles` (degrees, clockwise, the
    * absolute body / view angle; the FIRST entry is the arrival angle, so author the designed angle first). One entry = a fixed angle,
    * no handle. Free mode only (sockets mode never writes an angle). Absent = the part's own params, exactly as before.
+   * `free: true` (default off, AC-32): the handle turns the part freely (drag in 1 degree steps, a tap = +15 degrees clockwise), also
+   * with one entry (`[0]` = arrives unturned); `snapAngles[0]` stays the arrival / designed angle.
    */
-  rotation: z.object({ snapAngles: z.array(z.number().finite()).min(1) }).optional(),
+  rotation: z.object({ snapAngles: z.array(z.number().finite()).min(1), free: z.boolean().optional() }).optional(),
 });
 
 // socketId → part. `at` / `angle` (degrees, clockwise) are a free pose: ramp (angle about the art), plank and spring (absolute angle) read them;
@@ -122,7 +124,8 @@ export const levelDef = z.object({
   failReasons: z.array(failRule).min(1), // first match wins; last rule should be unconditional
   // 'sockets': a drop snaps to a socket (resolveSocketDrop). 'free': a drop rests where it is legal (resolveFreeDropForDef); declare one
   // type 'free' socket per tray part copy, the Placement stays keyed by socket id (AC-18; the world build at a free point is the first free pack's job).
-  placement: z.object({ mode: z.enum(['sockets', 'free']), sockets: z.array(socketDef) }),
+  // `magnet` (free mode only, default absent = on; AC-32): false = no slot snap whatever the parent switch; the typed sockets stay hint slots.
+  placement: z.object({ mode: z.enum(['sockets', 'free']), sockets: z.array(socketDef), magnet: z.boolean().optional() }),
   tray: z.array(trayItem),
   solutions: z.array(placementSchema).min(1), // official 50/50 rows; also drive next-needed
   wrongRows: z.array(z.object({ name: z.string(), placement: placementSchema })).default([]),
@@ -185,6 +188,7 @@ export function parseLevelDef(input: unknown, deps: LevelDefDeps): LevelDef {
   for (const item of def.tray) {
     if (item.rotation && def.placement.mode !== 'free') throw new Error(`${tag}: tray part "${item.part}" has rotation but placement.mode is not "free"`);
   }
+  if (def.placement.magnet !== undefined && def.placement.mode !== 'free') throw new Error(`${tag}: placement.magnet is set but placement.mode is not "free"`);
 
   if (def.start.buildBefore !== undefined) {
     const named = def.build.some((entry) => 'part' in entry && entry.part.id === def.start.buildBefore);

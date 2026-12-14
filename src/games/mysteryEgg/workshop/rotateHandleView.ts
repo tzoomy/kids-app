@@ -130,6 +130,11 @@ export class RotateHandleView {
     this.container.destroy();
   }
 
+  /** A press the scene routed here (bug (c) guard: it landed on the part under the handle's hit square); handled as the zone's own press. */
+  pressFrom(pointer: Phaser.Input.Pointer): void {
+    this.onDown(pointer);
+  }
+
   private onDown(pointer: Phaser.Input.Pointer): void {
     if (!this.container.visible || this.down) return;
     const p = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);

@@ -194,4 +194,39 @@ describe('workshop engine scene', () => {
     const hook = readFileSync('src/games/mysteryEgg/workshop/WorkshopLevelScene.ts', 'utf8');
     expect(hook).toMatch(/const showMarkers = this\.socketMarkersVisible\(\)/);
   });
+  it('[AC-36] [AC-37] [AC-33] scene wiring: a far drop keeps its drop pose, the guide sits at the solution pose, a flip negates a turned angle, the handle intro speaks once per visit', () => {
+    // AC-36: place() tries the far-drop pose first (free mode, type 'free' socket, no rotation), else the level's board pose.
+    const place = methodBody(source, 'place');
+    expect(place).toMatch(/this\.farDropPose\(part, socketId, \{ x, y \}\) \?\? this\.boardPose\(part\.def, socketId, \{ x, y \}\)/);
+    const farAt = source.indexOf('private farDropPose(');
+    const far = source.slice(farAt, source.indexOf('\n  }\n', farAt));
+    expect(far).toMatch(/this\.def\.placement\.mode !== 'free' \|\| socket\?\.type !== 'free' \|\| this\.arrivalSnapAngles\(part\)\) return null/);
+    expect(far).toMatch(/return \{ x: at\.x, y: at\.y, angle: decor\.angle \}/);
+    expect(far).toMatch(/this\.fixedAngle\.set\(part\.def\.id, decor\.angle\)/);
+    // The far drop's decor angle is written into the Placement and cleared when the part is lifted.
+    expect(methodBody(source, 'placedAngle')).toMatch(/this\.fixedAngle\.get\(part\.def\.id\)/);
+    expect(methodBody(source, 'release')).toMatch(/this\.fixedAngle\.delete\(part\.def\.id\)/);
+    // AC-37: the ghost reads the solution pose.
+    expect(methodBody(source, 'setGhost')).toMatch(/this\.guidePose\(def, socket, solutionPose\(this\.def, socket\.id\)\)/);
+    expect(methodBody(source, 'guideMarker')).toMatch(/this\.def\.placement\.magnet !== false\) return null/);
+    // AC-33: a flip negates a turned angle and checks the mirrored body in free mode before it flips.
+    const flip = methodBody(source, 'flipPlaced');
+    expect(flip).toMatch(/normaliseAngle\(-angle\)/);
+    expect(flip.indexOf('legalAt(')).toBeGreaterThan(-1);
+    expect(flip.indexOf('legalAt(')).toBeLessThan(flip.indexOf('part.flipped = next.flipped'));
+    // AC-33: a tap on a free handle turns FREE_TAP_STEP clockwise (never nextAngle), legality kept.
+    expect(methodBody(source, 'stepRotation')).toMatch(/this\.rotatesFreely\(part\) \? freeStepAngle\(current\) : nextAngle\(angles, current\)/);
+    // The rotate-handle instruction: once per level visit (reset in create), non-throwing lookup, queued behind the current clip.
+    expect(methodBody(source, 'create')).toMatch(/this\.rotateHinted = false/);
+    expect(methodBody(source, 'syncRotateHandle')).toMatch(/if \(!wasShown && !this\.rotateHinted\)/);
+    expect(methodBody(source, 'speakRotateHandleIntro')).toMatch(/lineIdOf\(ROTATE_HANDLE_INTRO_KEY\)/);
+    expect(methodBody(source, 'speakRotateHandleIntro')).not.toMatch(/ownLineOf/);
+    // Bug (c) guard: a press in a shown handle's hit square is forwarded to the handle before any part drag starts (rotate, then flip).
+    const down = methodBody(source, 'onPartDown');
+    expect(down.indexOf('this.handleAt(p)')).toBeGreaterThan(-1);
+    expect(down.indexOf('this.handleAt(p)')).toBeLessThan(down.indexOf('this.dragging ='));
+    expect(down).toMatch(/if \(handle\) return handle\.pressFrom\(pointer\)/);
+    const at = methodBody(source, 'handleAt');
+    expect(at.indexOf('this.rotateLayout')).toBeLessThan(at.indexOf('this.flipLayout'));
+  });
 });
