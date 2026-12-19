@@ -140,6 +140,27 @@ describe('mystery-egg success Continue timing', () => {
     expect(show).not.toHaveBeenCalled();
   });
 
+  it('[AC-26] the Workshop finale passes voices AND the gift landing: Continue waits for the later of the two, then shows 250 ms after it', async () => {
+    const voice = deferred();
+    const gift = deferred();
+    const show = start(Promise.all([voice.promise, gift.promise]));
+    voice.resolve(true); // the short Bravo ends first
+    await vi.advanceTimersByTimeAsync(CONTINUE_MIN_DELAY_MS + 600);
+    expect(show).not.toHaveBeenCalled(); // the gift is still in the air
+    gift.resolve(true); // landed (or cancelled / capped: any settle counts)
+    await vi.advanceTimersByTimeAsync(CONTINUE_AFTER_VO_MS - 1);
+    expect(show).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
+  it('[AC-26] a gift whose landing never settles cannot trap the child: the 8 s cap still shows Continue once', async () => {
+    const gift = deferred();
+    const show = start(Promise.all([Promise.resolve(true), gift.promise]));
+    await vi.advanceTimersByTimeAsync(SUCCESS_VO_CAP_MS + 1);
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
   it('[AC-27] cancelling before the line ends: a late end schedules nothing', async () => {
     const v = deferred();
     const show = vi.fn();

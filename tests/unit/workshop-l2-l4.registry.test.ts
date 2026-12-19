@@ -2,7 +2,7 @@
 // src/content/workshop-levels is registered and validated, every level is routable, and the per-profile progression walks
 // the levels in order, then past the last one (finished: the hub shows the end screen) until the next level config lands.
 // The level list comes from the registry, never from a literal here: adding a level is only a new lNN.json.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LAUNCH_STOP_SCENES } from '../../src/game/launchScenes';
 import { PREVIEW_LEVELS, WORKSHOP_LEVEL_SCENES, parsePreviewRoute } from '../../src/game/previewRoute';
@@ -17,7 +17,12 @@ import { bodyShapeFor, entryPoseFor, freeLegalityContext, freeSocketTargets, res
 import type { Placed } from '../../src/games/mysteryEgg/workshop/freePlacement/geometry';
 import { arrivalAngle } from '../../src/games/mysteryEgg/workshop/freePlacement/rotation';
 import { magnetRadiusBoard } from '../../src/games/mysteryEgg/workshop/freePlacement/scale';
-import { sleeperKeepOuts } from '../../src/games/mysteryEgg/workshop/levelScene';
+import { levelSceneConfig, sleeperKeepOuts } from '../../src/games/mysteryEgg/workshop/levelScene';
+import { allAssetsManifest } from '../../src/games/mysteryEgg/assets';
+import { CONTINUE_AFTER_VO_MS, CONTINUE_MIN_DELAY_MS, SUCCESS_VO_CAP_MS } from '../../src/games/mysteryEgg/successTiming';
+import { VOICE_RATE_BY_SPEED } from '../../src/games/mysteryEgg/speech';
+import { VO_REGISTRY } from '../../src/games/mysteryEgg/workshop/voice/voRegistry';
+import { FINALE_GAP_MS, GIFT_CAP_MS, GIFT_DELAY_MS, GIFT_FLIGHT_MS, GIFT_LAND_MS, GIFT_LANDING_DEFAULT, continueAfterWinMs, giftLandingOf } from '../../src/games/mysteryEgg/workshop/finaleTiming';
 import { PACK_KEEP_OUTS } from '../../src/games/mysteryEgg/workshop/packLayout';
 
 const LAST = LEVEL_NUMBERS.length;
@@ -355,5 +360,102 @@ describe('workshop hint slots: the own-slot snap guard (#259, AC-39)', () => {
   });
   it('[AC-39] L14-L30 are magnet:false (no hint slot snaps, so no placement there ever takes the skip)', () => {
     for (const n of LEVEL_NUMBERS.filter((x) => x >= 14)) expect(LEVELS[n]!.placement.magnet === false || LEVELS[n]!.placement.mode === 'sockets', `L${n}`).toBe(true);
+  });
+});
+
+/** The real length of a shipped Opus file in seconds: the last Ogg page's granule position (48 kHz) minus the pre-skip. */
+function oggSeconds(path: string): number {
+  const ogg = readFileSync(path);
+  const granule = Number(ogg.readBigUInt64LE(ogg.lastIndexOf('OggS') + 6));
+  const preSkip = ogg.readUInt16LE(ogg.indexOf('OpusHead') + 10);
+  return (granule - preSkip) / 48000;
+}
+/** The shipped own-language clips of a level's win lines, as the finale plays them (VoRegistry key -> manifest id -> file). */
+function winClipSeconds(n: number): number[] {
+  const manifest = allAssetsManifest();
+  return LEVELS[n]!.vo.win.map((key) => {
+    const line = VO_REGISTRY.lines.get(key);
+    const slot = line?.slots[line.lang];
+    expect(slot && 'assetId' in slot, `L${n} win key ${key}`).toBe(true);
+    const id = (slot as { assetId: string }).assetId;
+    return oggSeconds(`public/${manifest[id]!.path}`);
+  });
+}
+const GIFT_LEVELS = [3, 6, 12, 18, 24, 30];
+
+describe('workshop group gifts (AC-16) and Continue waiting for the landing (AC-17)', () => {
+  it('[AC-16] exactly L3 (the whisk) and the last level of each group of six (L6, L12, L18, L24, L30) fly a gift: its art is in art.extras and in the merged manifest', () => {
+    const manifest = allAssetsManifest();
+    const withReward = LEVEL_NUMBERS.filter((n) => levelSceneConfig(LEVELS[n]!).reward !== undefined);
+    expect(withReward).toEqual(GIFT_LEVELS);
+    const arts = withReward.map((n) => levelSceneConfig(LEVELS[n]!).reward!.art);
+    expect(arts).toEqual(['prop-whisk', 'prop-chef-hat', 'prop-glasses', 'prop-boots', 'prop-telescope', 'prop-key']);
+    expect(new Set(arts).size, 'one distinct gift per level').toBe(arts.length);
+    withReward.forEach((n, i) => {
+      expect(LEVELS[n]!.art.extras, `L${n}`).toContain(arts[i]);
+      expect(manifest[arts[i]!], `L${n} ${arts[i]}`).toBeDefined();
+      expect(existsSync(`public/${manifest[arts[i]!]!.path}`), `L${n} file`).toBe(true);
+    });
+  });
+  it("[AC-16] the L6 chef toque is the existing art/characters/chef/hat.webp copied byte for byte, drawn at its 520:360 aspect, and lands on Bip's head above his face", () => {
+    const entry = allAssetsManifest()['prop-chef-hat']!;
+    expect(entry.path).toBe('art/mystery-egg/prop-chef-hat.webp');
+    expect(readFileSync(`public/${entry.path}`).equals(readFileSync('public/art/characters/chef/hat.webp'))).toBe(true);
+    expect(entry.w! / entry.h!).toBeCloseTo(520 / 360, 1);
+    // Bip is 77 x 99 board px (art 140 x 180 at 0.55) with the face screen from about 23 px above his centre: the toque's lower edge stays above that.
+    const land = giftLandingOf('prop-chef-hat');
+    const faceTop = -23;
+    expect(land.dy + (entry.h! * land.scale) / 2, 'the toque lower edge is above the face').toBeLessThanOrEqual(faceTop);
+    expect(Math.abs(land.dx) + (entry.w! * land.scale) / 2, 'the toque is no wider than the head').toBeLessThanOrEqual(34);
+    // Every other gift keeps the whisk's landing.
+    for (const art of ['prop-whisk', 'prop-glasses', 'prop-boots', 'prop-telescope', 'prop-key']) expect(giftLandingOf(art)).toEqual(GIFT_LANDING_DEFAULT);
+  });
+  it('[AC-17] the L6 finale (the only line is the short « Bravo ! »): real clip length and the real voice rate put Continue after the gift lands and within 2 s of the win, at every game speed', () => {
+    expect(LEVELS[6]!.vo.win).toEqual(['win-bravo']);
+    const clips = winClipSeconds(6);
+    expect(clips[0], 'vo-fr-win-bravo is about 0.77 s').toBeGreaterThan(0.7);
+    expect(clips[0]).toBeLessThan(0.9);
+    expect(GIFT_LAND_MS).toBe(GIFT_DELAY_MS + GIFT_FLIGHT_MS);
+    for (const [speed, rate] of Object.entries(VOICE_RATE_BY_SPEED)) {
+      const voicesEnd = (clips[0]! * 1000) / rate;
+      expect(voicesEnd, `${speed}: the voice alone ends before the gift lands (the bug this fixes)`).toBeLessThan(GIFT_LAND_MS);
+      const shows = continueAfterWinMs(clips, rate, GIFT_LAND_MS);
+      expect(shows, `${speed}: Continue waits for the landing`).toBeGreaterThanOrEqual(GIFT_LAND_MS + CONTINUE_AFTER_VO_MS);
+      expect(shows, `${speed}: Continue within 2 s of the win (pacing rule)`).toBeLessThanOrEqual(2000);
+    }
+    // Without a gift the old timing stands: the quick line shows Continue at the minimum delay.
+    expect(continueAfterWinMs(clips, VOICE_RATE_BY_SPEED.normal, null)).toBe(CONTINUE_MIN_DELAY_MS);
+  });
+  it('[AC-17] every group gift level (L6, L12, L18, L24, L30) plays only « Bravo ! » and shows Continue within 2 s; the cap is beyond the flight and below the 8 s voice cap', () => {
+    for (const n of GIFT_LEVELS.filter((x) => x !== 3)) {
+      expect(LEVELS[n]!.vo.win, `L${n}`).toEqual(['win-bravo']);
+      expect(continueAfterWinMs(winClipSeconds(n), VOICE_RATE_BY_SPEED.normal, GIFT_LAND_MS), `L${n}`).toBeLessThanOrEqual(2000);
+    }
+    expect(GIFT_CAP_MS).toBeGreaterThan(GIFT_LAND_MS);
+    expect(GIFT_CAP_MS + CONTINUE_AFTER_VO_MS).toBeLessThan(SUCCESS_VO_CAP_MS);
+  });
+  it('[AC-17] L3 is unchanged in practice: its two real win clips (« Debout ! » then « Bravo ! ») outlast the gift flight, so the whisk landing adds no wait', () => {
+    const clips = winClipSeconds(3);
+    expect(LEVELS[3]!.vo.win).toEqual(['l3-debout', 'win-bravo']);
+    for (const rate of Object.values(VOICE_RATE_BY_SPEED)) {
+      expect(continueAfterWinMs(clips, rate, GIFT_LAND_MS)).toBe(continueAfterWinMs(clips, rate, null));
+      expect(clips.reduce((sum, s, i) => sum + (i > 0 ? FINALE_GAP_MS : 0) + (s * 1000) / rate, 0)).toBeGreaterThan(GIFT_LAND_MS);
+    }
+  });
+  it('[AC-17] the scene guards: the landing promise is combined with the voices, reward only on a real landing, the stale flight is settled by restart / shutdown / the next flight, the cap and reduced motion snap the gift to Bip', () => {
+    const src = readFileSync('src/games/mysteryEgg/workshop/WorkshopLevelScene.ts', 'utf8');
+    expect(src).toMatch(/Promise\.all\(\[voicesDone, landed\]\)/);
+    expect(src).toMatch(/showContinueAfterVoice\(done,/);
+    // settleGift is called from resetLevelState, onShutdown and the start of flyReward (the idempotent resolver).
+    expect(src.match(/this\.settleGift\?\.\(\)/g)?.length).toBe(3);
+    // reward is set in exactly one place, inside `landed` (the tween's onComplete or a snap), guarded by alive and the run token.
+    expect(src.match(/this\.reward = true/g)?.length).toBe(1);
+    expect(src).toMatch(/if \(this\.alive && token === this\.runToken\) this\.reward = true;\s*settle\(\);/);
+    expect(src).toMatch(/onComplete: landed,/);
+    expect(src).toMatch(/isReducedMotion\(\) \|\| \(typeof document !== 'undefined' && document\.hidden\)/);
+    expect(src).toMatch(/cap = setTimeout\(snap, GIFT_CAP_MS\)/);
+    expect(src).toMatch(/clearTimeout\(cap\)/);
+    // No queued line is added to the finale for the gift.
+    expect(src).not.toMatch(/speakQueued/);
   });
 });
