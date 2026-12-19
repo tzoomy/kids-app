@@ -497,6 +497,12 @@
     "w": 80,
     "h": 80
   },
+  "prop-chef-hat": {
+    "path": "art/mystery-egg/prop-chef-hat.webp",
+    "kind": "webp",
+    "w": 80,
+    "h": 55
+  },
   "prop-cup": {
     "path": "art/mystery-egg/prop-cup.webp",
     "kind": "webp",

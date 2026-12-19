@@ -446,7 +446,8 @@
       "char-bruno-stir",
       "char-bruno-awake",
       "prop-plank",
-      "part-spring"
+      "part-spring",
+      "prop-boots"
     ]
   },
   "decor": {
@@ -517,7 +518,10 @@
         }
       ],
       "startArt": "part-ball",
-      "releaseSfx": "sfx-ball-roll"
+      "releaseSfx": "sfx-ball-roll",
+      "reward": {
+        "art": "prop-boots"
+      }
     }
   },
   "hooks": {

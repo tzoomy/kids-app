@@ -369,7 +369,8 @@
       "char-moustache-stir",
       "char-moustache-awake",
       "prop-paint-pot",
-      "part-spring"
+      "part-spring",
+      "prop-glasses"
     ]
   },
   "decor": {
@@ -441,7 +442,10 @@
           "socket": "S2",
           "angle": -15
         }
-      ]
+      ],
+      "reward": {
+        "art": "prop-glasses"
+      }
     }
   },
   "hooks": {
