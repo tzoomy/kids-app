@@ -72,10 +72,13 @@ export function pickerStartPage(resume: number | null): number {
   return resume === null ? 0 : pickerPageOf(resume);
 }
 
-/** Centre and size of the card body of slot 0..5 (3 columns, 2 rows, left to right then down). */
-export function cardSlotRect(slot: number): Rect {
+/**
+ * Centre and size of the card body of slot 0..5 (3 columns, 2 rows, left to right then down). A page with at most one row of cards
+ * (`count` <= 3) puts that row on the board's vertical centre instead of the top row, so the cards do not hug the top edge.
+ */
+export function cardSlotRect(slot: number, count: number = PICKER_PAGE_SIZE): Rect {
   const col = slot % PICKER_COLUMNS;
-  const row = Math.floor(slot / PICKER_COLUMNS);
+  const row = count <= PICKER_COLUMNS ? 0.5 : Math.floor(slot / PICKER_COLUMNS);
   return {
     x: GRID_CENTER.x + (col - (PICKER_COLUMNS - 1) / 2) * COLUMN_PITCH,
     y: GRID_CENTER.y + (row - 0.5) * ROW_PITCH,
@@ -146,8 +149,9 @@ export interface PickerCardModel {
 
 /** The cards of one page: shown levels of that page in slots 0.., the level to play next (`resume`) on the glowing frame. */
 export function pickerCards(levels: readonly number[], page: number, resume: number | null): PickerCardModel[] {
-  return pickerPageLevels(levels, page).slice(0, PICKER_PAGE_SIZE).map((level, slot) => {
-    const body = cardSlotRect(slot);
+  const shown = pickerPageLevels(levels, page).slice(0, PICKER_PAGE_SIZE);
+  return shown.map((level, slot) => {
+    const body = cardSlotRect(slot, shown.length);
     const next = level === resume;
     return { level, body, frame: frameRectFor(body), next, frameArt: next ? PICKER_CARD_NEXT_ART : PICKER_CARD_ART };
   });

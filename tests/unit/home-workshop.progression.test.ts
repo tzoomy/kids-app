@@ -260,6 +260,21 @@ describe('Workshop level picker: layout (AC-28)', () => {
     }
   });
 
+  it('[AC-28] a page of 1-3 cards puts its one row on the board centre (not the top row); a page of 4-6 keeps both rows; every card stays inside the board and never overlaps', () => {
+    for (const count of [1, 2, 3]) {
+      const cards = pickerCards(Array.from({ length: count }, (_, i) => i + 1), 0, null);
+      expect(cards.map((c) => c.body.y), String(count) + ' cards').toEqual(Array(count).fill(400));
+      cards.forEach((c, i) => {
+        expect(inside(c.body) && inside(c.frame), String(count) + ' inside').toBe(true);
+        cards.slice(i + 1).forEach((o) => expect(overlap(c.body, o.body)).toBe(false));
+      });
+    }
+    for (const count of [4, 5, 6]) {
+      const ys = pickerCards(Array.from({ length: count }, (_, i) => i + 1), 0, null).map((c) => c.body.y);
+      expect([...new Set(ys)], String(count) + ' cards').toEqual([cardSlotRect(0).y, cardSlotRect(3).y]);
+    }
+  });
+
   it('[AC-28] card bodies are at least 100 CSS px wide, arrows at least 58 and the home disc 58 CSS px, on every device', () => {
     for (const d of devices) {
       const s = boardFitScale(d);
