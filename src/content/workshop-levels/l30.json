@@ -503,10 +503,11 @@
   "vo": {
     "intro": [],
     "help": [
-      "l1-help",
-      "help-slot"
+      "l30-help",
+      "l30-help-2",
+      "l30-help-3"
     ],
-    "ear": "hint-goal",
+    "ear": "l30-help-3",
     "win": [
       "win-bravo"
     ],

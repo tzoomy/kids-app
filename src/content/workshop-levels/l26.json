@@ -465,10 +465,11 @@
   "vo": {
     "intro": [],
     "help": [
-      "l1-help",
-      "help-slot"
+      "l26-help",
+      "l26-help-2",
+      "l26-help-3"
     ],
-    "ear": "hint-goal",
+    "ear": "l26-help-3",
     "win": [
       "win-bravo"
     ],
