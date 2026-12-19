@@ -6,7 +6,7 @@ Standing rules only, as of 2026-12-12.
 
 ## Process rules (2026-12-08 retro)
 
-1. Every UI PR review includes one screenshot per device: `fold-inner-832`, `fold-inner-1024`, `fold-cover-portrait` (412x915), `fold-cover-landscape` (915x412) and desktop (`landscape-1280x800`).
+1. Every UI PR review includes one screenshot per device, on these five devices: `fold-inner-832`, `fold-inner-1024`, `fold-cover-portrait` (412x915), `fold-cover-landscape` (915x412) and desktop (`landscape-1280x800`).
 2. One layout rule: the background covers the whole screen, content stays inside a safe area, buttons are anchored to the real screen edges.
 3. Contract-first on shared files: when parallel features touch shared files, first merge a small contract PR reserving names, ids, assets, levels and file ownership; lanes touch only their own files.
 4. The author posts a self-check checklist in the PR body; at most one blocking review round.
@@ -23,13 +23,13 @@ Standing rules only, as of 2026-12-12.
 - When Claude hits its usage limit, all stalled lanes are handed over to Gemma.
 - No interim versions, and no placeholder art.
 - Team-lead plan autonomy: the team lead plans and approves plans within Maor's goals without waiting for per-plan approval.
-- The 64px and 96px button-size minimums are cancelled (buttons were too big). Never flag "tap target under 64 CSS px" in reviews; flag buttons that look oversized next to the scene instead.
+- The 64px and 96px button-size minimums are cancelled (buttons were too big). Never flag "tap target under 64 CSS px" in reviews; flag buttons that look oversized next to the scene, or buttons that don't match the game's art style, instead.
 
 ## Planning (2026-12-07)
 
 - Start every plan or brief from Maor's goal in one sentence.
 - Before proposing new infrastructure, state what exists (`file:line`) and why it is insufficient. Default to the smallest change.
-- Any plan over 3 sessions or 1 day includes a simplest-alternative line.
+- Any plan over 3 sessions or over 1 day includes a simplest-alternative line.
 - In reviews, REQUEST CHANGES on any PR that builds infrastructure the goal doesn't need.
 
 ## Workshop levels (2026-12-07)
