@@ -423,8 +423,10 @@ describe('workshop group gifts (AC-16) and Continue waiting for the landing (AC-
       expect(shows, `${speed}: Continue waits for the landing`).toBeGreaterThanOrEqual(GIFT_LAND_MS + CONTINUE_AFTER_VO_MS);
       expect(shows, `${speed}: Continue within 2 s of the win (pacing rule)`).toBeLessThanOrEqual(2000);
     }
-    // Without a gift the old timing stands: the quick line shows Continue at the minimum delay.
-    expect(continueAfterWinMs(clips, VOICE_RATE_BY_SPEED.normal, null)).toBe(CONTINUE_MIN_DELAY_MS);
+    // Without a gift the old timing stands: Continue shows CONTINUE_AFTER_VO_MS after the voice ends (never before the minimum delay).
+    const noGift = continueAfterWinMs(clips, VOICE_RATE_BY_SPEED.normal, null);
+    expect(noGift).toBeCloseTo(Math.max(CONTINUE_MIN_DELAY_MS, (clips[0]! * 1000) / VOICE_RATE_BY_SPEED.normal + CONTINUE_AFTER_VO_MS), 6);
+    expect(noGift, 'the gift is what delays Continue on these levels').toBeLessThan(continueAfterWinMs(clips, VOICE_RATE_BY_SPEED.normal, GIFT_LAND_MS));
   });
   it('[AC-17] every group gift level (L6, L12, L18, L24, L30) plays only « Bravo ! » and shows Continue within 2 s; the cap is beyond the flight and below the 8 s voice cap', () => {
     for (const n of GIFT_LEVELS.filter((x) => x !== 3)) {

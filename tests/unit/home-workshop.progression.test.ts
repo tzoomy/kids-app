@@ -251,7 +251,7 @@ describe('Workshop level picker: layout (AC-28)', () => {
     for (const d of devices) {
       const s = boardFitScale(d);
       const layout = pickerLayout(s);
-      const slots = [0, 1, 2, 3, 4, 5].map(cardSlotRect);
+      const slots = [0, 1, 2, 3, 4, 5].map((slot) => cardSlotRect(slot));
       const all = [...slots, layout.prev, layout.next, layout.home];
       all.forEach((r, i) => {
         expect(inside(r), d.name + ' #' + String(i) + ' inside').toBe(true);
