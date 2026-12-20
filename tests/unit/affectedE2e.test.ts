@@ -17,6 +17,24 @@ import {
   selectAffectedE2e,
   selectAffectedE2eOrFullOnDiffFailure,
 } from '../../scripts/affected-e2e.mjs';
+import {
+  checkHeadAndCount,
+  classifyTier,
+  flattenPages,
+  formatStatusPayload,
+  maxTier,
+} from '../../scripts/risk-tier.mjs';
+import {
+  CI_PATHS_IGNORE,
+  decide,
+  evaluateApproval,
+  evaluateChecks,
+  formatChecklist,
+  isDocsOnly,
+  parseArgs as parseMergeArgs,
+  parseVerdicts,
+  readTierStatus,
+} from '../../scripts/merge-pr-lib.mjs';
 
 const root = path.resolve(__dirname, '..', '..');
 const e2eDir = path.join(root, 'tests', 'e2e');
@@ -797,5 +815,501 @@ describe('affected e2e parseArgs', () => {
     });
     expect(r.specs).toEqual(FULL);
     expect(r.warning).toMatch(/missing or unusable/);
+  });
+});
+
+describe('NO_E2E: merge/risk-tier tooling selects no e2e specs', () => {
+  it.each([
+    'bin/merge-pr',
+    '.claude/hooks/check-changed-ts.sh',
+    'scripts/risk-tier.mjs',
+    'scripts/risk-tier.d.mts',
+    'scripts/merge-pr-lib.mjs',
+    'scripts/merge-pr-lib.d.mts',
+  ])('%s selects nothing', (file) => {
+    expect(selectAffectedE2e([file], specsOnDisk)).toEqual([]);
+  });
+
+  it('other scripts still fall through to the full suite', () => {
+    expect(selectAffectedE2e(['scripts/other-tool.mjs'], specsOnDisk)).toEqual(FULL);
+  });
+});
+
+describe('risk-tier.mjs: classifyTier', () => {
+  const tier = (...files: Array<string | { filename: string; previous_filename?: string; status?: string }>) => classifyTier(files);
+  const added = (filename: string) => ({ filename, status: 'added' });
+
+  it.each([
+    // shared hot files
+    'src/assets/art/manifest.ts',
+    'vite.config.ts',
+    'src/content/voiceCatalog.ts',
+    'scripts/tts/game-lines.json',
+    'src/games/mysteryEgg/worlds.ts',
+    'src/content/workshopAssets.json',
+    // shared scenes
+    'src/worlds/MapScene.ts',
+    'src/anim/PreloadScene.ts',
+    'src/games/mysteryEgg/MysteryEggScene.ts',
+    'src/games/mysteryEgg/workshop/WorkshopScene.ts',
+    'src/games/mysteryEgg/workshop/WorkshopLevelScene.ts',
+    'src/games/mysteryEgg/workshop/WorkshopFinishedScene.ts',
+    'src/games/mysteryEgg/workshop/levelScene.ts',
+    // CORE_PATHS boot and shared UI
+    'src/game/createGame.ts',
+    'src/game/appContext.ts',
+    'src/game/launchScenes.ts',
+    'src/game/baseSize.ts',
+    'src/game/previewRoute.ts',
+    'src/game/homeRoutes.ts',
+    'src/pwa.ts',
+    'src/pwa/register.ts',
+    'src/main.ts',
+    'src/styles/shell.css',
+    'src/ui/picker/levelPicker.ts',
+    'src/ui/chromeKit.ts',
+    'src/ui/chromeKitOverlay.ts',
+    // shared code
+    'src/core/storage/save.ts',
+    'src/core/audio/voice.ts',
+    'src/games/mysteryEgg/workshop/engine/world.ts',
+    'src/games/mysteryEgg/workshop/freePlacement/place.ts',
+    // CI / build / tooling
+    '.github/workflows/ci.yml',
+    'playwright.config.ts',
+    'vitest.config.ts',
+    'package.json',
+    'package-lock.json',
+    'tsconfig.json',
+    'tsconfig.node.json',
+    'src/config/flags.ts',
+    'build/anything.js',
+    '.claude/settings.json',
+    'bin/merge-pr',
+    'scripts/risk-tier.mjs',
+    'scripts/risk-tier.d.mts',
+  ])('red: %s', (file) => {
+    expect(tier(file)).toBe('red');
+    expect(tier(added(file), { filename: 'public/art/x.webp', status: 'added' })).toBe('red');
+  });
+
+  it('scripts/tts/game-lines.json is red while other scripts/tts data is yellow', () => {
+    expect(tier('scripts/tts/game-lines.json')).toBe('red');
+    expect(tier('scripts/tts/voices.json')).toBe('yellow');
+    expect(tier('scripts/tts/nested/lines.json')).toBe('yellow');
+  });
+
+  it('scripts/*.mjs is single-level only', () => {
+    expect(tier('scripts/foo/bar.mjs')).toBe('yellow');
+  });
+
+  it.each([
+    'src/content/workshop-levels/l12.json',
+    'public/audio/fr/workshop/l12-help.mp3',
+    'public/audio/sfx/pop.ogg',
+    'public/art/workshop/potion.webp',
+  ])('green: %s (added, modified, or no status)', (file) => {
+    expect(tier(file)).toBe('green');
+    expect(tier({ filename: file, status: 'added' })).toBe('green');
+    expect(tier({ filename: file, status: 'modified' })).toBe('green');
+  });
+
+  it('green needs every file green; one yellow file makes the PR yellow', () => {
+    expect(tier('public/art/a.webp', 'public/audio/b.mp3', 'src/content/workshop-levels/l3.json')).toBe('green');
+    expect(tier('public/art/a.webp', 'src/ui/hud.ts')).toBe('yellow');
+  });
+
+  it('green globs are exact: nested level json, other extensions and other roots are yellow', () => {
+    expect(tier('src/content/workshop-levels/sub/l1.json')).toBe('yellow');
+    expect(tier('src/content/workshop-levels/index.json')).toBe('yellow');
+    expect(tier('public/art/a.png')).toBe('yellow');
+    expect(tier('public/audio/a.wav')).toBe('yellow');
+    expect(tier('public/other/a.webp')).toBe('yellow');
+  });
+
+  it('.md files are never green, even under green roots', () => {
+    expect(tier('README.md')).toBe('yellow');
+    expect(tier('docs/specs/x.md')).toBe('yellow');
+    expect(tier('public/audio/NOTES.md')).toBe('yellow');
+  });
+
+  it('empty diff is yellow', () => {
+    expect(tier()).toBe('yellow');
+    expect(classifyTier([], { detail: true })).toEqual({ tier: 'yellow', reasons: ['empty diff'] });
+  });
+
+  it('deletions, renames and copies on green paths are yellow', () => {
+    expect(tier({ filename: 'public/art/a.webp', status: 'removed' })).toBe('yellow');
+    expect(tier({ filename: 'public/art/b.webp', previous_filename: 'public/art/a.webp', status: 'renamed' })).toBe('yellow');
+    expect(tier({ filename: 'public/art/b.webp', status: 'copied' })).toBe('yellow');
+    expect(tier({ filename: 'public/art/b.webp', status: 'changed' })).toBe('yellow');
+    expect(tier({ filename: 'public/art/b.webp', previous_filename: 'public/art/a.webp' })).toBe('yellow');
+  });
+
+  it('a rename is judged by both names: red -> green and green -> red are red', () => {
+    expect(tier({ filename: 'public/art/a.webp', previous_filename: 'src/core/audio/a.ts', status: 'renamed' })).toBe('red');
+    expect(tier({ filename: 'src/core/a.ts', previous_filename: 'public/art/a.webp', status: 'renamed' })).toBe('red');
+  });
+
+  it('detail mode lists reasons and keeps the highest tier', () => {
+    expect(classifyTier(['src/ui/a.ts', 'src/core/b.ts'], { detail: true })).toEqual({ tier: 'red', reasons: ['red: src/core/b.ts'] });
+    expect(classifyTier(['src/ui/a.ts'], { detail: true })).toEqual({ tier: 'yellow', reasons: ['yellow: src/ui/a.ts'] });
+    expect(classifyTier(['public/art/a.webp'], { detail: true })).toEqual({ tier: 'green', reasons: [] });
+  });
+
+  it('maxTier orders green < yellow < red', () => {
+    expect(maxTier('green', 'yellow')).toBe('yellow');
+    expect(maxTier('red', 'yellow')).toBe('red');
+    expect(maxTier('green', 'green')).toBe('green');
+    expect(() => maxTier('green', 'blue' as never)).toThrow();
+  });
+
+  it('flattenPages merges slurped pages and passes a flat array through', () => {
+    expect(flattenPages([[{ filename: 'a' }], [{ filename: 'b' }, { filename: 'c' }]]).map((f) => f.filename)).toEqual(['a', 'b', 'c']);
+    expect(flattenPages([{ filename: 'a' }])).toHaveLength(1);
+  });
+});
+
+describe('risk-tier.mjs: formatStatusPayload', () => {
+  it('formats the tier and strips newlines', () => {
+    const p = formatStatusPayload({ tier: 'red', reasons: ['red: src/core/a\nb.ts\r\nx'], targetUrl: 'https://example.test/run/1' });
+    expect(p).toMatchObject({ context: 'risk-tier', state: 'success', target_url: 'https://example.test/run/1' });
+    expect(p.description).toBe('tier: red (red: src/core/a b.ts x)');
+    expect(p.description).not.toMatch(/[\r\n]/);
+  });
+
+  it('plain tier without reasons or url', () => {
+    expect(formatStatusPayload({ tier: 'green', reasons: [] })).toEqual({ context: 'risk-tier', state: 'success', description: 'tier: green' });
+  });
+
+  it('counts further reasons', () => {
+    expect(formatStatusPayload({ tier: 'red', reasons: ['a', 'b', 'c'] }).description).toBe('tier: red (a +2 more)');
+  });
+
+  it('caps the description at 140 characters and keeps it readable by merge-pr', () => {
+    const p = formatStatusPayload({ tier: 'yellow', reasons: ['x'.repeat(500)] });
+    expect(p.description.length).toBeLessThanOrEqual(140);
+    expect(readTierStatus([{ context: 'risk-tier', state: 'success', description: p.description, creator: { login: 'github-actions[bot]' }, created_at: '2026-01-01T00:00:00Z' }])).toEqual({ ok: true, tier: 'yellow' });
+  });
+
+  it('an unknown tier becomes state error with tier: unknown', () => {
+    expect(formatStatusPayload({ tier: 'unknown', reasons: ['boom'] })).toEqual({ context: 'risk-tier', state: 'error', description: 'tier: unknown' });
+  });
+});
+
+describe('risk-tier.mjs: checkHeadAndCount', () => {
+  const base = { expectedHeadSha: 'a'.repeat(40), currentHeadSha: 'a'.repeat(40), listedCount: 5, changedFiles: 5 };
+  it('ok when head is unchanged and the count matches', () => {
+    expect(checkHeadAndCount(base)).toEqual({ action: 'ok' });
+  });
+  it('skips when the head moved while the run was listing files', () => {
+    const r = checkHeadAndCount({ ...base, currentHeadSha: 'b'.repeat(40) });
+    expect(r.action).toBe('skip');
+    expect(r.reason).toMatch(/head moved/);
+  });
+  it('forces red on a count mismatch', () => {
+    expect(checkHeadAndCount({ ...base, listedCount: 4 }).action).toBe('force-red');
+  });
+  it('forces red above 3000 files even when the counts agree', () => {
+    expect(checkHeadAndCount({ ...base, listedCount: 3000, changedFiles: 3000 }).action).toBe('ok');
+    expect(checkHeadAndCount({ ...base, listedCount: 3001, changedFiles: 3001 }).action).toBe('force-red');
+  });
+  it('a moved head wins over a count mismatch', () => {
+    expect(checkHeadAndCount({ ...base, currentHeadSha: 'c'.repeat(40), listedCount: 1 }).action).toBe('skip');
+  });
+});
+
+describe('merge-pr-lib.mjs', () => {
+  const HEAD = 'a1'.repeat(20);
+  const OTHER = 'b2'.repeat(20);
+  const bot = { login: 'github-actions[bot]' };
+  const status = (context: string, state: string, at: string, extra: Record<string, unknown> = {}) => ({
+    id: Date.parse(at),
+    context,
+    state,
+    created_at: at,
+    updated_at: at,
+    description: null,
+    creator: bot,
+    ...extra,
+  });
+  const tierStatus = (tier: string, at = '2026-01-01T00:00:00Z') => status('risk-tier', 'success', at, { description: `tier: ${tier}` });
+  const qa = (state: string, at: string) => status('qa/approve', state, at, { creator: { login: 'someone' } });
+  const comment = (body: string, created: string, updated?: string) => ({ id: Date.parse(created), body, created_at: created, updated_at: updated ?? created });
+  const approve = (at: string, sha = HEAD, updated?: string) => comment(`APPROVE (head ${sha})\nlooks fine`, at, updated);
+  const blockers = (at: string, sha = HEAD, updated?: string) => comment(`BLOCKERS (head ${sha})\n1. broken`, at, updated);
+
+  describe('isDocsOnly', () => {
+    it('true only for a non-empty diff of .md / docs files', () => {
+      expect(isDocsOnly([{ filename: 'README.md' }, { filename: 'docs/a/b.png' }, { filename: 'src/x/NOTES.md' }])).toBe(true);
+      expect(isDocsOnly([{ filename: 'docs/a.md' }, { filename: 'src/a.ts' }])).toBe(false);
+      expect(isDocsOnly([])).toBe(false);
+    });
+    it('checks previous_filename too', () => {
+      expect(isDocsOnly([{ filename: 'docs/b.md', previous_filename: 'src/a.ts', status: 'renamed' }])).toBe(false);
+      expect(isDocsOnly([{ filename: 'src/a.ts', previous_filename: 'docs/a.md', status: 'renamed' }])).toBe(false);
+      expect(isDocsOnly([{ filename: 'docs/b.md', previous_filename: 'docs/a.md', status: 'renamed' }])).toBe(true);
+    });
+    it('does not treat look-alikes as docs', () => {
+      expect(isDocsOnly([{ filename: 'src/docs/a.ts' }])).toBe(false);
+      expect(isDocsOnly([{ filename: 'a.md.ts' }])).toBe(false);
+    });
+    it('drift guard: matches the paths-ignore of .github/workflows/ci.yml', () => {
+      const ci = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
+      const block = /pull_request:[\s\S]*?paths-ignore:\n((?:\s+- .+\n)+)/.exec(ci);
+      expect(block, 'ci.yml has no pull_request paths-ignore').not.toBeNull();
+      const patterns = [...block![1].matchAll(/-\s+'([^']+)'/g)].map((m) => m[1]);
+      expect(patterns).toEqual(CI_PATHS_IGNORE);
+    });
+  });
+
+  describe('readTierStatus', () => {
+    it('reads the posted tier', () => {
+      expect(readTierStatus([tierStatus('red')])).toEqual({ ok: true, tier: 'red' });
+      expect(readTierStatus([tierStatus('green')])).toEqual({ ok: true, tier: 'green' });
+    });
+    it('takes the newest bot status', () => {
+      expect(readTierStatus([tierStatus('yellow', '2026-01-02T00:00:00Z'), tierStatus('green', '2026-01-01T00:00:00Z')])).toEqual({ ok: true, tier: 'yellow' });
+      expect(readTierStatus([tierStatus('green', '2026-01-01T00:00:00Z'), tierStatus('red', '2026-01-03T00:00:00Z')])).toEqual({ ok: true, tier: 'red' });
+    });
+    it('rejects missing, pending, error, wrong creator and malformed descriptions', () => {
+      expect(readTierStatus([]).ok).toBe(false);
+      expect(readTierStatus([qa('success', '2026-01-01T00:00:00Z')]).ok).toBe(false);
+      expect(readTierStatus([status('risk-tier', 'pending', '2026-01-01T00:00:00Z', { description: 'tier: green' })]).reason).toMatch(/pending/);
+      expect(readTierStatus([status('risk-tier', 'error', '2026-01-01T00:00:00Z', { description: 'tier: unknown' })]).ok).toBe(false);
+      expect(readTierStatus([status('risk-tier', 'success', '2026-01-01T00:00:00Z', { description: 'tier: green', creator: { login: 'mallory' } })]).reason).toMatch(/github-actions/);
+      expect(readTierStatus([status('risk-tier', 'success', '2026-01-01T00:00:00Z', { description: 'green' })]).ok).toBe(false);
+      expect(readTierStatus([status('risk-tier', 'success', '2026-01-01T00:00:00Z', { description: 'tier: purple' })]).ok).toBe(false);
+      expect(readTierStatus([status('risk-tier', 'success', '2026-01-01T00:00:00Z', { description: 'tier: greenish' })]).ok).toBe(false);
+    });
+    it('a newer status from another creator cannot override the bot status', () => {
+      const forged = status('risk-tier', 'success', '2026-01-09T00:00:00Z', { description: 'tier: green', creator: { login: 'mallory' } });
+      expect(readTierStatus([forged, tierStatus('red', '2026-01-01T00:00:00Z')])).toEqual({ ok: true, tier: 'red' });
+    });
+    it('a newer bot error beats an older success', () => {
+      const err = status('risk-tier', 'error', '2026-01-05T00:00:00Z', { description: 'tier: unknown' });
+      expect(readTierStatus([tierStatus('green', '2026-01-01T00:00:00Z'), err]).ok).toBe(false);
+    });
+  });
+
+  describe('parseVerdicts', () => {
+    it('parses APPROVE / BLOCKERS on the first non-empty line, any case of "head"', () => {
+      const v = parseVerdicts(
+        [comment(`\n\nAPPROVE (HEAD ${HEAD})`, '2026-01-01T00:00:00Z'), comment(`blockers (Head ${HEAD}) 2 issues`, '2026-01-02T00:00:00Z')],
+        HEAD,
+      );
+      expect(v.map((x) => x.verdict)).toEqual(['APPROVE', 'BLOCKERS']);
+    });
+    it('ignores other SHAs, short or long SHAs, and verdicts that are not on the first line', () => {
+      expect(parseVerdicts([approve('2026-01-01T00:00:00Z', OTHER)], HEAD)).toEqual([]);
+      expect(parseVerdicts([comment(`APPROVE (head ${HEAD.slice(0, 39)})`, '2026-01-01T00:00:00Z')], HEAD)).toEqual([]);
+      expect(parseVerdicts([comment(`APPROVE (head ${HEAD}0)`, '2026-01-01T00:00:00Z')], HEAD)).toEqual([]);
+      expect(parseVerdicts([comment(`hello\nAPPROVE (head ${HEAD})`, '2026-01-01T00:00:00Z')], HEAD)).toEqual([]);
+      expect(parseVerdicts([approve('2026-01-01T00:00:00Z')], 'abc')).toEqual([]);
+    });
+    it('orders by max(created_at, updated_at)', () => {
+      // Created first but edited last: it is the newest.
+      const edited = blockers('2026-01-01T00:00:00Z', HEAD, '2026-01-05T00:00:00Z');
+      const later = approve('2026-01-03T00:00:00Z');
+      expect(parseVerdicts([edited, later], HEAD).map((x) => x.verdict)).toEqual(['APPROVE', 'BLOCKERS']);
+      expect(parseVerdicts([approve('2026-01-01T00:00:00Z', HEAD, '2026-01-09T00:00:00Z'), blockers('2026-01-05T00:00:00Z')], HEAD).map((x) => x.verdict)).toEqual(['BLOCKERS', 'APPROVE']);
+    });
+  });
+
+  describe('evaluateApproval (B1)', () => {
+    const ev = (tier: string, statuses: unknown[], comments: unknown[], headSha = HEAD) => evaluateApproval({ tier, headSha, statuses: statuses as never, comments: comments as never });
+
+    it('green bypasses Testerit', () => {
+      expect(ev('green', [], []).ok).toBe(true);
+    });
+    it('yellow and red need approval on the exact head', () => {
+      expect(ev('yellow', [], []).ok).toBe(false);
+      expect(ev('red', [], []).ok).toBe(false);
+    });
+    it('qa/approve success alone approves', () => {
+      expect(ev('yellow', [qa('success', '2026-01-02T00:00:00Z')], []).ok).toBe(true);
+      expect(ev('red', [qa('success', '2026-01-02T00:00:00Z')], []).ok).toBe(true);
+    });
+    it('qa/approve pending does not approve', () => {
+      expect(ev('yellow', [qa('pending', '2026-01-02T00:00:00Z')], []).ok).toBe(false);
+    });
+    it('an APPROVE (head <sha>) comment alone approves', () => {
+      expect(ev('yellow', [], [approve('2026-01-02T00:00:00Z')]).ok).toBe(true);
+    });
+    it('an APPROVE for another SHA does not approve', () => {
+      expect(ev('yellow', [], [approve('2026-01-02T00:00:00Z', OTHER)]).ok).toBe(false);
+    });
+    it('a later BLOCKERS comment overrides an APPROVE comment', () => {
+      expect(ev('yellow', [], [approve('2026-01-02T00:00:00Z'), blockers('2026-01-03T00:00:00Z')]).ok).toBe(false);
+    });
+    it('a later BLOCKERS comment overrides an earlier qa/approve success', () => {
+      const r = ev('red', [qa('success', '2026-01-02T00:00:00Z')], [blockers('2026-01-03T00:00:00Z')]);
+      expect(r.ok).toBe(false);
+      expect(r.reason).toMatch(/BLOCKERS/);
+    });
+    it('BLOCKERS and APPROVE comment plus qa success: the later BLOCKERS still refuses', () => {
+      expect(ev('yellow', [qa('success', '2026-01-02T00:00:00Z')], [approve('2026-01-01T00:00:00Z'), blockers('2026-01-04T00:00:00Z')]).ok).toBe(false);
+    });
+    it('an equal-timestamp BLOCKERS refuses', () => {
+      expect(ev('yellow', [qa('success', '2026-01-02T00:00:00Z')], [blockers('2026-01-02T00:00:00Z')]).ok).toBe(false);
+    });
+    it('a qa/approve success after the BLOCKERS is a re-approval', () => {
+      expect(ev('yellow', [qa('success', '2026-01-05T00:00:00Z')], [blockers('2026-01-03T00:00:00Z')]).ok).toBe(true);
+    });
+    it('an APPROVE comment after the BLOCKERS is a re-approval', () => {
+      expect(ev('yellow', [], [blockers('2026-01-03T00:00:00Z'), approve('2026-01-04T00:00:00Z')]).ok).toBe(true);
+    });
+    it('a BLOCKERS on another SHA is ignored', () => {
+      expect(ev('yellow', [qa('success', '2026-01-02T00:00:00Z')], [blockers('2026-01-03T00:00:00Z', OTHER)]).ok).toBe(true);
+    });
+    it('orders by max(created_at, updated_at): an edited BLOCKERS counts as newer', () => {
+      expect(ev('yellow', [qa('success', '2026-01-04T00:00:00Z')], [blockers('2026-01-01T00:00:00Z', HEAD, '2026-01-06T00:00:00Z')]).ok).toBe(false);
+      expect(ev('yellow', [], [blockers('2026-01-02T00:00:00Z'), approve('2026-01-01T00:00:00Z', HEAD, '2026-01-07T00:00:00Z')]).ok).toBe(true);
+    });
+    it('uses the newest qa/approve status', () => {
+      expect(ev('yellow', [qa('success', '2026-01-01T00:00:00Z'), qa('pending', '2026-01-03T00:00:00Z')], []).ok).toBe(false);
+      expect(ev('yellow', [qa('failure', '2026-01-01T00:00:00Z'), qa('success', '2026-01-03T00:00:00Z')], []).ok).toBe(true);
+    });
+    it('a newest qa/approve failure refuses even with an older APPROVE comment', () => {
+      expect(ev('yellow', [qa('failure', '2026-01-03T00:00:00Z')], [approve('2026-01-01T00:00:00Z')]).ok).toBe(false);
+    });
+  });
+
+  describe('evaluateChecks', () => {
+    const run = (name: string, conclusion: string | null, status = 'completed') => ({ name, status, conclusion });
+    const green = [run('test-and-build', 'success'), run('select', 'success'), run('e2e', 'success')];
+
+    it('passes when every required check succeeded', () => {
+      expect(evaluateChecks({ checkRuns: green }).ok).toBe(true);
+      expect(evaluateChecks({ checkRuns: { check_runs: green } as never }).ok).toBe(true);
+    });
+    it('fails when a required check is missing, running or not successful', () => {
+      expect(evaluateChecks({ checkRuns: [] }).ok).toBe(false);
+      expect(evaluateChecks({ checkRuns: green.slice(0, 2) }).reasons.join()).toMatch(/e2e: missing/);
+      expect(evaluateChecks({ checkRuns: [...green.slice(0, 2), run('e2e', null, 'in_progress')] }).ok).toBe(false);
+      expect(evaluateChecks({ checkRuns: [...green.slice(0, 2), run('e2e', 'failure')] }).ok).toBe(false);
+      expect(evaluateChecks({ checkRuns: [...green.slice(0, 2), run('e2e', 'skipped')] }).ok).toBe(false);
+    });
+    it('ignores unrelated check runs when not docs-only', () => {
+      expect(evaluateChecks({ checkRuns: [...green, run('e2e-fold', 'failure')] }).ok).toBe(true);
+    });
+    it('docs-only: zero check runs is fine (ci.yml paths-ignore skipped CI)', () => {
+      expect(evaluateChecks({ checkRuns: [], docsOnly: true }).ok).toBe(true);
+    });
+    it('docs-only: any failed, cancelled, timed-out or action-required run refuses', () => {
+      for (const conclusion of ['failure', 'cancelled', 'timed_out', 'action_required']) {
+        expect(evaluateChecks({ checkRuns: [run('classify', conclusion)], docsOnly: true }).ok, conclusion).toBe(false);
+      }
+      expect(evaluateChecks({ checkRuns: [run('classify', 'success')], docsOnly: true }).ok).toBe(true);
+      expect(evaluateChecks({ checkRuns: [run('classify', null, 'in_progress')], docsOnly: true }).ok).toBe(false);
+    });
+  });
+
+  describe('decide', () => {
+    const pr = { state: 'OPEN', baseRefName: 'main', isDraft: false, mergeable: 'MERGEABLE', headRefOid: HEAD, changedFiles: 1 };
+    const files = [{ filename: 'src/ui/hud.ts', status: 'modified' }];
+    const run = (name: string) => ({ name, status: 'completed', conclusion: 'success' });
+    const checkRuns = [run('test-and-build'), run('select'), run('e2e')];
+    const input = (over: Record<string, unknown> = {}) => ({
+      pr,
+      files,
+      statuses: [tierStatus('yellow'), qa('success', '2026-01-02T00:00:00Z')],
+      checkRuns,
+      comments: [],
+      localTier: 'yellow',
+      ...over,
+    });
+    const d = (over: Record<string, unknown> = {}) => decide(input(over) as never);
+
+    it('merges a fully gated yellow PR', () => {
+      const r = d();
+      expect(r.ok, r.reasons.join('; ')).toBe(true);
+      expect(r.effectiveTier).toBe('yellow');
+      expect(formatChecklist(r)).toMatch(/All gates passed/);
+    });
+    it('green PRs need no Testerit approval', () => {
+      const r = d({ statuses: [tierStatus('green')], files: [{ filename: 'public/art/a.webp', status: 'added' }], localTier: 'green' });
+      expect(r.ok, r.reasons.join('; ')).toBe(true);
+      expect(r.effectiveTier).toBe('green');
+    });
+    it('the effective tier is the highest of posted, local and min-tier', () => {
+      expect(d({ statuses: [tierStatus('green'), qa('success', '2026-01-02T00:00:00Z')], localTier: 'red' }).effectiveTier).toBe('red');
+      expect(d({ statuses: [tierStatus('red'), qa('success', '2026-01-02T00:00:00Z')], localTier: 'green' }).effectiveTier).toBe('red');
+    });
+    it('a tier the local classifier raises needs approval even when the posted tier was green', () => {
+      const r = d({ statuses: [tierStatus('green')], localTier: 'yellow' });
+      expect(r.ok).toBe(false);
+      expect(r.reasons.join()).toMatch(/Testerit approval/);
+    });
+    it('--min-tier is raise-only', () => {
+      const green = { statuses: [tierStatus('green')], localTier: 'green' };
+      expect(d({ ...green, minTier: 'yellow' }).effectiveTier).toBe('yellow');
+      expect(d({ ...green, minTier: 'yellow' }).ok).toBe(false);
+      expect(d({ ...green, minTier: 'red' }).effectiveTier).toBe('red');
+      expect(d({ minTier: 'yellow', statuses: [tierStatus('red'), qa('success', '2026-01-02T00:00:00Z')], localTier: 'red' }).effectiveTier).toBe('red');
+      const lower = d({ ...green, minTier: 'green' });
+      expect(lower.ok).toBe(false);
+      expect(lower.reasons.join()).toMatch(/--min-tier/);
+    });
+    it('refuses a missing, pending or errored posted tier unless explicitly allowed', () => {
+      expect(d({ statuses: [qa('success', '2026-01-02T00:00:00Z')] }).ok).toBe(false);
+      expect(d({ statuses: [status('risk-tier', 'pending', '2026-01-01T00:00:00Z', { description: 'tier: green' }), qa('success', '2026-01-02T00:00:00Z')] }).ok).toBe(false);
+      expect(d({ statuses: [status('risk-tier', 'error', '2026-01-01T00:00:00Z', { description: 'tier: unknown' }), qa('success', '2026-01-02T00:00:00Z')] }).ok).toBe(false);
+      const allowed = d({ statuses: [qa('success', '2026-01-02T00:00:00Z')], allowMissingTierStatus: true });
+      expect(allowed.ok, allowed.reasons.join('; ')).toBe(true);
+    });
+    it('a missing posted tier can never yield a green effective tier', () => {
+      const r = d({ statuses: [], localTier: 'green', allowMissingTierStatus: false });
+      expect(r.ok).toBe(false);
+      expect(r.effectiveTier).not.toBe('green');
+    });
+    it.each([
+      ['closed', { state: 'CLOSED' }],
+      ['merged', { state: 'MERGED' }],
+      ['wrong base', { baseRefName: 'develop' }],
+      ['draft', { isDraft: true }],
+      ['conflicting', { mergeable: 'CONFLICTING' }],
+      ['unknown mergeable', { mergeable: 'UNKNOWN' }],
+      ['short head', { headRefOid: 'abc123' }],
+      ['missing head', { headRefOid: undefined }],
+    ])('refuses: %s', (_name, patch) => {
+      expect(d({ pr: { ...pr, ...patch } }).ok).toBe(false);
+    });
+    it('refuses an incomplete file list and treats it as red', () => {
+      const r = d({ pr: { ...pr, changedFiles: 2 }, statuses: [tierStatus('yellow')] });
+      expect(r.ok).toBe(false);
+      expect(r.effectiveTier).toBe('red');
+    });
+    it('refuses when required checks are not green, but not docs-only PRs without check runs', () => {
+      expect(d({ checkRuns: [] }).ok).toBe(false);
+      const docs = d({
+        files: [{ filename: 'docs/a.md', status: 'modified' }],
+        checkRuns: [],
+        statuses: [tierStatus('yellow'), qa('success', '2026-01-02T00:00:00Z')],
+      });
+      expect(docs.ok, docs.reasons.join('; ')).toBe(true);
+    });
+    it('a BLOCKERS comment on the head refuses despite qa/approve success', () => {
+      expect(d({ comments: [blockers('2026-01-03T00:00:00Z')] }).ok).toBe(false);
+    });
+    it('an invalid local tier refuses', () => {
+      expect(d({ localTier: undefined }).ok).toBe(false);
+    });
+  });
+
+  describe('parseArgs', () => {
+    it('parses flags and defaults', () => {
+      expect(parseMergeArgs(['245'])).toEqual({ pr: 245, dryRun: false, minTier: undefined, deployWatch: true, repo: 'tzoomy/kids-app' });
+      expect(parseMergeArgs(['245', '--dry-run', '--min-tier', 'red', '--no-deploy-watch', '--repo', 'a/b'])).toEqual({ pr: 245, dryRun: true, minTier: 'red', deployWatch: false, repo: 'a/b' });
+    });
+    it('rejects bad usage', () => {
+      expect(() => parseMergeArgs([])).toThrow(/usage/);
+      expect(() => parseMergeArgs(['abc'])).toThrow();
+      expect(() => parseMergeArgs(['0'])).toThrow(/usage/);
+      expect(() => parseMergeArgs(['1', '--min-tier', 'green'])).toThrow(/yellow or red/);
+      expect(() => parseMergeArgs(['1', '--min-tier'])).toThrow();
+      expect(() => parseMergeArgs(['1', '--repo', 'bad repo; rm'])).toThrow(/owner\/name/);
+      expect(() => parseMergeArgs(['1', '--force'])).toThrow(/unknown/);
+    });
   });
 });

@@ -19,7 +19,9 @@
 # - Reports real tsc / vitest failures with exit 2 (stderr only).
 
 MAX_RETRIES=3
-LOCK=/tmp/kids-app-heavy.lock
+# KIDS_APP_HEAVY_LOCK overrides the lock file (tests use a private one, avoiding nested-flock deadlock); a missing parent dir falls back to /tmp.
+LOCK=${KIDS_APP_HEAVY_LOCK:-/tmp/kids-app-heavy.lock}
+[ -d "$(dirname "$LOCK")" ] || LOCK=/tmp/kids-app-heavy.lock
 # Total lock-wait budget across tsc AND vitest. The Stop timeout in .claude/settings.json is 300s,
 # so the waits must leave room for the commands themselves, or the hook is killed instead of
 # failing open.
