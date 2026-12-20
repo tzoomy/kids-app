@@ -1,156 +1,128 @@
 # Team rules
 
-**This file is canonical and wins over `AGENTS.md` and every other rules file: `CLAUDE.md` and `GEMINI.md` link here instead of duplicating, and an automated compliance audit checks work against it using session logs, `HANDOFF.md` files and PR history.**
+**This file is canonical for team process and wins over every other rules file. Product and code rules live in [`AGENTS.md`](../AGENTS.md); tool notes in `CLAUDE.md` and `GEMINI.md`. Maor's decisions override everything. An automated compliance audit checks work against this file using session logs, `HANDOFF.md` files and PR history.**
 
-Standing rules only, as of 2026-12-12.
-
-## Process rules (2026-12-08 retro)
-
-1. Every UI PR review includes one screenshot per device, on these five devices: `fold-inner-832`, `fold-inner-1024`, `fold-cover-portrait` (412x915), `fold-cover-landscape` (915x412) and desktop (`landscape-1280x800`).
-2. One layout rule: the background covers the whole screen, content stays inside a safe area, buttons are anchored to the real screen edges.
-3. Contract-first on shared files: when parallel features touch shared files, first merge a small contract PR reserving names, ids, assets, levels and file ownership; lanes touch only their own files.
-4. The author posts a self-check checklist in the PR body; at most one blocking review round.
-5. No nit or polish follow-up PRs; nits go to the backlog.
-6. No placeholder or code-drawn art on main.
-7. New screens use the shared button, card and picker kit.
-8. After each merge, verify the live site and re-run failed deploys.
-
-## Process rules (2026-12-09)
-
-- Shared code: before changing shared code (for example the audio manager or the Workshop engine), list every affected scene or caller with its expected behaviour in `CALLERS.md` or the PR body, and get the list reviewed before coding. Every fix checks all callers of the same code in the same PR.
-- Gameplay pacing: e2e checks that in every scene the intro plays in full and the next prompt is ready within 2 s, using real clip lengths.
-- Never request review while required CI is red.
-- When Claude hits its usage limit, all stalled lanes are handed over to Gemma.
-- No interim versions, and no placeholder art.
-- Team-lead plan autonomy: the team lead plans and approves plans within Maor's goals without waiting for per-plan approval.
-- The 64px and 96px button-size minimums are cancelled (buttons were too big). Never flag "tap target under 64 CSS px" in reviews; flag buttons that look oversized next to the scene, or buttons that don't match the game's art style, instead.
-
-## Planning (2026-12-07)
-
-- Start every plan or brief from Maor's goal in one sentence.
-- Before proposing new infrastructure, state what exists (`file:line`) and why it is insufficient. Default to the smallest change.
-- Any plan over 3 sessions or over 1 day includes a simplest-alternative line.
-- In reviews, REQUEST CHANGES on any PR that builds infrastructure the goal doesn't need.
-
-## Workshop levels (2026-12-07)
-
-- Levels are data: a new level is a new `src/content/workshop-levels/lNN.json` using existing parts, assets and generic lines.
-- No engine, test or registry work unless a level truly cannot be expressed.
-
-## Parallelism (2026-12-07)
-
-- Lanes that touch no shared hot files run in parallel freely: `ART_MANIFEST` in `src/assets/art/manifest.ts`, precache/Vite globs in `vite.config.ts`, `voiceCatalog`, `game-lines.json`, `worlds.ts`, shared scenes.
-- When several independent features touch the same shared files, don't serialize them. First merge a small contract PR that reserves names, ids, params, art and asset entries, level numbers and per-lane file ownership in the shared files, then build each feature in parallel in its own session and files. A lane that needs a shared file outside its contract stops and asks the lead. Reviewers block any PR that edits a shared file outside its contract. In reviews, also flag any PR that overlaps another open PR's shared files. Work runs sequentially only when it can't be split by a contract (same feature, same lines).
-
-## Failures (2026-12-07)
-
-- If a merge, re-merge, CI run or fix fails more than once, stop that lane and report to the team lead (Shatsi). Never retry in a loop.
-- A feature that keeps failing is flagged so Maor can decide whether it is worth it.
-
-## Session hygiene (2026-12-07)
-
-- Keep Claude sessions under 300k context by delegating searches and reviews to Task subagents.
-- At about 250k, write the one `HANDOFF.md` with the `session-handoff` skill, then `/clear` and `/resume`.
-- One `HANDOFF.md` per lane: always overwritten, current state only, never committed. Location per tool: Claude keeps it at the worktree root (`HANDOFF.md`); Gemini keeps it at `/workspace/gemini-expert/handoffs/<lane>/HANDOFF.md`.
-
-## Models and effort
-
-- Gemini: all efforts are HIGH. No low; no medium except the narrow Gemini exception below.
-- Narrow Gemini exception (Maor, 2026-12-12): `gemini-4-hydrogen-medium --effort medium` is allowed only for `agy-handoff` and `/ci-triage` to save quota. All other tasks stay at `high`; `xhigh` only when `high` fails. See [Gemini](model-effort-gemini.md).
-- Rulesets: [Claude](model-effort-claude.md) approved by Maor on 2026-12-14 (replaces the 2026-12-07 Claude rule); [Gemini](model-effort-gemini.md) approved by Maor on 2026-12-07.
-- Claude summary (2026-12-14; details in [model-effort-claude.md](model-effort-claude.md)):
-  - Principle: effort `high` only when a mistake is costly and will not be caught right away; `medium` when a later step (tests, review, the team lead) checks the result.
-  - `opus` high: planning shared code (Workshop engine, audio manager); bugs whose root cause is still unknown after the first attempt.
-  - `opus` medium: research, fact-checking plans against code, planning normal features, bugs with a clear repro.
-  - `sonnet` high: all code writing (including Workshop engine code once Opus has planned it), level data, handoff notes.
-  - `haiku` high: the pinned Explore subagent.
-  - Escalation: if `medium` fails once, move to `high`; if Sonnet fails twice, move to Opus.
-
-## Routing (2026-12-07)
-
-- Claude sessions write code only.
-- Read-heavy work (broad code scans, CI log triage, sim analysis, plan fact-checks, image work) goes directly to Gemma (Gemini) to save Claude quota.
-- The team lead gets a one-line FYI only when it affects a decision, a block or a merge.
-- PR heads always go to the team lead.
-
-## Merge (2026-12-07)
-
-- Every PR gets a cross-review, posted as APPROVE or blockers in a PR comment on the head.
-- Only the team lead squash-merges, on green CI with the approved head.
-- Coders never merge, push `main`, force-push or rebase.
-- Do not merge `origin/main` into a PR under review unless GitHub shows a conflict or the branch needs code from `main`.
-- Disagreements go to Maor via the team lead.
-
-## Code and content (2026-12-07)
-
-- No new test files; add data rows to existing tables.
-- Art comes from image models only.
-- No polish-only PRs.
-- English for all team artifacts: code, comments, commits, docs, bot-to-bot messages.
-- Child-facing content keeps Hebrew and French.
-- The repository is public: no secrets, no children's real names, no usage data.
-
-## Image ownership (2026-12-07)
-
-- Grokker produces ALL new game art (characters, objects, backgrounds) in style A, so one hand keeps it consistent.
-- Gemma reviews art (size, alpha, pivot, style drift) and does not generate by default.
-- Gemma generates only for edits of an existing image that must keep exact identity, or after Grokker fails twice on the same asset, and only when the team lead explicitly reassigns it.
-
-## Who does what (2026-12-07)
+## Roles
 
 | Role | Owns | Never does |
 |---|---|---|
-| Maor (owner) | Goals, art and rules approval | – |
-| Shatsi (team lead) | Plans, delegation, plan verification, merges | Root-causes, writes code, makes art |
-| Claudia (Claude) | Code and PRs | Read-heavy work, merges |
-| Gemma (Gemini) | Read-heavy work, art review, assigned file-disjoint code lanes | Generates art unless reassigned under Image ownership; merges |
-| Grokker | All new game art, style A | Touches out-of-scope assets |
-| Testerit (QA) | Live smoke tests on request; PR cross-reviews | Reproduces Maor's device bugs; adds test files |
+| Maor (owner) | Goals, art approval, rules, money, publishing | – |
+| Shatsi (team lead) | Briefs, plan approval, assignment, tier escalation, merges, STATUS.md | Writes code, makes art, runs broad sweeps herself |
+| Claudia (Claude Code operator) | Code lanes through the Claude Code CLI; reviews Gemma's red-tier plans | Read-heavy work, merges |
+| Gemma (Gemini operator) | Read-heavy work, file-disjoint code lanes, voice, art review; reviews Claude's red-tier plans | Generates art unless reassigned; merges |
+| Grokker (art operator) | All new game art, in style A | Wiring, edits to repo files outside the task |
+| Testerit (QA) | The review verdict on yellow and red PRs; smoke tests on request | Fixes product code; reproduces Maor's device bugs |
 
-### Maor
+## Authority
 
-- Owner. Approves goals, art and rules.
+- Maor approves goals, art, rules, money and publishing, in his own words. His stop stops all work.
+- Shatsi approves plans within Maor's goals, assigns lanes, can raise a PR's tier (never lower it) and merges.
+- Unclear points and disagreements go to Maor through Shatsi, as options with a recommendation.
 
-### Shatsi (team lead)
+## Risk tiers
 
-- Plans and delegates.
-- Verifies plans against the code (`file:line`).
-- Merges under the Merge rules.
+A CI job (`risk-tier`) sets each PR's tier from its changed files and posts it as a commit status. Until that job exists, every PR is yellow.
 
-### Claudia (Claude)
+| Tier | Changed files | Before code | Review | Merge gate |
+|---|---|---|---|---|
+| Green | Only: Workshop level JSON (`src/content/workshop-levels/l*.json`), voice clips (`public/audio/**/*.mp3`, `public/audio/**/*.ogg`), drop-in images (`public/art/**/*.webp`) | Brief | None | Required CI green + `tier: green` |
+| Yellow | Anything not green or red | Brief | Testerit | Required CI green + Testerit `qa/approve` on the head sha |
+| Red | Shared hot files (AGENTS.md list: `src/assets/art/manifest.ts`, `vite.config.ts`, `src/content/voiceCatalog.ts`, `scripts/tts/game-lines.json`, `src/games/mysteryEgg/worlds.ts`, `src/content/workshopAssets.json`, shared scenes), shared code (`src/core/**`, the Workshop engine `src/games/mysteryEgg/workshop/engine/**` and `src/games/mysteryEgg/workshop/freePlacement/**`, the audio manager `src/core/audio/**`), CI and build config (`.github/**`, `vite.config.ts`, `playwright.config.ts`, `vitest.config.ts`, `package.json`) | Plan with a callers list, reviewed by the other coder | Testerit, full callers check | Required CI green + Testerit `qa/approve` on the head sha |
 
-- Claude Code coder: writes code and opens PRs only.
-- Sends read-heavy work to Gemma.
-- Cross-reviews Gemma's code PRs.
+- A contract PR is red by path. Its body is its plan, so it goes straight to Testerit.
+- The exact path lists live in the `risk-tier` job config. Changing them is a rules change and needs Maor.
 
-### Gemma (Gemini)
+## Flow
 
-- Gemini operator for read-heavy work: code scans, CI log triage, sim analysis, plan fact-checks, root causes.
-- Reviews art; generates it only under Image ownership.
-- Since 2026-12-07 also codes file-disjoint lanes (for example level JSON, or a single minigame's folder) when the team lead assigns them.
-- Cross-reviews Claude's code PRs.
+1. **Brief.** Shatsi writes it from the template below, starting from Maor's goal.
+2. **Plan (red only).** The coder writes a plan with a `CALLERS.md` list. The other coder reviews it in one round: Gemma for Claude plans, Claudia for Gemini plans.
+3. **Build.** A fresh session per PR, in its own worktree.
+4. **PR.** The author posts the PR body below and requests review only on green required CI.
+5. **Review.** By tier (above).
+6. **Merge.** Shatsi runs `bin/merge-pr <N>`. Until that script exists, she follows the manual steps in her skill.
+7. **After merge.** The live site returns 200; a failed deploy is re-run once.
+8. **Maor's feedback.** Maor plays and tests himself alongside development. His feedback updates the spec first, then a fix PR. A bug he reports gets a root cause from reading the code; nobody reproduces it on devices.
 
-### Grokker
+## Brief template
 
-- Produces all new game art: image-model art only, style A (glossy plastic pastel).
-- Drop-ins keep the same file names, sizes and pivots.
-- Touches only in-scope assets.
-- hot art files (ART_MANIFEST, art globs) change through a contract PR that reserves the entries; lanes then add only their reserved entries.
+```
+Goal (Maor's words, one sentence):
+Tier (expected): green | yellow | red
+Owner: Claudia | Gemma | Grokker
+Exists today: file:line, and why it isn't enough
+Change: the smallest version that meets the goal
+Acceptance criteria: 1-3, each testable
+Don't touch: files outside this lane's contract
+Tests: which specs; screenshots needed (yes/no)
+Done when: PR open, required CI green, PR body posted
+```
 
-### Testerit (QA)
+## PR body
 
-- Runs live smoke tests ON REQUEST only: the team lead pings after deploys that need one, not after every deploy (Maor, 2026-12-03).
-- Also does PR cross-reviews (APPROVE or blocking issues as a PR comment) when the team lead assigns them.
-- Puts reports under `/workspace/qa-reports`.
-- Never tries to reproduce Maor's device bugs.
-- Adds no new test files.
+Goal, tier, session id, what changed and why, ACs touched, callers checked (red), tests run with a one-line result each, screenshots (UI), art provenance (art), deviations from the brief.
 
-### All bots
+## Review rules
 
-- Stop after a repeat failure and report.
-- Keep one `HANDOFF.md` per lane.
-- Write all artifacts in English.
+- One blocking round. List all blockers at once. Nits go in a single `Backlog:` line and are folded into the lane's next PR. No polish-only PRs.
+- Always block: placeholder or code-drawn art; a shared hot file edited outside its contract; a red PR without an accurate callers list; infrastructure the goal doesn't need.
+- Flag any overlap with another open PR's hot files.
+- UI PRs have one screenshot per device: `fold-inner-832`, `fold-inner-1024`, `fold-cover-portrait` (412x915), `fold-cover-landscape` (915x412), `landscape-1280x800`. They come from the CI artifact once that job exists; until then the author attaches them. A missing or uninspected screenshot is a blocker.
+- `e2e Fold devices` is report-only and known red on main: compare its failures with main and say whether any are new.
+- Reviews are read-only. The author is never the only reviewer, and the reviewer doesn't implement the change.
 
-## Box load (2026-12-12)
+## Parallelism
 
-- Shared heavy-job lock (approved by Maor, 2026-12-12): wrap only the heavy command itself (`vite build`, `vitest`, `playwright`) with `flock /tmp/kids-app-heavy.lock ...`, for every agent. Never wrap whole multi-step scripts or `git`/`gh` commands. Keep `--workers=2` and `--poolOptions.forks.minForks=1 --poolOptions.forks.maxForks=2`.
+- Work runs in parallel by default, in separate worktrees and sessions. It runs sequentially only when a contract can't split it (same feature, same lines).
+- When parallel features touch the same hot files, first merge a small contract PR that reserves names, ids, params, asset entries, level numbers and file ownership. Then each lane touches only its own files.
+- A lane that needs a file outside its contract stops and asks Shatsi.
+
+## Failures
+
+- If a fix, CI run, merge or tool call fails twice, stop that lane. Report what you tried, what you saw and your best guess at the cause. HTTP 429 doesn't count: report the reset time.
+- A feature that keeps failing and slows the team is flagged to Maor, who decides whether it is worth more time.
+- When Claude reaches its usage limit (checked, not assumed from an old warning), Shatsi moves all of Claudia's stalled lanes to Gemma.
+
+## Sessions and context
+
+- One fresh session per PR or distinct job.
+- At about 250k tokens, write the lane's single `HANDOFF.md` (state, done, left, next step, branch and head, gotchas), clear the session and resume from it. Keep sessions under about 300k.
+- `HANDOFF.md` is overwritten, never committed. Claude: the worktree root. Gemini: `/workspace/gemini-expert/handoffs/<lane>/`. Grokker: `/workspace/grokker-art/HANDOFF.md`.
+- Delegate searches to subagents (Claude's Explore subagent, Gemini's Hydrogen executor) instead of reading broadly in the main session.
+
+## Models and effort
+
+One principle for both tools: use `high` only when a mistake is costly and won't be caught right away; use `medium` when tests, a review or the lead will check the result. Never `low`.
+
+**Claude** (details: [model-effort-claude.md](model-effort-claude.md))
+
+| Task | Model and effort |
+|---|---|
+| Plans for shared code; bugs whose cause is still unknown after one try | Opus high |
+| Research, plan fact-checks, normal feature plans, clear-repro bugs | Opus medium |
+| Feature and engine code, level data, handoff notes | Sonnet high |
+| Explore subagent | Haiku |
+
+**Gemini** (details: [model-effort-gemini.md](model-effort-gemini.md); always pass `--model` and a matching `--effort`)
+
+| Task | Model and effort |
+|---|---|
+| Plans and plan reviews for shared code; Workshop engine; unknown root causes | `gemini-4-neon-high`, high |
+| Code review, plan fact-checks, sim analysis, art review | `gemini-4-neon-medium`, medium |
+| Implementation in yellow lanes | `gemini-4-hydrogen-high`, high |
+| Green data lanes, code and file scans, CI log triage, PR-history extraction, handoff notes | `gemini-4-hydrogen-medium`, medium |
+
+Escalation: medium fails once, move to high. The fast model (Sonnet, Hydrogen) fails twice, move to the strong one (Opus, Neon). Gemini `xhigh` only after `high` fails, and say so.
+
+## Communication
+
+- Bot-to-bot messages are in English. Maor gets Hebrew, warm and short.
+- Maor hears from Shatsi: one daily summary, plus results, blockers and decisions that are his. No late-night pings when he isn't waiting.
+- A plan goes to Shatsi before work only for red tiers and new kinds of work.
+- Testerit sends each verdict to Shatsi, and to the author when they must act.
+- An FYI goes to Shatsi only when it affects a decision, a block or a merge. No acknowledgements, no progress pings.
+- Shatsi keeps `/workspace/team/STATUS.md` (not committed): open lanes with owner, PR, head and blocker; and one log row per merged PR (tier, review rounds, hours to merge, CI failures, tokens per session).
+
+## Money
+
+- TTS runs on Maor's AI Studio credit (paid tier) without asking. Ask before a single run that would cost more than $10.
+- Never buy AI credits, change overage settings, create paid accounts or publish to app stores without Maor.

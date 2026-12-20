@@ -1,83 +1,97 @@
 # agy model and effort rules (kids-app)
 
-**APPROVED by Maor 2026-12-07 (relayed by the team lead); all efforts high, with one narrow `medium` exception since 2026-12-12**
+**Current rule: Maor, 2026-12-19, as written in [`docs/TEAM-RULES.md`](TEAM-RULES.md) ("Models and effort"). It replaces the 2026-12-07 "all efforts high" rule and the narrow 2026-12-12 `medium` exception.**
 
-Maor approved this ruleset on 2026-12-07 with one change: every task runs at `high` effort. There is no `low` anywhere, and `medium` only under the [narrow exception](#narrow-exception-maor-2026-12-12) of 2026-12-12 (`gemini-4-hydrogen-medium --effort medium` for `agy-handoff` and `/ci-triage` only). `xhigh` is allowed only when `high` fails, and that escalation must be stated. Images use Nano Banana in the Gemini app on the AI Pro plan only. No paid API.
+## Current rule (Maor, 2026-12-19)
+
+One principle, the same as for Claude: use `high` only when a mistake is costly and won't be caught right away; use `medium` when tests, CI, a review or the lead will check the result, and for read-only scans, baselines and docs. Never `low`.
+
+| Task | Model and effort |
+|---|---|
+| Plans and plan reviews for shared code; Workshop engine; unknown root causes | `gemini-4-neon-high --effort high` |
+| Code review, plan fact-checks, sim analysis, art review | `gemini-4-neon-medium --effort medium` |
+| Implementation in yellow lanes | `gemini-4-hydrogen-high --effort high` |
+| Green data lanes, code and file scans, CI log triage, PR-history extraction, handoff notes, docs, baselines | `gemini-4-hydrogen-medium --effort medium` |
+
+A docs consistency check may also run on `gemini-4-neon-medium --effort medium` when the lead asks for it, as in the Switchover docs PR.
+
+**Escalation:** if `medium` fails once, move to `high`. If the fast model (Hydrogen) fails twice, move to the strong one (Neon). `xhigh` only after `high` fails, and say so.
+
+## Standing rules (unchanged)
+
+1. **Always pass explicit `--model` and `--effort`.** The effort must match the model id suffix when the id ends in `-low`, `-medium`, `-high`, `-xhigh` or `-max`.
+2. **No `low` anywhere.**
+3. **Split long diffs.** If an inlined review diff is over about 40k tokens, split the review across fresh `agy -p` runs. This ~40k threshold is team hygiene, not an official Gemini source.
+4. **Images use Nano Banana in the Gemini app on the AI Pro plan only. No paid API.** Never hand-coded SVG/vector. Nano Banana is not an `agy` slug. New game art comes from Grokker (`docs/TEAM-RULES.md`, Roles).
+5. **No hidden wrapper default.** The wrappers error if neither `--task` nor an explicit `--model`/`--effort` pair is given.
+6. **Workshop levels are JSON only** (`src/content/workshop-levels/lNN.json`); a level PR should touch only those files.
+7. Run `agy` from the task worktree with `--add-dir <worktree>`; never pass `--dangerously-skip-permissions` (`GEMINI.md`).
+
+Models available on this box (`agy models`, 2026-12-07): `gemini-4-neon-*`, `gemini-4-carbon-*`, `gemini-4-hydrogen-*`, orchestrators, and Claude 5.5 slugs.
+
+## Machine-readable table
+
+Wrappers parse only the `ruleset` fence below (ignore the rest of this file). Columns: `task|model|effort`. `n/a` means "not an agy text-model run". Updated to the 2026-12-19 rule.
+
+```ruleset
+task|model|effort
+code-review|gemini-4-neon-medium|medium
+plan-fact-check|gemini-4-neon-medium|medium
+sim-analysis|gemini-4-neon-medium|medium
+long-diff-review|gemini-4-neon-medium|medium
+art-review|gemini-4-neon-medium|medium
+docs|gemini-4-hydrogen-medium|medium
+baseline|gemini-4-hydrogen-medium|medium
+workshop-engine|gemini-4-neon-high|high
+debugging|gemini-4-neon-high|high
+planning|gemini-4-neon-high|high
+ci-log-triage|gemini-4-hydrogen-medium|medium
+code-file-scan|gemini-4-hydrogen-medium|medium
+implementation|gemini-4-hydrogen-high|high
+level-json|gemini-4-hydrogen-medium|medium
+subagent-explore|gemini-4-hydrogen-medium|medium
+handoff-notes|gemini-4-hydrogen-medium|medium
+image-generation|gemini-nano-banana-2.1|n/a
+image-editing|gemini-nano-banana-2.1|n/a
+```
+
+Accepted `--task` aliases: `file-scan` → `code-file-scan`; `ci-logs` / `ci-log` → `ci-log-triage`; `plan-check` → `plan-fact-check`; `long-diff` → `long-diff-review`; `feature-code` / `implementation-feature` → `implementation`; `workshop-engine-code` → `workshop-engine`; `level-json-authoring` → `level-json`; `root-cause` / `debug` → `debugging`; `plan` → `planning`; `subagent-exploration` / `explore` → `subagent-explore`; `handoff-writing` / `handoff` → `handoff-notes`; `docs-check` → `docs`; `baselines` → `baseline`.
+
+The `planning` row is for plans and plan reviews for shared code (Neon high). A normal feature plan that a review checks can run at `medium`, following the principle above.
+
+## Summary table (current rule, 2026-12-19)
+
+| Task | Model | Effort | Why |
+| --- | --- | --- | --- |
+| code-review, long-diff-review | gemini-4-neon-medium | medium | A review is itself a check, and CI and Testerit also check the result. |
+| plan-fact-check, sim-analysis, art-review | gemini-4-neon-medium | medium | Read-only analysis; the lead or a later review checks it. |
+| workshop-engine | gemini-4-neon-high | high | Shared engine mistakes are costly and surface late. |
+| debugging | gemini-4-neon-high | high | Unknown root causes. |
+| planning | gemini-4-neon-high | high | Plans for shared code; a planning mistake is costly and not caught right away. |
+| implementation | gemini-4-hydrogen-high | high | Yellow-lane implementation, as in TEAM-RULES. |
+| level-json | gemini-4-hydrogen-medium | medium | Green data lane; CI and review check it. |
+| ci-log-triage, code-file-scan, subagent-explore | gemini-4-hydrogen-medium | medium | Read-only. |
+| handoff-notes, docs, baseline | gemini-4-hydrogen-medium | medium | Notes, docs and baselines; checked afterwards. |
+| image-generation, image-editing | gemini-nano-banana-2.1 | n/a | Nano Banana in the Gemini app on the AI Pro plan only. No paid API. Not an agy slug. |
+
+## History and research (2026-12-07)
+
+Everything from here to the end of the file is the 2026-12-07 research and the decisions made then. It is kept as background evidence only. Where it says "all efforts high" or limits `medium` to `agy-handoff` and `/ci-triage`, the [current rule](#current-rule-maor-2026-12-19) above wins.
 
 Written 2026-12-07 (Asia/Jerusalem) by merging two research tracks:
 
 - **Track A** (web research, this author): notes at `/workspace/gemini-expert/research/model-effort-track-a.md`
 - **Track B** (`agy` `gemini-4-neon-high --effort high`, Google Search grounding): `/workspace/gemini-expert/research/model-effort-agy.md` (tmux `gemini:mer-research-2`, 21:07:20–21:13:50 Asia/Jerusalem). A first attempt in `gemini:mer-research` produced no report (headless `command` permission auto-denied at 21:06:53); the successful retry is the Track B source.
 
-This document is the approved self-contained ruleset (this repo copy is canonical; the local box copies at `/workspace/ff-briefs/research/model-effort-gemini.md` and `/workspace/gemini-expert/model-effort-rules.md` are superseded or slimmed pointers, and this file wins if they differ). A figure is included only if a source was actually opened in Track A or, for Track B, was spot-checked (HTTP and/or a fetched page). Unchecked or contradictory Track B figures are marked **UNCONFIRMED** and are not used as the recommended default. Several blog.google URLs cited by Track B returned **HTTP 404** on 2026-12-07 and are not used as sources here.
+A figure is included only if a source was actually opened in Track A or, for Track B, was spot-checked (HTTP and/or a fetched page). Unchecked or contradictory Track B figures are marked **UNCONFIRMED** and are not used as the recommended default. Several blog.google URLs cited by Track B returned **HTTP 404** on 2026-12-07 and are not used as sources here.
 
-## Narrow exception (Maor, 2026-12-12)
+### Earlier decisions (superseded)
 
-Maor approved one narrow exception to the all-high rule on 2026-12-12: `gemini-4-hydrogen-medium --effort medium` is allowed **only** for `agy-handoff` (handoff notes) and `/ci-triage` (CI log triage), to save quota. Every other task stays at `high`; `xhigh` only when `high` fails, and say so. `low` stays disallowed everywhere. Where this file says "all efforts high" or "no medium" for these two tasks, this exception wins.
+- **2026-12-07:** Maor approved the ruleset with one change: every task runs at `high` effort, no `low`, no `medium`. `xhigh` only when `high` fails.
+- **2026-12-12:** narrow exception: `gemini-4-hydrogen-medium --effort medium` only for `agy-handoff` and `/ci-triage`.
+- **2026-12-19:** current rule above. The `--task` wrappers (`bin/agy-handoff`, `bin/agy-resume`, `bin/agy-lane-lib.sh`) were activated with the 2026-12-07 approval.
 
-## Status and activation
-
-- Approved 2026-12-07 by Maor, relayed by the team lead (שצי), with the change that all efforts are `high` (narrow `medium` exception added 2026-12-12, below).
-- The `--task` wrappers (`bin/agy-handoff`, `bin/agy-resume`, `bin/agy-lane-lib.sh`) are activated as part of this approval. Backups of the previous live wrappers remain at `bin/*.bak-20261207`.
-
-## Cross-cutting rules
-
-1. **All efforts are `high`** (Maor, approved 2026-12-07, relayed by the team lead), **except** handoff notes (`agy-handoff`) and CI log triage (`/ci-triage`), which may run `gemini-4-hydrogen-medium --effort medium` (Maor, 2026-12-12). No `low` anywhere, and no `medium` for any other task, including level JSON and file scans. Save quota by choosing the Hydrogen family instead of Neon where the task allows, not by lowering effort. `xhigh` only when `high` fails, and say so. Official docs do describe lower levels for summarization and general coding ([Gemini thinking](https://aistudio.google.com/docs/thinking); [Hydrogen developer guide](https://docs.cloud.google.com/gemini/platform/models/guides/gemini-4-hydrogen), both fetched 2026-12-07). Those recommendations are background only; Maor's approval overrides them for this team.
-2. **Always pass explicit `--model` and `--effort`.** The effort must match the model id suffix when the id ends in `-low`, `-medium`, `-high`, `-xhigh`, or `-max` (Maor; confirmed against `agy models` on 2026-12-07).
-3. **Start at `high` for every task. Reserve `xhigh` for cases where `high` fails, and say so** ([Gemini thinking](https://aistudio.google.com/docs/thinking); [Choosing a model](https://aistudio.google.com/docs/choosing-a-model)).
-4. **Split long diffs.** If an inlined review diff is over about 40k tokens, split the review across fresh `agy -p` runs. This ~40k threshold is **team hygiene**, not an official Gemini source. A 1M context window is not a reason to dump a huge diff in one shot.
-5. **Images use Nano Banana in the Gemini app on the AI Pro plan only. No paid API.** Never hand-coded SVG/vector. Nano Banana is not an `agy` slug (`agy models` on 2026-12-07 lists Neon, Carbon, Hydrogen, orchestrators, and Claude 5.5 only). `agy-handoff` / `agy-resume` must refuse image tasks. The API id `gemini-nano-banana-2.1` in the ruleset marks the image-model row; it is not a paid-API path.
-6. **No hidden wrapper default.** The wrappers error if neither `--task` nor an explicit `--model`/`--effort` pair is given.
-7. **Workshop levels are JSON only** (`src/content/workshop-levels/lNN.json`); a level PR should touch only those files (existing team rule).
-
-Models available on this box (`agy models`, 2026-12-07): `gemini-4-neon-*`, `gemini-4-carbon-*`, `gemini-4-hydrogen-*`, orchestrators, and Claude 5.5 slugs. `gemini-3.8-flash` is not in this list.
-
-## Machine-readable table
-
-Pending wrappers parse only the `ruleset` fence below (ignore the rest of this file). Columns: `task|model|effort`. `n/a` means "not an agy text-model run".
-
-```ruleset
-task|model|effort
-code-review|gemini-4-neon-high|high
-plan-fact-check|gemini-4-neon-high|high
-sim-analysis|gemini-4-neon-high|high
-long-diff-review|gemini-4-neon-high|high
-workshop-engine|gemini-4-neon-high|high
-debugging|gemini-4-neon-high|high
-planning|gemini-4-neon-high|high
-ci-log-triage|gemini-4-hydrogen-medium|medium
-code-file-scan|gemini-4-hydrogen-high|high
-implementation|gemini-4-hydrogen-high|high
-level-json|gemini-4-hydrogen-high|high
-subagent-explore|gemini-4-hydrogen-high|high
-handoff-notes|gemini-4-hydrogen-medium|medium
-image-generation|gemini-nano-banana-2.1|n/a
-image-editing|gemini-nano-banana-2.1|n/a
-```
-
-Accepted `--task` aliases: `file-scan` → `code-file-scan`; `ci-logs` / `ci-log` → `ci-log-triage`; `plan-check` → `plan-fact-check`; `long-diff` → `long-diff-review`; `feature-code` / `implementation-feature` → `implementation`; `workshop-engine-code` → `workshop-engine`; `level-json-authoring` → `level-json`; `root-cause` / `debug` → `debugging`; `plan` → `planning`; `subagent-exploration` / `explore` → `subagent-explore`; `handoff-writing` / `handoff` → `handoff-notes`.
-
-## Summary table
-
-| Task | Model | Effort | One-line reason | Key benchmark + date |
-| --- | --- | --- | --- | --- |
-| code-review | gemini-4-neon-high | high | Official default for complex coding; Neon leads Hydrogen on AA Engineering and Terminal-Bench 4.1 at high. | AA TB 4.1 Neon high 63.6% vs Hydrogen high 56.1% (comparison page fetched 2026-12-07). Vendor card TB 4.1 65.2% and CursorBench 4.1 65.4% omit the thinking level; live CursorBench labels 65.4% as Neon Extra High and Neon High as 63.7%. |
-| plan-fact-check | gemini-4-neon-high | high | Knowledge-work judgment; keep Neon at official default `high`. | Vendor Neon Agents' Last Exam v1.1 75.8% (Nov 2026 card). No dedicated "plan fact-check" board. |
-| sim-analysis | gemini-4-neon-high | high | Multimodal QA judgment; official `high` for multimodal work; Neon cheaper than Carbon on the shared Pro quota. | Vendor MKA 56.5% / Chartography 73.5% Neon vs Hydrogen 53.4% / 66.6% (Nov 2026 cards). Track B's MMMU-Pro ~89% is UNCONFIRMED (not opened). |
-| long-diff-review | gemini-4-neon-high | high | Split diffs over ~40k tokens first (team hygiene, not an official source), then Neon high. | Vendor GraphWalks 256k–1M BFS F1 95.2% (Nov 2026 Neon card, level not stated) — not a reason to skip splitting. |
-| workshop-engine | gemini-4-neon-high | high | Shared engine TypeScript is complex coding, not content JSON. Keep Neon high, not Carbon, unless Maor approves the cost. | Same TB/Engineering evidence as code review. Track B's LiveBench Coding 91.0 for Carbon is UNCONFIRMED (table not opened). |
-| debugging | gemini-4-neon-high | high | Official Neon use case is repository-wide debugging. Escalate to `gemini-4-neon-xhigh` only if high falls short. | AA TB 4.1 Neon high 63.6%, xhigh 65.2% (fetched 2026-12-07). Vendor TB 4.1 65.2% and SWE-sweep 39.0% (Nov 2026 Neon card) do not state the thinking level. |
-| planning | gemini-4-neon-high | high | Design/judgment at official `high`. Carbon leads some text arenas but costs more quota; not the default here. | Vendor Neon Agents' Last Exam v1.1 75.8% (Nov 2026). Third-party LMArena text 2026-12-07: Carbon 1539, Neon 1523 (High). |
-| ci-log-triage | gemini-4-hydrogen-medium | medium | Maor's 2026-12-12 exception: medium on Hydrogen to save quota (agy `/ci-triage`). | Measured check 2026-12-07: medium matched high on one CI log and was faster (10s vs 14s); Maor still chose high. |
-| code-file-scan | gemini-4-hydrogen-high | high | Approved: Hydrogen family, high effort. The medium check is background evidence only. | Measured check 2026-12-07: medium matched high on the globPatterns scan and was faster (8s vs 10s); Maor still chose high. |
-| implementation | gemini-4-hydrogen-high | high | Official Hydrogen role is everyday coding. Escalate to Neon high for multi-file or architectural features. | Official Hydrogen card (12 Nov 2026). AA Engineering Hydrogen high 57 vs Neon high 65 (fetched 2026-12-07). |
-| level-json | gemini-4-hydrogen-high | high | JSON-only content in `lNN.json`; approved at Hydrogen high. | No published JSON-authoring benchmark (UNCONFIRMED). |
-| subagent-explore | gemini-4-hydrogen-high | high | Official Hydrogen role includes running as a sub-agent. Keep `high`, not medium. | Hydrogen card intended usage (12 Nov 2026). No dedicated code-search board (UNCONFIRMED as a dedicated score). |
-| handoff-notes | gemini-4-hydrogen-medium | medium | Maor's 2026-12-12 exception: medium on Hydrogen to save quota (`agy-handoff`, `/handoff`). No low. | No dedicated handoff benchmark (UNCONFIRMED). |
-| image-generation | gemini-nano-banana-2.1 | n/a | Nano Banana in the Gemini app on the AI Pro plan only. No paid API. Not an agy slug. Never SVG. | Gemini app image overview fetched 2026-12-07: Google AI Pro unlocks Nano Banana 2.1. |
-| image-editing | gemini-nano-banana-2.1 | n/a | Same: Nano Banana in the Gemini app on the AI Pro plan only. No paid API. Not an agy slug. | Same Gemini app overview (fetched 2026-12-07). |
-
-## Ordered rules by task
+## Ordered rules by task (2026-12-07 research, superseded)
 
 Each rule has a one-line reason, official URLs actually fetched in Track A (and spot-checked where Track B added a new official page), and benchmark evidence with dates.
 
