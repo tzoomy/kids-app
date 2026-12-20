@@ -1,0 +1,218 @@
+#!/usr/bin/env node
+// bin/merge-pr <N> [--dry-run] [--min-tier yellow|red] [--no-deploy-watch] [--repo owner/name]
+//
+// Checks every merge gate (scripts/merge-pr-lib.mjs), prints a checklist, then squash-merges and
+// watches the deploy. Never uses a shell: gh and git are called with execFileSync argument arrays.
+// Exit codes: 0 ok, 1 gate refused (or bad usage), 2 merge failed, 3 deploy / live check failed.
+
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { decide, formatChecklist, parseArgs } from '../scripts/merge-pr-lib.mjs';
+
+const LIVE_URL = 'https://tzoomy.github.io/kids-app/';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (msg = '') => process.stdout.write(`${msg}\n`);
+
+function run(cmd, args, input) {
+  return execFileSync(cmd, args, { encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
+}
+const gh = (args, input) => run('gh', args, input);
+
+/** Paginated GET; `--slurp` gives one array of pages, which is flattened (and unwrapped by `key`). */
+function ghPaged(endpoint, key) {
+  const pages = JSON.parse(gh(['api', '--paginate', '--slurp', endpoint]));
+  return pages.flatMap((p) => (key ? (p?.[key] ?? []) : Array.isArray(p) ? p : [p]));
+}
+
+async function readPr(repo, n) {
+  const fields = 'state,baseRefName,isDraft,mergeable,headRefOid,changedFiles,title,url';
+  let pr;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    pr = JSON.parse(gh(['pr', 'view', String(n), '--repo', repo, '--json', fields]));
+    if (pr.mergeable !== 'UNKNOWN') return pr;
+    if (attempt < 4) await sleep(3000);
+  }
+  return pr;
+}
+
+/**
+ * Tier from origin/main's classifier, loaded from a temp copy: the checkout's copy is never trusted.
+ * Before the file exists on origin/main (bootstrap), a dry run warns and uses the local copy.
+ */
+async function loadClassifier(dryRun) {
+  try {
+    run('git', ['fetch', '--quiet', 'origin', 'main']);
+  } catch (err) {
+    log(`warning: git fetch origin main failed (${String(err.message).split('\n')[0]}); using the existing origin/main ref`);
+  }
+  let source;
+  let fromMain = true;
+  try {
+    source = run('git', ['show', 'origin/main:scripts/risk-tier.mjs']);
+  } catch {
+    if (!dryRun) throw new Error('origin/main has no scripts/risk-tier.mjs; refusing to merge without a trusted classifier');
+    fromMain = false;
+    log('warning: origin/main:scripts/risk-tier.mjs is missing (pre-bootstrap). Dry run falls back to the local scripts/risk-tier.mjs.');
+    source = fs.readFileSync(new URL('../scripts/risk-tier.mjs', import.meta.url), 'utf8');
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'merge-pr-'));
+  try {
+    const file = path.join(dir, 'risk-tier.mjs');
+    fs.writeFileSync(file, source);
+    const mod = await import(pathToFileURL(file).href);
+    if (typeof mod.classifyTier !== 'function') throw new Error('risk-tier.mjs does not export classifyTier');
+    return { classifyTier: mod.classifyTier, fromMain };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+async function pollMergeCommit(repo, n) {
+  for (let i = 0; i < 20; i++) {
+    const v = JSON.parse(gh(['pr', 'view', String(n), '--repo', repo, '--json', 'state,mergeCommit']));
+    if (v.state === 'MERGED' && v.mergeCommit?.oid) return v.mergeCommit.oid;
+    await sleep(3000);
+  }
+  return null;
+}
+
+/** Waits for the ci.yml push run of the merge commit; reruns failed jobs once if `deploy` failed. */
+async function watchDeploy(repo, sha) {
+  let runId = null;
+  for (let i = 0; i < 24 && !runId; i++) {
+    const runs = JSON.parse(gh(['run', 'list', '--repo', repo, '--workflow', 'ci.yml', '--branch', 'main', '--event', 'push', '--commit', sha, '--json', 'databaseId', '--limit', '1']));
+    runId = runs[0]?.databaseId ?? null;
+    if (!runId) await sleep(5000);
+  }
+  if (!runId) return { ok: false, detail: `no ci.yml push run found for ${sha}` };
+
+  let reran = false;
+  const deadline = Date.now() + 30 * 60 * 1000;
+  while (Date.now() < deadline) {
+    const v = JSON.parse(gh(['run', 'view', String(runId), '--repo', repo, '--json', 'status,conclusion,jobs']));
+    if (v.status === 'completed') {
+      if (v.conclusion === 'success') return { ok: true, detail: `ci.yml run ${runId} succeeded` };
+      const deployFailed = (v.jobs ?? []).some((j) => j.name === 'deploy' && j.conclusion === 'failure');
+      const othersFailed = (v.jobs ?? []).some((j) => j.name !== 'deploy' && j.conclusion === 'failure');
+      if (deployFailed && !othersFailed && !reran) {
+        reran = true;
+        log(`deploy job failed in run ${runId}; rerunning failed jobs once`);
+        gh(['run', 'rerun', String(runId), '--repo', repo, '--failed']);
+        await sleep(10000);
+        continue;
+      }
+      return { ok: false, detail: `ci.yml run ${runId} ended ${v.conclusion}${reran ? ' after one rerun' : ''}` };
+    }
+    await sleep(15000);
+  }
+  return { ok: false, detail: `ci.yml run ${runId} did not finish within 30 minutes` };
+}
+
+async function checkLive() {
+  let last = 'no attempt';
+  for (let i = 0; i < 3; i++) {
+    try {
+      const res = await fetch(LIVE_URL, { redirect: 'follow' });
+      if (res.status === 200) return { ok: true, detail: `${LIVE_URL} returned 200` };
+      last = `HTTP ${res.status}`;
+    } catch (err) {
+      last = String(err?.message ?? err);
+    }
+    if (i < 2) await sleep(10000);
+  }
+  return { ok: false, detail: `${LIVE_URL}: ${last}` };
+}
+
+async function main() {
+  let args;
+  try {
+    args = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    process.stderr.write(`${err.message}\n`);
+    return 1;
+  }
+  const { pr: n, repo, dryRun } = args;
+
+  const pr = await readPr(repo, n);
+  const head = pr.headRefOid;
+  log(`PR #${n}: ${pr.title ?? ''}\n  ${pr.url ?? ''}\n  head ${head}\n`);
+  if (!/^[0-9a-f]{40}$/.test(String(head))) {
+    log('REFUSED: could not read a valid head commit');
+    return 1;
+  }
+
+  const files = ghPaged(`repos/${repo}/pulls/${n}/files?per_page=100`);
+  const comments = ghPaged(`repos/${repo}/issues/${n}/comments?per_page=100`);
+  const statuses = ghPaged(`repos/${repo}/commits/${head}/statuses?per_page=100`);
+  const checkRuns = ghPaged(`repos/${repo}/commits/${head}/check-runs?filter=latest&per_page=100`, 'check_runs');
+
+  let classifier;
+  try {
+    classifier = await loadClassifier(dryRun);
+  } catch (err) {
+    log(`REFUSED: ${err.message}`);
+    return 1;
+  }
+  const localTier = classifier.classifyTier(files);
+
+  const result = decide({
+    pr,
+    files,
+    statuses,
+    checkRuns,
+    comments,
+    localTier,
+    minTier: args.minTier,
+    // Only a dry run before risk-tier.mjs reached origin/main may lack the posted status.
+    allowMissingTierStatus: dryRun && !classifier.fromMain,
+    // Raw issue-comment objects go in (author_association, user.login); only trusted authors' verdicts count.
+    repoOwner: repo.split('/')[0],
+  });
+  log(formatChecklist(result));
+
+  const mergeCmd = ['pr', 'merge', String(n), '--repo', repo, '--squash', '--match-head-commit', head, '--delete-branch'];
+  if (!result.ok) return 1;
+  if (dryRun) {
+    log(`\nDry run. Would run:\n  gh ${mergeCmd.join(' ')}`);
+    return 0;
+  }
+
+  log(`\nMerging: gh ${mergeCmd.join(' ')}`);
+  try {
+    gh(mergeCmd);
+  } catch (err) {
+    // gh can fail the local-branch cleanup after a successful remote merge; trust the PR state.
+    const state = JSON.parse(gh(['pr', 'view', String(n), '--repo', repo, '--json', 'state'])).state;
+    if (state !== 'MERGED') {
+      process.stderr.write(`merge failed: ${String(err.stderr || err.message).trim()}\n`);
+      return 2;
+    }
+    log(`warning: gh reported an error but the PR is merged: ${String(err.stderr || err.message).trim().split('\n')[0]}`);
+  }
+
+  const sha = await pollMergeCommit(repo, n);
+  if (!sha) {
+    log('merged, but the merge commit could not be read');
+    return args.deployWatch ? 3 : 0;
+  }
+  log(`merged as ${sha}`);
+  if (!args.deployWatch) return 0;
+
+  const deploy = await watchDeploy(repo, sha);
+  log(`${deploy.ok ? '[ok]' : '[FAIL]'} deploy: ${deploy.detail}`);
+  if (!deploy.ok) return 3;
+  const live = await checkLive();
+  log(`${live.ok ? '[ok]' : '[FAIL]'} live: ${live.detail}`);
+  return live.ok ? 0 : 3;
+}
+
+main().then(
+  (code) => process.exit(code),
+  (err) => {
+    process.stderr.write(`merge-pr: ${err?.stack ?? err}\n`);
+    process.exit(1);
+  },
+);

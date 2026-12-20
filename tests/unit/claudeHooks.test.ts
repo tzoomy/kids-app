@@ -150,6 +150,9 @@ describe('push guard: fail-open vs fail-closed (f)', () => {
 });
 
 describe('Stop hook: check-changed-ts.sh', () => {
+  // A private lock file: the suite may itself run under `flock /tmp/kids-app-heavy.lock`, and the
+  // hook flocking the same file would deadlock (nested flock on a second open file description).
+  const heavyLock = path.join(tmp('hooks-lock-'), 'heavy.lock');
   /** Repo with fake local tsc/vitest that log their invocations. */
   function stopRepo(tscExit = 0) {
     const dir = initRepo('feat/x');
@@ -171,7 +174,7 @@ describe('Stop hook: check-changed-ts.sh', () => {
       input: input ?? '',
       encoding: 'utf8',
       cwd: opts.cwd ?? root,
-      env: { ...process.env, CLAUDE_PROJECT_DIR: '', ...opts.env },
+      env: { ...process.env, CLAUDE_PROJECT_DIR: '', KIDS_APP_HEAVY_LOCK: heavyLock, ...opts.env },
       timeout: 20000,
     });
   }
@@ -242,7 +245,7 @@ describe('Stop hook: check-changed-ts.sh', () => {
   it('(c) does not hang or fail with empty or closed stdin', () => {
     const t0 = Date.now();
     const nonGit = tmp('hooks-empty-');
-    const r = spawnSync('sh', [stopHook], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', cwd: nonGit, timeout: 20000, env: { ...process.env, CLAUDE_PROJECT_DIR: nonGit } });
+    const r = spawnSync('sh', [stopHook], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', cwd: nonGit, timeout: 20000, env: { ...process.env, CLAUDE_PROJECT_DIR: nonGit, KIDS_APP_HEAVY_LOCK: heavyLock } });
     expect(r.status).toBe(0);
     expect(Date.now() - t0).toBeLessThan(15000);
     expect(runStop('', { env: { CLAUDE_PROJECT_DIR: nonGit } }).status).toBe(0);
@@ -272,5 +275,46 @@ describe('Stop hook: check-changed-ts.sh', () => {
     const r = runStop(stopInput(dir), { env: { TMPDIR: '/nonexistent-dir-for-hook-test' } });
     expect(r.status, r.stderr).toBe(0);
     expect(runStop(stopInput(tmp('hooks-nogit-'))).status).toBe(0);
+  });
+
+  describe('(h) heavy lock file', () => {
+    /** A fake `flock` first on PATH that logs the lock file it was given, then runs the command. */
+    function fakeFlock() {
+      const bin = tmp('hooks-flock-');
+      const flockLog = path.join(bin, 'flock.log');
+      fs.writeFileSync(path.join(bin, 'flock'), `#!/bin/sh\necho "$5" >> "${flockLog}"\nshift 5\nexec "$@"\n`, { mode: 0o755 });
+      return { bin, calls: () => (fs.existsSync(flockLog) ? fs.readFileSync(flockLog, 'utf8').trim().split('\n') : []) };
+    }
+    const withBin = (bin: string) => `${bin}:${process.env.PATH ?? ''}`;
+
+    it('locks the file named by KIDS_APP_HEAVY_LOCK, not /tmp/kids-app-heavy.lock', () => {
+      const { dir } = stopRepo();
+      const ff = fakeFlock();
+      fs.writeFileSync(path.join(dir, 'src/new.ts'), 'export const n = 1;\n');
+      const lock = path.join(tmp('hooks-private-'), 'private.lock');
+      const r = runStop(stopInput(dir), { env: { KIDS_APP_HEAVY_LOCK: lock, PATH: withBin(ff.bin) } });
+      expect(r.status, r.stderr).toBe(0);
+      // One lock per heavy command (tsc and vitest), both on the private file.
+      expect(ff.calls()).toEqual([lock, lock]);
+    });
+
+    it('falls back to /tmp/kids-app-heavy.lock when the override directory does not exist', () => {
+      const { dir } = stopRepo();
+      const ff = fakeFlock();
+      fs.writeFileSync(path.join(dir, 'src/new.ts'), 'export const n = 1;\n');
+      const r = runStop(stopInput(dir), { env: { KIDS_APP_HEAVY_LOCK: '/nonexistent-dir-for-hook-test/x.lock', PATH: withBin(ff.bin) } });
+      expect(r.status, r.stderr).toBe(0);
+      expect(ff.calls()).toEqual(['/tmp/kids-app-heavy.lock', '/tmp/kids-app-heavy.lock']);
+    });
+
+    it('defaults to /tmp/kids-app-heavy.lock when KIDS_APP_HEAVY_LOCK is unset', () => {
+      expect(fs.readFileSync(stopHook, 'utf8')).toContain('LOCK=${KIDS_APP_HEAVY_LOCK:-/tmp/kids-app-heavy.lock}');
+      const { dir } = stopRepo();
+      const ff = fakeFlock();
+      fs.writeFileSync(path.join(dir, 'src/new.ts'), 'export const n = 1;\n');
+      const r = runStop(stopInput(dir), { env: { KIDS_APP_HEAVY_LOCK: '', PATH: withBin(ff.bin) } });
+      expect(r.status, r.stderr).toBe(0);
+      expect(ff.calls()).toEqual(['/tmp/kids-app-heavy.lock', '/tmp/kids-app-heavy.lock']);
+    });
   });
 });

@@ -1,0 +1,71 @@
+name: Risk tier
+
+# Classifies every PR as green / yellow / red and posts it as the `risk-tier` commit status on the head
+# commit (consumed by bin/merge-pr). Its own workflow because ci.yml has paths-ignore for docs-only PRs
+# and a docs-only PR still needs a tier. No paths-ignore here, on purpose.
+#
+# Security: a plain `pull_request` run (never pull_request_target); the base commit is checked out and
+# no PR code is executed or installed (no npm ci). Event fields reach the shell only through env:.
+# Status writes need a token with `statuses: write`, which PRs from forks do not get.
+#
+# Bootstrap: the classifier is read from the BASE commit, so the very first PR (the one adding
+# scripts/risk-tier.mjs) ends with `tier: unknown` (error) until it is merged.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  classify:
+    # `edited` only matters when the base branch changed.
+    if: github.event.action != 'edited' || github.event.changes.base != null
+    # Job-level, so a skipped `edited` run (job `if` false) never takes the group and cannot cancel the
+    # run that posts the status. Runs queue one at a time per PR instead of cancelling each other.
+    concurrency:
+      group: risk-tier-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Classify and post status
+        run: |
+          set -euo pipefail
+          # One JSON array of every changed file (pages merged; risk-tier.mjs flattens them).
+          gh api --paginate --slurp "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" > files.json
+          # Re-read the PR after listing: the head may have moved, and the count must match.
+          gh api "repos/$REPO/pulls/$PR_NUMBER" > pr.json
+          node scripts/risk-tier.mjs --files-json files.json --pr-json pr.json \
+            --expected-head-sha "$HEAD_SHA" --target-url "$RUN_URL" > status.json
+          if [ ! -s status.json ]; then
+            echo "Head moved since this run started; a newer run owns the status. Not posting."
+            exit 0
+          fi
+          cat status.json
+          gh api --method POST "repos/$REPO/statuses/$HEAD_SHA" --input - < status.json
+
+      - name: Post error status
+        if: failure()
+        run: |
+          printf '%s' '{"context":"risk-tier","state":"error","description":"tier: unknown"}' \
+            | gh api --method POST "repos/$REPO/statuses/$HEAD_SHA" --input -

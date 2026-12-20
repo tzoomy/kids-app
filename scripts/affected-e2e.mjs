@@ -529,6 +529,11 @@ const NO_E2E = [
   /^public\/manifest\.json$/,
   // Unit-only tests (game-mapped ones are handled by GAME_RULES / CORE_PATHS before this point).
   /^tests\/unit\//,
+  // Tooling that no browser test exercises: merge/risk-tier scripts and hooks, unit-tested only.
+  /^bin\//,
+  /^\.claude\//,
+  /^scripts\/risk-tier\.(mjs|d\.mts)$/,
+  /^scripts\/merge-pr-lib\.(mjs|d\.mts)$/,
 ];
 
 const norm = (f) => f.trim().replace(/\\/g, '/').replace(/^\.\//, '');
