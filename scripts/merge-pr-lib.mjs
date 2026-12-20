@@ -69,23 +69,40 @@ export function readTierStatus(statuses) {
   return { ok: true, tier: /** @type {'green'|'yellow'|'red'} */ (m[1]) };
 }
 
+/** Default repo owner whose own comments are trusted (bin/merge-pr passes the owner of --repo). */
+export const DEFAULT_REPO_OWNER = 'tzoomy';
+const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+
+/**
+ * The repo is public, so anyone can comment. A verdict counts only from an OWNER / MEMBER / COLLABORATOR
+ * (`author_association`) or from the repo owner's own login (`user.login`, or `author.login`).
+ * A missing author or association is untrusted.
+ */
+export function isTrustedCommenter(comment, repoOwner = DEFAULT_REPO_OWNER) {
+  const assoc = String(comment?.author_association ?? '').toUpperCase();
+  if (TRUSTED_ASSOCIATIONS.has(assoc)) return true;
+  const login = String(comment?.user?.login ?? comment?.author?.login ?? '').toLowerCase();
+  return login !== '' && login === String(repoOwner ?? '').toLowerCase();
+}
+
 const VERDICT_RE = /^(APPROVE|BLOCKERS)\s*\(\s*head\s+([0-9a-f]{40})\s*\)/i;
 
 /**
- * Verdict comments about exactly `headSha`, oldest first (ordered by max(created_at, updated_at)).
- * A verdict is the first non-empty line: `APPROVE (head <40-hex>)` or `BLOCKERS (head <40-hex>)`.
+ * Verdict comments about exactly `headSha` from trusted authors only (see isTrustedCommenter), oldest
+ * first (ordered by max(created_at, updated_at)). A verdict is the first non-empty line: `APPROVE (head <40-hex>)` or `BLOCKERS (head <40-hex>)`.
  * On equal timestamps BLOCKERS sorts after APPROVE (the safe reading).
  * @returns {Array<{ verdict: 'APPROVE'|'BLOCKERS', ts: number, id?: number, author?: string }>}
  */
-export function parseVerdicts(comments, headSha) {
+export function parseVerdicts(comments, headSha, repoOwner = DEFAULT_REPO_OWNER) {
   if (!SHA40.test(String(headSha).toLowerCase())) return [];
   const want = String(headSha).toLowerCase();
   const out = [];
   for (const c of Array.isArray(comments) ? comments : []) {
+    if (!isTrustedCommenter(c, repoOwner)) continue;
     const firstLine = String(c?.body ?? '').split(/\r?\n/).find((l) => l.trim() !== '');
     const m = firstLine ? VERDICT_RE.exec(firstLine.trim()) : null;
     if (!m || m[2].toLowerCase() !== want) continue;
-    out.push({ verdict: /** @type {'APPROVE'|'BLOCKERS'} */ (m[1].toUpperCase()), ts: stamp(c), id: c?.id, author: c?.user?.login });
+    out.push({ verdict: /** @type {'APPROVE'|'BLOCKERS'} */ (m[1].toUpperCase()), ts: stamp(c), id: c?.id, author: c?.user?.login ?? c?.author?.login });
   }
   return out.sort(
     (a, b) => a.ts - b.ts || (a.verdict === b.verdict ? 0 : a.verdict === 'APPROVE' ? -1 : 1) || (Number(a.id) || 0) - (Number(b.id) || 0),
@@ -96,13 +113,15 @@ export function parseVerdicts(comments, headSha) {
  * Testerit's approval for the exact head SHA.
  *  - green: not required.
  *  - yellow/red: `qa/approve` = success on the head, or the newest verdict comment on the head is APPROVE.
+ *    Only comments from trusted authors count (OWNER/MEMBER/COLLABORATOR or the repo owner); outsiders can
+ *    neither approve nor block.
  *    A BLOCKERS comment on the head that is not older than the newest APPROVE comment AND not older than
  *    the `qa/approve` success overrides both. Verdicts about other SHAs never count.
  *  - Stricter than "success OR APPROVE": a newest `qa/approve` of failure/error that is newer than the
  *    newest APPROVE comment also refuses (an explicit negative must not be outvoted by older praise).
  * @returns {{ ok: boolean, via?: string, reason?: string }}
  */
-export function evaluateApproval({ tier, headSha, statuses, comments }) {
+export function evaluateApproval({ tier, headSha, statuses, comments, repoOwner = DEFAULT_REPO_OWNER }) {
   if (tier === 'green') return { ok: true, via: 'green tier: Testerit review not required' };
   if (tier !== 'yellow' && tier !== 'red') return { ok: false, reason: `unknown tier ${JSON.stringify(tier)}` };
 
@@ -110,7 +129,7 @@ export function evaluateApproval({ tier, headSha, statuses, comments }) {
   const statusApproved = qa?.state === 'success';
   const qaTs = qa ? stamp(qa) : -Infinity;
 
-  const verdicts = parseVerdicts(comments, headSha);
+  const verdicts = parseVerdicts(comments, headSha, repoOwner);
   const approveTs = Math.max(-Infinity, ...verdicts.filter((v) => v.verdict === 'APPROVE').map((v) => v.ts));
   const blockersTs = Math.max(-Infinity, ...verdicts.filter((v) => v.verdict === 'BLOCKERS').map((v) => v.ts));
   const latest = verdicts[verdicts.length - 1];
@@ -172,9 +191,10 @@ export function evaluateChecks({ checkRuns, docsOnly = false }) {
  * @param {string} p.localTier tier recomputed from origin/main's classifier
  * @param {string} [p.minTier] raise-only floor: yellow or red
  * @param {boolean} [p.allowMissingTierStatus] pre-bootstrap dry-run only
+ * @param {string} [p.repoOwner] owner of the repo; their verdict comments are trusted (default tzoomy)
  * @returns {{ ok: boolean, effectiveTier: string, reasons: string[], checks: Array<{ name: string, ok: boolean, detail: string }> }}
  */
-export function decide({ pr, files, statuses, checkRuns, comments, localTier, minTier, allowMissingTierStatus = false }) {
+export function decide({ pr, files, statuses, checkRuns, comments, localTier, minTier, allowMissingTierStatus = false, repoOwner = DEFAULT_REPO_OWNER }) {
   const checks = [];
   const reasons = [];
   const gate = (name, ok, detail) => {
@@ -223,7 +243,7 @@ export function decide({ pr, files, statuses, checkRuns, comments, localTier, mi
 
   const docsOnly = isDocsOnly(files);
   if (headOk && tierKnown && minOk) {
-    const approval = evaluateApproval({ tier: reported, headSha, statuses, comments });
+    const approval = evaluateApproval({ tier: reported, headSha, statuses, comments, repoOwner });
     gate('Testerit approval', approval.ok, approval.ok ? (approval.via ?? 'approved') : (approval.reason ?? 'not approved'));
   } else {
     gate('Testerit approval', false, 'not evaluated: an earlier gate failed');

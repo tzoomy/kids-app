@@ -1035,9 +1035,19 @@ describe('merge-pr-lib.mjs', () => {
   });
   const tierStatus = (tier: string, at = '2026-01-01T00:00:00Z') => status('risk-tier', 'success', at, { description: `tier: ${tier}` });
   const qa = (state: string, at: string) => status('qa/approve', state, at, { creator: { login: 'someone' } });
-  const comment = (body: string, created: string, updated?: string) => ({ id: Date.parse(created), body, created_at: created, updated_at: updated ?? created });
-  const approve = (at: string, sha = HEAD, updated?: string) => comment(`APPROVE (head ${sha})\nlooks fine`, at, updated);
-  const blockers = (at: string, sha = HEAD, updated?: string) => comment(`BLOCKERS (head ${sha})\n1. broken`, at, updated);
+  // Verdict fixtures default to a trusted author (OWNER); trust cases override `author`.
+  type Author = { author_association?: string; user?: { login: string } | null };
+  const OWNER_AUTHOR: Author = { author_association: 'OWNER', user: { login: 'tzoomy' } };
+  const comment = (body: string, created: string, updated?: string, author: Author = OWNER_AUTHOR) => ({
+    id: Date.parse(created),
+    body,
+    created_at: created,
+    updated_at: updated ?? created,
+    ...author,
+  });
+  const approve = (at: string, sha = HEAD, updated?: string, author?: Author) => comment(`APPROVE (head ${sha})\nlooks fine`, at, updated, author);
+  const blockers = (at: string, sha = HEAD, updated?: string, author?: Author) => comment(`BLOCKERS (head ${sha})\n1. broken`, at, updated, author);
+  const outsider = (association?: string): Author => ({ author_association: association, user: { login: 'mallory' } });
 
   describe('isDocsOnly', () => {
     it('true only for a non-empty diff of .md / docs files', () => {
@@ -1107,6 +1117,29 @@ describe('merge-pr-lib.mjs', () => {
       expect(parseVerdicts([comment(`hello\nAPPROVE (head ${HEAD})`, '2026-01-01T00:00:00Z')], HEAD)).toEqual([]);
       expect(parseVerdicts([approve('2026-01-01T00:00:00Z')], 'abc')).toEqual([]);
     });
+    it('ignores verdicts from untrusted authors, for APPROVE and BLOCKERS', () => {
+      for (const assoc of ['NONE', 'FIRST_TIME_CONTRIBUTOR', 'FIRST_TIMER', 'CONTRIBUTOR', 'MANNEQUIN', '', undefined]) {
+        expect(parseVerdicts([approve('2026-01-01T00:00:00Z', HEAD, undefined, outsider(assoc))], HEAD), String(assoc)).toEqual([]);
+        expect(parseVerdicts([blockers('2026-01-01T00:00:00Z', HEAD, undefined, outsider(assoc))], HEAD), String(assoc)).toEqual([]);
+      }
+    });
+    it('a missing author is untrusted', () => {
+      expect(parseVerdicts([approve('2026-01-01T00:00:00Z', HEAD, undefined, {})], HEAD)).toEqual([]);
+      expect(parseVerdicts([approve('2026-01-01T00:00:00Z', HEAD, undefined, { user: null })], HEAD)).toEqual([]);
+    });
+    it('trusts OWNER, MEMBER and COLLABORATOR (any case) and the repo owner login', () => {
+      for (const assoc of ['OWNER', 'MEMBER', 'COLLABORATOR', 'member', 'Collaborator']) {
+        expect(parseVerdicts([approve('2026-01-01T00:00:00Z', HEAD, undefined, outsider(assoc))], HEAD), assoc).toHaveLength(1);
+      }
+      expect(parseVerdicts([approve('2026-01-01T00:00:00Z', HEAD, undefined, { user: { login: 'TZoomy' } })], HEAD)).toHaveLength(1);
+      const viaAuthor = { ...approve('2026-01-01T00:00:00Z', HEAD, undefined, {}), author: { login: 'tzoomy' } };
+      expect(parseVerdicts([viaAuthor], HEAD)).toHaveLength(1);
+    });
+    it('the repo owner defaults to tzoomy and can be passed in', () => {
+      const other = approve('2026-01-01T00:00:00Z', HEAD, undefined, { user: { login: 'someone-else' } });
+      expect(parseVerdicts([other], HEAD)).toEqual([]);
+      expect(parseVerdicts([other], HEAD, 'Someone-Else')).toHaveLength(1);
+    });
     it('orders by max(created_at, updated_at)', () => {
       // Created first but edited last: it is the newest.
       const edited = blockers('2026-01-01T00:00:00Z', HEAD, '2026-01-05T00:00:00Z');
@@ -1152,6 +1185,27 @@ describe('merge-pr-lib.mjs', () => {
     });
     it('an equal-timestamp BLOCKERS refuses', () => {
       expect(ev('yellow', [qa('success', '2026-01-02T00:00:00Z')], [blockers('2026-01-02T00:00:00Z')]).ok).toBe(false);
+    });
+    it('an outsider APPROVE comment does not approve', () => {
+      for (const assoc of ['NONE', 'FIRST_TIME_CONTRIBUTOR', 'CONTRIBUTOR', undefined]) {
+        expect(ev('yellow', [], [approve('2026-01-02T00:00:00Z', HEAD, undefined, outsider(assoc))]).ok, String(assoc)).toBe(false);
+      }
+      expect(ev('red', [], [approve('2026-01-02T00:00:00Z', HEAD, undefined, {})]).ok).toBe(false);
+    });
+    it('MEMBER, COLLABORATOR and repo-owner APPROVE comments approve', () => {
+      expect(ev('yellow', [], [approve('2026-01-02T00:00:00Z', HEAD, undefined, outsider('MEMBER'))]).ok).toBe(true);
+      expect(ev('yellow', [], [approve('2026-01-02T00:00:00Z', HEAD, undefined, outsider('COLLABORATOR'))]).ok).toBe(true);
+      expect(ev('red', [], [approve('2026-01-02T00:00:00Z', HEAD, undefined, { user: { login: 'tzoomy' } })]).ok).toBe(true);
+    });
+    it('an outsider BLOCKERS does not override a trusted approval', () => {
+      const bad = blockers('2026-01-05T00:00:00Z', HEAD, undefined, outsider('NONE'));
+      expect(ev('yellow', [], [approve('2026-01-02T00:00:00Z'), bad]).ok).toBe(true);
+      expect(ev('red', [qa('success', '2026-01-02T00:00:00Z')], [bad]).ok).toBe(true);
+    });
+    it('a later trusted BLOCKERS still overrides, even next to an outsider APPROVE', () => {
+      const forged = approve('2026-01-06T00:00:00Z', HEAD, undefined, outsider('NONE'));
+      expect(ev('yellow', [qa('success', '2026-01-02T00:00:00Z')], [blockers('2026-01-03T00:00:00Z', HEAD, undefined, outsider('MEMBER')), forged]).ok).toBe(false);
+      expect(ev('yellow', [], [approve('2026-01-02T00:00:00Z'), blockers('2026-01-03T00:00:00Z', HEAD, undefined, outsider('COLLABORATOR'))]).ok).toBe(false);
     });
     it('a qa/approve success after the BLOCKERS is a re-approval', () => {
       expect(ev('yellow', [qa('success', '2026-01-05T00:00:00Z')], [blockers('2026-01-03T00:00:00Z')]).ok).toBe(true);
@@ -1291,6 +1345,15 @@ describe('merge-pr-lib.mjs', () => {
     });
     it('a BLOCKERS comment on the head refuses despite qa/approve success', () => {
       expect(d({ comments: [blockers('2026-01-03T00:00:00Z')] }).ok).toBe(false);
+    });
+    it('decide ignores outsider verdicts and honours the repoOwner it is given', () => {
+      const noQa = { statuses: [tierStatus('yellow')] };
+      expect(d({ ...noQa, comments: [approve('2026-01-03T00:00:00Z', HEAD, undefined, outsider('NONE'))] }).ok).toBe(false);
+      expect(d({ ...noQa, comments: [approve('2026-01-03T00:00:00Z', HEAD, undefined, outsider('MEMBER'))] }).ok).toBe(true);
+      const byLogin = approve('2026-01-03T00:00:00Z', HEAD, undefined, { user: { login: 'acme' } });
+      expect(d({ ...noQa, comments: [byLogin] }).ok).toBe(false);
+      expect(d({ ...noQa, comments: [byLogin], repoOwner: 'acme' }).ok).toBe(true);
+      expect(d({ comments: [blockers('2026-01-03T00:00:00Z', HEAD, undefined, outsider('NONE'))] }).ok).toBe(true);
     });
     it('an invalid local tier refuses', () => {
       expect(d({ localTier: undefined }).ok).toBe(false);

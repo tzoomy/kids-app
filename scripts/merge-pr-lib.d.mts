@@ -14,7 +14,10 @@ export interface CommentEntry {
   body?: string | null;
   created_at?: string;
   updated_at?: string;
+  /** OWNER / MEMBER / COLLABORATOR (any case) make a verdict trusted; anything else does not. */
+  author_association?: string | null;
   user?: { login?: string } | null;
+  author?: { login?: string } | null;
 }
 export interface CheckRun {
   name: string;
@@ -46,12 +49,17 @@ export declare const CI_PATHS_IGNORE: string[];
 export declare function maxTierOf(...tiers: Array<string | undefined>): Tier;
 export declare function isDocsOnly(files: Array<string | PrFile>): boolean;
 export declare function readTierStatus(statuses: StatusEntry[]): { ok: boolean; tier?: Tier; reason?: string };
-export declare function parseVerdicts(comments: CommentEntry[], headSha: string): Verdict[];
+export declare const DEFAULT_REPO_OWNER: string;
+/** True for OWNER/MEMBER/COLLABORATOR comments and for comments by the repo owner's login. */
+export declare function isTrustedCommenter(comment: CommentEntry, repoOwner?: string): boolean;
+/** Verdict comments on the exact head from trusted authors only. */
+export declare function parseVerdicts(comments: CommentEntry[], headSha: string, repoOwner?: string): Verdict[];
 export declare function evaluateApproval(p: {
   tier: string;
   headSha: string;
   statuses: StatusEntry[];
   comments: CommentEntry[];
+  repoOwner?: string;
 }): { ok: boolean; via?: string; reason?: string };
 export declare function evaluateChecks(p: {
   checkRuns: CheckRun[] | { check_runs: CheckRun[] };
@@ -66,6 +74,7 @@ export declare function decide(p: {
   localTier: string;
   minTier?: string;
   allowMissingTierStatus?: boolean;
+  repoOwner?: string;
 }): { ok: boolean; effectiveTier: Tier; reasons: string[]; checks: Gate[] };
 export declare function parseArgs(
   argv: string[],

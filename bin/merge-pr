@@ -168,6 +168,8 @@ async function main() {
     minTier: args.minTier,
     // Only a dry run before risk-tier.mjs reached origin/main may lack the posted status.
     allowMissingTierStatus: dryRun && !classifier.fromMain,
+    // Raw issue-comment objects go in (author_association, user.login); only trusted authors' verdicts count.
+    repoOwner: repo.split('/')[0],
   });
   log(formatChecklist(result));
 
