@@ -20,6 +20,7 @@ import {
 } from '@/games/potionLab/potionMachine';
 import {
   colorLine,
+  ingredientsFor,
   introLine,
   namingLine,
   nextRequest,
@@ -395,6 +396,28 @@ describe('Potion Lab: levels, adaptive trials, voice lines and content', () => {
         (!curr.hintPulse && prev.hintPulse);
       expect(harder).toBe(true);
     }
+
+    // Device bug 2026-12-09: a 2-colour target (orange on L6) showed 3 bowl pips, so the child had to pick one colour
+    // twice. A request needs one pick per distinct colour of its recipe.
+    const expected: Record<string, string[]> = {
+      L6: ['orange'],
+      L7: ['grey', 'darkblue'],
+      L8: ['pink', 'lightblue', 'grey', 'darkblue'],
+    };
+    content.adaptive.levels.forEach((level, idx) => {
+      const plan = planForLevel(level);
+      if (plan.mode !== 'request') return;
+      const twoColour = expected[`L${idx + 1}`] ?? [];
+      for (const target of plan.targets) {
+        const picks = ingredientsFor(plan, target);
+        expect(picks, `L${idx + 1} ${target}`).toBe(twoColour.includes(target) ? 2 : plan.ingredients);
+        // The request stays reachable with exactly `picks` pours, using distinct pots.
+        const recipe = recipeFor(target, plan.pots, picks);
+        expect(recipe, `L${idx + 1} ${target} recipe`).not.toBeNull();
+        expect(new Set(recipe).size).toBe(picks);
+      }
+      expect(ingredientsFor(plan, null)).toBe(plan.ingredients);
+    });
 
     const withEmptyName = structuredClone(potionJson);
     withEmptyName.colors.green.fr = '';
