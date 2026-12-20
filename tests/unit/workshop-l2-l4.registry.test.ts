@@ -401,9 +401,14 @@ describe('workshop group gifts (AC-16) and Continue waiting for the landing (AC-
     const entry = allAssetsManifest()['prop-chef-hat']!;
     expect(entry.path).toBe('art/mystery-egg/prop-chef-hat.webp');
     expect(readFileSync(`public/${entry.path}`).equals(readFileSync('public/art/characters/chef/hat.webp'))).toBe(true);
-    expect(entry.w! / entry.h!).toBeCloseTo(520 / 360, 1);
+    expect(entry.w! / entry.h!).toBeCloseTo(520 / 360, 2);
+    // AC-14 (mystery-egg.files): the file is 2x the display size, so the manifest says 260 x 180 for the 520 x 360 file.
+    expect([entry.w, entry.h]).toEqual([260, 180]);
     // Bip is 77 x 99 board px (art 140 x 180 at 0.55) with the face screen from about 23 px above his centre: the toque's lower edge stays above that.
     const land = giftLandingOf('prop-chef-hat');
+    // The drawn size is what the operator approved: 64 px wide while it flies from the sleeper, 44 px wide on Bip's head.
+    expect(entry.w! * land.startScale).toBeCloseTo(64, 6);
+    expect(entry.w! * land.scale).toBeCloseTo(44, 6);
     const faceTop = -23;
     expect(land.dy + (entry.h! * land.scale) / 2, 'the toque lower edge is above the face').toBeLessThanOrEqual(faceTop);
     expect(Math.abs(land.dx) + (entry.w! * land.scale) / 2, 'the toque is no wider than the head').toBeLessThanOrEqual(34);

@@ -567,7 +567,7 @@ export class WorkshopLevelScene extends WorkshopScene {
     this.settleGift?.(); // a stale flight never leaves its Continue waiting
     const s = sleeperPose(this.def);
     const land = giftLandingOf(art);
-    const gift = eggArt(this, art, s.x + 40, s.y - 60).setDepth(40).setScale(0.8);
+    const gift = eggArt(this, art, s.x + 40, s.y - 60).setDepth(40).setScale(land.startScale);
     const target = { x: this.robotView.x + land.dx, y: this.robotView.y + land.dy };
     return new Promise<void>((resolve) => {
       let settled = false;

@@ -13,19 +13,22 @@ export const GIFT_LAND_MS = GIFT_DELAY_MS + GIFT_FLIGHT_MS;
 /** A flight that has not landed this long after the win is snapped onto Bip and Continue stops waiting for it (a throttled tab, a stuck tween). */
 export const GIFT_CAP_MS = 2200;
 
-/** Where a gift lands, from Bip's centre in board px, and at what scale. The default is the L3 whisk's. */
+/** Where a gift lands, from Bip's centre in board px, and at what scale (`startScale`: its scale at the sleeper). The default is the L3 whisk's. */
 export interface GiftLanding {
   dx: number;
   dy: number;
   scale: number;
+  startScale: number;
 }
-export const GIFT_LANDING_DEFAULT: GiftLanding = { dx: -40, dy: -70, scale: 0.8 };
+export const GIFT_LANDING_DEFAULT: GiftLanding = { dx: -40, dy: -70, scale: 0.8, startScale: 0.8 };
 /**
  * Per-art landing. The chef's toque (L6) is a hat: it lands centred ON the head (Bip is 77 x 99 board px; his dome top is about 38 px above
- * his centre, the face starts about 23 px above it), small enough to sit on the dome without covering the screen.
+ * his centre, the face starts about 23 px above it), small enough to sit on the dome without covering the screen. Its manifest size is half
+ * its 520 x 360 file (260 x 180, the AC-14 rule), so the scales are the drawn-size ones (64 px wide at the sleeper, 44 px on Bip) times 80 / 260.
  */
+const CHEF_HAT_W = 260;
 export const GIFT_LANDING_BY_ART: Readonly<Record<string, GiftLanding>> = {
-  'prop-chef-hat': { dx: 0, dy: -50, scale: 0.55 },
+  'prop-chef-hat': { dx: 0, dy: -50, scale: (0.55 * 80) / CHEF_HAT_W, startScale: (0.8 * 80) / CHEF_HAT_W },
 };
 export const giftLandingOf = (art: string): GiftLanding => GIFT_LANDING_BY_ART[art] ?? GIFT_LANDING_DEFAULT;
 
