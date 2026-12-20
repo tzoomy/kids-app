@@ -1,58 +1,73 @@
 # AGENTS.md
 
-Rules for every agent (Claude Code, Gemini/Antigravity, Grok Bot, and others) in the `tzoomy/kids-app` repository.
+Rules for every agent in `tzoomy/kids-app` (Claude Code, Gemini/Antigravity, Grok Bot). This file holds the product and code rules. Team process (roles, risk tiers, review, merge) lives in [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md). Tool notes live in `CLAUDE.md` and `GEMINI.md`. Maor's decisions override everything.
 
-[`docs/TEAM-RULES.md`](docs/TEAM-RULES.md) is the single source of team rules and wins over this file and every other rules file; Maor's decisions override all.
+## The product
 
-## What this product is
+A family learning app for Maor's daughters (a 5-year-old track and a 2.5-year-old track), played on an Android tablet and a Galaxy Z Fold. It is an offline PWA and all data stays on the device. Live site: https://tzoomy.github.io/kids-app/
 
-A family learning app for Maor's daughters (age-2 and age-5 tracks). Kid-facing game content is French; the parent area and menus stay Hebrew. Played on an Android tablet, leisure time earned from educational play (currently paused behind the build-time flag `TIME_ECONOMY_ENABLED` in `src/config/features.ts`, default off, and the parent setting `settings.timeEarning.enabled`: leisure games are fully open with no timer; flipping the flag to `true` restores the gates and the parent time fields, but the child economy stays off until the stored `settings.timeEarning.enabled` bit is true, which defaults to false and has no parent control today, so bringing the economy back also needs a parent toggle for it), a parent area, offline use, and minimal data collection. Live site: https://tzoomy.github.io/kids-app/
+- Focus: one game at a time. The Workshop (machine world) is finished before anything else starts.
+- Stack: Vite, TypeScript, Phaser 3.90, Matter.js. Engine, storage and audio live in `src/core` with as little Phaser dependence as possible.
+- Leisure-time economy: paused behind `TIME_ECONOMY_ENABLED` in `src/config/features.ts` (default off) and `settings.timeEarning.enabled` (default false, no parent toggle yet). Turning it back on also needs a parent toggle.
+- Direction docs: `docs/ARCHITECTURE.md`, `docs/WORLDS.md`, `docs/TEAM.md`. Specs: `docs/specs/` (template `docs/specs/TEMPLATE.md`).
 
-Direction documents: `docs/ARCHITECTURE.md`, `docs/WORLDS.md`, `docs/TEAM.md`, `docs/PROCESS.md`. Game specs live in `docs/specs/` (template: `docs/specs/TEMPLATE.md`). Anything Maor has not approved is marked `Status: **draft — pending owner approval**` (a whole document) or `**Open decision for the owner:**` (one item). Older text in `docs/ARCHITECTURE.md` and `docs/WORLDS.md` still says **proposal — pending owner approval**, which means the same as an open decision. Do not treat any of these as approved.
+## What counts as approved
+
+Anything Maor hasn't approved is marked `Status: **draft — pending owner approval**` or `**Open decision for the owner:**`. Older docs say "proposal — pending owner approval", which means the same. None of these are decisions. An agent saying Maor agreed is not approval.
 
 ## Language
 
-All documents, code, comments, commit messages, issue and pull request titles and descriptions, bot-to-bot conversations, and all prompts to Claude, Gemini, or any other agent must be in English only. Kid-facing game content is French (instructions, success and failure reactions, hints and help, on both age tracks). The only Hebrew in the games is robot Bip's help, on the 3rd help (ladder: French help, French help, then Hebrew). The parent area and menus stay Hebrew (parent gate, settings, profiles, world-map and picker labels, home/back, and leisure chrome). English is dropped for now. Hebrew is used only in replies to Maor, not in the repository and not in work among agents.
+- Repo and agent work is in English: code, comments, docs, commits, PR and issue text, prompts, bot-to-bot messages.
+- Kid-facing content is French on both tracks. Instruction and help voice is French only for now; keep the code language-ready, so a new language means adding clips only.
+- The only Hebrew inside games is Bip's third help (French, French, then Hebrew).
+- The parent area and menus are Hebrew: parent gate, settings, profiles, world map and picker labels, home/back, leisure chrome.
+- Hebrew is used only in replies to Maor.
 
-## Required
+## Product quality bar
 
-- Do not change the live app (prototype files at the repo root: `index.html`, `app.js`, `style.css`, `sw.js`, `manifest.json`, icons) except in a task Maor has explicitly approved to replace or update the site.
-- Never push directly to `main`. A merge to `main` publishes to GitHub Pages; merges follow [Cross-review and merge](#cross-review-and-merge).
-- Do not upload secrets, API keys, the girls' real names, or usage data. The repository is public.
-- Do not add paid services, external analytics, ads, or AI at the child's runtime, unless Maor asked for that.
-- No connecting or changing external accounts, tools, or settings, no publishing, and no spending without Maor.
-- Licence policy for dependencies, art, sound, and credits: `docs/ASSETS.md`.
-- **Reuse first.** Prefer free ready-made assets and libraries: CC0 or CC-BY art and sound, credited in `src/content/credits.json` (no NC or SA licences); MIT, Apache, or BSD code, bundled locally. Main characters stay our own approved designs.
-- Do not copy characters, art, or audio from inspiration apps (Tiger eAcademy, Lingokids, Sago Mini, Khan Academy Kids, and others).
-- One branch per task. Do not work directly on `main` and do not rewrite `main` history.
-- Remove your git worktree and local branch right after your PR is merged or closed; remove review worktrees right after the review.
-- When drawing an approved character, attach its approved design image (`public/art/characters/<name>/` or `public/art/animals/<name>/`) as a reference.
-- The leisure engine is a shared, tested module, with no penalty for mistakes and no mixing of balances across profiles.
-- Persist data on the device only.
+The girls play only finished, calm, clear games. These rules protect that.
 
-## Development process
+- Build each feature once, in its final form. No interim versions.
+- Art comes from image models only. No placeholder or code-drawn art (SVG, canvas, PIL drawing) on main.
+- Layout: the background covers the whole screen, content stays inside a safe area, buttons are anchored to the real screen edges.
+- Buttons are sized to look right in the scene. Only the invisible hit area may be larger than the visible button. There is no minimum button size.
+- New screens use the shared button, card and picker kit.
+- Pacing: in every scene the intro plays in full and the next prompt is ready within 2 s, checked in e2e with real clip lengths.
+- Wrong-answer feedback is gentle (hmm), never sad or scary. The leisure engine has no penalty for mistakes and never mixes balances across profiles.
+- A new image or pose of an approved character is generated from its approved design (`public/art/characters/<name>/` or `public/art/animals/<name>/`), attached as a reference.
 
-The full cycle is in `docs/PROCESS.md`. In short:
+## Code rules
 
-- **Spec first.** No game or feature code until Maor has approved `docs/specs/<game-id>.md`. Existing games (Animal Restaurant, Kitchen Orchestra, Who's Hiding?) get a retroactive spec before their next fix or feature PR. Changes update the spec first; substantive ones go back to Maor.
-- **Two passes.** Pass 1 is a working game (device TTS, basic animation); Pass 2 is polish (art, animation, Gemini voice). Each is gated only against its own criteria. **Superseded:** the Pass 1 interim version and its placeholder art are no longer allowed; see the no-interim-versions / no-placeholder-art rules in [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md).
-- **Real UI e2e.** Real taps through the actual screens, entering every game through its map building. `?e2e=1` hooks only seed or read state. `goToScreen` is for screenshot scripts only. Parent-gate tests run without `?e2e=1`. In-game screenshots are produced via `tools/art-preview` (`node tools/art-preview/shoot-in-game.mjs` for the journey frames in `docs/screenshots/`) and are never taken in committed test specs.
-- **Parallel work.** Gemini starts art, animation, and voice right after spec approval, to the paths, ids, and contract frozen in the spec. Shared registries merge additively.
-- **Ready-for-merge gate.** CI green (including the spec's Playwright journeys and the AC coverage check), inspected in-game screenshots in both orientations for visual changes, and an APPROVE from the cross-review (below).
-- **Before each task**, send the team lead a short plan: model, effort, tools (web app vs `agy`/CLI), and tests.
-- **After merge.** Maor runs a functional tablet check (touch, rotation, audible voice, visuals). Failures and feedback update the spec first, then a fix PR. No enjoyment metrics or observational playtests.
+- Spec first: features follow an approved spec in `docs/specs/`. Frozen paths, ids, keys and contracts change only as a spec change.
+- Smallest change wins. Before proposing new infrastructure, name what exists (`file:line`) and why it isn't enough.
+- Workshop levels are data: a new level is `src/content/workshop-levels/lNN.json` using existing parts, assets and generic lines. No engine, test or registry work unless a level truly can't be expressed.
+- Content is per level: never copy voice lines or rounds between levels.
+- Shared code (Workshop engine, audio manager, anything in `src/core`): before coding, list every caller with its expected behaviour in `CALLERS.md` or the PR body, and get the list reviewed. Every fix checks all callers (grep `src` and `tests`) in the same PR.
+- Shared hot files change only through a contract PR that reserves entries first: `ART_MANIFEST` (`src/assets/art/manifest.ts`), precache and Vite globs (`vite.config.ts`), `voiceCatalog` (`src/content/voiceCatalog.ts`), `game-lines.json` (`scripts/tts/game-lines.json`), `worlds.ts` (`src/games/mysteryEgg/worlds.ts`), `src/content/workshopAssets.json`, shared scenes. Registries merge additively.
+- Tests: no new test files; add rows to existing test tables. Keep existing test handles (`data-testid`, `getBuildingHit`, `?e2e=1` hooks).
+- Real UI e2e: real taps through real screens, entering each game through its map building. `?e2e=1` only seeds or reads state. `goToScreen` is for screenshot scripts only. Parent-gate tests run without `?e2e=1`.
+- Screenshots come from `tools/art-preview`, never from committed test specs.
+- Placement-tolerance sweeps (±N px) measure how forgiving a level is, not whether the engine works. Don't add them or gate on them.
+- Audio clips are trimmed, never cut words, and sit at about -18 LUFS.
 
-## In-session token rules
+## Safety and the public repo
 
-- Replies should be as short as possible without losing important information; there is no line cap. Put details in the PR.
-- Run only the tests affected by the change locally. CI also runs only affected tests; the full suite runs on demand (workflow_dispatch) or locally with `npm test` and `npm run test:e2e` (see `docs/PROCESS.md`, "CI: affected tests"). Read failure summaries only.
-- Take screenshots only for visual changes, via `tools/art-preview`, never in committed test specs.
+- Never push to `main`, force-push, or rewrite history. One branch per task. A merge to `main` publishes the live site.
+- Don't change the live prototype files at the repo root (`index.html`, `app.js`, `style.css`, `sw.js`, `manifest.json`, icons) without Maor's explicit approval.
+- The repo is public: no secrets, API keys, the girls' real names (write "the 5-year-old") or usage data.
+- No paid services, analytics, ads or AI at the child's runtime unless Maor asked. No connecting or changing external accounts, publishing, or spending without Maor.
+- Reuse first: CC0 or CC-BY art and sound credited in `src/content/credits.json` (no NC or SA); MIT, Apache or BSD code bundled locally. Policy: `docs/ASSETS.md`. Never copy from inspiration apps (Tiger eAcademy, Lingokids, Sago Mini, Khan Academy Kids and others).
+- Remove your worktree and local branch right after your PR merges or closes, and review worktrees right after the review.
 
-## Cross-review and merge
+## Shared box (8 cores, 15 GB, all agents)
 
-- **Cross-review replaces Maor's PR approval.** The Gemini expert reviews Claude's PRs with `agy` (`gemini-4-neon-high` by default); Claude reviews the Gemini expert's PRs with Claude Code. It is a full review of the diff against the spec, not a partial one. The author is never the sole reviewer.
-- The reviewer posts the verdict as a PR comment: **APPROVE**, or a list of blocking issues. The comment is the record; saving a copy in `docs/reviews/` is optional. Remove the review worktree after the review.
-- **Merge.** The team lead merges after the cross-review posts APPROVE on the PR and CI is green; Maor decides product questions, new games, force-push and disagreements.
-- **Force-push.** No force-push (including `--force-with-lease`) without Maor's approval; merge `main` into your branch instead. Never force-push `main`.
-- **Escalation.** Unclear points and disagreements (between reviewer and author, or with the team lead) go to Maor via the team lead.
-- A code or architecture review is read-only unless the task also asks for a fix.
+- Wrap only the heavy command (`vite build`, `vitest`, `playwright`) in `flock /tmp/kids-app-heavy.lock`. Never wrap `git`, `gh` or whole scripts.
+- vitest: `--poolOptions.forks.minForks=1 --poolOptions.forks.maxForks=2`. Playwright: `--workers=2`, touched specs only.
+- Run only the tests related to your change. CI runs affected tests; the full suite runs on demand.
+- Never leave batch or STT jobs running in the background.
+
+## Token rules
+
+- Replies are as short as possible without losing information. Details go in the PR.
+- Read failure summaries, not full logs.
+- Take screenshots only for visual changes.

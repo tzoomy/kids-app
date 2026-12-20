@@ -1,6 +1,6 @@
 # Development process
 
-Status: **approved** (v2, with the owner's decisions of 2026-11-12). Every agent follows this cycle for every new game or feature and for every fix to a game. The spec is the source of truth.
+Status: **approved** (v2, with the owner's decisions of 2026-11-12). Updated for team rules v2 ([`docs/TEAM-RULES.md`](TEAM-RULES.md), Switchover Phase 2, 2026-12-20): risk tiers, review by tier, and the team roles below follow that file, which wins if the two differ. Every agent follows this cycle for every new game or feature and for every fix to a game. The spec is the source of truth.
 
 Direction for worlds and architecture stays in `docs/WORLDS.md` and `docs/ARCHITECTURE.md`; tools and how to run the agents are in `docs/TEAM.md`. Precedence between these files, and the merge and force-push rules, are in [`docs/TEAM-RULES.md`](TEAM-RULES.md). The game spec template is `docs/specs/TEMPLATE.md`.
 
@@ -23,9 +23,11 @@ Approved by Maor on 2026-11-11.
 
 | Who | Role |
 |---|---|
-| Grok Bot | Team lead: writes specs with Claude or Gemini, derives plans and tasks, opens issues, assigns work, summarizes reviews, updates Maor, and merges per [`docs/TEAM-RULES.md`](TEAM-RULES.md#merge-2026-12-07). |
-| Claude (`claude`) | Logic, wiring, test handles and hooks, and tests (Vitest and Playwright) on a dedicated branch; may launch sub-agents within the task. Cross-reviews the Gemini expert's PRs with Claude Code (full review). |
-| Gemini expert (`agy`) | Art, SVG, animation, voice line design, and visual code. Cross-reviews Claude's PRs and the screenshots with `agy` (full review) against the spec and the visual bar in `GEMINI.md`. |
+| Shatsi (team lead) | Writes briefs (and specs with Claude or Gemini), assigns lanes, approves plans within Maor's goals, may raise a PR's tier, and merges per [`docs/TEAM-RULES.md`](TEAM-RULES.md). |
+| Claudia (Claude Code) | Code lanes through the Claude Code CLI: logic, wiring, test handles and hooks, and tests (Vitest and Playwright) on a dedicated branch. Reviews Gemma's red-tier plans. |
+| Gemma (Gemini, `agy`) | Read-heavy work, file-disjoint code lanes, voice lines, and art review. Reviews Claudia's red-tier plans. |
+| Grokker | All new game art, in style A. |
+| Testerit (QA) | The review verdict on yellow and red PRs; smoke tests on request. |
 | GitHub Actions | CI on PRs: affected tests only — a world path runs that world's e2e specs, core or unmapped paths run the full e2e suite, docs-only changes skip CI; e2e in 4 shards behind one `e2e` check, skipped on draft PRs; full suite also via `workflow_dispatch` and nightly. Unit tests, AC coverage check, build, Playwright journeys (one retry in CI, flaky tests reported), merged Playwright report and screenshots as artifacts. |
 | Maor | Approves specs, decides product questions, new games, force-push, and disagreements, runs the functional tablet check, reports feedback from use at home, and sets the conversion ratio, caps, and world order. |
 
@@ -35,7 +37,8 @@ Branch rules:
 - Two agents must not write the same files on the same branch without coordination.
 - Shared registries are merged **additively**: keep every game's entries, knobs, helpers, and tests. This covers `src/assets/art/manifest.ts`, `src/assets/art/rigs.ts`, `src/anim/profiles.ts`, `src/anim/artRegistry.ts`, `src/anim/registerArt.ts`, `src/anim/index.ts`, `src/anim/worldMotion.ts`, `tests/unit/artAssets.test.ts`, `src/content/schema.ts`, `src/content/loadContent.ts`, `src/content/worlds.json`, and `src/pwa/updatePolicy.ts`.
 - The author of a PR is never its sole reviewer.
-- Merge and force-push rules: see [`docs/TEAM-RULES.md`](TEAM-RULES.md#merge-2026-12-07).
+- Merge and force-push rules: see [`docs/TEAM-RULES.md`](TEAM-RULES.md).
+- **Decided by the owner (2026-12-19):** no GitHub Branch Protection on `main` for now. The branch rules above (never work on `main`, never rewrite `main` history) and the no-force-push rule are followed by the agents, not enforced by GitHub.
 
 ## 2. Spec first
 
@@ -54,15 +57,15 @@ Every new game or feature starts with `docs/specs/<game-id>.md` (copied from the
 
 Each spec is split into:
 
-- **Pass 1 — working game:** the mechanic, adaptive difficulty, leisure, clean SVGs, **basic** animation (existing motion helpers and simple tweens), and **basic** voice: device TTS, or recorded clips that already exist. No new recordings and no polish.
+- **Pass 1 — working game:** the mechanic, adaptive difficulty, leisure, finished image-model art, **basic** animation (existing motion helpers and simple tweens), and **basic** voice: device TTS, or recorded clips that already exist. No new recordings and no polish.
 - **Pass 2 — polish:** polished art and animation, and new recorded Gemini TTS clips (Leda; device TTS stays the fallback). Pass 2 starts only after Maor has approved the finished Pass 1.
 
 **Decided by the owner (2026-11-13):** by default, a new game or a big change is built first with basic animation and basic voice (device TTS or existing recorded clips only). Polished animation and new recorded clips come only after the change is done and Maor approves it. This saves time and tokens. An explicit owner decision in a spec can override the default for a specific item. For example, Maor put the Animal Restaurant `attr.*`/`not.*` clips (#32 AC-41) and the Who's Hiding intro and help clips (#33 AC-34) in Pass 1 on 2026-11-13. Record such an override as a `**Decided by the owner (YYYY-MM-DD):**` item in the spec. In practice:
 
 - **Spec approval (§2):** unless Maor has explicitly decided otherwise for an item, the approved spec lists polished animation and new clips under Pass 2 (or Out of scope), not under Pass 1, and a Pass-1 acceptance criterion does not require polished animation or a new recording.
 - **`Pass in progress` (§4):** `Pass in progress: 1` gates only the basic Pass-1 criteria. Pass-2 criteria (for example, "recorded clips exist for every line") get tests, and `Pass in progress` moves to `2`, only after Maor approves Pass 1 and the Pass-2 work starts.
-- **Asset requests to the art and audio agent (Gemini):** in Pass 1, request new art or audio only when it is strictly needed for the game to function (for example, a prop the child must tap, or a background so the scene reads). Otherwise use placeholders: existing art, simple shapes, procedural fallbacks, or device TTS. **Superseded:** placeholder art and basic interim versions are no longer allowed; see the no-interim-versions / no-placeholder-art rules in [`docs/TEAM-RULES.md`](TEAM-RULES.md). Polished art, rig animation, and new Leda clips are requested only for Pass 2.
-- **Big changes to an existing game** follow the same two steps: a basic working version first, polish after approval.
+- **Asset requests:** new art comes from Grokker, and voice lines from Gemma (Gemini). **Superseded:** placeholder art and basic interim versions are no longer allowed; each feature is built once, in its final form, with image-model art (see [`AGENTS.md`](../AGENTS.md)). Polished animation and new Leda clips are requested only for Pass 2.
+- **Big changes to an existing game** follow the same two steps: a basic working version first, polish after approval. **Superseded** for what ships: no interim versions reach `main` ([`AGENTS.md`](../AGENTS.md)).
 
 Each acceptance criterion names its pass. Each pass is gated only against its own criteria. The spec's `Pass in progress` line (`none`, `1`, or `2`) tells the AC coverage check which criteria must already have tests.
 
@@ -71,7 +74,8 @@ Each acceptance criterion names its pass. Each pass is gated only against its ow
 After approval the team lead splits tasks. Then, in parallel:
 
 - **Claude** implements logic from the acceptance criteria in vertical slices (one or a few ACs per commit).
-- **Gemini** starts art, animation, and voice work right away, to the frozen paths, ids, and contract in the spec. Gemini does not wait for Claude's code.
+- **Grokker** starts new art right away, to the frozen paths and art contract in the spec. **Gemma (Gemini)** handles voice lines and animation code. Neither waits for Claude's code.
+- Parallel work follows the parallelism and contract rules in [`docs/TEAM-RULES.md`](TEAM-RULES.md): lanes run in parallel unless they touch the same hot files, in which case a contract PR comes first.
 
 Prefer an existing game template and JSON content. Keep the leisure engine, storage, and audio in `src/core` without unnecessary Phaser dependence.
 
@@ -105,12 +109,12 @@ Default split of verification:
 
 ## 5. Ready-for-merge gate
 
-A merge to `main` publishes to GitHub Pages, so this gate comes before merge. For the pass in progress:
+A merge to `main` publishes to GitHub Pages, so this gate comes before merge. Review and merge follow the risk tier of the PR ([`docs/TEAM-RULES.md`](TEAM-RULES.md), "Risk tiers"): green PRs need no review, yellow and red PRs need Testerit's `qa/approve` on the head sha, and red PRs also need a reviewed plan with a callers list. Every merge also needs green required CI. **Decided by the owner (2026-12-19):** `.md` docs are yellow, not green; green is only Workshop level JSON (`src/content/workshop-levels/l*.json`), voice clips (`public/audio/**/*.mp3`, `public/audio/**/*.ogg`) and drop-in images (`public/art/**/*.webp`). For the pass in progress:
 
 - CI is green, including the Playwright journeys named in the spec and the AC coverage check.
-- In-game screenshots (not only art-preview boards) at native `1280×800` and `800×1280`, each taken in a fresh page at that size (resizing a Phaser FIT canvas letterboxes): age-2 start, age-5 start if it looks different, one correct-feedback frame, and one hint or retry frame. Produce them with `tools/art-preview` — `node tools/art-preview/shoot-in-game.mjs` writes the current journey frames (profiles, map, restaurant, bubbles, parent) to `docs/screenshots/`; other preview scripts write boards to `tools/art-preview/shots/` (gitignored local output; never commit it). Never take screenshots in committed Playwright specs. CI uploads the committed files in `docs/screenshots/` as the `screenshots` artifact; it does not regenerate them.
-- A named reviewer has actually inspected the screenshots for contrast, Hebrew RTL chrome with LTR learning tokens, clipping and overlap, missing rig layers, and tap-target size. A file existing is not a review.
-- The change has been cross-reviewed against the spec (a full review) by the agent who is not its author, and the reviewer posted APPROVE as a PR comment. A copy in `docs/reviews/` is optional.
+- In-game screenshots (not only art-preview boards) on the five devices listed in [`docs/TEAM-RULES.md`](TEAM-RULES.md) (`fold-inner-832`, `fold-inner-1024`, `fold-cover-portrait`, `fold-cover-landscape`, `landscape-1280x800`), each taken in a fresh page at that size (resizing a Phaser FIT canvas letterboxes): age-2 start, age-5 start if it looks different, one correct-feedback frame, and one hint or retry frame. Produce them with `tools/art-preview` — `node tools/art-preview/shoot-in-game.mjs` writes the current journey frames (profiles, map, restaurant, bubbles, parent) to `docs/screenshots/`; other preview scripts write boards to `tools/art-preview/shots/` (gitignored local output; never commit it). Never take screenshots in committed Playwright specs. CI uploads the committed files in `docs/screenshots/` as the `screenshots` artifact; it does not regenerate them.
+- A named reviewer has actually inspected the screenshots for contrast, Hebrew RTL chrome with LTR learning tokens, clipping and overlap, missing rig layers, and buttons that look oversized next to the scene. A file existing is not a review.
+- The change has the review its tier requires (above), posted as a PR comment on the head sha. A copy in `docs/reviews/` is optional.
 
 ### CI: affected tests
 
@@ -144,7 +148,7 @@ CI (`.github/workflows/ci.yml`) runs only what the change affects. PRs that touc
 
 ## 6. Merge
 
-See [`docs/TEAM-RULES.md`](TEAM-RULES.md#merge-2026-12-07).
+Only the team lead merges, per tier, as described in [`docs/TEAM-RULES.md`](TEAM-RULES.md) ("Flow"). Coders never merge, push `main`, force-push or rebase.
 
 ## 7. Functional tablet check and feedback
 
