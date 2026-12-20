@@ -12,7 +12,7 @@ interface LevelConfig {
   id: number;
   placement: { mode: string };
   solutions: Array<Record<string, { part: string; variant?: string }>>;
-  decor: { scene: { tray: Array<{ id: string; kind: string; startFlipped?: boolean }> } };
+  decor: { scene: { tray: Array<{ id: string; kind: string; startFlipped?: boolean }>; reward?: { art: string } } };
 }
 const LEVELS_DIR = new URL('../../src/content/workshop-levels/', import.meta.url);
 const LEVEL_CONFIGS = readdirSync(LEVELS_DIR)
@@ -22,6 +22,8 @@ const LEVEL_CONFIGS = readdirSync(LEVELS_DIR)
 const LAST_LEVEL = LEVEL_CONFIGS[LEVEL_CONFIGS.length - 1].id;
 /** The levels after the hand-written L1-L4 steps of the journey: played from their own config. */
 const LATER_LEVELS = LEVEL_CONFIGS.filter((c) => c.id > 4);
+/** The levels whose finale flies a gift to Bip (L3's whisk and the group gifts at L6/12/18/24/30). */
+const GIFT_LEVELS = new Set(LEVEL_CONFIGS.filter((c) => c.decor.scene.reward).map((c) => c.id));
 
 function skipIfNotLandscape(testInfo: { project: { name: string } }): void {
   if (testInfo.project.name !== LANDSCAPE) test.skip();
@@ -43,6 +45,9 @@ interface Info {
   run?: { state: string; result: string | null; reason: string | null };
   events?: Array<{ id: string }>;
   sleeper?: string;
+  level?: number;
+  /** The gift has landed on Bip (true only after the real landing). */
+  reward?: boolean;
   rects: Record<string, PageRect | undefined>;
   map?: { workshopLevel: number; picker?: PickerState };
   /** The end screen's picker (Play opened it). */
@@ -213,7 +218,10 @@ async function resumeAfterWin(page: Page, level: number, scene: string): Promise
 
 async function playAndWin(page: Page): Promise<void> {
   await tap(page, 'playBtn');
-  await waitInfo(page, (i) => i.phase === 'success' && Boolean(i.rects.continueBtn), 'the level was never won', 45_000);
+  const won = await waitInfo(page, (i) => i.phase === 'success' && Boolean(i.rects.continueBtn), 'the level was never won', 45_000);
+  // [AC-18] On a gift level Continue appears only after the gift has landed on Bip (real clip lengths, real tween): `reward` never goes back
+  // to false, so it must already be true in the first snapshot that shows Continue.
+  if (won.level !== undefined) expect(won.reward, `L${String(won.level)}: reward before Continue`).toBe(GIFT_LEVELS.has(won.level));
 }
 
 async function playAndFail(page: Page, failedRuns: number): Promise<Info> {
@@ -224,7 +232,7 @@ async function playAndFail(page: Page, failedRuns: number): Promise<Info> {
 const spoken = async (page: Page): Promise<string[]> => (await getSpokenLines(page)).map((l) => l.lineId);
 
 test.describe('workshop level pack', () => {
-  test('[AC-10] @single-orientation journey by taps: L1 (ramp to S1) -> L2 (↘ ramp to S1) -> L3 (ramp to A, flipped by a tap) -> L4 (plank on P1) -> every later level (its config solution) -> the end screen; each win moves the resume level and a reload resumes there', async ({ page }, testInfo) => {
+  test('[AC-10] [AC-18] @single-orientation journey by taps (gift levels L3, L6, L12, L18, L24, L30: the gift has landed on Bip before Continue shows): L1 (ramp to S1) -> L2 (↘ ramp to S1) -> L3 (ramp to A, flipped by a tap) -> L4 (plank on P1) -> every later level (its config solution) -> the end screen; each win moves the resume level and a reload resumes there', async ({ page }, testInfo) => {
     skipIfNotLandscape(testInfo);
     test.setTimeout(300_000 + 60_000 * LATER_LEVELS.length);
     await enterHomeByTap(page, 'profile-a');

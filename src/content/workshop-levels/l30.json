@@ -530,7 +530,8 @@
       "char-bruno-awake",
       "part-spring",
       "prop-plank",
-      "prop-basket"
+      "prop-basket",
+      "prop-key"
     ]
   },
   "decor": {
@@ -602,7 +603,10 @@
         }
       ],
       "startArt": "part-ball",
-      "releaseSfx": "sfx-ball-roll"
+      "releaseSfx": "sfx-ball-roll",
+      "reward": {
+        "art": "prop-key"
+      }
     }
   },
   "hooks": {

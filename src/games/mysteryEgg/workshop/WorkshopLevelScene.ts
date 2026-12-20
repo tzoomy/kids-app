@@ -10,10 +10,12 @@ import { allAssetsManifest, anchorOf, displaySize, WORKSHOP_FEATURE_ICON_IDS } f
 import { eggArt } from '../art';
 import { playEggSfx } from '../eggSound';
 import { BALL_ART_SCALE } from '../layout';
+import { isReducedMotion } from '../../../anim/motion';
 import { showContinueAfterVoice } from '../successTiming';
 import { MISSIONS } from '../progress';
 import type { WorkshopLevelInfo } from '../types';
 import { BUTTON, makeButton, type EggButton } from '../ui';
+import { FINALE_GAP_MS, GIFT_CAP_MS, GIFT_DELAY_MS, GIFT_FLIGHT_MS, giftLandingOf } from './finaleTiming';
 import type { BaseFailInput, SceneFailPlan } from './engine/hooks/sceneHooks';
 import type { LevelDef } from './engine/levelDef';
 import { BALL_KINDS, BELL } from './engine/materials';
@@ -87,9 +89,6 @@ function bodySize(body: WorkshopBody): { w: number; h: number } {
   return { w: hw * 2, h: hh * 2 };
 }
 
-/** The pause between the finale's lines (the sleeper's reaction, then Bip's bravo). */
-const FINALE_GAP_MS = 350;
-
 /** The manifest id of a VoRegistry key's own-language line. */
 function voiceIdOf(key: string): string | null {
   const line = VO_REGISTRY.lines.get(key);
@@ -115,6 +114,8 @@ export class WorkshopLevelScene extends WorkshopScene {
   private reward = false;
   private continueBtn: EggButton | null = null;
   private cancelContinue: (() => void) | null = null;
+  /** Settles the gift's landing promise (idempotent); null when no flight is pending. Called by a restart, a shutdown and the next flight. */
+  private settleGift: (() => void) | null = null;
 
   constructor(level: number) {
     const def = LEVELS[level];
@@ -169,12 +170,14 @@ export class WorkshopLevelScene extends WorkshopScene {
     this.partBodyViews = [];
     this.sleeperState = 'asleep';
     this.reward = false;
+    this.settleGift?.();
     this.continueBtn = null;
     this.cancelContinue?.();
     this.cancelContinue = null;
   }
 
   protected onShutdown(): void {
+    this.settleGift?.();
     this.cancelContinue?.();
     this.cancelContinue = null;
   }
@@ -542,9 +545,11 @@ export class WorkshopLevelScene extends WorkshopScene {
     this.setSleeper('awake');
     this.robot.cheer();
     playEggSfx('sfx-success');
-    if (this.cfg.reward) this.flyReward(this.cfg.reward.art, token);
+    const landed = this.cfg.reward ? this.flyReward(this.cfg.reward.art, token) : Promise.resolve();
     const voices = this.def.vo.win.map(voiceIdOf).filter((id): id is string => id !== null);
-    const done = this.playFinaleVoices({ voices, voiceGapMs: FINALE_GAP_MS }, token);
+    const voicesDone = this.playFinaleVoices({ voices, voiceGapMs: FINALE_GAP_MS }, token);
+    // Continue waits for the win voices AND the gift landing on Bip (docs/specs/workshop-l2-l4.md AC-17); a level without a gift is unchanged.
+    const done = Promise.all([voicesDone, landed]);
     this.cancelContinue?.();
     this.cancelContinue = showContinueAfterVoice(done, () => {
       this.cancelContinue = null;
@@ -552,21 +557,58 @@ export class WorkshopLevelScene extends WorkshopScene {
     });
   }
 
-  /** The sleeper hands Bip a reward (L3: Monsieur Moustache's whisk; cosmetic, not saved). */
-  private flyReward(art: string, token: number): void {
+  /**
+   * The sleeper hands Bip a gift (L3 the whisk, L6/12/18/24/30 the group gifts; cosmetic, not saved). Returns a promise that settles when
+   * the gift has landed, OR the flight was cancelled (a restart, the scene shutting down, the next flight), OR the cap fired: it never
+   * hangs and never rejects. `reward` becomes true only when the gift really lands on Bip (the tween's end, or the snap under reduced
+   * motion / a hidden tab / the cap), never from a cancel.
+   */
+  private flyReward(art: string, token: number): Promise<void> {
+    this.settleGift?.(); // a stale flight never leaves its Continue waiting
     const s = sleeperPose(this.def);
-    const whisk = eggArt(this, art, s.x + 40, s.y - 60).setDepth(40).setScale(0.8);
-    this.tweens.add({
-      targets: whisk,
-      x: this.robotView.x - 40,
-      y: this.robotView.y - 70,
-      angle: 360,
-      duration: 1100,
-      delay: 600,
-      ease: 'Sine.easeInOut',
-      onComplete: () => {
+    const land = giftLandingOf(art);
+    const gift = eggArt(this, art, s.x + 40, s.y - 60).setDepth(40).setScale(land.startScale);
+    const target = { x: this.robotView.x + land.dx, y: this.robotView.y + land.dy };
+    return new Promise<void>((resolve) => {
+      let settled = false;
+      let cap: ReturnType<typeof setTimeout> | undefined;
+      const settle = (): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(cap);
+        if (this.settleGift === settle) this.settleGift = null;
+        resolve();
+      };
+      this.settleGift = settle;
+      // The gift is on Bip (the tween's end or a snap). Only a live scene on the same run counts it.
+      const landed = (): void => {
+        if (settled) return;
         if (this.alive && token === this.runToken) this.reward = true;
-      },
+        settle();
+      };
+      const snap = (): void => {
+        if (settled) return;
+        this.tweens.killTweensOf(gift);
+        if (this.alive && token === this.runToken && gift.scene) gift.setPosition(target.x, target.y).setAngle(0).setScale(land.scale);
+        landed();
+      };
+      if (isReducedMotion() || (typeof document !== 'undefined' && document.hidden)) {
+        snap();
+        return;
+      }
+      // A real timer, not a scene timer: a hidden or throttled game loop still lets the cap fire.
+      cap = setTimeout(snap, GIFT_CAP_MS);
+      this.tweens.add({
+        targets: gift,
+        x: target.x,
+        y: target.y,
+        angle: 360,
+        scale: land.scale,
+        duration: GIFT_FLIGHT_MS,
+        delay: GIFT_DELAY_MS,
+        ease: 'Sine.easeInOut',
+        onComplete: landed,
+      });
     });
   }
 

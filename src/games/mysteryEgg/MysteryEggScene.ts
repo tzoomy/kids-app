@@ -519,6 +519,10 @@ export class MysteryEggScene extends Phaser.Scene {
   private startWalk(def: WorldDef): void {
     this.phase = 'walking';
     this.walkingTo = def.id;
+    // The picker's art loads on demand: start it now, so the walk to the door (seconds) hides the download and the picker opens on arrival.
+    if (def.id === 'workshop' && workshopEntry(this.progress).kind === 'picker') {
+      loadLevelPickerArt(this, workshopPickerLevels(this.progress, availableWorkshopLevels()), () => undefined);
+    }
     // The friend with the shortest route leads; the others follow in a line and queue up behind it at the door.
     const plan = planWalk(FRIEND_HOMES, MAP_FRIENDS, def);
     this.walk = { world: def, ids: plan.ids, routes: plan.routes, elapsed: 0 };
@@ -613,9 +617,9 @@ export class MysteryEggScene extends Phaser.Scene {
     });
   }
 
-  /** System Back while the picker shows: close it (not while a card's level is already opening). */
+  /** System Back while the picker shows or its art is still loading: close it (not while a card's level is already opening). */
   private onPickerBack(): void {
-    if (this.picker && !this.picking) this.closePicker();
+    if (!this.picking) this.closePicker();
   }
 
   /** The home disc / system Back: back to the map, the parent button shown again, the friends home, taps live again. */

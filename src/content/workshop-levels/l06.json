@@ -272,7 +272,8 @@
       "char-moustache-stir",
       "char-moustache-awake",
       "prop-paint-pot",
-      "prop-plank"
+      "prop-plank",
+      "prop-chef-hat"
     ]
   },
   "decor": {
@@ -309,7 +310,10 @@
         }
       ],
       "startArt": "part-ball",
-      "releaseSfx": "sfx-ball-roll"
+      "releaseSfx": "sfx-ball-roll",
+      "reward": {
+        "art": "prop-chef-hat"
+      }
     }
   },
   "hooks": {

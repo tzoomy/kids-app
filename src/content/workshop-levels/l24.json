@@ -441,7 +441,8 @@
       "char-bruno-stir",
       "char-bruno-awake",
       "prop-plank",
-      "prop-paint-pot"
+      "prop-paint-pot",
+      "prop-telescope"
     ]
   },
   "decor": {
@@ -501,7 +502,10 @@
         }
       ],
       "startArt": "part-ball",
-      "releaseSfx": "sfx-ball-roll"
+      "releaseSfx": "sfx-ball-roll",
+      "reward": {
+        "art": "prop-telescope"
+      }
     }
   },
   "hooks": {

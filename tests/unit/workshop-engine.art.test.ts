@@ -33,7 +33,7 @@ const sfx = (id: string): AssetEntry => ({ path: `audio/mystery-egg/${id}.ogg`, 
 const vo = (id: string, lang: 'he' | 'fr' | 'en'): AssetEntry => ({ path: `audio/mystery-egg/${id}.ogg`, kind: 'vo', transcript: 'x', lang });
 
 describe('[AC-08] library manifest vocabulary', () => {
-  it('[AC-08] the shipped library is exactly the pinned 80 art ids, every one in the vocabulary, webp, with its file; all merged into allAssetsManifest', () => {
+  it('[AC-08] the shipped library is exactly the pinned 81 art ids, every one in the vocabulary, webp, with its file; all merged into allAssetsManifest', () => {
     expect(Object.keys(rawLibrary).sort()).toEqual([...WORKSHOP_LIBRARY_IDS]);
     const lib = workshopLibraryManifest();
     expect(Object.keys(lib).sort()).toEqual([...WORKSHOP_LIBRARY_IDS]);
@@ -43,7 +43,7 @@ describe('[AC-08] library manifest vocabulary', () => {
       expect(existsSync(`public/${entry.path}`), `${id} -> public/${entry.path}`).toBe(true);
       prefixes[id.split('-')[0]] = (prefixes[id.split('-')[0]] ?? 0) + 1;
     }
-    expect(prefixes).toEqual({ bg: 31, char: 21, prop: 28 });
+    expect(prefixes).toEqual({ bg: 31, char: 21, prop: 29 });
     const merged = allAssetsManifest();
     for (const id of WORKSHOP_LIBRARY_IDS) expect(merged[id], id).toEqual(lib[id]);
     expect(parseLibraryManifest({})).toEqual({});
@@ -144,7 +144,7 @@ describe('[AC-08] the pinned manifests keep their exact id sets', () => {
     expect([...FREE_PLACEMENT_ASSET_IDS]).toEqual(['shadow-ramp-float', 'fx-reject-halo', 'fx-reject-puff', 'sfx-ws-nope']);
     expect([...WORKSHOP_FEATURE_ICON_IDS]).toEqual(['ui-rotate-handle', 'ui-flip-handle']);
     // The six agreed lists plus the merged library art and voice files (pinned key by key in fixtures/workshopMedia.ts).
-    expect(WORKSHOP_LIBRARY_IDS).toHaveLength(80);
+    expect(WORKSHOP_LIBRARY_IDS).toHaveLength(81);
     expect(WORKSHOP_VOICE_IDS).toHaveLength(219);
     expect(Object.keys(rawVoice).sort()).toEqual([...WORKSHOP_VOICE_IDS].sort());
     const want = [...MYSTERY_EGG_ASSET_IDS, ...WORKSHOP_ASSET_IDS, ...FREE_PLACEMENT_ASSET_IDS, ...WORKSHOP_FEATURE_ICON_IDS, ...HOME_GAMES_ROOM_ASSET_IDS, ...WORKSHOP_LIBRARY_IDS, ...WORKSHOP_VOICE_IDS].sort();

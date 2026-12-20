@@ -1,6 +1,6 @@
 // Pinned media key sets (docs/specs/workshop-l2-l4.md, media merged through VO cc03df5 and art 000a5d0). A change to the shipped
 // library or voice manifest must update these lists on purpose: the tests compare the real files to them key by key.
-/** `src/content/workshopLibraryAssets.json`: 80 webp art ids (bg 31, char 21, prop 28), sorted. */
+/** `src/content/workshopLibraryAssets.json`: 81 webp art ids (bg 31, char 21, prop 29), sorted. */
 export const WORKSHOP_LIBRARY_IDS: readonly string[] = [
   'bg-bruno-back', 'bg-bruno-fg', 'bg-bruno-light-day', 'bg-bruno-mid', 'bg-bruno-sky', 'bg-cocopom-back', 'bg-cocopom-fg',
   'bg-cocopom-mid', 'bg-cocopom-sky', 'bg-grandpere-back', 'bg-grandpere-fg', 'bg-grandpere-mid', 'bg-grandpere-sky', 'bg-moustache-back',
@@ -11,7 +11,7 @@ export const WORKSHOP_LIBRARY_IDS: readonly string[] = [
   'char-moustache-awake', 'char-moustache-stir', 'char-pip-asleep', 'char-pip-awake', 'char-pip-stir', 'char-plume-asleep',
   'char-plume-awake', 'char-plume-stir', 'char-pom-asleep', 'char-pom-awake', 'char-pom-stir', 'prop-ball-heavy', 'prop-ball-light',
   'prop-balloon-blue', 'prop-balloon-red', 'prop-basket', 'prop-bird', 'prop-birdhouse', 'prop-book', 'prop-boots', 'prop-bucket',
-  'prop-catapult', 'prop-cup', 'prop-fence', 'prop-fish', 'prop-glasses', 'prop-hopper', 'prop-key', 'prop-mailbox', 'prop-mailbox-lid',
+  'prop-catapult', 'prop-chef-hat', 'prop-cup', 'prop-fence', 'prop-fish', 'prop-glasses', 'prop-hopper', 'prop-key', 'prop-mailbox', 'prop-mailbox-lid',
   'prop-paint-pot', 'prop-parcel', 'prop-peg', 'prop-plank', 'prop-pulley', 'prop-telescope', 'prop-tray-tip', 'prop-wheels', 'prop-whisk',
 ];
 /** `src/content/workshopVoiceAssets.json`: 219 vo ids (he 60, fr 98, en 61); the L14-L30 help ids and the rotate-handle id are appended at the end, and the tests compare sorted lists. */

@@ -97,6 +97,8 @@ export class WorkshopFinishedScene extends Phaser.Scene {
     this.time.addEvent({ delay: 500, loop: true, callback: () => this.fitButtons() });
     this.ready = true;
     window.__GAME_READY__ = true;
+    // Play's picker art loads on demand: fetch it now, while the child looks at the celebration, so Play opens the picker at once.
+    loadLevelPickerArt(this, availableWorkshopLevels(), () => undefined);
   }
 
   private sayBravo(): void {
@@ -171,11 +173,11 @@ export class WorkshopFinishedScene extends Phaser.Scene {
     transitionTo(this, workshopSceneFor(level), { style: 'fade', data: { fromHub: true } });
   }
 
-  /** System Back: close the picker first; with none open (or one still loading) it is the home button. Nothing once a card is picked. */
+  /** System Back: close the picker first (also one whose art is still loading: its late callback then does nothing); with none, the home button. Nothing once a card is picked. */
   private onBack(): void {
     if (this.picking) return;
-    if (this.picker) this.closePicker();
-    else if (!this.pickerLoading) this.goHub();
+    if (this.picker || this.pickerLoading) this.closePicker();
+    else this.goHub();
   }
 
   private goHub(): void {
