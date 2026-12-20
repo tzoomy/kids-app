@@ -15,10 +15,6 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
 
-concurrency:
-  group: risk-tier-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
   pull-requests: read
@@ -28,6 +24,11 @@ jobs:
   classify:
     # `edited` only matters when the base branch changed.
     if: github.event.action != 'edited' || github.event.changes.base != null
+    # Job-level, so a skipped `edited` run (job `if` false) never takes the group and cannot cancel the
+    # run that posts the status. Runs queue one at a time per PR instead of cancelling each other.
+    concurrency:
+      group: risk-tier-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
